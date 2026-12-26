@@ -1,0 +1,66 @@
+# This file configures the analyzer, which statically analyzes Dart code to
+# check for errors, warnings, and lints.
+#
+# The issues identified by the analyzer are surfaced in the UI of Dart-enabled
+# IDEs. The analyzer can also be invoked from the command line by running
+# `flutter analyze`.
+
+# The following line activates a set of recommended lints for Flutter apps,
+# packages, and plugins designed to encourage good coding practices.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # §9.2-1 性能与规范相关 lint（小步开启：只保留**当前零命中**的规则）。
+    #
+    # 评估方法（批次 16-B 复核）：把候选规则临时写进本文件 → `flutter analyze`
+    # 统计命中数 → 零命中的保留在下方开启；有存量的写成注释并记录数量与去向，
+    # 避免混入无关改动（`tool/preflight_check.ps1` 会在提交前跑 analyze 兜底）。
+    #
+    # ---- 已开启（零命中）----
+    avoid_dynamic_calls: true # 动态调用（绕过静态分派，运行时查找开销）
+    use_build_context_synchronously: true # await 后使用已失效 context
+    unnecessary_lambdas: true # 闭包可直接用 tearoff（少一层间接调用与分配）
+    avoid_slow_async_io: true # dart:io 廉价探测用同步版本，少一次线程往返
+    prefer_const_constructors: true # const 构造可省重建开销（2026-09-09 存量 238 处已由 dart fix 清零）
+    # ---- 批次 16-B 新开启（逐条实测 0 命中后启用）----
+    cancel_subscriptions: true # StreamSubscription 必须被 cancel（3 处误报已加说明性 ignore）
+    close_sinks: true # Sink/StreamController 必须关闭（漏关 = 资源与内存泄漏）
+    avoid_unnecessary_containers: true # 无参数 Container 只是多余的一层布局
+    use_colored_box: true # 仅上色的 Container → ColoredBox（少一层装饰绘制）
+    use_decorated_box: true # 仅装饰的 Container → DecoratedBox（少一层装饰绘制）
+    sized_box_for_whitespace: true # 仅占位的 Container → SizedBox（少一层布局）
+    unnecessary_await_in_return: true # `return await x;` 多余的微任务跳转
+    use_string_buffers: true # 循环内字符串累加 → StringBuffer（避免 O(n²) 复制）
+    avoid_function_literals_in_foreach_calls: true # 直接 for-in，少一层闭包分配
+    avoid_void_async: true # `void async` 无法被 await，易掩盖异常
+    unnecessary_parenthesis: true
+    use_super_parameters: true
+    prefer_const_declarations: true # const 值用 const 变量（编译期常量折叠）
+    # ---- 批次 17-B：discarded_futures 存量清零后开启 ----
+    # 219 处「丢弃 Future 的表达式语句」逐处显式化：绝大多数包 unawaited(...)
+    # （运行语义不变，只声明「刻意不等待」）；级联/赋值形态（controller..forward()、
+    # x = AnimationController(...)..repeat()）改为拆成两条语句 + unawaited(...)；
+    # if (cond) expr; 形态补花括号。实现细节与修复过程见 codex/代码优化进度.md。
+    discarded_futures: true
+    #   批次 16-B 复核：存量 **220 处 / 95 个文件**（lib 210 / test 10），
+    #   绝大多数是 UI 回调与生命周期里刻意的 fire-and-forget；修法是逐处包
+    #   `unawaited(...)`（不改变任何运行语义）或改 async + await。
+    #   本轮已清零「非 UI 层」切片：`*_notifier / *_repository / *_service /
+    #   *_providers / *_api / *_store / *_controller` 16 处 → 0。
+    #   剩余集中在 `lib/src/pages/**`（UI 回调）与 10 处 test：属纯卫生清理，
+    #   按文件推进清零后再开启本规则，避免一次性 95 文件大改动。
+    # 评估结论（2026-09-09）：该规则 `dart fix` 零自动修复，每处都要人工判断
+    #   await 还是 unawaited —— 这也是它无法自动化清零的原因。
+
+# Additional information about this file can be found at
+# https://dart.dev/guides/language/analysis-options

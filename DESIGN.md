@@ -1,0 +1,44 @@
+# 煤球宠物 · 设计规则
+
+## 1. 全局品牌蓝
+
+| 名称 | 值 |
+| --- | --- |
+| 品牌强调色 | `#4397F7` |
+| `PetColors.coral`（同 `PetColors.referenceGradientMid`） | `#4397F7` |
+
+## 2. 圆角
+
+| 名称 | 值 |
+| --- | --- |
+| 页面圆角基准 | `12dp` |
+| 登录页控件 `AuthCleanStyle.controlRadius` | `13.4dp` |
+
+## 3. 控件柔影
+
+| 名称 | 值 |
+| --- | --- |
+| `AuthCleanStyle.fieldShadow` | `PetColors.controlSoftShadow`、`Offset(0, 4)`、`blurRadius: 18`、`spreadRadius: -2` |
+| `PetColors.controlSoftShadow` | `#0F172A`，8% 不透明度 |
+| 输入框正常态描边 | 无 |
+| 输入框错误态描边 | `PetColors.danger` 细边 |
+
+## 4. 卡片液态玻璃边框
+
+| 名称 | 值 |
+| --- | --- |
+| 卡面 | `PetColors.surface`（纯白） |
+| 外轮廓线 | `1dp`、`PetColors.surfaceBorder` |
+| 高光边 `HomeLiquidGlassRim` | `1.4dp`、`PetColors.homePetCardRimHighlight` |
+| 内缘厚度带 | `7dp`、`PetHomeLiquidGlass.standard.rimInnerEdge` |
+| 四角高光晕 | `4dp`、`PetColors.homePetCardRimCornerBloom` |
+| 标准预设 | `PetHomeLiquidGlass.standard` |
+| 绘制实现 | `HomeLiquidGlassEdge` |
+
+## 5. 首页宠物舞台
+
+| 名称 | 值 |
+| --- | --- |
+| 首页宠物舞台卡宽度 | 与首页列表内容区同宽；左右与同列卡片对齐，不设独立限宽 |
+| 首页宠物舞台卡高度 | `280dp`、`PetSizes.homePetStageCardHeight` |
+| 首页宠物舞台卡比例 | 不固定宽高比，宽度随首页列表内容区变化 |

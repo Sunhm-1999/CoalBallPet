@@ -1,0 +1,858 @@
+{
+  "version": "2026.12.0",
+  "note": "煤球宠物健康报告用品种标准表。数值为品种资料整理的参考区间，待兽医顾问校准。 v2026.12b：新增 activityKcalPerKg（活动热量，按体重换算）与 bodyTempC（体温）。",
+  "source": "品种体型 / 能量等级资料整理（2026.12），区间为常见成年个体参考值",
+  "fallbackOrder": [
+    "breed",
+    "speciesAge",
+    "species"
+  ],
+  "energyFactors": {
+    "activity": {
+      "low": 0.7,
+      "medium": 1.0,
+      "high": 1.3
+    },
+    "sleep": {
+      "low": 1.1,
+      "medium": 1.0,
+      "high": 0.95
+    }
+  },
+  "species": {
+    "cat": {
+      "young": {
+        "activeMinutes": [
+          40,
+          90
+        ],
+        "sleepMinutes": [
+          600,
+          840
+        ],
+        "intakeGPerKg": [
+          12,
+          16
+        ],
+        "waterMlPerKg": [
+          45,
+          70
+        ],
+        "feedingSpeed": [
+          4,
+          14
+        ],
+        "gaitSymmetry": [
+          90,
+          100
+        ],
+        "litterCount": [
+          2,
+          5
+        ],
+        "litterMinutes": [
+          3,
+          8
+        ],
+        "urineClumps": [
+          3,
+          6
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          4000,
+          8000
+        ],
+        "distanceKm": [
+          1.5,
+          3.5
+        ],
+        "activityKcalPerKg": [
+          10,
+          25
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      },
+      "adult": {
+        "activeMinutes": [
+          30,
+          60
+        ],
+        "sleepMinutes": [
+          540,
+          720
+        ],
+        "intakeGPerKg": [
+          10,
+          14
+        ],
+        "waterMlPerKg": [
+          40,
+          60
+        ],
+        "feedingSpeed": [
+          3,
+          12
+        ],
+        "gaitSymmetry": [
+          90,
+          100
+        ],
+        "litterCount": [
+          2,
+          4
+        ],
+        "litterMinutes": [
+          2,
+          6
+        ],
+        "urineClumps": [
+          3,
+          6
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          3000,
+          6000
+        ],
+        "distanceKm": [
+          1.0,
+          3.0
+        ],
+        "activityKcalPerKg": [
+          5,
+          18
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      },
+      "senior": {
+        "activeMinutes": [
+          20,
+          45
+        ],
+        "sleepMinutes": [
+          600,
+          840
+        ],
+        "intakeGPerKg": [
+          9,
+          13
+        ],
+        "waterMlPerKg": [
+          40,
+          65
+        ],
+        "feedingSpeed": [
+          2,
+          10
+        ],
+        "gaitSymmetry": [
+          85,
+          100
+        ],
+        "litterCount": [
+          2,
+          5
+        ],
+        "litterMinutes": [
+          2,
+          7
+        ],
+        "urineClumps": [
+          2,
+          5
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          2000,
+          4000
+        ],
+        "distanceKm": [
+          0.8,
+          2.0
+        ],
+        "activityKcalPerKg": [
+          4,
+          14
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      }
+    },
+    "dog": {
+      "young": {
+        "activeMinutes": [
+          90,
+          180
+        ],
+        "sleepMinutes": [
+          480,
+          600
+        ],
+        "intakeGPerKg": [
+          15,
+          22
+        ],
+        "waterMlPerKg": [
+          60,
+          100
+        ],
+        "feedingSpeed": [
+          6,
+          20
+        ],
+        "gaitSymmetry": [
+          90,
+          100
+        ],
+        "litterCount": [
+          2,
+          3
+        ],
+        "litterMinutes": [
+          4,
+          5
+        ],
+        "urineClumps": [
+          3,
+          4
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          10000,
+          16000
+        ],
+        "distanceKm": [
+          5.0,
+          9.0
+        ],
+        "activityKcalPerKg": [
+          20,
+          45
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      },
+      "adult": {
+        "activeMinutes": [
+          60,
+          120
+        ],
+        "sleepMinutes": [
+          420,
+          540
+        ],
+        "intakeGPerKg": [
+          12,
+          18
+        ],
+        "waterMlPerKg": [
+          50,
+          80
+        ],
+        "feedingSpeed": [
+          5,
+          18
+        ],
+        "gaitSymmetry": [
+          90,
+          100
+        ],
+        "litterCount": [
+          2,
+          3
+        ],
+        "litterMinutes": [
+          4,
+          5
+        ],
+        "urineClumps": [
+          3,
+          4
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          8000,
+          14000
+        ],
+        "distanceKm": [
+          4.0,
+          8.0
+        ],
+        "activityKcalPerKg": [
+          15,
+          40
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      },
+      "senior": {
+        "activeMinutes": [
+          40,
+          90
+        ],
+        "sleepMinutes": [
+          480,
+          660
+        ],
+        "intakeGPerKg": [
+          11,
+          16
+        ],
+        "waterMlPerKg": [
+          50,
+          85
+        ],
+        "feedingSpeed": [
+          4,
+          15
+        ],
+        "gaitSymmetry": [
+          85,
+          100
+        ],
+        "litterCount": [
+          2,
+          3
+        ],
+        "litterMinutes": [
+          4,
+          5
+        ],
+        "urineClumps": [
+          3,
+          4
+        ],
+        "stoolCount": [
+          1,
+          2
+        ],
+        "steps": [
+          5000,
+          9000
+        ],
+        "distanceKm": [
+          2.5,
+          5.0
+        ],
+        "activityKcalPerKg": [
+          10,
+          30
+        ],
+        "bodyTempC": [
+          38.0,
+          39.2
+        ]
+      }
+    }
+  },
+  "breeds": {
+    "cat": {
+      "狸花猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          6.0
+        ]
+      },
+      "奶牛猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          6.0
+        ]
+      },
+      "橘猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          4.5,
+          8.0
+        ]
+      },
+      "玳瑁猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          5.0
+        ]
+      },
+      "黑猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          5.5
+        ]
+      },
+      "白猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          5.5
+        ]
+      },
+      "简州猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          6.0
+        ]
+      },
+      "中华田园猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          6.0
+        ]
+      },
+      "起司猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          5.5
+        ]
+      },
+      "英国短毛猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          4.0,
+          8.0
+        ]
+      },
+      "美国短毛猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.5,
+          6.5
+        ]
+      },
+      "布偶猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          5.0,
+          9.0
+        ]
+      },
+      "暹罗猫": {
+        "energyLevel": "high",
+        "weightKg": [
+          3.0,
+          5.0
+        ]
+      },
+      "波斯猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          3.0,
+          5.5
+        ]
+      },
+      "金吉拉猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          3.0,
+          5.0
+        ]
+      },
+      "缅因猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          6.0,
+          12.0
+        ]
+      },
+      "加菲猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          3.5,
+          6.5
+        ]
+      },
+      "孟加拉豹猫": {
+        "energyLevel": "high",
+        "weightKg": [
+          4.0,
+          7.0
+        ]
+      },
+      "德文猫": {
+        "energyLevel": "high",
+        "weightKg": [
+          2.5,
+          4.5
+        ]
+      },
+      "无毛猫": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          5.5
+        ]
+      },
+      "曼基康猫": {
+        "energyLevel": "low",
+        "weightKg": [
+          2.5,
+          4.0
+        ]
+      },
+      "阿比西尼亚猫": {
+        "energyLevel": "high",
+        "weightKg": [
+          3.0,
+          5.0
+        ]
+      }
+    },
+    "dog": {
+      "哈士奇": {
+        "energyLevel": "high",
+        "weightKg": [
+          16.0,
+          27.0
+        ]
+      },
+      "阿拉斯加雪橇犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          30.0,
+          45.0
+        ]
+      },
+      "金毛巡回犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          25.0,
+          34.0
+        ]
+      },
+      "拉布拉多寻回犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          25.0,
+          36.0
+        ]
+      },
+      "边境牧羊犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          14.0,
+          20.0
+        ]
+      },
+      "德国牧羊犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          22.0,
+          40.0
+        ]
+      },
+      "马犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          20.0,
+          30.0
+        ]
+      },
+      "昆明犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          28.0,
+          38.0
+        ]
+      },
+      "萨摩耶": {
+        "energyLevel": "high",
+        "weightKg": [
+          16.0,
+          30.0
+        ]
+      },
+      "柴犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          8.0,
+          11.0
+        ]
+      },
+      "柯基": {
+        "energyLevel": "medium",
+        "weightKg": [
+          10.0,
+          14.0
+        ]
+      },
+      "柯基犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          10.0,
+          14.0
+        ]
+      },
+      "泰迪犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          6.5
+        ]
+      },
+      "巨型贵宾": {
+        "energyLevel": "medium",
+        "weightKg": [
+          20.0,
+          32.0
+        ]
+      },
+      "比熊犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          4.0,
+          7.0
+        ]
+      },
+      "博美犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          1.8,
+          3.5
+        ]
+      },
+      "雪纳瑞犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          6.0,
+          8.5
+        ]
+      },
+      "喜乐蒂牧羊犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          6.0,
+          11.0
+        ]
+      },
+      "杜宾犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          30.0,
+          40.0
+        ]
+      },
+      "罗威纳犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          35.0,
+          50.0
+        ]
+      },
+      "伯恩山犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          35.0,
+          50.0
+        ]
+      },
+      "大麦町犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          20.0,
+          32.0
+        ]
+      },
+      "比格犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          9.0,
+          14.0
+        ]
+      },
+      "中国细犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          15.0,
+          25.0
+        ]
+      },
+      "中华田园犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          10.0,
+          25.0
+        ]
+      },
+      "法国斗牛犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          8.0,
+          14.0
+        ]
+      },
+      "巴哥犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          6.0,
+          9.0
+        ]
+      },
+      "松狮犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          20.0,
+          32.0
+        ]
+      },
+      "沙皮犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          18.0,
+          25.0
+        ]
+      },
+      "北京犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          4.0,
+          6.5
+        ]
+      },
+      "西施犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          5.0,
+          7.5
+        ]
+      },
+      "马尔济斯犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          2.5,
+          4.0
+        ]
+      },
+      "吉娃娃": {
+        "energyLevel": "low",
+        "weightKg": [
+          1.5,
+          3.0
+        ]
+      },
+      "腊肠犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          6.0,
+          12.0
+        ]
+      },
+      "蝴蝶犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          3.0,
+          5.0
+        ]
+      },
+      "银狐犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          4.5,
+          8.0
+        ]
+      },
+      "西高地白梗": {
+        "energyLevel": "medium",
+        "weightKg": [
+          6.0,
+          9.0
+        ]
+      },
+      "牛头梗": {
+        "energyLevel": "medium",
+        "weightKg": [
+          20.0,
+          30.0
+        ]
+      },
+      "高加索犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          45.0,
+          70.0
+        ]
+      },
+      "藏獒": {
+        "energyLevel": "low",
+        "weightKg": [
+          50.0,
+          75.0
+        ]
+      },
+      "藏獒犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          50.0,
+          75.0
+        ]
+      },
+      "圣伯纳犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          55.0,
+          80.0
+        ]
+      },
+      "古代英国牧羊犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          28.0,
+          40.0
+        ]
+      },
+      "美国恶霸犬": {
+        "energyLevel": "low",
+        "weightKg": [
+          25.0,
+          40.0
+        ]
+      },
+      "中亚牧羊犬": {
+        "energyLevel": "medium",
+        "weightKg": [
+          40.0,
+          65.0
+        ]
+      },
+      "比特犬": {
+        "energyLevel": "high",
+        "weightKg": [
+          20.0,
+          30.0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>QQ 登录圆角校样 · 一个输入框 + 一个按钮</title>
+  <style>
+    :root {
+      --ink: #171922;
+      --muted: #626679;
+      --faint: #676c81;
+      --line: rgba(23, 25, 34, 0.10);
+      --paper: #f4f4f8;
+      --surface: #ffffff;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow: 0 28px 70px -44px rgba(30, 31, 66, 0.34),
+        0 2px 5px rgba(30, 31, 66, 0.04);
+      --radius: 13.4px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      min-width: 300px;
+      min-height: 100dvh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 460px at 92% -8%, rgba(216, 223, 249, 0.86), transparent 70%),
+        radial-gradient(760px 520px at -8% 12%, rgba(233, 221, 248, 0.74), transparent 68%),
+        var(--paper);
+      background-attachment: fixed;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+      color: #fff;
+      background: #242a45;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      padding: 10px 14px;
+      color: #fff;
+      background: var(--ink);
+      border-radius: 10px;
+      transform: translateY(-180%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .page {
+      width: min(100%, 1200px);
+      margin: 0 auto;
+      padding: clamp(22px, 4.5vw, 54px) clamp(18px, 3.5vw, 36px) 30px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(210px, 270px);
+      gap: clamp(24px, 5vw, 70px);
+      align-items: end;
+      margin-bottom: clamp(25px, 3.2vw, 38px);
+    }
+
+    .eyebrow,
+    .panel-kicker,
+    .evidence .panel-kicker {
+      margin: 0;
+      color: var(--muted);
+      font: 600 10px/1.3 var(--mono);
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow::before {
+      width: 25px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+    }
+
+    h1 {
+      max-width: 720px;
+      margin: 0;
+      font-size: clamp(37px, 5.1vw, 62px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    .lede {
+      max-width: 610px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: clamp(15px, 1.45vw, 17px);
+      line-height: 1.75;
+      text-wrap: pretty;
+    }
+
+    .source-meta {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .source-meta > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 18px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .source-meta dt {
+      color: var(--faint);
+      font: 600 9.5px/1.3 var(--mono);
+      letter-spacing: 0.12em;
+    }
+
+    .source-meta dd {
+      margin: 0;
+      font: 600 11.5px/1.3 var(--mono);
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 444px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid rgba(32, 34, 52, 0.07);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .preview-panel {
+      padding: 22px 22px 16px;
+    }
+
+    .calibrator-panel {
+      padding: 28px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-index {
+      display: grid;
+      flex: 0 0 auto;
+      width: 29px;
+      height: 29px;
+      place-items: center;
+      color: #fff;
+      background: var(--ink);
+      border-radius: 50%;
+      font: 600 10px/1 var(--mono);
+    }
+
+    .panel-head h2,
+    .calibrator-title h2 {
+      margin: 2px 0 0;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+      font-weight: 650;
+    }
+
+    .panel-pill {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      color: var(--muted);
+      background: #f5f5f9;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 600 9.5px/1 var(--mono);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* The test canvas. Its 394px reference width is also its layout basis. */
+    .board {
+      --k: 1;
+      position: relative;
+      width: min(100%, 394px);
+      aspect-ratio: 394 / 520;
+      margin: 0 auto;
+      padding-top: calc(72px * var(--k));
+      overflow: hidden;
+      border-radius: 24px;
+      background:
+        radial-gradient(84% 43% at 53% 10%, rgba(206, 198, 246, 0.93) 0%, rgba(206, 198, 246, 0) 72%),
+        radial-gradient(74% 48% at 100% 0%, rgba(213, 229, 250, 0.88) 0%, rgba(213, 229, 250, 0) 68%),
+        linear-gradient(180deg, #e5e8f7 0%, #e8e8f5 38%, #f0eff6 66%, #f4f3f5 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(59, 59, 103, 0.08),
+        0 1px 1px rgba(42, 43, 77, 0.04);
+      isolation: isolate;
+    }
+
+    .board::after {
+      position: absolute;
+      right: calc(25px * var(--k));
+      bottom: calc(27px * var(--k));
+      z-index: -1;
+      width: calc(86px * var(--k));
+      height: calc(86px * var(--k));
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: calc(11px * var(--k));
+      width: calc(299.16px * var(--k));
+      height: calc(59.08px * var(--k));
+      margin: 0 auto;
+      padding: 0 calc(17px * var(--k));
+      color: #111217;
+      background: #fff;
+      border-radius: calc(var(--radius) * var(--k));
+      box-shadow: 0 14px 28px -24px rgba(43, 42, 93, 0.32);
+    }
+
+    .field:focus-within {
+      outline: 3px solid rgba(55, 111, 229, 0.57);
+      outline-offset: 3px;
+    }
+
+    .dial-code {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: calc(5px * var(--k));
+      color: #0f1015;
+      font-size: calc(18px * var(--k));
+      line-height: 1;
+      letter-spacing: -0.035em;
+      user-select: none;
+    }
+
+    .dial-code svg {
+      width: calc(13px * var(--k));
+      height: calc(13px * var(--k));
+      opacity: 0.9;
+    }
+
+    .field input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      padding: 0;
+      color: #17181e;
+      background: transparent;
+      border: 0;
+      border-radius: inherit;
+      outline: 0;
+      font-size: calc(16.5px * var(--k));
+      line-height: 1.4;
+      letter-spacing: -0.012em;
+    }
+
+    .field input::placeholder {
+      color: #686d80;
+      opacity: 1;
+    }
+
+    .cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: calc(299.16px * var(--k));
+      height: calc(47.4px * var(--k));
+      margin: calc(56px * var(--k)) auto 0;
+      padding: 0;
+      color: rgba(255, 255, 255, 0.67);
+      background: #88c2f4;
+      border: 0;
+      border-radius: calc(var(--radius) * var(--k));
+      font-size: calc(16.5px * var(--k));
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.13em;
+      text-indent: 0.13em;
+      opacity: 1;
+    }
+
+    .board-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 15px;
+      margin: 13px 0 0;
+      color: var(--faint);
+      font: 500 9.5px/1.5 var(--mono);
+    }
+
+    .board-caption span + span::before {
+      margin-right: 15px;
+      color: #c0c3d0;
+      content: "/";
+    }
+
+    .calibrator-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .calibrator-title h2 {
+      max-width: 330px;
+      font-size: clamp(22px, 2.3vw, 28px);
+      line-height: 1.22;
+      letter-spacing: -0.035em;
+    }
+
+    .radius-output {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: baseline;
+      gap: 5px;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .radius-output output {
+      font-size: clamp(45px, 5.2vw, 64px);
+      font-weight: 600;
+      letter-spacing: -0.075em;
+    }
+
+    .radius-output span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .range-block {
+      margin-top: 21px;
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    .range-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .range-head label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .range-badge {
+      color: var(--faint);
+      font: 500 10px/1.3 var(--mono);
+      white-space: nowrap;
+    }
+
+    .range-wrap {
+      position: relative;
+      margin-top: 2px;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(
+        to right,
+        var(--ink) 0%,
+        var(--ink) var(--pct, 45%),
+        #e1e4ed var(--pct, 45%),
+        #e1e4ed 100%
+      );
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 24px;
+      height: 24px;
+      margin-top: -9.5px;
+      background: var(--ink);
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(16, 19, 31, 0.28), 0 0 0 1px rgba(16, 19, 31, 0.1);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 99px;
+      background: #e1e4ed;
+    }
+
+    input[type="range"]::-moz-range-progress {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--ink);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: var(--ink);
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(16, 19, 31, 0.28), 0 0 0 1px rgba(16, 19, 31, 0.1);
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 3px solid rgba(55, 111, 229, 0.5);
+      outline-offset: 2px;
+      border-radius: 12px;
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: -3px;
+      color: var(--faint);
+      font: 500 9.5px/1.4 var(--mono);
+    }
+
+    .range-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 15px;
+    }
+
+    .tolerance {
+      margin: 0;
+      color: var(--faint);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .reset {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 13px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .reset:hover {
+      background: #f4f5f9;
+      border-color: rgba(23, 25, 34, 0.2);
+    }
+
+    .reset:active {
+      transform: translateY(1px);
+    }
+
+    .reset:focus-visible {
+      outline: 3px solid rgba(55, 111, 229, 0.5);
+      outline-offset: 2px;
+    }
+
+    .reset svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 21px;
+    }
+
+    .compare-card {
+      min-width: 0;
+      padding: 15px 15px 13px;
+      background: #f8f8fb;
+      border: 1px solid rgba(25, 27, 42, 0.075);
+      border-radius: 17px;
+    }
+
+    .compare-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .compare-title h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .control-dot {
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .dot-field {
+      background: #8179d8;
+      box-shadow: 0 0 0 3px rgba(129, 121, 216, 0.13);
+    }
+
+    .dot-cta {
+      background: #4596e6;
+      box-shadow: 0 0 0 3px rgba(69, 150, 230, 0.14);
+    }
+
+    .target-pill {
+      margin-left: auto;
+      color: var(--faint);
+      font: 500 9px/1.3 var(--mono);
+      white-space: nowrap;
+    }
+
+    .compare-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .compare-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--faint);
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    .compare-number {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .compare-number b {
+      font-size: clamp(23px, 2.3vw, 30px);
+      font-weight: 600;
+      letter-spacing: -0.06em;
+    }
+
+    .compare-number small {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .compare-delta {
+      min-width: max-content;
+      padding-bottom: 1px;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .delta-value {
+      display: block;
+      color: #7d5b18;
+      font: 600 10.5px/1.4 var(--mono);
+      white-space: nowrap;
+    }
+
+    .delta-word {
+      display: block;
+      color: var(--faint);
+      font-size: 10px;
+    }
+
+    .compare-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+      color: var(--faint);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .compare-foot b {
+      color: var(--ink);
+      font: 600 10px/1.5 var(--mono);
+    }
+
+    .verdict {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin-top: 14px;
+      padding: 12px 13px;
+      color: #24563f;
+      background: #f0faf5;
+      border: 1px solid #cce8d8;
+      border-radius: 15px;
+    }
+
+    .verdict[data-state="warn"] {
+      color: #6d5317;
+      background: #fffaf0;
+      border-color: #ecdaae;
+    }
+
+    .verdict[data-state="fail"] {
+      color: #7c3131;
+      background: #fff4f4;
+      border-color: #edc9c9;
+    }
+
+    .verdict-mark {
+      display: grid;
+      flex: 0 0 auto;
+      width: 21px;
+      height: 21px;
+      margin-top: 1px;
+      place-items: center;
+      color: #fff;
+      background: #24865d;
+      border-radius: 50%;
+      font: 700 12px/1 var(--mono);
+    }
+
+    .verdict[data-state="warn"] .verdict-mark {
+      color: #4d3a0e;
+      background: #e4b956;
+    }
+
+    .verdict[data-state="fail"] .verdict-mark {
+      background: #b64c4c;
+    }
+
+    .verdict strong {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+    }
+
+    .verdict p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .formula {
+      margin: 13px 0 0;
+      color: var(--faint);
+      font: 500 9.5px/1.5 var(--mono);
+    }
+
+    /* Measured data, separated visually from the live test. */
+    .evidence {
+      position: relative;
+      margin-top: 20px;
+      padding: clamp(22px, 3.2vw, 34px);
+      overflow: hidden;
+      color: #f4f6fb;
+      background: #171a24;
+      border-radius: 26px;
+      box-shadow: 0 32px 70px -46px rgba(14, 17, 31, 0.9);
+    }
+
+    .evidence::before {
+      position: absolute;
+      top: -190px;
+      right: -120px;
+      width: 540px;
+      height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(92, 120, 219, 0.37), transparent);
+      pointer-events: none;
+      content: "";
+    }
+
+    .evidence > * {
+      position: relative;
+    }
+
+    .evidence .panel-kicker {
+      color: #99a3c2;
+    }
+
+    .evidence-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 0.72fr);
+      gap: 28px;
+      align-items: end;
+    }
+
+    .evidence h2 {
+      margin: 7px 0 0;
+      color: #fff;
+      font-size: clamp(25px, 3vw, 36px);
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+      font-weight: 700;
+    }
+
+    .evidence-intro {
+      margin: 0;
+      color: #b8c0d8;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 25px;
+    }
+
+    .evidence-card {
+      min-width: 0;
+      padding: 17px 17px 15px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 18px;
+    }
+
+    .evidence-card.accent {
+      color: #11213a;
+      background: #dcecff;
+      border-color: transparent;
+    }
+
+    .ev-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ev-top h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .ev-top .control-dot {
+      box-shadow: none;
+    }
+
+    .evidence-card:not(.accent) .dot-field {
+      background: #a8a0ff;
+    }
+
+    .evidence-card:not(.accent) .dot-cta {
+      background: #6ab6ff;
+    }
+
+    .evidence-card.accent .control-dot {
+      background: #1d4e9e;
+    }
+
+    .ev-top small {
+      margin-left: auto;
+      color: #98a3c1;
+      font: 500 9px/1.3 var(--mono);
+      white-space: nowrap;
+    }
+
+    .evidence-card.accent .ev-top small {
+      color: #4f6b96;
+    }
+
+    .ev-ratio {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 22px 0 16px;
+    }
+
+    .ev-ratio strong {
+      font: 600 clamp(34px, 4vw, 47px)/1 var(--mono);
+      letter-spacing: -0.065em;
+    }
+
+    .ev-ratio span {
+      color: inherit;
+      font: 500 9.5px/1.3 var(--mono);
+      letter-spacing: 0.06em;
+      opacity: 0.58;
+      text-transform: uppercase;
+    }
+
+    .ev-data {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .ev-data > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .ev-data > div + div {
+      margin-top: 7px;
+    }
+
+    .evidence-card.accent .ev-data > div {
+      border-color: rgba(17, 33, 58, 0.14);
+    }
+
+    .ev-data dt {
+      opacity: 0.58;
+    }
+
+    .ev-data dd {
+      margin: 0;
+      font: 500 10.5px/1.5 var(--mono);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .ev-conclusion {
+      margin: 23px 0 0;
+      padding-top: 17px;
+      color: #cfd5e7;
+      border-top: 1px solid rgba(255, 255, 255, 0.13);
+      font-size: 12.5px;
+      line-height: 1.75;
+    }
+
+    .ev-conclusion strong {
+      color: #fff;
+      font-weight: 650;
+    }
+
+    .method {
+      margin: 11px 0 0;
+      color: #8e98b5;
+      font-size: 10.5px;
+      line-height: 1.7;
+    }
+
+    .page-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 24px;
+      margin-top: 18px;
+      padding: 0 4px;
+      color: var(--faint);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 640px;
+        margin-right: auto;
+        margin-left: auto;
+      }
+
+      .calibrator-panel {
+        padding: 26px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+      }
+
+      .source-meta {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        border-top: 0;
+      }
+
+      .source-meta > div {
+        display: block;
+        padding: 9px 10px;
+        background: rgba(255, 255, 255, 0.45);
+        border: 1px solid var(--line);
+        border-radius: 11px;
+      }
+
+      .source-meta dt {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .source-meta dd {
+        font-size: 10.5px;
+        white-space: normal;
+      }
+
+      .evidence-head {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .evidence-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .evidence-card {
+        display: grid;
+        grid-template-columns: minmax(95px, 0.65fr) minmax(0, 1fr);
+        column-gap: 18px;
+        align-items: center;
+      }
+
+      .ev-top {
+        grid-column: 1 / -1;
+      }
+
+      .ev-ratio {
+        grid-column: 1;
+        margin: 15px 0 6px;
+      }
+
+      .ev-data {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        align-self: end;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .preview-panel {
+        padding: 16px 14px 14px;
+      }
+
+      .calibrator-panel {
+        padding: 21px 18px 20px;
+      }
+
+      .panel-head {
+        margin-bottom: 14px;
+      }
+
+      .panel-pill {
+        padding: 6px 8px;
+        font-size: 9px;
+      }
+
+      .calibrator-top {
+        display: block;
+      }
+
+      .calibrator-title h2 {
+        max-width: 100%;
+      }
+
+      .radius-output {
+        margin-top: 15px;
+      }
+
+      .radius-output output {
+        font-size: 52px;
+      }
+
+      .compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .compare-main {
+        align-items: center;
+      }
+
+      .compare-number b {
+        font-size: 29px;
+      }
+
+      .evidence {
+        border-radius: 22px;
+      }
+
+      .evidence-card {
+        display: block;
+      }
+
+      .ev-ratio {
+        margin: 18px 0 14px;
+      }
+
+      .ev-data {
+        margin-top: 0;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .board-caption {
+        column-gap: 8px;
+        font-size: 8.5px;
+      }
+
+      .board-caption span + span::before {
+        margin-right: 8px;
+      }
+
+      .source-meta {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .source-meta > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .source-meta dt {
+        margin-bottom: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .reset:active {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#calibration">跳到圆角校样</a>
+
+  <main class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">QQ Login / Radius Study</p>
+        <h1>QQ 登录圆角校样</h1>
+        <p class="lede">
+          只用 1 个输入框和 1 个按钮，按截图尺寸重建一块 394px 画板。
+          拖动同一个圆角值，看看它能不能同时贴合原图里的两处圆角。
+        </p>
+      </div>
+
+      <dl class="source-meta" aria-label="校样依据">
+        <div><dt>SOURCE</dt><dd>1280 × 2772</dd></div>
+        <div><dt>CANVAS</dt><dd>394 px</dd></div>
+        <div><dt>INPUT / BUTTON</dt><dd>40.41 / 46.57 px</dd></div>
+      </dl>
+    </header>
+
+    <section class="workspace" id="calibration" aria-label="圆角校准台">
+      <article class="panel preview-panel">
+        <header class="panel-head">
+          <div class="panel-title-wrap">
+            <span class="panel-index" aria-hidden="true">01</span>
+            <div>
+              <p class="panel-kicker">Test specimen</p>
+              <h2>一个输入框，一个按钮</h2>
+            </div>
+          </div>
+          <span class="panel-pill">394 × 520</span>
+        </header>
+
+        <div class="board" id="board">
+          <label class="sr-only" for="phoneSample">手机号码（圆角校样）</label>
+          <div class="field">
+            <span class="dial-code" aria-hidden="true">
+              +86
+              <svg viewBox="0 0 14 14" fill="none" focusable="false">
+                <path d="M2.5 5 7 9.5 11.5 5" stroke="currentColor" stroke-width="1.45"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <input id="phoneSample" type="tel" inputmode="numeric" autocomplete="off"
+              placeholder="输入手机号码" aria-describedby="canvasNote">
+          </div>
+          <button class="cta" type="button" disabled>登录</button>
+        </div>
+
+        <p class="board-caption" id="canvasNote">
+          <span>宽 299.16</span>
+          <span>高 59.08 / 47.40</span>
+          <span>圆角 = 同一个变量</span>
+        </p>
+      </article>
+
+      <section class="panel calibrator-panel" aria-labelledby="calibratorTitle">
+        <div class="calibrator-top">
+          <div class="calibrator-title">
+            <p class="panel-kicker">Live calibration</p>
+            <h2 id="calibratorTitle">拖动，找一个共同值。</h2>
+          </div>
+          <div class="radius-output" aria-label="当前统一圆角">
+            <output id="radiusOut" for="radius">13.4</output><span>px</span>
+          </div>
+        </div>
+
+        <div class="range-block">
+          <div class="range-head">
+            <label for="radius">统一圆角半径</label>
+            <span class="range-badge">@394 基准画板</span>
+          </div>
+          <div class="range-wrap">
+            <input id="radius" type="range" min="8" max="20" step="0.1" value="13.4"
+              aria-describedby="verdictDetail toleranceNote">
+          </div>
+          <div class="range-scale" aria-hidden="true">
+            <span>8</span><span>13.4</span><span>20</span>
+          </div>
+          <div class="range-foot">
+            <p class="tolerance" id="toleranceNote">校样容差：任一控件半径误差 ≤ 1.5px</p>
+            <button class="reset" id="reset" type="button">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                <path d="M3.2 6.3A5.2 5.2 0 1 1 2.8 9.5M3.2 2.8v3.7h3.7"
+                  stroke="currentColor" stroke-width="1.35" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+              回到推荐值
+            </button>
+          </div>
+        </div>
+
+        <div class="compare-grid" aria-label="当前圆角与截图实测值对比">
+          <article class="compare-card" data-control="field">
+            <div class="compare-title">
+              <span class="control-dot dot-field" aria-hidden="true"></span>
+              <h3>输入框</h3>
+              <span class="target-pill">原图 12.44</span>
+            </div>
+            <div class="compare-main">
+              <div>
+                <span class="compare-label">当前半径</span>
+                <span class="compare-number"><b class="js-current">13.40</b><small>px</small></span>
+              </div>
+              <div class="compare-delta">
+                <span class="delta-value js-delta">+0.96 px</span>
+                <span class="delta-word js-direction">偏圆</span>
+              </div>
+            </div>
+            <div class="compare-foot">
+              <span>r / h <b class="js-ratio">22.7%</b></span>
+              <span>原图 <b>21.1%</b></span>
+            </div>
+          </article>
+
+          <article class="compare-card" data-control="button">
+            <div class="compare-title">
+              <span class="control-dot dot-cta" aria-hidden="true"></span>
+              <h3>登录按钮</h3>
+              <span class="target-pill">原图 14.33</span>
+            </div>
+            <div class="compare-main">
+              <div>
+                <span class="compare-label">当前半径</span>
+                <span class="compare-number"><b class="js-current">13.40</b><small>px</small></span>
+              </div>
+              <div class="compare-delta">
+                <span class="delta-value js-delta">−0.93 px</span>
+                <span class="delta-word js-direction">偏方</span>
+              </div>
+            </div>
+            <div class="compare-foot">
+              <span>r / h <b class="js-ratio">28.3%</b></span>
+              <span>原图 <b>30.2%</b></span>
+            </div>
+          </article>
+        </div>
+
+        <div class="verdict" id="verdict" data-state="pass">
+          <span class="verdict-mark" id="verdictMark" aria-hidden="true">✓</span>
+          <div>
+            <strong id="verdictTitle">通过 · 最大偏差 0.96 px</strong>
+            <p id="verdictDetail">按 394 画板的 ±1.5px 容差，一个统一值能兼顾两端；它是折中值，不是原图的精确单值。</p>
+          </div>
+        </div>
+
+        <p class="formula">r = (12.44 + 14.33) ÷ 2 = 13.39 → 13.4 px @394</p>
+      </section>
+    </section>
+
+    <section class="evidence" aria-labelledby="evidenceTitle">
+      <header class="evidence-head">
+        <div>
+          <p class="panel-kicker">Measured, then unified</p>
+          <h2 id="evidenceTitle">先量原图，再取一个值。</h2>
+        </div>
+        <p class="evidence-intro">
+          原图的两个控件并不是同一个 r/h。下面的统一值是一个有意的视觉折中，
+          不是把不等于说成等于。
+        </p>
+      </header>
+
+      <div class="evidence-grid">
+        <article class="evidence-card">
+          <div class="ev-top">
+            <span class="control-dot dot-field" aria-hidden="true"></span>
+            <h3>输入框 × 2</h3>
+            <small>两框互相复核</small>
+          </div>
+          <p class="ev-ratio"><strong>21.1<small>%</small></strong><span>r / h</span></p>
+          <dl class="ev-data">
+            <div><dt>截图半径</dt><dd>40.41 px</dd></div>
+            <div><dt>折算 @394</dt><dd>12.44 px</dd></div>
+            <div><dt>控件高</dt><dd>191.95 px</dd></div>
+          </dl>
+        </article>
+
+        <article class="evidence-card">
+          <div class="ev-top">
+            <span class="control-dot dot-cta" aria-hidden="true"></span>
+            <h3>登录按钮</h3>
+            <small>短而更圆</small>
+          </div>
+          <p class="ev-ratio"><strong>30.2<small>%</small></strong><span>r / h</span></p>
+          <dl class="ev-data">
+            <div><dt>截图半径</dt><dd>46.57 px</dd></div>
+            <div><dt>折算 @394</dt><dd>14.33 px</dd></div>
+            <div><dt>控件高</dt><dd>154.00 px</dd></div>
+          </dl>
+        </article>
+
+        <article class="evidence-card accent">
+          <div class="ev-top">
+            <span class="control-dot" aria-hidden="true"></span>
+            <h3>统一折中标准</h3>
+            <small>一个值 · 两端等距</small>
+          </div>
+          <p class="ev-ratio"><strong>13.4<small>px</small></strong><span>@394 canvas</span></p>
+          <dl class="ev-data">
+            <div><dt>最大偏差</dt><dd>0.96 px</dd></div>
+            <div><dt>r / 控件宽</dt><dd>4.47%</dd></div>
+            <div><dt>1280 图等效</dt><dd>43.49 px</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <p class="ev-conclusion">
+        <strong>结论：</strong>输入框的半径约为高度的 1 : 4.75，按钮约为 1 : 3.31；
+        绝对半径也相差约 6.2px。若必须只保留一个值，<strong>13.4px @394</strong>
+        （866 预览宽下约 29.4px，1280 原图宽下约 43.5px）是让两端误差相等的折中。
+        若要逐像素贴合，则分别用 12.44px 与 14.33px。
+      </p>
+      <p class="method">
+        测量口径：对 1280 × 2772 归一化图取控件底色与填色的 50% 过零连续轮廓，
+        对四角圆弧做最小二乘拟合，再对两个输入框共 8 个角与按钮 4 个角取均值。
+        JPEG 压缩会带来约 ±1–2px 的单角读数波动；394 画板按原图宽等比缩放。
+      </p>
+    </section>
+
+    <footer class="page-footer">
+      <span>仅作 QQ 登录截图的圆角视觉校样，不接入登录服务，也不是 QQ 官方设计规范。</span>
+      <span>1 个输入框 · 1 个按钮 · 同一个圆角变量</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CANVAS_WIDTH = 394;
+      const RECOMMENDED = 13.4;
+      const TOLERANCE = 1.5;
+      const controls = {
+        field: { target: 12.44, height: 59.08 },
+        button: { target: 14.33, height: 47.4 },
+      };
+
+      const root = document.documentElement;
+      const board = document.getElementById("board");
+      const range = document.getElementById("radius");
+      const output = document.getElementById("radiusOut");
+      const reset = document.getElementById("reset");
+      const verdict = document.getElementById("verdict");
+      const verdictMark = document.getElementById("verdictMark");
+      const verdictTitle = document.getElementById("verdictTitle");
+      const verdictDetail = document.getElementById("verdictDetail");
+
+      const cards = [...document.querySelectorAll("[data-control]")].map((card) => ({
+        root: card,
+        ...controls[card.dataset.control],
+        current: card.querySelector(".js-current"),
+        delta: card.querySelector(".js-delta"),
+        direction: card.querySelector(".js-direction"),
+        ratio: card.querySelector(".js-ratio"),
+      }));
+
+      function signed(value) {
+        const safe = Math.abs(value) < 0.005 ? 0 : value;
+        return `${safe >= 0 ? "+" : "−"}${Math.abs(safe).toFixed(2)}`;
+      }
+
+      function updateScale() {
+        const k = board.clientWidth / CANVAS_WIDTH;
+        board.style.setProperty("--k", k.toFixed(5));
+      }
+
+      function update(radius) {
+        root.style.setProperty("--radius", `${radius.toFixed(2)}px`);
+        output.textContent = radius.toFixed(1);
+        range.style.setProperty(
+          "--pct",
+          `${((radius - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`
+        );
+        range.setAttribute("aria-valuetext", `${radius.toFixed(1)} 像素`);
+
+        let maxError = 0;
+        for (const card of cards) {
+          const delta = radius - card.target;
+          const ratio = (radius / card.height) * 100;
+          maxError = Math.max(maxError, Math.abs(delta));
+          card.current.textContent = radius.toFixed(2);
+          card.delta.textContent = `${signed(delta)} px`;
+          card.direction.textContent =
+            Math.abs(delta) < 0.005 ? "吻合" : delta > 0 ? "偏圆" : "偏方";
+          card.ratio.textContent = `${ratio.toFixed(1)}%`;
+        }
+
+        const state = maxError <= TOLERANCE ? "pass" : maxError <= 2.5 ? "warn" : "fail";
+        verdict.dataset.state = state;
+        if (state === "pass") {
+          verdictMark.textContent = "✓";
+          verdictTitle.textContent = `通过 · 最大偏差 ${maxError.toFixed(2)} px`;
+          verdictDetail.textContent =
+            "按 394 画板的 ±1.5px 容差，一个统一值能兼顾两端；它是折中值，不是原图的精确单值。";
+        } else if (state === "warn") {
+          verdictMark.textContent = "!";
+          verdictTitle.textContent = `临界 · 最大偏差 ${maxError.toFixed(2)} px`;
+          verdictDetail.textContent =
+            "已经超出 ±1.5px 校样容差，圆角差异开始可见；回到 13.4px 可落在推荐折中点上。";
+        } else {
+          verdictMark.textContent = "×";
+          verdictTitle.textContent = `不达标 · 最大偏差 ${maxError.toFixed(2)} px`;
+          verdictDetail.textContent =
+            "与原图圆角差距明显；这个值不能同时代表输入框和按钮。";
+        }
+
+        range.setAttribute("aria-valuetext", `${radius.toFixed(1)} 像素，${verdictTitle.textContent}`);
+      }
+
+      range.addEventListener("input", () => update(Number(range.value)));
+      reset.addEventListener("click", () => {
+        range.value = String(RECOMMENDED);
+        update(RECOMMENDED);
+        range.focus({ preventScroll: true });
+      });
+
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(updateScale).observe(board);
+      } else {
+        window.addEventListener("resize", updateScale);
+      }
+
+      updateScale();
+      update(Number(range.value));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
+#include "Generated.xcconfig"
+
+// 微信开放平台 AppID，用于支付回调 URL scheme；发布前替换为真实 AppID。
+PAYMENT_WECHAT_APP_ID = wx

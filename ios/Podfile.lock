@@ -1,0 +1,53 @@
+PODS:
+  - AlipaySDK-iOS (15.8.30)
+  - AMap3DMap (11.2.100):
+    - AMapFoundation (>= 1.9.0)
+  - AMapFoundation (1.9.1)
+  - csp_amap_flutter_map (1.0.1):
+    - AMap3DMap
+    - Flutter
+  - Flutter (1.0.0)
+  - media_kit_libs_ios_video (1.0.4):
+    - Flutter
+  - media_kit_video (0.0.1):
+    - Flutter
+  - WechatOpenSDK-XCFramework (2.0.7)
+
+DEPENDENCIES:
+  - AlipaySDK-iOS
+  - csp_amap_flutter_map (from `.symlinks/plugins/csp_amap_flutter_map/ios`)
+  - Flutter (from `Flutter`)
+  - media_kit_libs_ios_video (from `.symlinks/plugins/media_kit_libs_ios_video/ios`)
+  - media_kit_video (from `.symlinks/plugins/media_kit_video/ios`)
+  - WechatOpenSDK-XCFramework
+
+SPEC REPOS:
+  trunk:
+    - AlipaySDK-iOS
+    - AMap3DMap
+    - AMapFoundation
+    - WechatOpenSDK-XCFramework
+
+EXTERNAL SOURCES:
+  csp_amap_flutter_map:
+    :path: ".symlinks/plugins/csp_amap_flutter_map/ios"
+  Flutter:
+    :path: Flutter
+  media_kit_libs_ios_video:
+    :path: ".symlinks/plugins/media_kit_libs_ios_video/ios"
+  media_kit_video:
+    :path: ".symlinks/plugins/media_kit_video/ios"
+
+SPEC CHECKSUMS:
+  AlipaySDK-iOS: 913a1df564c64798903e71cf3d63141d9e1904d2
+  AMap3DMap: 4718171fccb20e827d48ce9cefb20d67f35441f1
+  AMapFoundation: 8c511ce0584873bc6febb071365b2bfd62ce4a11
+  csp_amap_flutter_map: fef280bfa2fc34fb7cce2716ee3399cc79edf32f
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  media_kit_libs_ios_video: 5a18affdb97d1f5d466dc79988b13eff6c5e2854
+  media_kit_video: 1746e198cb697d1ffb734b1d05ec429d1fcd1474
+  WechatOpenSDK-XCFramework: 5df9b250e9839dcc306ad8b00f46822eead1ed47
+
+PODFILE CHECKSUM: e1736bd1208fd677ba203d1240f12bc714e986de
+
+COCOAPODS: 1.16.2

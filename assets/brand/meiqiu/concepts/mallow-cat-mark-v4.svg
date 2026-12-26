@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1170" viewBox="0 0 1600 1170">
+<defs>
+  <linearGradient id="catBlue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5C92FF"/><stop offset="0.55" stop-color="#3F79FA"/><stop offset="1" stop-color="#2D62F1"/>
+  </linearGradient>
+</defs>
+<rect width="1600" height="1170" fill="#F6F7FA"/>
+<text x="64" y="43" font-family="Noto Sans SC" font-size="14" font-weight="700" fill="#3B77EF" text-anchor="start" letter-spacing="2.2">MALLOW  /  CAT MARK  /  ROUND 04</text><text x="64" y="114" font-family="Noto Sans SC" font-size="60" font-weight="800" fill="#152532" text-anchor="start" letter-spacing="0">这次，猫来当主角。</text><text x="66" y="155" font-family="Noto Sans SC" font-size="20" font-weight="500" fill="#5C6875" text-anchor="start" letter-spacing="0">m 回归普通字母；猫只用一个白色大形。蓝取自你截图里那组蓝色 App 的主色，约 #3B77EF。</text><text x="1536" y="43" font-family="Noto Sans SC" font-size="12" font-weight="600" fill="#5C6875" text-anchor="end" letter-spacing="1.5">BLUE SAMPLED FROM THE HOME SCREEN  ·  DEC 2026</text><text x="1536" y="92" font-family="Noto Sans SC" font-size="21" font-weight="500" fill="#5C6875" text-anchor="end" letter-spacing="0">one cat, one shape</text><line x1="64" y1="181" x2="1536" y2="181" stroke="#E0E5ED" stroke-width="1"/><rect x="64" y="203" width="724" height="716" rx="26" fill="#FFFFFF" stroke="#E0E5ED" stroke-width="1.2"/><rect x="92" y="228" width="45" height="45" rx="13" fill="#EAF2FF"/><text x="114.5" y="260" font-family="Noto Sans SC" font-size="22" font-weight="800" fill="#3B77EF" text-anchor="middle" letter-spacing="0">A</text><text x="149" y="260" font-family="Noto Sans SC" font-size="33" font-weight="700" fill="#152532" text-anchor="start" letter-spacing="0">小猫团子</text><text x="150" y="286" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#5C6875" text-anchor="start" letter-spacing="1.0">CHUBBY CAT  ·  WINK</text><rect x="690" y="234" width="70" height="31" rx="15.5" fill="#3B77EF"/><text x="725" y="255" font-family="Noto Sans SC" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">推荐</text><svg x="257.0" y="303" width="338" height="338" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-big">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-big)"/></svg><text x="92" y="681" font-family="Noto Sans SC" font-size="18.5" font-weight="500" fill="#152532" text-anchor="start" letter-spacing="0">圆滚滚的整只猫，一只眼在眨，尾巴卷成一个小问号。</text><text x="92" y="710" font-family="Noto Sans SC" font-size="14" font-weight="500" fill="#5C6875" text-anchor="start" letter-spacing="0">毛茸茸的身体就是一个大形；胡须是两道干净的留白切口。</text><line x1="92" y1="739" x2="760" y2="739" stroke="#E0E5ED" stroke-width="1"/><text x="92" y="770" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#5C6875" text-anchor="start" letter-spacing="0">实际尺寸 · 96 / 64 / 48 / 32 / 24 / 16 px</text><svg x="110" y="784.0" width="96" height="96" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-96">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-96)"/></svg><svg x="226" y="800.0" width="64" height="64" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-64">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-64)"/></svg><svg x="310" y="808.0" width="48" height="48" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-48">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-48)"/></svg><svg x="378" y="816.0" width="32" height="32" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-32">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-32)"/></svg><svg x="430" y="820.0" width="24" height="24" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-24">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-24)"/></svg><svg x="474" y="824.0" width="16" height="16" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-full-16">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-full-16)"/></svg><rect x="812" y="203" width="724" height="716" rx="26" fill="#FFFFFF" stroke="#E0E5ED" stroke-width="1.2"/><rect x="840" y="228" width="45" height="45" rx="13" fill="#F1F3F7"/><text x="862.5" y="260" font-family="Noto Sans SC" font-size="22" font-weight="800" fill="#5C6875" text-anchor="middle" letter-spacing="0">B</text><text x="897" y="260" font-family="Noto Sans SC" font-size="33" font-weight="700" fill="#152532" text-anchor="start" letter-spacing="0">猫猫脸</text><text x="898" y="286" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#5C6875" text-anchor="start" letter-spacing="1.0">CAT FACE  ·  DIRECT</text><rect x="1424" y="234" width="84" height="31" rx="15.5" fill="#F1F3F7"/><text x="1466" y="255" font-family="Noto Sans SC" font-size="13.5" font-weight="600" fill="#5C6875" text-anchor="middle" letter-spacing="0">更直接</text><svg x="1005.0" y="303" width="338" height="338" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-big">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-big)"/></svg><text x="840" y="681" font-family="Noto Sans SC" font-size="18.5" font-weight="500" fill="#152532" text-anchor="start" letter-spacing="0">更经典的猫脸：大眼、小鼻、两片胡须，轮廓最干净。</text><text x="840" y="710" font-family="Noto Sans SC" font-size="14" font-weight="500" fill="#5C6875" text-anchor="start" letter-spacing="0">如果希望图标签名感更弱一点，这一版更直接。</text><line x1="840" y1="739" x2="1508" y2="739" stroke="#E0E5ED" stroke-width="1"/><text x="840" y="770" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#5C6875" text-anchor="start" letter-spacing="0">实际尺寸 · 96 / 64 / 48 / 32 / 24 / 16 px</text><svg x="858" y="784.0" width="96" height="96" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-96">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-96)"/></svg><svg x="974" y="800.0" width="64" height="64" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-64">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-64)"/></svg><svg x="1058" y="808.0" width="48" height="48" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-48">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-48)"/></svg><svg x="1126" y="816.0" width="32" height="32" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-32">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-32)"/></svg><svg x="1178" y="820.0" width="24" height="24" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-24">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-24)"/></svg><svg x="1222" y="824.0" width="16" height="16" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-face-16">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="256" cy="283" rx="172" ry="158"/>
+  <path d="M 126 194 Q 119 115 158 57 Q 173 36 192 58 L 241 136 Z"/>
+  <path d="M 386 194 Q 393 115 354 57 Q 339 36 320 58 L 271 136 Z"/>
+</g>
+<g fill="black">
+  <path d="M 170 146 Q 166 102 186 77 L 213 121 Z"/>
+  <path d="M 342 146 Q 346 102 326 77 L 299 121 Z"/>
+  <ellipse cx="193" cy="275" rx="20" ry="28"/>
+  <ellipse cx="319" cy="275" rx="20" ry="28"/>
+  <path d="M 242 317 Q 256 309 270 317 Q 269 336 256 343 Q 243 336 242 317 Z"/>
+  <path d="M 236 352 Q 246 364 256 354 Q 266 364 276 352" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+  <path d="M 166 263 L 93 250 M 170 287 L 97 292 M 346 263 L 419 250 M 342 287 L 415 292" fill="none" stroke="black" stroke-width="12" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-face-16)"/></svg><rect x="64" y="956" width="1472" height="130" rx="25" fill="#152532"/><svg x="96" y="975" width="92" height="92" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#catBlue)"/><defs><mask id="m-lockup">
+<rect width="512" height="512" fill="black"/>
+<g fill="white">
+  <ellipse cx="236" cy="216" rx="122" ry="113"/>
+  <path d="M 146 162 Q 142 103 174 55 Q 187 38 204 58 L 249 122 Z"/>
+  <path d="M 326 162 Q 330 103 298 55 Q 285 38 268 58 L 223 122 Z"/>
+  <ellipse cx="236" cy="344" rx="172" ry="143"/>
+  <path d="M 389 459 C 436 447 466 414 468 377 C 470 342 445 315 421 326 C 398 337 407 368 426 370 C 439 371 446 358 437 348" fill="none" stroke="white" stroke-width="27" stroke-linecap="round"/>
+</g>
+<g fill="black">
+  <path d="M 180 131 Q 176 94 192 73 L 217 109 Z"/>
+  <path d="M 292 131 Q 296 94 280 73 L 255 109 Z"/>
+  <ellipse cx="197" cy="210" rx="17" ry="25"/>
+  <path d="M 258 211 Q 276 199 294 211" fill="none" stroke="black" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 224 240 Q 236 233 248 240 Q 247 257 236 263 Q 225 257 224 240 Z"/>
+  <path d="M 219 274 Q 228 284 236 275 Q 244 284 253 274" fill="none" stroke="black" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 154 204 L 86 192 M 158 227 L 90 232 M 318 204 L 386 192 M 314 227 L 382 232" fill="none" stroke="black" stroke-width="11" stroke-linecap="round"/>
+</g>
+</mask></defs>
+<rect width="512" height="512" fill="white" mask="url(#m-lockup)"/></svg><g transform="translate(208 1041)"><g transform="scale(0.092 -0.092)" fill="#FFF5E5"><path transform="translate(0.00 0)" d="M493.6005859375 330.64013671875V217.16015625H345.19970703125V311.719970703125Q345.19970703125 346.27978515625 325.059814453125 362.0596923828125Q304.919921875 377.839599609375 274.64013671875 377.839599609375Q252.76025390625 377.839599609375 235.160400390625 371.2596435546875Q217.560546875 364.6796875 205.920654296875 357.759765625V217.16015625H57.519775390625V372.760009765625Q57.519775390625 398.080078125 68.2998046875 414.360107421875Q79.079833984375 430.64013671875 99.31982421875 444.400146484375Q131.639892578125 466.72021484375 179.97998046875 480.740234375Q228.320068359375 494.76025390625 280.2001953125 494.76025390625Q328.16015625 494.76025390625 370.2001953125 480.020263671875Q412.240234375 465.2802734375 443.400390625 434.480224609375Q450.92041015625 427.72021484375 458.3404541015625 421.2001953125Q465.760498046875 414.68017578125 469.760498046875 406.68017578125Q479.800537109375 390.880126953125 486.7005615234375 371.1201171875Q493.6005859375 351.360107421875 493.6005859375 330.64013671875ZM781.280517578125 316.47998046875V217.16015625H632.879638671875V311.719970703125Q632.879638671875 346.27978515625 613.999755859375 362.0596923828125Q595.119873046875 377.839599609375 564.080078125 377.839599609375Q541.240234375 377.839599609375 520.5203857421875 368.65966796875Q499.800537109375 359.479736328125 485.20068359375 346.159912109375L406.840087890625 432.2802734375Q439.68017578125 457.520263671875 482.0601806640625 476.1402587890625Q524.440185546875 494.76025390625 585.2802734375 494.76025390625Q637.000244140625 494.76025390625 681.8203125 477.000244140625Q726.640380859375 459.240234375 753.96044921875 420.0601806640625Q781.280517578125 380.880126953125 781.280517578125 316.47998046875ZM57.519775390625 262.56005859375H205.920654296875V1.239990234375Q196.360595703125 -1.52001953125 178.3804931640625 -4.4000244140625Q160.400390625 -7.280029296875 139.2802734375 -7.280029296875Q97 -7.280029296875 77.2598876953125 7.6800537109375Q57.519775390625 22.64013671875 57.519775390625 62.160400390625ZM345.19970703125 262.56005859375H493.6005859375V1.239990234375Q484.04052734375 -1.52001953125 465.9404296875 -4.4000244140625Q447.84033203125 -7.280029296875 426.960205078125 -7.280029296875Q384.43994140625 -7.280029296875 364.81982421875 7.6800537109375Q345.19970703125 22.64013671875 345.19970703125 62.160400390625ZM632.879638671875 262.56005859375H781.280517578125V1.239990234375Q771.720458984375 -1.52001953125 753.620361328125 -4.4000244140625Q735.520263671875 -7.280029296875 714.64013671875 -7.280029296875Q672.119873046875 -7.280029296875 652.499755859375 7.6800537109375Q632.879638671875 22.64013671875 632.879638671875 62.160400390625Z"/><path transform="translate(828.00 0)" d="M255.2001953125 94.560546875Q278.199951171875 94.560546875 300.3798828125 99.260498046875Q322.559814453125 103.96044921875 333.039794921875 110.4404296875V206.039794921875L248.560302734375 198.35986328125Q214.800537109375 195.8798828125 195.12060546875 183.719970703125Q175.440673828125 171.56005859375 175.440673828125 147.72021484375Q175.440673828125 123.640380859375 194.300537109375 109.1004638671875Q213.160400390625 94.560546875 255.2001953125 94.560546875ZM248.880126953125 494.76025390625Q352.600341796875 494.76025390625 414.6204833984375 451.5802001953125Q476.640625 408.400146484375 476.640625 316.800048828125V89.68017578125Q476.640625 64.64013671875 463.58056640625 49.340087890625Q450.5205078125 34.0400390625 431.240478515625 22.52001953125Q401.160400390625 4.9599609375 356.600341796875 -5.280029296875Q312.040283203125 -15.52001953125 255.2001953125 -15.52001953125Q152.840087890625 -15.52001953125 92.219970703125 24.1400146484375Q31.599853515625 63.800048828125 31.599853515625 142.920166015625Q31.599853515625 210.960205078125 73.579833984375 247.3602294921875Q115.559814453125 283.76025390625 198.639892578125 292.2802734375L332.27978515625 306.2802734375V318.320068359375Q332.27978515625 352.35986328125 305.6998291015625 367.3797607421875Q279.119873046875 382.399658203125 230.39990234375 382.399658203125Q192.43994140625 382.399658203125 155.699951171875 373.439697265625Q118.9599609375 364.479736328125 89.9599609375 351.759765625Q78.159912109375 360.27978515625 69.7598876953125 376.619873046875Q61.35986328125 392.9599609375 61.35986328125 410.56005859375Q61.35986328125 453.2802734375 107.080078125 471.84033203125Q135.60009765625 483.560302734375 174.14013671875 489.1602783203125Q212.68017578125 494.76025390625 248.880126953125 494.76025390625Z"/><path transform="translate(1349.00 0)" d="M63.23974609375 264 211.640625 261.1201171875V1.239990234375Q202.08056640625 -1.52001953125 184.1004638671875 -4.4000244140625Q166.120361328125 -7.280029296875 145.000244140625 -7.280029296875Q102.719970703125 -7.280029296875 82.9798583984375 7.6800537109375Q63.23974609375 22.64013671875 63.23974609375 62.160400390625ZM211.640625 184.359619140625 63.23974609375 186.99951171875V651.0400390625Q72.7998046875 653.800048828125 90.89990234375 656.6800537109375Q109 659.56005859375 129.880126953125 659.56005859375Q173.160400390625 659.56005859375 192.4005126953125 644.97998046875Q211.640625 630.39990234375 211.640625 590.11962890625Z"/><path transform="translate(1612.00 0)" d="M63.23974609375 264 211.640625 261.1201171875V1.239990234375Q202.08056640625 -1.52001953125 184.1004638671875 -4.4000244140625Q166.120361328125 -7.280029296875 145.000244140625 -7.280029296875Q102.719970703125 -7.280029296875 82.9798583984375 7.6800537109375Q63.23974609375 22.64013671875 63.23974609375 62.160400390625ZM211.640625 184.359619140625 63.23974609375 186.99951171875V651.0400390625Q72.7998046875 653.800048828125 90.89990234375 656.6800537109375Q109 659.56005859375 129.880126953125 659.56005859375Q173.160400390625 659.56005859375 192.4005126953125 644.97998046875Q211.640625 630.39990234375 211.640625 590.11962890625Z"/><path transform="translate(1875.00 0)" d="M542.760498046875 240.1201171875Q542.760498046875 161.56005859375 511.47939861818554 104.34708898207721Q480.19829918949614 47.13411937040441 423.2220109443832 15.927045036764707Q366.24572269927035 -15.280029296875 289.16015625 -15.280029296875Q212.53796528660973 -15.280029296875 155.34893869799237 15.47998046875Q98.159912109375 46.239990234375 66.7398681640625 103.52001953125Q35.31982421875 160.800048828125 35.31982421875 240.1201171875Q35.31982421875 318.5277696692425 67.2398681640625 375.50399713930875Q99.159912109375 432.480224609375 156.3599853515625 463.6202392578125Q213.56005859375 494.76025390625 289.443549721928 494.76025390625Q365.32704085010596 494.76025390625 422.2396591962394 463.27621116863907Q479.1522775423729 431.79216843102813 510.95638779462394 374.59615745770157Q542.760498046875 317.400146484375 542.760498046875 240.1201171875ZM288.98449361549234 377.839599609375Q241.92041015625 377.839599609375 214.58056640625 341.73974609375Q187.24072265625 305.639892578125 187.24072265625 240.1201171875Q187.24072265625 172.84033203125 214.11673767925942 137.240478515625Q240.99275270226883 101.640625 289.16015625 101.640625Q337.39990234375 101.640625 364.1197509765625 137.740478515625Q390.839599609375 173.84033203125 390.839599609375 240.1201171875Q390.839599609375 304.8798828125 363.79531284548204 341.3597412109375Q336.75102608158903 377.839599609375 288.98449361549234 377.839599609375Z"/><path transform="translate(2441.00 0)" d="M391.84033203125 290.039306640625Q380.680419921875 239.95947265625 364.740478515625 186.839599609375Q348.800537109375 133.7197265625 334.360595703125 87.83984375Q319.920654296875 41.9599609375 310.7607421875 14.1201171875Q298.960693359375 3.800048828125 277.9405517578125 -2.6199951171875Q256.92041015625 -9.0400390625 227.76025390625 -9.0400390625Q193.52001953125 -9.0400390625 167.099853515625 1.02001953125Q140.6796875 11.080078125 131.879638671875 29.920166015625Q122.6396484375 49.920166015625 111.2796630859375 86.7801513671875Q99.919677734375 123.64013671875 87.939697265625 171.5001220703125Q75.959716796875 219.360107421875 64.23974609375 271.10009765625Q52.519775390625 322.840087890625 42.9197998046875 371.4600830078125Q33.31982421875 420.080078125 26.83984375 458.840087890625Q39.159912109375 471.16015625 59.5400390625 480.5802001953125Q79.920166015625 490.000244140625 104.80029296875 490.000244140625Q135.96044921875 490.000244140625 155.340576171875 475.7001953125Q174.720703125 461.400146484375 179.480712890625 427Q189.24072265625 359.15966796875 197.3206787109375 308.439697265625Q205.400634765625 257.7197265625 211.820556640625 222.0599365234375Q218.240478515625 186.400146484375 222.660400390625 163.5203857421875Q227.080322265625 140.640625 229.80029296875 128.24072265625H233.80029296875Q239.520263671875 150.720703125 251.960205078125 198.380615234375Q264.400146484375 246.04052734375 281.4400634765625 307.680419921875Q298.47998046875 369.3203125 314.8798828125 432.2001953125Q332 441.76025390625 349.840087890625 446.9202880859375Q367.68017578125 452.080322265625 392.080322265625 452.080322265625Q423.00048828125 452.080322265625 444.880615234375 442.1602783203125Q466.7607421875 432.240234375 473.040771484375 411.64013671875Q490.960693359375 351.000244140625 506.640625 294.0003662109375Q522.320556640625 237.00048828125 534.1405029296875 193.4805908203125Q545.96044921875 149.960693359375 550.680419921875 128.000732421875H555.680419921875Q569.560302734375 207.880615234375 584.0201416015625 295.8204345703125Q598.47998046875 383.76025390625 609.39990234375 471.880126953125Q640.1201171875 490.000244140625 676.84033203125 490.000244140625Q707.5205078125 490.000244140625 727.400634765625 476.68017578125Q747.28076171875 463.360107421875 747.28076171875 431.159912109375Q747.28076171875 416.35986328125 741.9207763671875 384.9798583984375Q736.560791015625 353.599853515625 727.8408203125 313.119873046875Q719.120849609375 272.639892578125 707.90087890625 227.7999267578125Q696.680908203125 182.9599609375 685.3409423828125 141.1199951171875Q674.0009765625 99.280029296875 663.781005859375 65.9400634765625Q653.56103515625 32.60009765625 646.0810546875 14.1201171875Q635.0009765625 4.0400390625 609.82080078125 -2.5Q584.640625 -9.0400390625 555.96044921875 -9.0400390625Q482.280029296875 -9.0400390625 469.199951171875 27.440185546875Q459.760009765625 54.320068359375 445.56005859375 97.179931640625Q431.360107421875 140.039794921875 417.3001708984375 190.7596435546875Q403.240234375 241.4794921875 391.84033203125 290.039306640625Z"/></g></g><text x="96" y="1084" font-family="Noto Sans SC" font-size="12" font-weight="600" fill="#9DB7D9" text-anchor="start" letter-spacing="1.5">NEW LOCKUP  /  猫 + 素体字标</text><text x="940" y="994" font-family="Noto Sans SC" font-size="12" font-weight="700" fill="#9DB7D9" text-anchor="start" letter-spacing="1.6">BLUE SAMPLED FROM</text><text x="940" y="1023" font-family="Noto Sans SC" font-size="27" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="0">#3B77EF</text><text x="940" y="1048" font-family="Noto Sans SC" font-size="14" font-weight="500" fill="#C8D9F1" text-anchor="start" letter-spacing="0">腾讯会议 · 铁路12306</text><text x="940" y="1069" font-family="Noto Sans SC" font-size="14" font-weight="500" fill="#C8D9F1" text-anchor="start" letter-spacing="0">个人所得税 · 汽车之家</text><rect x="1180" y="994" width="300" height="30" rx="15" fill="url(#catBlue)"/><text x="1180" y="1050" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#C8D9F1" text-anchor="start" letter-spacing="0">新底色渐变  #5C92FF → #2D62F1</text><text x="1180" y="1072" font-family="Noto Sans SC" font-size="13" font-weight="500" fill="#9DB7D9" text-anchor="start" letter-spacing="0">不再用偏灰青的旧深蓝</text><text x="64" y="1130" font-family="Noto Sans SC" font-size="12" font-weight="600" fill="#5C6875" text-anchor="start" letter-spacing="1.5">VECTOR  ·  MONOCHROME FIRST  ·  VIBRANT BLUE  ·  BALOO 2 BOLD</text><text x="1536" y="1130" font-family="Noto Sans SC" font-size="12" font-weight="500" fill="#5C6875" text-anchor="end" letter-spacing="0">mallow  /  cat mark exploration</text></svg>

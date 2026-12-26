@@ -1,0 +1,205 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <!-- webrtc-sdk NetworkMonitor 需要；缺少会在 JNI 层 fatal check 崩溃 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- 照护日历的本机预约提醒：重启后恢复排程、在有权限时精确到点；
+         未授予精确闹钟权限时退回非精确排程并向用户如实提示。 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- 宠物照片识别建档与学业举证相册选材（wechat_assets_picker/photo_manager）：
+         Android 13+ 用媒体权限；Android 12 及以下需要 READ_EXTERNAL_STORAGE。
+         WRITE_EXTERNAL_STORAGE 仅由 camera_android_camerax 插件清单带入
+         （maxSdk 28），App 不写外部存储，保留显式移除。
+
+         **不声明 READ_MEDIA_VISUAL_USER_SELECTED**（用户口径 2026-10-29：
+         「预期应该就默认就是全部相册，没有部分授权这种判定和限制……打开就是
+         全部的完整的相册就可以了」）：Android 14+ 只要声明了这条权限，系统授权框
+         就会给出第三个选项「仅选择照片和视频」，用户一旦点它，App 只能看到挑中的
+         那几张，相册还会挂一屏「部分授权」的提示。不声明时系统只给「允许 / 不允许」
+         两档，允许即整本相册——相册打开就是完整的。 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <!-- tools:node="remove" 兜底：photo_manager 若在插件清单里重新声明这条权限，
+         合并时也一并去掉，保证系统永远不会再给出「部分授权」那一档。 -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <application
+        android:label="煤球宠物"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <!-- 关闭 Impeller、改用 Skia(OpenGL) 渲染。
+             2026-10-12 真机实测（HUAWEI WLZ-AN00 / Kirin 990 / Mali-G76，Android 13）：
+             毛球小屋上下滑动在 Impeller(Vulkan) 下只有 12.4fps（UI 线程 ~53ms/帧、
+             Raster ~45ms/帧，而 GPU 只跑到 166~277MHz、上限 600MHz，进程内
+             IplrVkFenceWait 长期等待），切 Skia 后同一手势 59.0fps（帧间隔 17.0ms）。
+             同机「我的」页两种后端都是 60fps，故按页面内容取舍；详见
+             codex_log/ui调整日志.md「毛球小屋滑动卡顿」。 -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+        <!-- 高德 Android SDK Key：与 Dart 侧共用本地 .env 的 AMAP_ANDROID_API_KEY，
+             由 Gradle 填入 manifestPlaceholder，不要写死在这里。 -->
+        <meta-data
+            android:name="com.amap.api.v2.apikey"
+            android:value="${amapAndroidApiKey}" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- 邀请深链：furball-home://invite?code=<邀请码> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="furball-home"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        <!-- 微信支付完成后点击「返回商家」，微信按包名显式拉起
+             com.haimingsun.meiqiu.wxapi.WXPayEntryActivity（opensdk 6.x
+             返回通道为显式组件 + token/checksum，不依赖 scheme intent-filter，
+             与微信官方接入模板一致，因此不声明 intent-filter）。
+             必须使用 wxapi 包下的真实 Activity 而非 activity-alias：alias 指向
+             exported=false 的 target 时，部分系统/微信版本会拒绝启动，表现为
+             点击「返回商家」毫无反应；exported=true 是微信回跳的硬性要求。
+             MainActivity 使用空 taskAffinity，本回调必须同样声明空 taskAffinity：
+             launchMode=singleTask 会按 taskAffinity 查找任务，只有 affinity 匹配
+             才能并入 MainActivity 所在任务并把 App 带回前台；否则系统会为回调
+             单独建栈，回调 finish 后前台仍停留在微信（与支付宝 PayResultActivity
+             的 taskAffinity="" 修复同理）。 -->
+        <activity
+            android:name=".wxapi.WXPayEntryActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".wxapi.WXEntryActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- 支付宝 App Pay 回传结果时，SDK 结果 Activity 默认使用应用包名
+             作为 taskAffinity，而 MainActivity 使用空 affinity，二者不在同一
+             任务栈会导致先回到 App、随后系统又把前台切回支付宝。这里把 SDK
+             结果页并入 MainActivity 的空 affinity 任务。 -->
+        <activity
+            android:name="com.alipay.sdk.app.PayResultActivity"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            tools:replace="android:launchMode" />
+        <activity
+            android:name="com.alipay.sdk.app.AlipayResultActivity"
+            android:taskAffinity="" />
+        <!-- 照护日历本地通知：到点触发接收器 + 重启 / 更新后恢复排程。 -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- 地图导航：检测设备上是否安装了高德/百度/腾讯地图（Android 11+ 包可见性）。
+             高德/百度/腾讯的 intent-filter 都声明了 host（如 amapuri://route/plan、
+             androidamap://navi），
+             只按 scheme 声明的 <queries> 匹配不上，因此必须同时按包名声明可见性。 -->
+        <package android:name="com.autonavi.minimap" />
+        <package android:name="com.baidu.BaiduMap" />
+        <package android:name="com.tencent.map" />
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="amapuri"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="androidamap"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="baidumap"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="qqmap"/>
+        </intent>
+        <!-- 微信/支付宝 App 支付：Android 11+ 需要声明包可见性。 -->
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.eg.android.AlipayGphone" />
+        <package android:name="com.eg.android.AlipayGphoneRC" />
+        <package android:name="hk.alipay.wallet" />
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="alipays"/>
+        </intent>
+        <!-- 邀请分享：检测并拉起微信/QQ 客户端。 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="weixin"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="mqq"/>
+        </intent>
+    </queries>
+</manifest>

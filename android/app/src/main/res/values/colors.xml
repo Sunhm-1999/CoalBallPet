@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与进入 App 背景图（auth-background.webp）顶部同色，冷启动窗口无缝接入。 -->
+    <color name="launch_canvas">#EFF0F4</color>
+    <color name="pet_canvas">#FFF5EB</color>
+    <color name="pet_surface">#FFFDF9</color>
+    <!-- 与 Flutter 侧品牌实色 PetColors.coral（#FA6247）同值，随 2026-10 主题色一起换。 -->
+    <color name="pet_coral">#FA6247</color>
+</resources>

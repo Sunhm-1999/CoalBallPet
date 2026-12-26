@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 冷启动窗口（Android 5.0–11）：直接铺进入 App 的同一张背景图，不显示 logo。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_canvas" />
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/launch_background_image" />
+    </item>
+</layer-list>

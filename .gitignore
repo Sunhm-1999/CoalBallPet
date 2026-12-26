@@ -1,0 +1,68 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.~*.pptx
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+.AGENTS.md
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+# golden 测试失败时写出的 diff 图，属本地产物，不纳入版本库。
+/test/failures/
+# 共享出图 harness（`dart tool/preview_shots.dart`）的产物：本地产物，不入库（AGENTS §30/§48）。
+/.preview/
+/.preview-baseline/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/html/
+/coverage/
+./html
+
+# 本地环境变量（Flutter 用 --dart-define-from-file=.env 读取）
+# 真实 Key 只放 .env，只提交不含值的 .env.example。
+.env
+.env.*
+!.env.example
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+/official_website/*.zip
+
+# 临时出图 / 探测用例（工作区用，不入库，见 AGENTS §48）
+.preview-probe/
+
+# DSH 会话临时工作目录（截图、构建日志、探测脚本等本地产物，不入库）
+/.dsh_tmp/
