@@ -359,6 +359,7 @@ class _MonthHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      header: true,
       button: true,
       label: semanticLabel,
       child: ExcludeSemantics(
@@ -487,7 +488,7 @@ class _CalendarEmptyIcon extends StatelessWidget {
       dimension: PetArchiveCalendarStyle.calendarEmptyIconSize,
       child: Center(
         child: MiuixIcon(
-          vector: MiuixIcons.os4.folder,
+          vector: MiuixIcons.os4.folderFill,
           size: PetArchiveCalendarStyle.calendarEmptyIconSize,
           tint: PetColors.textTertiary,
         ),
