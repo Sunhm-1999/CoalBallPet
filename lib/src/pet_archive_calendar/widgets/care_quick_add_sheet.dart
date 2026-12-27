@@ -39,13 +39,16 @@ Future<DateTime?> showCareQuickAddSheet(BuildContext context) {
         screenSize.width,
         PetArchiveCalendarStyle.quickSheetMaxWidth,
       );
-      final maxHeight =
-          screenSize.height * PetArchiveCalendarStyle.quickSheetMaxHeightFactor;
       final availableHeight =
           screenSize.height -
           viewInsets -
           screenPadding.top -
           PetArchiveCalendarStyle.smallGap;
+      // 键盘弹出时按键盘上方的剩余空间取 55%，避免弹窗继续向屏幕顶部铺开；
+      // 键盘收起时仍按整屏高度的 55% 限制。
+      final heightBase = viewInsets > 0 ? availableHeight : screenSize.height;
+      final maxHeight =
+          heightBase * PetArchiveCalendarStyle.quickSheetMaxHeightFactor;
       final height = math.max(0.0, math.min(maxHeight, availableHeight));
       return Padding(
         padding: EdgeInsets.only(bottom: viewInsets),
