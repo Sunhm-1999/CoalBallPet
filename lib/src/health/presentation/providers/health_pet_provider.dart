@@ -28,22 +28,3 @@ final healthPetProvider = Provider<HomePet?>((ref) {
   }
   return pets.isEmpty ? null : pets.first;
 });
-
-/// 健康页的品种标准查询入参，统一从这里换算（健康数据区用）。
-BreedStandardQueryFields healthQueryOf(HomePet? pet) {
-  final bool cat = pet?.species == HomePetSpecies.cat;
-  return (
-    species: cat ? 'cat' : 'dog',
-    breedName: pet?.breed ?? '',
-    ageYears: pet?.ageYears,
-    weightKg: pet?.weightKg,
-  );
-}
-
-/// 健康页查询字段的轻量载体。
-typedef BreedStandardQueryFields = ({
-  String species,
-  String breedName,
-  int? ageYears,
-  double? weightKg,
-});

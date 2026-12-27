@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,17 +10,12 @@ import '../../../theme/pet_tokens.dart';
 import '../../../widgets/common_messages.dart';
 import '../../../widgets/pet_illustration_background.dart';
 import '../../../widgets/pet_header_switcher.dart';
-import '../../../widgets/prototype_pull_to_refresh.dart';
 import '../../../widgets/tab_shell_bridge.dart';
-import '../providers/health_baseline_providers.dart';
-import '../providers/health_history_provider.dart';
 import '../providers/health_pet_provider.dart';
-import 'health_data_section.dart';
 
-/// 「健康」Tab：六个维度的趋势数据区。
+/// 「健康」Tab。
 ///
-/// 按「运动 / 饮食 / 睡眠 / 如厕 / 体征 / 摄像头」六个分签给 7 天趋势、
-/// 个体基线带与周对周对比。
+/// 当前只保留顶部宠物切换条与无宠物空态，中间内容区等待整体重做。
 class HealthTabPage extends ConsumerStatefulWidget {
   const HealthTabPage({this.tabShellBridge, super.key});
 
@@ -35,8 +28,6 @@ class HealthTabPage extends ConsumerStatefulWidget {
 
 class _HealthTabPageState extends ConsumerState<HealthTabPage>
     with AutomaticKeepAliveClientMixin {
-  final ScrollController _scrollController = ScrollController();
-
   @override
   bool get wantKeepAlive => true;
 
@@ -56,40 +47,15 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   }
 
   void _attachBridge() {
-    widget.tabShellBridge?.attach(
-      scrollToTop: _scrollToTop,
-      routePopAllowed: _allowsPop,
-    );
+    widget.tabShellBridge?.attach(routePopAllowed: _allowsPop);
   }
 
   bool _allowsPop() => true;
 
-  void _scrollToTop() {
-    if (!_scrollController.hasClients) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _scrollController.jumpTo(0);
-      return;
-    }
-    _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   @override
   void dispose() {
     widget.tabShellBridge?.detach();
-    _scrollController.dispose();
     super.dispose();
-  }
-
-  Future<void> _refresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 260));
-    if (!mounted) return;
-    // 健康历史是健康页的唯一数据源；重新读一次本地记录与品种标准表。
-    ref.invalidate(healthHistoryProvider);
-    ref.invalidate(petBaselineCatalogProvider);
   }
 
   void _openHomeTab() {
@@ -129,23 +95,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                         homeLabel: commonMessages.navHome,
                         onOpenHome: _openHomeTab,
                       )
-                    : PrototypePullToRefresh(
-                        keyPrefix: 'health-pull-refresh',
-                        onRefresh: _refresh,
-                        child: ListView(
-                          controller: _scrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            PetSizes.pageGutter,
-                            PetSpacing.s3,
-                            PetSizes.pageGutter,
-                            MediaQuery.paddingOf(context).bottom +
-                                PetSizes.bottomNavigationFloatingExtent +
-                                PetSizes.dockedBottomNavigationClearance,
-                          ),
-                          children: <Widget>[const HealthDataSection()],
-                        ),
-                      ),
+                    : const SizedBox.expand(),
               ),
             ],
           ),
