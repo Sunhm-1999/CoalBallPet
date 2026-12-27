@@ -9,6 +9,7 @@ import '../data/pet_demo_data.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_models.dart';
 import '../theme/pet_tokens.dart';
+import 'pet_avatar_image.dart';
 import 'pet_header_press_feedback.dart';
 import 'pet_row_avatar.dart';
 
@@ -33,13 +34,16 @@ class PetHeaderSwitcher extends ConsumerStatefulWidget {
 }
 
 class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
-  static const double _slotWidth = 56;
-  static const double _itemGap = 4;
-  static const double _itemExtent = _slotWidth + _itemGap;
+  static const double _selectedSize = 56;
+  static const double _unselectedSlotWidth = 44;
+  static const double _itemGap = 2;
+
+  /// 未选中项（44 + 2）的步长；选中项自身宽 56，但前后各项仍按这个步长排。
+  static const double _itemStride = _unselectedSlotWidth + _itemGap;
   static const double _fadeExtent = PetSpacing.s5;
-  static const double _selectedRingWidth = 3;
-  static const double _selectedRingPadding = 2;
-  static const double _selectedAvatarSize = 46;
+  static const double _selectedRingWidth = 2;
+  static const double _selectedAvatarSize =
+      _selectedSize - _selectedRingWidth * 2;
   static const double _unselectedAvatarSize = 36;
   static const Color _maskOpaque = Color(0xFFFFFFFF);
   static const Color _maskTransparent = Color(0x00FFFFFF);
@@ -123,8 +127,8 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
       if (index < 0) return;
 
       final ScrollPosition position = _scrollController.position;
-      final double left = index * _itemExtent;
-      final double right = left + _slotWidth;
+      final double left = index * _itemStride;
+      final double right = left + _selectedSize;
       final double viewport = position.viewportDimension;
       double target = position.pixels;
       if (left < position.pixels) {
@@ -241,7 +245,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
               : 0;
           final double contentWidth = pets.isEmpty
               ? 0
-              : pets.length * _itemExtent - _itemGap;
+              : (pets.length - 1) * _itemStride + _selectedSize;
           final bool canScroll = contentWidth > width + 0.5;
           final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
 
@@ -255,6 +259,9 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
             itemBuilder: (BuildContext context, int index) {
               final HomePet pet = pets[index];
               final bool selected = pet.petId == selectedId;
+              final double itemWidth = selected
+                  ? _selectedSize
+                  : _unselectedSlotWidth;
               return Padding(
                 padding: EdgeInsets.only(
                   right: index == pets.length - 1 ? 0 : _itemGap,
@@ -265,7 +272,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
                   selected: selected,
                   onTap: () => _selectPet(pet),
                   child: SizedBox(
-                    width: _slotWidth,
+                    width: itemWidth,
                     height: PetHeaderSwitcher.height,
                     child: Center(
                       child: AnimatedSwitcher(
@@ -331,24 +338,30 @@ class _SelectedPetAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool cat = pet.species == HomePetSpecies.cat;
+    const double radius = PetRadius.cardLarge;
     return Container(
-      width: _PetHeaderSwitcherState._slotWidth,
-      height: _PetHeaderSwitcherState._slotWidth,
-      padding: const EdgeInsets.all(
-        _PetHeaderSwitcherState._selectedRingPadding,
-      ),
+      width: _PetHeaderSwitcherState._selectedSize,
+      height: _PetHeaderSwitcherState._selectedSize,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: PetColors.coral,
           width: _PetHeaderSwitcherState._selectedRingWidth,
         ),
       ),
-      child: PetRowAvatar(
-        size: _PetHeaderSwitcherState._selectedAvatarSize,
-        asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
-        networkUrl: pet.avatarUrl,
-        imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(
+          radius - _PetHeaderSwitcherState._selectedRingWidth,
+        ),
+        child: PetAvatarImage(
+          asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
+          networkUrl: pet.avatarUrl,
+          imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          decodeWidth: (_PetHeaderSwitcherState._selectedAvatarSize * 2)
+              .round(),
+        ),
       ),
     );
   }
