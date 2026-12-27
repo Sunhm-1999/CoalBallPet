@@ -60,3 +60,13 @@
 | 悬浮底栏选中图标圆底落影 | `PetShadows.xs` |
 | 悬浮底栏选中图标上跃位移 | `16dp`、`PetMotion.tabIconHopDistance` |
 | 悬浮底栏选中图标上跃弹簧 | `PetMotion.tabIconHopMass`、`PetMotion.tabIconHopStiffness`、`PetMotion.tabIconHopDampingRatio` |
+
+## 7. 全局文本与控件色
+
+| 名称 | 值 |
+| --- | --- |
+| 辅助文字 | `#8A8F98` |
+| 白色主要文字 | `#F7F8F8` |
+| 黑色主要文字 | `#1D1D1F` |
+| 按钮未选中状态颜色 | `#BFD9FF` |
+| 样板底色 | `#F5F5F7` |
