@@ -458,25 +458,55 @@ final class PetArchiveCalendarMessages {
   // ---------------------------------------------------------------- 快捷记录
   String get quickAddContentLabel => _t('内容', 'What happened');
   String get quickAddScheduleTab => _t('日程', 'Schedule');
-  String get quickAddTodayLabel => _t('今天', 'Today');
-  String get quickAddTomorrowLabel => _t('明天', 'tomorrow');
 
-  /// 弹窗顶部浮着的日期时间胶囊：今天 + 从 [start] 起一小时的时间段。
-  String quickAddTodayRange(DateTime start, DateTime end) {
+  /// 快捷记录顶部日期时间胶囊的日期描述：前后两天内用今天 / 昨天 / 前天 /
+  /// 明天 / 后天，超过两天显示带年份的完整日期。
+  String _quickAddDayLabel(
+    DateTime date,
+    DateTime today, {
+    bool lowerCaseRelative = false,
+  }) {
+    final diff = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    final relative = switch (diff) {
+      -2 => _t('前天', 'The day before yesterday'),
+      -1 => _t('昨天', 'Yesterday'),
+      0 => _t('今天', 'Today'),
+      1 => _t('明天', 'Tomorrow'),
+      2 => _t('后天', 'The day after tomorrow'),
+      _ => null,
+    };
+    if (relative == null) return dateFull(date);
+    if (lowerCaseRelative && _en) {
+      return '${relative[0].toLowerCase()}${relative.substring(1)}';
+    }
+    return relative;
+  }
+
+  /// 弹窗顶部浮着的日期时间胶囊：日期取自日历选中日，时间仍是从当前时间起
+  /// 一小时；跨零点时结束时间带上次日日期描述。
+  String quickAddDateRange(
+    DateTime date, {
+    required DateTime today,
+    required DateTime start,
+    required DateTime end,
+  }) {
     final startText = timeLabel(start.hour * 60 + start.minute);
     final endText = timeLabel(end.hour * 60 + end.minute);
-    final crossesDay =
-        start.year != end.year ||
-        start.month != end.month ||
-        start.day != end.day;
-    return _t(
-      crossesDay
-          ? '$quickAddTodayLabel $startText~$quickAddTomorrowLabel $endText'
-          : '$quickAddTodayLabel $startText~$endText',
-      crossesDay
-          ? 'Today $startText–${quickAddTomorrowLabel.toLowerCase()} $endText'
-          : 'Today $startText–$endText',
+    final startLabel = _quickAddDayLabel(date, today);
+    final separator = _en ? '–' : '~';
+    if (isSameLocalDay(start, end)) {
+      return '$startLabel $startText$separator$endText';
+    }
+    final endLabel = _quickAddDayLabel(
+      DateTime(date.year, date.month, date.day + 1),
+      today,
+      lowerCaseRelative: true,
     );
+    return '$startLabel $startText$separator$endLabel $endText';
   }
 
   String get quickTypeNoneLabel => _t('无', 'None');

@@ -23,8 +23,11 @@ import '../care_quick_types.dart';
 import 'care_page_widgets.dart';
 import 'care_quick_type_sheet.dart';
 
-/// 点右下角加号后升起的快捷记录弹窗；保存成功时返回写入的日期（固定为今天）。
-Future<DateTime?> showCareQuickAddSheet(BuildContext context) {
+/// 点右下角加号后升起的快捷记录弹窗；保存成功时返回写入的日期（日历选中的日期）。
+Future<DateTime?> showCareQuickAddSheet(
+  BuildContext context, {
+  required DateTime initialDate,
+}) {
   return showModalBottomSheet<DateTime>(
     context: context,
     isScrollControlled: true,
@@ -57,7 +60,7 @@ Future<DateTime?> showCareQuickAddSheet(BuildContext context) {
           child: SizedBox(
             width: width,
             height: height,
-            child: const CareQuickAddSheet(),
+            child: CareQuickAddSheet(initialDate: initialDate),
           ),
         ),
       );
@@ -66,7 +69,9 @@ Future<DateTime?> showCareQuickAddSheet(BuildContext context) {
 }
 
 class CareQuickAddSheet extends ConsumerStatefulWidget {
-  const CareQuickAddSheet({super.key});
+  const CareQuickAddSheet({required this.initialDate, super.key});
+
+  final DateTime initialDate;
 
   @override
   ConsumerState<CareQuickAddSheet> createState() => _CareQuickAddSheetState();
@@ -158,7 +163,7 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
     final customTypes = ref.read(careArchiveProvider).value.customTypes;
     final typeId = _effectiveTypeId(customTypes);
     final customType = _customTypeById(customTypes, typeId);
-    final today = ref.read(careTodayProvider);
+    final selectedDate = dateOnly(widget.initialDate);
     final availablePetIds = <String>{
       for (final pet in ref.read(homePetsProvider)) pet.petId,
     };
@@ -168,7 +173,7 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
         .createCalendarEntry(
           title: content,
           type: careQuickEntryType(typeId),
-          date: today,
+          date: selectedDate,
           petIds: _selectedPetIds
               .where(availablePetIds.contains)
               .toList(growable: false),
@@ -177,7 +182,7 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
         );
     if (!mounted) return;
     if (saved) {
-      Navigator.of(context).pop(today);
+      Navigator.of(context).pop(selectedDate);
       return;
     }
     setState(() => _saving = false);
@@ -204,6 +209,8 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
     final petSummary = selectedPets.isEmpty
         ? messages.unassignedPetLabel
         : messages.joinNames(selectedPets.map((pet) => pet.name));
+    final selectedDate = dateOnly(widget.initialDate);
+    final today = dateOnly(_now);
     final rangeStart = _quickRangeStart(_now);
     final rangeEnd = rangeStart.add(const Duration(hours: 1));
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -357,7 +364,12 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          messages.quickAddTodayRange(rangeStart, rangeEnd),
+                          messages.quickAddDateRange(
+                            selectedDate,
+                            today: today,
+                            start: rangeStart,
+                            end: rangeEnd,
+                          ),
                           maxLines: 1,
                           style:
                               PetArchiveCalendarStyle.quickSheetPillTextStyle,
