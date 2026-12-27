@@ -11,9 +11,9 @@ import '../theme/pet_tokens.dart';
 ///
 /// 除触摸外，还支持鼠标拖拽（桌面/Web 下 Flutter 默认
 /// `ScrollBehavior.dragDevices` 不含 mouse）和点击某一项直接选中。
-/// 传入 [selectedIndex] 时绘制居中的暖色选中条，并把选中态传给
-/// [itemBuilder]；选中项变化时播放系统点击音与选择触感（iOS 时间选择器
-/// 式「咔哒」反馈）。
+/// 传入 [selectedIndex] 时把选中态传给 [itemBuilder]；[showHighlight] 为
+/// true 时再绘制居中的暖色选中条。选中项变化时播放系统点击音与选择触感
+/// （iOS 时间选择器式「咔哒」反馈）。
 class PetListWheel extends StatelessWidget {
   const PetListWheel({
     super.key,
@@ -26,6 +26,7 @@ class PetListWheel extends StatelessWidget {
     this.diameterRatio = 1.8,
     this.perspective = 0.003,
     this.highlightInset = 6,
+    this.showHighlight = true,
   });
 
   final FixedExtentScrollController controller;
@@ -43,6 +44,9 @@ class PetListWheel extends StatelessWidget {
   /// 用户口径 2026-10-23：「选择框的左右还被挡住了一些」——体重弹窗传 0，
   /// 让选中框与滚轮同宽；年月滚轮沿用 6dp 的既有观感。
   final double highlightInset;
+
+  /// 是否绘制居中的选中高亮条；默认绘制，纯文字放大的日期滚轮可关闭。
+  final bool showHighlight;
 
   void _selectItem(BuildContext context, int index) {
     if (!controller.hasClients) return;
@@ -73,7 +77,7 @@ class PetListWheel extends StatelessWidget {
     final behavior = baseBehavior.copyWith(
       dragDevices: {...baseBehavior.dragDevices, PointerDeviceKind.mouse},
     );
-    final hasHighlight = selectedIndex != null;
+    final hasHighlight = selectedIndex != null && showHighlight;
     return ScrollConfiguration(
       behavior: behavior,
       child: Stack(

@@ -9,11 +9,12 @@ import '../../widgets/pet_pressable.dart';
 import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
 import '../care_archive_queries.dart';
+import '../care_calendar_day_meta.dart';
 
-/// 煤球小日子的月历：周一开头，按当月实际周数铺满整周，前后月补位日期灰显。
+/// 煤球小日子的月历：周日开头，按当月实际周数铺满整周，前后月补位日期灰显。
 ///
-/// 所有宠物的事项一起显示；每格最多显示两条事项标题，多余用「+N」收尾。没有事项
-/// 的月份保持单行日期格的紧凑高度，让展开后的空态落在月历下方，而不是被月历挤出首屏。
+/// 日期下方固定展示农历日 / 节气 / 节日；当天用「今」和浅蓝圆框标记，有事项的日期
+/// 在底部展示灰色圆点。所有宠物的事项一起显示。
 class CareMonthGrid extends StatelessWidget {
   const CareMonthGrid({
     required this.year,
@@ -37,7 +38,7 @@ class CareMonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final firstDay = DateTime(year, month);
-    final leading = firstDay.weekday - DateTime.monday;
+    final leading = firstDay.weekday % PetArchiveCalendarStyle.daysPerWeek;
     final firstCell = DateTime(year, month, 1 - leading);
     final daysInMonth = DateTime(year, month + 1, 0).day;
     final weekCount =
@@ -49,24 +50,15 @@ class CareMonthGrid extends StatelessWidget {
       textScaler.scale(PetTextSize.caption) * PetTextHeight.single +
           PetArchiveCalendarStyle.smallGap,
     );
-    final eventHeight = math.max(
-      PetArchiveCalendarStyle.monthEventMinHeight,
-      textScaler.scale(PetTextSize.micro) * PetTextHeight.single +
-          PetArchiveCalendarStyle.tightGap,
-    );
-    var maxVisibleEntries = 0;
-    for (var day = 1; day <= daysInMonth; day++) {
-      final count = entriesOnDay(
-        entries,
-        day: DateTime(year, month, day),
-      ).length;
-      maxVisibleEntries = math.max(maxVisibleEntries, math.min(count, 2));
-    }
+    final lunarHeight =
+        textScaler.scale(PetTextSize.micro) * PetTextHeight.single;
     final cellHeight = math.max(
       PetArchiveCalendarStyle.monthViewCellHeight,
       PetArchiveCalendarStyle.monthDateBadgeSize +
-          PetArchiveCalendarStyle.tinyGap * 3 +
-          eventHeight * maxVisibleEntries,
+          PetArchiveCalendarStyle.tinyGap * 2 +
+          lunarHeight +
+          PetArchiveCalendarStyle.statusDot +
+          PetArchiveCalendarStyle.smallGap,
     );
     return Column(
       children: [
@@ -87,7 +79,12 @@ class CareMonthGrid extends StatelessWidget {
                         child: Text(
                           messages.weekdayHeader(index),
                           style: PetTypography.caption.copyWith(
-                            color: PetColors.textTertiary,
+                            color:
+                                index == 0 ||
+                                    index ==
+                                        PetArchiveCalendarStyle.daysPerWeek - 1
+                                ? PetColors.honey
+                                : PetColors.textTertiary,
                             fontWeight: PetTextWeight.medium,
                             height: PetTextHeight.single,
                           ),
@@ -118,7 +115,7 @@ class CareMonthGrid extends StatelessWidget {
                           weekday,
                     ),
                     height: cellHeight,
-                    eventHeight: eventHeight,
+                    lunarHeight: lunarHeight,
                     displayedMonth: firstDay,
                     selectedDay: selectedDay,
                     today: today,
@@ -138,7 +135,7 @@ class _MonthDayCell extends StatelessWidget {
   const _MonthDayCell({
     required this.date,
     required this.height,
-    required this.eventHeight,
+    required this.lunarHeight,
     required this.displayedMonth,
     required this.selectedDay,
     required this.today,
@@ -149,7 +146,7 @@ class _MonthDayCell extends StatelessWidget {
 
   final DateTime date;
   final double height;
-  final double eventHeight;
+  final double lunarHeight;
   final DateTime displayedMonth;
   final DateTime selectedDay;
   final DateTime today;
@@ -163,14 +160,11 @@ class _MonthDayCell extends StatelessWidget {
     final isToday = isSameLocalDay(date, today);
     final inDisplayedMonth =
         date.year == displayedMonth.year && date.month == displayedMonth.month;
-    final dayEntries = entriesOnDay(entries, day: date);
-    final hasPlan = dayEntries.any((entry) => entry.isPlanned);
-    final hasRecord = dayEntries.any((entry) => entry.isCompleted);
-    final visibleEntries = dayEntries.length > 2
-        ? dayEntries.take(1).toList()
-        : dayEntries.take(2).toList();
-    final hiddenCount = dayEntries.length - visibleEntries.length;
-    final foreground = selected
+    final marks = calendarDayMarks(entries, day: date);
+    final hasEntries = marks.planned || marks.completed;
+    final meta = careCalendarDayMeta(date);
+    final selectedFill = selected && !isToday;
+    final foreground = selectedFill
         ? PetColors.onCoral
         : isToday
         ? PetColors.coralDeep
@@ -178,11 +172,11 @@ class _MonthDayCell extends StatelessWidget {
         ? PetColors.text
         : PetColors.textTertiary;
     final semanticDate = isToday
-        ? '${messages.dayLabel(date, today)}，${messages.calendarDaySemantic(date, hasPlan: hasPlan, hasRecord: hasRecord)}'
+        ? '${messages.dayLabel(date, today)}，${messages.calendarDaySemantic(date, hasPlan: marks.planned, hasRecord: marks.completed)}'
         : messages.calendarDaySemantic(
             date,
-            hasPlan: hasPlan,
-            hasRecord: hasRecord,
+            hasPlan: marks.planned,
+            hasRecord: marks.completed,
           );
     return Semantics(
       button: true,
@@ -205,27 +199,31 @@ class _MonthDayCell extends StatelessWidget {
                     height: PetArchiveCalendarStyle.monthDateBadgeSize,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected
-                          ? PetColors.coralDeep
+                      color: selectedFill
+                          ? PetColors.coral
                           : isToday
-                          ? PetColors.peach
+                          ? PetColors.coralSoft
                           : Colors.transparent,
                       shape: BoxShape.circle,
-                      border: isToday && !selected
-                          ? Border.all(color: PetColors.coralLine)
+                      border: isToday
+                          ? Border.all(
+                              color: PetColors.coralLine,
+                              width: PetArchiveCalendarStyle
+                                  .calendarTodayBorderWidth,
+                            )
                           : null,
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        '${date.day}',
+                        isToday ? messages.todayMark : '${date.day}',
                         maxLines: 1,
                         textAlign: TextAlign.center,
-                        style: PetTypography.caption.copyWith(
+                        style: PetTypography.bodyLarge.copyWith(
                           color: foreground,
-                          fontWeight: selected || isToday
+                          fontWeight: isToday || selected
                               ? PetTextWeight.heavy
-                              : PetTextWeight.regular,
+                              : PetTextWeight.medium,
                           height: PetTextHeight.single,
                         ),
                       ),
@@ -233,85 +231,42 @@ class _MonthDayCell extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: PetArchiveCalendarStyle.tinyGap),
-                if (inDisplayedMonth)
-                  for (final entry in visibleEntries)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: PetArchiveCalendarStyle.tinyGap,
-                      ),
-                      child: _MonthEventPill(
-                        entry: entry,
-                        title: messages.entryTitle(entry),
-                        height: eventHeight,
-                      ),
-                    ),
-                if (inDisplayedMonth && hiddenCount > 0)
-                  Container(
-                    height: eventHeight,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PetSpacing.s1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: PetColors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(
-                        PetArchiveCalendarStyle.monthEventRadius,
-                      ),
-                    ),
+                SizedBox(
+                  height: lunarHeight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Text(
-                      '+$hiddenCount',
+                      meta.label,
                       maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      style: PetTypography.caption.copyWith(
-                        color: PetColors.textSecondary,
-                        fontSize: PetTextSize.micro,
+                      style: PetTypography.micro.copyWith(
+                        color: meta.emphasized && inDisplayedMonth
+                            ? PetColors.text
+                            : PetColors.textTertiary,
+                        fontWeight: PetTextWeight.regular,
                         height: PetTextHeight.single,
-                        fontWeight: PetTextWeight.medium,
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: PetArchiveCalendarStyle.tinyGap),
+                SizedBox(
+                  height: PetArchiveCalendarStyle.statusDot,
+                  child: hasEntries
+                      ? Center(
+                          child: Container(
+                            width: PetArchiveCalendarStyle.statusDot,
+                            height: PetArchiveCalendarStyle.statusDot,
+                            decoration: const BoxDecoration(
+                              color: PetColors.textTertiary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthEventPill extends StatelessWidget {
-  const _MonthEventPill({
-    required this.entry,
-    required this.title,
-    required this.height,
-  });
-
-  final CareEntry entry;
-  final String title;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final planned = entry.isPlanned;
-    return Container(
-      height: height,
-      alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: PetSpacing.s1),
-      decoration: BoxDecoration(
-        color: planned ? PetColors.peach : PetColors.successSoft,
-        borderRadius: BorderRadius.circular(
-          PetArchiveCalendarStyle.monthEventRadius,
-        ),
-      ),
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: PetTypography.caption.copyWith(
-          color: planned ? PetColors.coralDeep : PetColors.success,
-          fontSize: PetTextSize.micro,
-          height: PetTextHeight.single,
-          fontWeight: PetTextWeight.medium,
         ),
       ),
     );

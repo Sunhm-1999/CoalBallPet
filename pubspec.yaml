@@ -103,6 +103,8 @@ dependencies:
   share_plus: ^13.3.1
   flutter_miuix: ^1.4.0
   lucide_icons_flutter: ^4.0.5
+  # 煤球小日子月历的农历、节气与节日展示：纯 Dart 计算，不引入平台通道。
+  lunar: ^1.8.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

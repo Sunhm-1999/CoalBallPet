@@ -9,8 +9,9 @@ import '../../widgets/pet_pressable.dart';
 import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
 import '../care_archive_queries.dart';
+import '../care_calendar_day_meta.dart';
 
-/// 煤球小日子默认视图的一周日期条：周一开头，7 列都可点。
+/// 煤球小日子默认视图的一周日期条：周日开头，7 列都可点。
 class CareWeekStrip extends StatelessWidget {
   const CareWeekStrip({
     required this.weekStart,
@@ -35,7 +36,7 @@ class CareWeekStrip extends StatelessWidget {
     final cellHeight = math.max(
       PetArchiveCalendarStyle.weekStripMinHeight,
       textScaler.scale(PetTextSize.caption) * PetTextHeight.single +
-          textScaler.scale(PetTextSize.body) * PetTextHeight.single +
+          textScaler.scale(PetTextSize.micro) * PetTextHeight.single +
           PetArchiveCalendarStyle.weekDateCircleSize +
           PetArchiveCalendarStyle.statusDot +
           PetArchiveCalendarStyle.tinyGap * 5,
@@ -87,9 +88,13 @@ class _WeekDayCell extends StatelessWidget {
     final selected = isSameLocalDay(date, selectedDay);
     final isToday = isSameLocalDay(date, today);
     final marks = calendarDayMarks(entries, day: date);
+    final hasEntries = marks.planned || marks.completed;
+    final meta = careCalendarDayMeta(date);
+    final selectedFill = selected && !isToday;
     final labelDate = isToday ? '${messages.dayLabel(date, today)}，' : '';
     final label =
         '$labelDate${messages.calendarDaySemantic(date, hasPlan: marks.planned, hasRecord: marks.completed)}';
+    final weekday = date.weekday % PetArchiveCalendarStyle.daysPerWeek;
     return Semantics(
       button: true,
       selected: selected,
@@ -105,11 +110,11 @@ class _WeekDayCell extends StatelessWidget {
             children: [
               ExcludeSemantics(
                 child: Text(
-                  messages.weekdayHeader(date.weekday - DateTime.monday),
+                  messages.weekdayHeader(weekday),
                   maxLines: 1,
                   style: PetTypography.caption.copyWith(
-                    color: selected || isToday
-                        ? PetColors.coralDeep
+                    color: weekday == 0 || weekday == 6
+                        ? PetColors.honey
                         : PetColors.textTertiary,
                     fontWeight: PetTextWeight.medium,
                     height: PetTextHeight.single,
@@ -123,31 +128,59 @@ class _WeekDayCell extends StatelessWidget {
                   height: PetArchiveCalendarStyle.weekDateCircleSize,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected
-                        ? PetColors.coralDeep
+                    color: selectedFill
+                        ? PetColors.coral
                         : isToday
-                        ? PetColors.peach
+                        ? PetColors.coralSoft
                         : Colors.transparent,
                     shape: BoxShape.circle,
-                    border: isToday && !selected
-                        ? Border.all(color: PetColors.coralLine)
+                    border: isToday
+                        ? Border.all(
+                            color: PetColors.coralLine,
+                            width: PetArchiveCalendarStyle
+                                .calendarTodayBorderWidth,
+                          )
                         : null,
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      '${date.day}',
+                      isToday ? messages.todayMark : '${date.day}',
                       maxLines: 1,
                       textAlign: TextAlign.center,
-                      style: PetTypography.body.copyWith(
-                        color: selected
+                      style: PetTypography.bodyLarge.copyWith(
+                        color: selectedFill
                             ? PetColors.onCoral
                             : isToday
                             ? PetColors.coralDeep
                             : PetColors.text,
                         fontWeight: selected || isToday
                             ? PetTextWeight.heavy
-                            : PetTextWeight.regular,
+                            : PetTextWeight.medium,
+                        height: PetTextHeight.single,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: PetArchiveCalendarStyle.tinyGap),
+              ExcludeSemantics(
+                child: SizedBox(
+                  height:
+                      MediaQuery.textScalerOf(
+                        context,
+                      ).scale(PetTextSize.micro) *
+                      PetTextHeight.single,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      meta.label,
+                      maxLines: 1,
+                      style: PetTypography.micro.copyWith(
+                        color: meta.emphasized
+                            ? PetColors.text
+                            : PetColors.textTertiary,
+                        fontWeight: PetTextWeight.regular,
                         height: PetTextHeight.single,
                       ),
                     ),
@@ -157,49 +190,22 @@ class _WeekDayCell extends StatelessWidget {
               const SizedBox(height: PetArchiveCalendarStyle.tinyGap),
               SizedBox(
                 height: PetArchiveCalendarStyle.statusDot,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (marks.completed)
-                      const _WeekMark(color: PetColors.success, filled: true),
-                    if (marks.completed && marks.planned)
-                      const SizedBox(width: PetArchiveCalendarStyle.markGap),
-                    if (marks.planned)
-                      const _WeekMark(color: PetColors.coral, filled: false),
-                  ],
-                ),
+                child: hasEntries
+                    ? Center(
+                        child: Container(
+                          width: PetArchiveCalendarStyle.statusDot,
+                          height: PetArchiveCalendarStyle.statusDot,
+                          decoration: const BoxDecoration(
+                            color: PetColors.textTertiary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      )
+                    : null,
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _WeekMark extends StatelessWidget {
-  const _WeekMark({required this.color, required this.filled});
-
-  final Color color;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: PetArchiveCalendarStyle.statusDot,
-      height: PetArchiveCalendarStyle.statusDot,
-      decoration: BoxDecoration(
-        color: filled ? color : Colors.transparent,
-        shape: filled ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: filled
-            ? null
-            : BorderRadius.circular(PetArchiveCalendarStyle.markRadius),
-        border: filled
-            ? null
-            : Border.all(
-                color: color,
-                width: PetArchiveCalendarStyle.markBorderWidth,
-              ),
       ),
     );
   }

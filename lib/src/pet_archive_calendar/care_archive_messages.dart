@@ -115,10 +115,11 @@ final class PetArchiveCalendarMessages {
     return _en ? en[mondayIndex] : '周${zh[mondayIndex]}';
   }
 
-  String weekdayHeader(int mondayIndex) {
-    const zh = <String>['一', '二', '三', '四', '五', '六', '日'];
-    const en = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    return _en ? en[mondayIndex] : zh[mondayIndex];
+  /// 月历 / 周历的星期栏：周日开头，[sundayIndex] 0–6 对应日–六。
+  String weekdayHeader(int sundayIndex) {
+    const zh = <String>['日', '一', '二', '三', '四', '五', '六'];
+    const en = <String>['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    return _en ? en[sundayIndex] : zh[sundayIndex];
   }
 
   String dateShort(DateTime date) => _en
@@ -412,8 +413,13 @@ final class PetArchiveCalendarMessages {
   String get upcomingTitle => _t('接下来', 'Coming up');
   String get noTodayPlans => _t('今天没有任务呦～', 'No plans for today');
   String get noDayPlans => _t('这一天没有任务呦～', 'No plans for this day');
-  String get noTasksHint =>
-      _t('点右下角的「+」，记下一件小事吧', 'Tap + to note something small');
+  String get noTasksHint => _t('点击 + 号创建任务', 'Tap + to create a task');
+  String get todayMark => _t('今', 'T');
+  String calendarPickerYearLabel(int year) => _en ? '$year' : '$year年';
+  String calendarPickerMonthLabel(int month) =>
+      _en ? _enMonthsShort[month - 1] : '$month月';
+  String calendarPickerDayLabel(int day) => _en ? '$day' : '$day日';
+  String get calendarPickerConfirm => _t('确定', 'Done');
   String get noMonthItems => _t('这个月没有事项', 'Nothing scheduled this month');
   String get noMonthItemsHint =>
       _t('记一笔已经发生的，或者约一次以后的照护。', 'Log something that happened, or plan ahead.');

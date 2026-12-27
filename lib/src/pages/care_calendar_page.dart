@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -11,6 +12,7 @@ import '../home/home_models.dart';
 import '../pet_archive_calendar/care_archive_messages.dart';
 import '../pet_archive_calendar/care_archive_models.dart';
 import '../pet_archive_calendar/care_archive_queries.dart';
+import '../pet_archive_calendar/widgets/care_date_picker_sheet.dart';
 import '../pet_archive_calendar/widgets/care_month_grid.dart';
 import '../pet_archive_calendar/widgets/care_page_widgets.dart';
 import '../pet_archive_calendar/widgets/care_quick_add_sheet.dart';
@@ -73,6 +75,17 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
     showFurballToast(context, message: messages.saved);
   }
 
+  Future<void> _openDatePicker(PetArchiveCalendarMessages messages) async {
+    final picked = await showCareDatePickerSheet(
+      context,
+      initialDate: _selectedDay,
+      today: ref.read(careTodayProvider),
+      messages: messages,
+    );
+    if (!mounted || picked == null) return;
+    _selectDay(picked);
+  }
+
   void _openDetail(CareEntry entry) {
     unawaited(
       Navigator.of(context).push<void>(
@@ -124,6 +137,7 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
         selectedDay: _selectedDay,
         expanded: _expanded,
         onSelectDay: _selectDay,
+        onPickDate: () => unawaited(_openDatePicker(messages)),
         onToggleExpanded: _toggleExpanded,
         onOpenEntry: _openDetail,
       );
@@ -161,6 +175,7 @@ class _CalendarBody extends StatelessWidget {
     required this.selectedDay,
     required this.expanded,
     required this.onSelectDay,
+    required this.onPickDate,
     required this.onToggleExpanded,
     required this.onOpenEntry,
   });
@@ -172,6 +187,7 @@ class _CalendarBody extends StatelessWidget {
   final DateTime selectedDay;
   final bool expanded;
   final ValueChanged<DateTime> onSelectDay;
+  final VoidCallback onPickDate;
   final VoidCallback onToggleExpanded;
   final ValueChanged<CareEntry> onOpenEntry;
 
@@ -180,8 +196,9 @@ class _CalendarBody extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final dayEntries = entriesOnDay(data.entries, day: selectedDay);
     final weekStart = selectedDay.subtract(
-      Duration(days: selectedDay.weekday - DateTime.monday),
+      Duration(days: selectedDay.weekday % PetArchiveCalendarStyle.daysPerWeek),
     );
+    final monthTitle = messages.monthTitle(selectedDay.year, selectedDay.month);
     final motion = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : PetMotion.normal;
@@ -204,10 +221,12 @@ class _CalendarBody extends StatelessWidget {
                   0,
                 ),
                 child: _MonthHeading(
-                  title: messages.monthTitle(
-                    selectedDay.year,
-                    selectedDay.month,
+                  title: monthTitle,
+                  semanticLabel: messages.fieldSemantic(
+                    monthTitle,
+                    messages.selectDate,
                   ),
+                  onTap: onPickDate,
                 ),
               ),
             ),
@@ -327,18 +346,49 @@ class _CalendarBody extends StatelessWidget {
 }
 
 class _MonthHeading extends StatelessWidget {
-  const _MonthHeading({required this.title});
+  const _MonthHeading({
+    required this.title,
+    required this.semanticLabel,
+    required this.onTap,
+  });
 
   final String title;
+  final String semanticLabel;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      header: true,
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(title, style: PetTypography.section),
+      button: true,
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: PetPressable(
+          onTap: onTap,
+          borderRadius: PetRadius.control,
+          child: SizedBox(
+            height: PetArchiveCalendarStyle.touchTarget,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PetTypography.cardTitle,
+                    ),
+                  ),
+                  const SizedBox(width: PetArchiveCalendarStyle.tinyGap),
+                  MiuixIcon(
+                    vector: MiuixIcons.os4.expandMore,
+                    size: PetArchiveCalendarStyle.calendarPickerChevronSize,
+                    tint: PetColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -405,7 +455,7 @@ class _CalendarEmptyState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const _CalendarEmptyArt(),
+        const _CalendarEmptyIcon(),
         const SizedBox(height: PetArchiveCalendarStyle.smallGap),
         Text(
           isSameLocalDay(selectedDay, today)
@@ -428,64 +478,19 @@ class _CalendarEmptyState extends StatelessWidget {
   }
 }
 
-class _CalendarEmptyArt extends StatelessWidget {
-  const _CalendarEmptyArt();
+class _CalendarEmptyIcon extends StatelessWidget {
+  const _CalendarEmptyIcon();
 
   @override
   Widget build(BuildContext context) {
     return SizedBox.square(
-      dimension: PetArchiveCalendarStyle.calendarEmptyArtSize,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              color: PetColors.peach,
-              shape: BoxShape.circle,
-            ),
-          ),
-          Container(
-            width: PetArchiveCalendarStyle.calendarEmptyCardSize,
-            height: PetArchiveCalendarStyle.calendarEmptyCardSize,
-            decoration: BoxDecoration(
-              color: PetColors.surface,
-              borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-              border: Border.all(color: PetColors.coralLine),
-              boxShadow: PetShadows.xs,
-            ),
-            child: const Icon(
-              LucideIcons.calendarHeart,
-              size: PetArchiveCalendarStyle.calendarEmptyIconSize,
-              color: PetColors.coral,
-            ),
-          ),
-          const Positioned(
-            top: PetArchiveCalendarStyle.smallGap,
-            right: PetArchiveCalendarStyle.smallGap,
-            child: Icon(
-              LucideIcons.sparkles,
-              size: PetArchiveCalendarStyle.calendarEmptySparkleSize,
-              color: PetColors.coral,
-            ),
-          ),
-          Positioned(
-            left: PetArchiveCalendarStyle.tinyGap,
-            bottom: PetArchiveCalendarStyle.smallGap,
-            child: Container(
-              width: PetArchiveCalendarStyle.calendarEmptyPawSize,
-              height: PetArchiveCalendarStyle.calendarEmptyPawSize,
-              decoration: const BoxDecoration(
-                color: PetColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                LucideIcons.pawPrint,
-                size: PetArchiveCalendarStyle.calendarEmptyPawIconSize,
-                color: PetColors.coral,
-              ),
-            ),
-          ),
-        ],
+      dimension: PetArchiveCalendarStyle.calendarEmptyIconSize,
+      child: Center(
+        child: MiuixIcon(
+          vector: MiuixIcons.os4.folder,
+          size: PetArchiveCalendarStyle.calendarEmptyIconSize,
+          tint: PetColors.textTertiary,
+        ),
       ),
     );
   }
