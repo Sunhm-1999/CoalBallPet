@@ -119,7 +119,7 @@ abstract final class PetArchiveCalendarStyle {
   static const int daysPerWeek = 7;
   static const double weekStripMinHeight = 68;
   static const double weekDateCircleSize = 36;
-  static const double monthViewCellHeight = 78;
+  static const double monthViewCellHeight = 62;
   static const double monthDateBadgeSize = 28;
   static const EdgeInsets monthCellPadding = EdgeInsets.symmetric(
     horizontal: tinyGap,

@@ -10,9 +10,10 @@ import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
 import '../care_archive_queries.dart';
 
-/// 煤球小日子的月历：周一开头，固定 6 周，前后月补位日期灰显。
+/// 煤球小日子的月历：周一开头，按当月实际周数铺满整周，前后月补位日期灰显。
 ///
-/// 所有宠物的事项一起显示；每格最多显示两条事项标题，多余用「+N」收尾。
+/// 所有宠物的事项一起显示；每格最多显示两条事项标题，多余用「+N」收尾。没有事项
+/// 的月份保持单行日期格的紧凑高度，让展开后的空态落在月历下方，而不是被月历挤出首屏。
 class CareMonthGrid extends StatelessWidget {
   const CareMonthGrid({
     required this.year,
@@ -38,6 +39,10 @@ class CareMonthGrid extends StatelessWidget {
     final firstDay = DateTime(year, month);
     final leading = firstDay.weekday - DateTime.monday;
     final firstCell = DateTime(year, month, 1 - leading);
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    final weekCount =
+        (leading + daysInMonth + PetArchiveCalendarStyle.daysPerWeek - 1) ~/
+        PetArchiveCalendarStyle.daysPerWeek;
     final textScaler = MediaQuery.textScalerOf(context);
     final headerHeight = math.max(
       PetArchiveCalendarStyle.monthViewHeaderHeight,
@@ -49,11 +54,19 @@ class CareMonthGrid extends StatelessWidget {
       textScaler.scale(PetTextSize.micro) * PetTextHeight.single +
           PetArchiveCalendarStyle.tightGap,
     );
+    var maxVisibleEntries = 0;
+    for (var day = 1; day <= daysInMonth; day++) {
+      final count = entriesOnDay(
+        entries,
+        day: DateTime(year, month, day),
+      ).length;
+      maxVisibleEntries = math.max(maxVisibleEntries, math.min(count, 2));
+    }
     final cellHeight = math.max(
       PetArchiveCalendarStyle.monthViewCellHeight,
       PetArchiveCalendarStyle.monthDateBadgeSize +
           PetArchiveCalendarStyle.tinyGap * 3 +
-          eventHeight * 2,
+          eventHeight * maxVisibleEntries,
     );
     return Column(
       children: [
@@ -86,7 +99,7 @@ class CareMonthGrid extends StatelessWidget {
             ),
           ),
         ),
-        for (var week = 0; week < 6; week++)
+        for (var week = 0; week < weekCount; week++)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
