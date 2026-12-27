@@ -160,15 +160,53 @@ abstract final class PetArchiveCalendarStyle {
   static const double calendarListBottomGap = 104;
   static const double quickSheetRadius = PetRadius.feature;
   static const double quickSheetMaxWidth = contentMaxWidth;
-  static const double quickSheetMaxHeightFactor = 0.92;
-  static const double quickSheetHandleWidth = 36;
-  static const double quickSheetHandleHeight = 4;
+  static const double quickSheetMaxHeightFactor = 0.55;
+  static const double quickSheetTabHeight = 44;
+  static const double quickSheetTabWidth = 112;
+  static const double quickSheetTabCornerRadius = PetRadius.feature;
+  static const double quickSheetTabFilletRadius = 14;
+  static const double quickSheetTabUnderlineWidth = 18;
+  static const double quickSheetTabUnderlineHeight = 3;
+  static const double quickSheetPillHeight = 30;
+  static const double quickSheetPillTop = PetSpacing.s1;
+  static const double quickSheetPillHorizontalPadding = PetSpacing.s3;
+  static const double quickSheetInputTopGap = PetSpacing.s2;
+  static const double quickSheetIconTouchSize = touchTarget;
+  static const double quickSheetIconBadgeSize = 36;
+  static const double quickSheetIconGlyphSize = 20;
+  static const double quickSheetIconBarTopGap = PetSpacing.s2;
+  static const double quickSheetIconGap = PetSpacing.s1;
+  static const double quickSheetBadgeSize = 18;
+  static const double quickTypeRowMinHeight = 52;
+  static const double quickTypeRowIconSize = 32;
+  static const double quickTypeRowIconGlyph = 18;
+  static const double quickTypeCheckSize = 22;
+  static const double quickTypeSheetMaxHeightFactor = 0.72;
   static const double quickPetAvatarSize = 24;
-  static const double quickTypeIconSize = 20;
   static const double quickPetChipMinHeight = touchTarget;
   static const double quickPetChipMaxWidth = 180;
-  static const double quickTypeChipMinHeight = touchTarget;
-  static const double quickSheetTopPadding = PetSpacing.s3;
+  static const double quickPetListMaxHeightFactor = 0.35;
+  static const Color quickSheetPillSurface = Color(0xD9111827);
+  static const Color quickSheetTabUnderline = PetColors.coral;
+
+  static const TextStyle quickSheetPillTextStyle = TextStyle(
+    fontSize: PetTextSize.label,
+    fontWeight: PetTextWeight.medium,
+    color: PetColors.surface,
+    height: PetTextHeight.single,
+  );
+  static const TextStyle quickSheetTabTextStyle = TextStyle(
+    fontSize: PetTextSize.section,
+    fontWeight: PetTextWeight.bold,
+    color: PetColors.text,
+    height: PetTextHeight.single,
+  );
+  static const TextStyle quickSheetBadgeTextStyle = TextStyle(
+    fontSize: PetTextSize.micro,
+    fontWeight: PetTextWeight.bold,
+    color: PetColors.onCoral,
+    height: PetTextHeight.single,
+  );
 
   static const TextStyle identityIssueDateStyle = TextStyle(
     fontFamily: PetFonts.latin,
@@ -452,6 +490,10 @@ abstract final class PetArchiveVisuals {
   static const Color medicalInk = Color(0xFF0A6E5F);
   static const Color medicationSoft = Color(0xFFFFF0D6);
   static const Color medicationInk = Color(0xFF845600);
+  static const Color dateSoft = Color(0xFFFFE4E6);
+  static const Color dateInk = Color(0xFFBE123C);
+  static const Color customTypeSoft = Color(0xFFE0E7FF);
+  static const Color customTypeInk = Color(0xFF4338CA);
 
   static BoxDecoration identityCardDecoration() {
     return BoxDecoration(

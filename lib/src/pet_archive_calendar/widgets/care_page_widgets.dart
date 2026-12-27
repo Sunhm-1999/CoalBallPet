@@ -13,6 +13,7 @@ import '../../widgets/pet_pressable.dart';
 import '../care_archive_actions.dart';
 import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
+import '../care_quick_types.dart';
 
 String carePetAvatarAsset(HomePet pet) {
   return switch (pet.species) {
@@ -78,6 +79,71 @@ IconData careEntryTypeIcon(CareEntryType type) {
     CareEntryType.grooming => LucideIcons.showerHead,
     CareEntryType.other => LucideIcons.notebookText,
   };
+}
+
+typedef CareTypeVisual = ({IconData icon, Color soft, Color ink});
+
+/// 固定枚举类型的图标配色；图标形状沿用 [careEntryTypeIcon]。
+CareTypeVisual careTypeVisual(CareEntryType type) {
+  final icon = careEntryTypeIcon(type);
+  return switch (type) {
+    CareEntryType.vaccine => (
+      icon: icon,
+      soft: PetArchiveVisuals.vaccineSoft,
+      ink: PetArchiveVisuals.vaccineInk,
+    ),
+    CareEntryType.deworming => (
+      icon: icon,
+      soft: PetArchiveVisuals.dewormingSoft,
+      ink: PetArchiveVisuals.dewormingInk,
+    ),
+    CareEntryType.medical => (
+      icon: icon,
+      soft: PetArchiveVisuals.medicalSoft,
+      ink: PetArchiveVisuals.medicalInk,
+    ),
+    CareEntryType.medication => (
+      icon: icon,
+      soft: PetArchiveVisuals.medicationSoft,
+      ink: PetArchiveVisuals.medicationInk,
+    ),
+    CareEntryType.weight || CareEntryType.grooming => (
+      icon: icon,
+      soft: PetArchiveVisuals.weightSoft,
+      ink: PetArchiveVisuals.weightInk,
+    ),
+    CareEntryType.other => (
+      icon: icon,
+      soft: PetColors.surfaceMuted,
+      ink: PetColors.textSecondary,
+    ),
+  };
+}
+
+/// 快捷记录的类型图标配色：无类型用中性标签，内置项沿用固定类型配色，
+/// 约会用日历爱心，自定义类型统一用默认标签图标。
+CareTypeVisual careQuickTypeVisual(String? quickTypeId) {
+  if (quickTypeId == null || quickTypeId == careQuickTypeNoneId) {
+    return (
+      icon: LucideIcons.tag,
+      soft: PetColors.surfaceMuted,
+      ink: PetColors.textSecondary,
+    );
+  }
+  if (quickTypeId == careQuickTypeDateId) {
+    return (
+      icon: LucideIcons.calendarHeart,
+      soft: PetArchiveVisuals.dateSoft,
+      ink: PetArchiveVisuals.dateInk,
+    );
+  }
+  final builtin = CareEntryType.fromWireName(quickTypeId);
+  if (builtin != null) return careTypeVisual(builtin);
+  return (
+    icon: LucideIcons.tag,
+    soft: PetArchiveVisuals.customTypeSoft,
+    ink: PetArchiveVisuals.customTypeInk,
+  );
 }
 
 class CareLocalOnlyNote extends StatelessWidget {
@@ -223,23 +289,27 @@ class CareSectionHeader extends StatelessWidget {
 }
 
 class CareTypeBadge extends StatelessWidget {
-  const CareTypeBadge({required this.type, super.key});
+  const CareTypeBadge({required this.type, this.quickTypeId, super.key});
 
   final CareEntryType type;
+  final String? quickTypeId;
 
   @override
   Widget build(BuildContext context) {
+    final visual = quickTypeId == null
+        ? careTypeVisual(type)
+        : careQuickTypeVisual(quickTypeId);
     return Container(
       width: PetArchiveCalendarStyle.tileAvatar,
       height: PetArchiveCalendarStyle.tileAvatar,
       decoration: BoxDecoration(
-        color: PetColors.peach,
+        color: visual.soft,
         borderRadius: BorderRadius.circular(PetRadius.sm),
       ),
       child: Icon(
-        careEntryTypeIcon(type),
+        visual.icon,
         size: PetArchiveCalendarStyle.icon,
-        color: PetColors.coralDeep,
+        color: visual.ink,
       ),
     );
   }
@@ -350,7 +420,7 @@ class CareEntryTile extends StatelessWidget {
               : messages.timeLabel(entry.displayMinutes!));
     final metaParts = <String>[
       if (petLabel != null && petLabel!.trim().isNotEmpty) petLabel!.trim(),
-      messages.typeLabel(entry.type),
+      messages.entryTypeLabel(entry),
       if (when.isNotEmpty) when,
     ];
     final meta = metaParts.join(' · ');
@@ -369,7 +439,7 @@ class CareEntryTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CareTypeBadge(type: entry.type),
+              CareTypeBadge(type: entry.type, quickTypeId: entry.quickTypeId),
               const SizedBox(width: PetArchiveCalendarStyle.smallGap),
               Expanded(
                 child: Column(

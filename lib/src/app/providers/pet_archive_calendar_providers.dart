@@ -11,6 +11,7 @@ import '../../pet_archive_calendar/care_archive_models.dart';
 import '../../pet_archive_calendar/care_archive_notifications.dart';
 import '../../pet_archive_calendar/care_archive_photo_store.dart';
 import '../../pet_archive_calendar/care_archive_store.dart';
+import '../../pet_archive_calendar/care_quick_types.dart';
 import 'app_providers.dart';
 import 'device_ui_providers.dart';
 import 'infrastructure_providers.dart';
@@ -18,6 +19,16 @@ import 'navigation_providers.dart';
 import 'profile_providers.dart';
 
 enum CareArchivePhase { loading, ready, error }
+
+enum CareCustomTypeEditResult {
+  success,
+  emptyName,
+  nameTooLong,
+  duplicateName,
+  limitReached,
+  notFound,
+  failed,
+}
 
 final class CareArchiveState {
   const CareArchiveState({
@@ -368,6 +379,8 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     required DateTime date,
     int? minutes,
     required List<String> petIds,
+    String? quickTypeId,
+    String? quickTypeLabel,
   }) {
     final accountId = _accountId;
     final text = title.trim();
@@ -393,6 +406,8 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         actualDate: isPast ? day : null,
         actualMinutes: isPast ? normalizedMinutes : null,
         details: CareEntryDetails(customTitle: text),
+        quickTypeId: quickTypeId,
+        quickTypeLabel: quickTypeLabel,
         createdAt: now,
         updatedAt: now,
         completedAt: isPast ? now : null,
@@ -944,6 +959,131 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     await _syncNotifications(accountId, data);
   }
 
+  /// 新建一个自定义类型；成功时返回新类型的 id。
+  Future<({CareCustomTypeEditResult result, String? id})> addCustomType(
+    String rawName,
+  ) {
+    final accountId = _accountId;
+    if (accountId == null) {
+      return Future.value((result: CareCustomTypeEditResult.failed, id: null));
+    }
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) {
+        return (result: CareCustomTypeEditResult.failed, id: null);
+      }
+      final messages = ref.read(petArchiveCalendarMessagesProvider);
+      final name = rawName.trim();
+      final validation = _validateCustomTypeName(
+        name,
+        messages: messages,
+        customTypes: data.customTypes,
+      );
+      if (validation != null) return (result: validation, id: null);
+      if (data.customTypes.length >= careQuickCustomTypeLimit) {
+        return (result: CareCustomTypeEditResult.limitReached, id: null);
+      }
+      final id = _newId('ct');
+      final saved = await _commit(
+        accountId,
+        data.copyWith(
+          customTypes: <CareCustomType>[
+            ...data.customTypes,
+            CareCustomType(id: id, name: name),
+          ],
+        ),
+        removedPhotoCandidates: const <String?>[],
+      );
+      return (
+        result: saved
+            ? CareCustomTypeEditResult.success
+            : CareCustomTypeEditResult.failed,
+        id: saved ? id : null,
+      );
+    });
+  }
+
+  /// 重命名自定义类型；引用它的快捷记录同步更新名称快照。
+  Future<CareCustomTypeEditResult> renameCustomType(String id, String rawName) {
+    final accountId = _accountId;
+    if (accountId == null) {
+      return Future.value(CareCustomTypeEditResult.failed);
+    }
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) {
+        return CareCustomTypeEditResult.failed;
+      }
+      CareCustomType? target;
+      for (final type in data.customTypes) {
+        if (type.id == id) {
+          target = type;
+          break;
+        }
+      }
+      if (target == null) return CareCustomTypeEditResult.notFound;
+      final messages = ref.read(petArchiveCalendarMessagesProvider);
+      final name = rawName.trim();
+      final validation = _validateCustomTypeName(
+        name,
+        messages: messages,
+        customTypes: data.customTypes,
+        ignoreId: id,
+      );
+      if (validation != null) return validation;
+      if (target.name == name) return CareCustomTypeEditResult.success;
+      final saved = await _commit(
+        accountId,
+        data.copyWith(
+          customTypes: <CareCustomType>[
+            for (final type in data.customTypes)
+              if (type.id == id) type.copyWith(name: name) else type,
+          ],
+          entries: <CareEntry>[
+            for (final entry in data.entries)
+              if (entry.quickTypeId == id)
+                entry.copyWith(quickTypeLabel: name)
+              else
+                entry,
+          ],
+        ),
+        removedPhotoCandidates: const <String?>[],
+      );
+      return saved
+          ? CareCustomTypeEditResult.success
+          : CareCustomTypeEditResult.failed;
+    });
+  }
+
+  /// 删除自定义类型；已保存事项保留类型名称快照。
+  Future<CareCustomTypeEditResult> deleteCustomType(String id) {
+    final accountId = _accountId;
+    if (accountId == null) {
+      return Future.value(CareCustomTypeEditResult.failed);
+    }
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) {
+        return CareCustomTypeEditResult.failed;
+      }
+      final exists = data.customTypes.any((type) => type.id == id);
+      if (!exists) return CareCustomTypeEditResult.notFound;
+      final saved = await _commit(
+        accountId,
+        data.copyWith(
+          customTypes: <CareCustomType>[
+            for (final type in data.customTypes)
+              if (type.id != id) type,
+          ],
+        ),
+        removedPhotoCandidates: const <String?>[],
+      );
+      return saved
+          ? CareCustomTypeEditResult.success
+          : CareCustomTypeEditResult.failed;
+    });
+  }
+
   Future<bool> _commit(
     String accountId,
     CareArchiveData next, {
@@ -1103,6 +1243,34 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
 
 DateTime _defaultSeriesHorizon(DateTime now) =>
     DateTime(now.year, now.month, now.day + 366);
+
+CareCustomTypeEditResult? _validateCustomTypeName(
+  String name, {
+  required PetArchiveCalendarMessages messages,
+  required Iterable<CareCustomType> customTypes,
+  String? ignoreId,
+}) {
+  if (name.isEmpty) return CareCustomTypeEditResult.emptyName;
+  if (name.length > careQuickTypeNameMaxLength) {
+    return CareCustomTypeEditResult.nameTooLong;
+  }
+  final normalized = name.toLowerCase();
+  final reserved = <String>{
+    messages.quickTypeNoneLabel,
+    messages.quickTypeDateLabel,
+    for (final id in careQuickBuiltinTypeIds) messages.quickTypeOptionLabel(id),
+  };
+  if (reserved.any((item) => item.trim().toLowerCase() == normalized)) {
+    return CareCustomTypeEditResult.duplicateName;
+  }
+  for (final type in customTypes) {
+    if (type.id == ignoreId) continue;
+    if (type.name.trim().toLowerCase() == normalized) {
+      return CareCustomTypeEditResult.duplicateName;
+    }
+  }
+  return null;
+}
 
 /// 新建 / 编辑系列后，即使第一场在一年以后，也至少把它及之后一年内的场次
 /// 物化出来，避免「系列已创建但日历上没有任何场次」。

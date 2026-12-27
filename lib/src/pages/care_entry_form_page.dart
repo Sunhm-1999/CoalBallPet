@@ -370,15 +370,28 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
   }
 
   String _title(PetArchiveCalendarMessages messages) {
-    if (_completing) return messages.completeFormTitle(_type);
+    final typeName = _displayTypeName(messages);
+    if (_completing) {
+      return messages.completeFormTitle(_type, typeName: typeName);
+    }
     if (_editing) {
       if (_seriesEditing) return messages.editSeriesFormTitle;
-      if (_planMode) return messages.editAppointmentFormTitle(_type);
-      return messages.editRecordFormTitle(_type);
+      if (_planMode) {
+        return messages.editAppointmentFormTitle(_type, typeName: typeName);
+      }
+      return messages.editRecordFormTitle(_type, typeName: typeName);
     }
     return _planMode
-        ? messages.planFormTitle(_type)
-        : messages.recordFormTitle(_type);
+        ? messages.planFormTitle(_type, typeName: typeName)
+        : messages.recordFormTitle(_type, typeName: typeName);
+  }
+
+  String _displayTypeName(PetArchiveCalendarMessages messages) {
+    final entry = widget.entry;
+    if (entry != null && entry.quickTypeId != null) {
+      return messages.entryTypeLabel(entry);
+    }
+    return messages.typeLabel(_type);
   }
 
   @override
@@ -404,6 +417,8 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
             _FormTypeHeader(
               type: _type,
               messages: messages,
+              quickTypeId: widget.entry?.quickTypeId,
+              typeLabel: _displayTypeName(messages),
               caption: _seriesEditing
                   ? messages.seriesEditScopeHint
                   : _completing
@@ -1335,11 +1350,15 @@ class _FormTypeHeader extends StatelessWidget {
   const _FormTypeHeader({
     required this.type,
     required this.messages,
+    this.quickTypeId,
+    this.typeLabel,
     this.caption,
   });
 
   final CareEntryType type;
   final PetArchiveCalendarMessages messages;
+  final String? quickTypeId;
+  final String? typeLabel;
   final String? caption;
 
   @override
@@ -1350,13 +1369,16 @@ class _FormTypeHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CareTypeBadge(type: type),
+          CareTypeBadge(type: type, quickTypeId: quickTypeId),
           const SizedBox(width: PetArchiveCalendarStyle.smallGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(messages.typeLabel(type), style: PetTypography.cardTitle),
+                Text(
+                  typeLabel ?? messages.typeLabel(type),
+                  style: PetTypography.cardTitle,
+                ),
                 if (caption != null) ...[
                   const SizedBox(height: PetArchiveCalendarStyle.tightGap),
                   Text(caption!, style: PetTypography.caption),

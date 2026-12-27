@@ -1,5 +1,6 @@
 import '../config/app_config.dart';
 import 'care_archive_models.dart';
+import 'care_quick_types.dart';
 
 /// 「宠物档案 / 照护日历」的全部用户可见文案（中英双语）。
 ///
@@ -455,12 +456,83 @@ final class PetArchiveCalendarMessages {
   String get householdLabel => _t('家里', 'Home');
 
   // ---------------------------------------------------------------- 快捷记录
-  String get quickAddTitle => _t('记下一件小事', 'Note a little something');
   String get quickAddContentLabel => _t('内容', 'What happened');
+  String get quickAddScheduleTab => _t('日程', 'Schedule');
+  String get quickAddTodayLabel => _t('今天', 'Today');
+  String get quickAddTomorrowLabel => _t('明天', 'tomorrow');
+
+  /// 弹窗顶部浮着的日期时间胶囊：今天 + 从 [start] 起一小时的时间段。
+  String quickAddTodayRange(DateTime start, DateTime end) {
+    final startText = timeLabel(start.hour * 60 + start.minute);
+    final endText = timeLabel(end.hour * 60 + end.minute);
+    final crossesDay =
+        start.year != end.year ||
+        start.month != end.month ||
+        start.day != end.day;
+    return _t(
+      crossesDay
+          ? '$quickAddTodayLabel $startText~$quickAddTomorrowLabel $endText'
+          : '$quickAddTodayLabel $startText~$endText',
+      crossesDay
+          ? 'Today $startText–${quickAddTomorrowLabel.toLowerCase()} $endText'
+          : 'Today $startText–$endText',
+    );
+  }
+
+  String get quickTypeNoneLabel => _t('无', 'None');
+  String get quickTypeDateLabel => _t('约会', 'Date');
+
+  /// 类型选择列表里某一项的名称；自定义类型从当前列表里取，查不到时回落到「无」。
+  String quickTypeOptionLabel(
+    String id, {
+    Iterable<CareCustomType> customTypes = const <CareCustomType>[],
+  }) {
+    if (id == careQuickTypeNoneId) return quickTypeNoneLabel;
+    if (id == careQuickTypeDateId) return quickTypeDateLabel;
+    final builtin = CareEntryType.fromWireName(id);
+    if (builtin != null) return typeLabel(builtin);
+    for (final type in customTypes) {
+      if (type.id == id) return type.name;
+    }
+    return quickTypeNoneLabel;
+  }
+
+  /// 列表 / 详情里展示的事项类型：优先快捷记录所选的类型，旧数据回落到固定枚举。
+  String entryTypeLabel(CareEntry entry) {
+    final quickTypeId = entry.quickTypeId;
+    if (quickTypeId == null) return typeLabel(entry.type);
+    if (careIsQuickBuiltinType(quickTypeId)) {
+      return quickTypeOptionLabel(quickTypeId);
+    }
+    final snapshot = entry.quickTypeLabel?.trim() ?? '';
+    return snapshot.isEmpty ? quickTypeNoneLabel : snapshot;
+  }
+
+  String get quickTypeSheetTitle => _t('选择类型', 'Choose a type');
+  String get quickTypeAddAction => _t('新建类型', 'New type');
+  String get quickTypeRenameAction => _t('重命名', 'Rename');
+  String get quickTypeDeleteAction => _t('删除', 'Delete');
+  String get quickTypeRenameTitle => _t('重命名类型', 'Rename type');
+  String get quickTypeNameHint => _t('输入类型名称', 'Type name');
+  String get quickTypeNameEmptyError =>
+      _t('先输入类型名称', 'Enter a type name first');
+  String get quickTypeNameTooLongError =>
+      _t('名称最多 12 个字', 'Up to 12 characters');
+  String get quickTypeNameDuplicateError =>
+      _t('已经有同名类型了', 'A type with this name already exists');
+  String get quickTypeLimitReached =>
+      _t('最多添加 4 个自定义类型', 'You can add up to 4 custom types');
+  String get quickTypeNotFoundError =>
+      _t('这个类型已经不存在了', 'That type no longer exists');
+  String get quickTypeManageSemantic => _t('管理类型', 'Manage type');
+  String quickTypeDeleteTitle(String name) =>
+      _t('删除「$name」？', 'Delete “$name”?');
+  String get quickTypeDeleteBody =>
+      _t('已保存的记录会保留原来的类型名称。', 'Saved records keep their original type name.');
+  String get quickAddPetsDone => _t('完成', 'Done');
   String get quickAddContentHint =>
       _t('比如：今天去洗澡，记得带上小毛巾…', 'For example: bath day — bring a little towel…');
   String get quickAddTypeLabel => _t('类型', 'Type');
-  String get quickAddWhenLabel => _t('日期与时间', 'When');
   String get quickAddPetsLabel => _t('给谁做这件事？', 'Who is it for?');
   String get quickAddPetsHint =>
       _t('可以选一只、多只，也可以不选', 'Pick one, several, or none');
@@ -468,8 +540,6 @@ final class PetArchiveCalendarMessages {
     '还没有宠物，也可以先记成家里的小事',
     'No pets yet — you can still note a little home moment',
   );
-  String get quickAddAllDay => _t('全天', 'All day');
-  String get quickAddClearTime => _t('改为全天', 'Set all day');
   String get quickAddSaveAction => _t('保存', 'Save');
   String get quickAddContentRequired => _t('先写下这件事吧', 'Write something first');
 
@@ -597,18 +667,31 @@ final class PetArchiveCalendarMessages {
   String get saveCompleteAction => _t('保存并记入档案', 'Save to archive');
   String formTitle(String base, String type) =>
       _en ? '$base · $type' : '$base · $type';
-  String recordFormTitle(CareEntryType type) =>
-      _t('记一笔 · ${typeLabel(type)}', 'Log · ${typeLabel(type)}');
-  String planFormTitle(CareEntryType type) =>
-      _t('约一次 · ${typeLabel(type)}', 'Book · ${typeLabel(type)}');
-  String editRecordFormTitle(CareEntryType type) => _t(
-    '编辑${typeLabel(type)}记录',
-    'Edit ${typeLabel(type).toLowerCase()} record',
-  );
-  String editAppointmentFormTitle(CareEntryType type) =>
-      _t('改期 · ${typeLabel(type)}', 'Reschedule · ${typeLabel(type)}');
-  String completeFormTitle(CareEntryType type) =>
-      _t('完成 · ${typeLabel(type)}', 'Complete · ${typeLabel(type)}');
+  String recordFormTitle(CareEntryType type, {String? typeName}) {
+    final label = typeName ?? typeLabel(type);
+    return _t('记一笔 · $label', 'Log · $label');
+  }
+
+  String planFormTitle(CareEntryType type, {String? typeName}) {
+    final label = typeName ?? typeLabel(type);
+    return _t('约一次 · $label', 'Book · $label');
+  }
+
+  String editRecordFormTitle(CareEntryType type, {String? typeName}) {
+    final label = typeName ?? typeLabel(type);
+    return _t('编辑$label记录', 'Edit ${label.toLowerCase()} record');
+  }
+
+  String editAppointmentFormTitle(CareEntryType type, {String? typeName}) {
+    final label = typeName ?? typeLabel(type);
+    return _t('改期 · $label', 'Reschedule · $label');
+  }
+
+  String completeFormTitle(CareEntryType type, {String? typeName}) {
+    final label = typeName ?? typeLabel(type);
+    return _t('完成 · $label', 'Complete · $label');
+  }
+
   String get editSeriesFormTitle => _t('编辑系列', 'Edit series');
   String get recordDateHelp => _t('只能是今天或更早', 'Today or earlier');
   String get planDateHelp => _t('只能是今天或以后', 'Today or later');

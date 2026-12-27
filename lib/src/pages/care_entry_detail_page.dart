@@ -142,14 +142,14 @@ class _DetailBody extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CareTypeBadge(type: entry.type),
+            CareTypeBadge(type: entry.type, quickTypeId: entry.quickTypeId),
             const SizedBox(width: PetArchiveCalendarStyle.smallGap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    messages.typeLabel(entry.type),
+                    messages.entryTypeLabel(entry),
                     style: PetTypography.caption,
                   ),
                   const SizedBox(height: PetArchiveCalendarStyle.tightGap),

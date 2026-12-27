@@ -7,7 +7,7 @@ import 'care_archive_models.dart';
 
 Map<String, Object?> careArchiveDataToJson(CareArchiveData data) {
   return <String, Object?>{
-    'version': 2,
+    'version': 3,
     'entries': [for (final entry in data.entries) careEntryToJson(entry)],
     'series': [for (final series in data.series) careSeriesToJson(series)],
     'neuters': <String, Object?>{
@@ -17,6 +17,10 @@ Map<String, Object?> careArchiveDataToJson(CareArchiveData data) {
           if (item.value.date != null) 'date': _encodeDate(item.value.date!),
         },
     },
+    'customTypes': <Object?>[
+      for (final type in data.customTypes)
+        <String, Object?>{'id': type.id, 'name': type.name},
+    ],
   };
 }
 
@@ -26,7 +30,7 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
   }
   final map = raw.cast<String, Object?>();
   final version = _intValue(map['version']) ?? 1;
-  if (version != 1 && version != 2) {
+  if (version != 1 && version != 2 && version != 3) {
     throw FormatException('Unsupported care archive version: $version');
   }
   final entries = <CareEntry>[];
@@ -56,7 +60,25 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
       );
     }
   }
-  return CareArchiveData(entries: entries, series: series, neuters: neuters);
+  final customTypes = <CareCustomType>[];
+  final rawCustomTypes = map['customTypes'];
+  if (rawCustomTypes is List) {
+    final seenIds = <String>{};
+    for (final item in rawCustomTypes) {
+      if (item is! Map) continue;
+      final record = item.cast<String, Object?>();
+      final id = _stringValue(record['id']).trim();
+      final name = _stringValue(record['name']).trim();
+      if (id.isEmpty || name.isEmpty || !seenIds.add(id)) continue;
+      customTypes.add(CareCustomType(id: id, name: name));
+    }
+  }
+  return CareArchiveData(
+    entries: entries,
+    series: series,
+    neuters: neuters,
+    customTypes: customTypes,
+  );
 }
 
 Map<String, Object?> careEntryToJson(CareEntry entry) {
@@ -64,6 +86,8 @@ Map<String, Object?> careEntryToJson(CareEntry entry) {
     'id': entry.id,
     'petIds': entry.petIds,
     'type': entry.type.wireName,
+    if (entry.quickTypeId != null) 'quickTypeId': entry.quickTypeId,
+    if (entry.quickTypeLabel != null) 'quickTypeLabel': entry.quickTypeLabel,
     'state': entry.state.wireName,
     if (entry.plannedDate != null)
       'plannedDate': _encodeDate(entry.plannedDate!),
@@ -122,6 +146,8 @@ CareEntry careEntryFromJson(Object? raw) {
     updatedAt: DateTime.fromMillisecondsSinceEpoch(updated),
     completedAt: _decodeTimestamp(map['completedAtMs']),
     cancelledAt: _decodeTimestamp(map['cancelledAtMs']),
+    quickTypeId: _nullableString(map['quickTypeId']),
+    quickTypeLabel: _nullableString(map['quickTypeLabel']),
   );
 }
 

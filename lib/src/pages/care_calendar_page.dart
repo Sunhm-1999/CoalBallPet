@@ -67,10 +67,7 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
   }
 
   Future<void> _openQuickAdd(PetArchiveCalendarMessages messages) async {
-    final savedDate = await showCareQuickAddSheet(
-      context,
-      initialDate: _selectedDay,
-    );
+    final savedDate = await showCareQuickAddSheet(context);
     if (!mounted || savedDate == null) return;
     _selectDay(savedDate);
     showFurballToast(context, message: messages.saved);

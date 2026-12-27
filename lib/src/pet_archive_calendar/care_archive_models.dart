@@ -34,6 +34,17 @@ enum CareEntryType {
   }
 }
 
+/// 快捷记录里用户自定义的类型（本机保存，最多 4 个）。
+final class CareCustomType {
+  const CareCustomType({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  CareCustomType copyWith({String? name}) =>
+      CareCustomType(id: id, name: name ?? this.name);
+}
+
 /// 照护事项只有三种状态。已取消（包括「跳过本次」）的事项从普通列表与月历中隐藏。
 enum CareEntryState {
   planned('planned'),
@@ -275,6 +286,8 @@ final class CareEntry {
     List<int> reminderMinutesBefore = const <int>[],
     this.completedAt,
     this.cancelledAt,
+    this.quickTypeId,
+    this.quickTypeLabel,
   }) : petIds = _normaliseCarePetIds(petId, petIds),
        reminderMinutesBefore = List<int>.unmodifiable(
          reminderMinutesBefore.toSet().toList()..sort(),
@@ -292,6 +305,14 @@ final class CareEntry {
 
   final CareEntryType type;
   final CareEntryState state;
+
+  /// 快捷记录所选的类型 id；`null` 表示不是快捷记录。
+  ///
+  /// 取值约定见 `care_quick_types.dart`：内置项 id、`none`、`date`，或自定义类型 id。
+  final String? quickTypeId;
+
+  /// 快捷记录的类型名称快照：自定义类型被删除后仍能显示当时的名称。
+  final String? quickTypeLabel;
 
   /// 原定日期与时间（仅预约必有；从预约完成而来的记录仍保留）。时间空 = 全天。
   final DateTime? plannedDate;
@@ -369,6 +390,8 @@ final class CareEntry {
     Object? completedAt = _unset,
     Object? cancelledAt = _unset,
     DateTime? updatedAt,
+    String? quickTypeId,
+    String? quickTypeLabel,
   }) {
     return CareEntry(
       id: id,
@@ -405,6 +428,8 @@ final class CareEntry {
       cancelledAt: identical(cancelledAt, _unset)
           ? this.cancelledAt
           : cancelledAt as DateTime?,
+      quickTypeId: quickTypeId ?? this.quickTypeId,
+      quickTypeLabel: quickTypeLabel ?? this.quickTypeLabel,
     );
   }
 }
@@ -570,15 +595,18 @@ final class CareArchiveData {
     List<CareEntry> entries = const <CareEntry>[],
     List<CareSeries> series = const <CareSeries>[],
     Map<String, PetNeuterInfo> neuters = const <String, PetNeuterInfo>{},
+    List<CareCustomType> customTypes = const <CareCustomType>[],
   }) : entries = List<CareEntry>.unmodifiable(entries),
        series = List<CareSeries>.unmodifiable(series),
-       neuters = Map<String, PetNeuterInfo>.unmodifiable(neuters);
+       neuters = Map<String, PetNeuterInfo>.unmodifiable(neuters),
+       customTypes = List<CareCustomType>.unmodifiable(customTypes);
 
   static final CareArchiveData empty = CareArchiveData();
 
   final List<CareEntry> entries;
   final List<CareSeries> series;
   final Map<String, PetNeuterInfo> neuters;
+  final List<CareCustomType> customTypes;
 
   CareEntry? entryById(String id) {
     for (final entry in entries) {
@@ -605,11 +633,13 @@ final class CareArchiveData {
     List<CareEntry>? entries,
     List<CareSeries>? series,
     Map<String, PetNeuterInfo>? neuters,
+    List<CareCustomType>? customTypes,
   }) {
     return CareArchiveData(
       entries: entries ?? this.entries,
       series: series ?? this.series,
       neuters: neuters ?? this.neuters,
+      customTypes: customTypes ?? this.customTypes,
     );
   }
 }
