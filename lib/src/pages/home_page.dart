@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/knowledge_qa_providers.dart';
 import '../app/providers/navigation_providers.dart';
-import '../app/providers/new_user_registration_providers.dart';
 import '../app/providers/pet_guide_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../auth/auth_models.dart';
@@ -27,13 +26,12 @@ import '../first_use/first_use_messages.dart';
 import '../first_use/first_use_models.dart';
 import '../first_use/first_use_repository.dart';
 import '../happy_time/covers/happy_time_cover_providers.dart';
-import '../happy_time/happy_time_models.dart';
-import '../happy_time/happy_time_repository.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_messages.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
 import '../orders/device_service_package_controller_notifier.dart';
+import '../pet_archive_calendar/care_archive_actions.dart';
 import '../pet_guide/pet_guide_models.dart';
 import '../theme/pet_home_liquid_glass_tokens.dart';
 import '../theme/pet_page_transitions.dart';
@@ -46,7 +44,6 @@ import '../widgets/home_backdrop.dart';
 import '../widgets/pet_bottom_nav.dart';
 import '../widgets/prototype_pull_to_refresh.dart';
 import '../widgets/home_feature_grid.dart';
-import '../widgets/home_archive_calendar_entries.dart';
 import '../widgets/home_quick_entries.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/tab_shell_bridge.dart';
@@ -58,6 +55,7 @@ import 'home_detail_pages.dart';
 import 'main_tab_page.dart';
 import 'knowledge_qa_page.dart';
 import 'new_user_pet_creation_flow.dart';
+import 'pet_profile_completion_page.dart';
 import 'new_user_pet_device_product.dart';
 import 'pet_breed_wiki_page.dart';
 import 'pet_food_daily_page.dart';
@@ -161,7 +159,6 @@ class _HomePageState extends ConsumerState<HomePage>
   bool _homeProviderListenerAttached = false;
   bool _navProviderSynced = false;
 
-  PetDemoProfile? _uiSelectedPet;
   String? _preferredPetId;
 
   /// 底部引导层状态（见 [_HomeBottomPrompt]）：**不走 `setState`**，页面 build
@@ -196,18 +193,6 @@ class _HomePageState extends ConsumerState<HomePage>
 
   HomeDashboardSnapshot? get _homeSnapshot =>
       ref.read(homePageStateProvider).snapshot;
-
-  /// 快乐时光二级页数据源：优先取 provider 注入（生产已装配），
-  /// 预览模式回退到原型 fixture（演示素材标题随当前语言目录）。
-  HappyTimeRepository? get _happyTimeRepository {
-    final providerRepository = ref.read(happyTimeRepositoryProvider);
-    if (providerRepository != null) return providerRepository;
-    return _previewMode
-        ? PreviewHappyTimeRepository(
-            messages: ref.read(happyTimeMessagesProvider),
-          )
-        : null;
-  }
 
   /// 「快乐时光」品种封面预取：把账户里每只宠物的品种封面在后台先下好。
   ///
@@ -244,7 +229,6 @@ class _HomePageState extends ConsumerState<HomePage>
     if (ref.read(petHandoffProvider) case final created?) {
       return _toPetProfile(created);
     }
-    if (_uiSelectedPet case final selected?) return selected;
     final selected = _homeSnapshot?.pet;
     if (selected != null) return _toPetProfile(selected);
     if (_initialPet case final initial?) return initial;
@@ -254,27 +238,6 @@ class _HomePageState extends ConsumerState<HomePage>
     return _previewMode
         ? demoPetsFor(ref.read(appLanguageProvider)).first
         : _loadingPet;
-  }
-
-  List<PetDemoProfile> get _pets {
-    final pets = _homePets;
-    late final List<PetDemoProfile> availablePets;
-    if (pets.isNotEmpty) {
-      availablePets = pets.map(_toPetProfile).toList(growable: false);
-    } else if (_previewMode) {
-      final initial = _initialPet;
-      availablePets = <PetDemoProfile>[
-        ?initial,
-        ...demoPetsFor(
-          ref.read(appLanguageProvider),
-        ).where((pet) => pet.petId != initial?.petId),
-      ];
-    } else if (_initialPet case final initial?) {
-      availablePets = <PetDemoProfile>[initial];
-    } else {
-      availablePets = const <PetDemoProfile>[];
-    }
-    return List<PetDemoProfile>.unmodifiable(availablePets);
   }
 
   HomePet? get _loadedPet {
@@ -376,7 +339,7 @@ class _HomePageState extends ConsumerState<HomePage>
 
   /// 当前展示宠物的物种：优先取服务端资料，UI 选中/预览宠物按头像回退判断。
   HomePetSpecies get _homePetSpecies {
-    final selectedSpecies = _uiSelectedPet == null ? _loadedPet?.species : null;
+    final selectedSpecies = _loadedPet?.species;
     return selectedSpecies ??
         (_pet.image == PetAssets.petCat
             ? HomePetSpecies.cat
@@ -405,7 +368,6 @@ class _HomePageState extends ConsumerState<HomePage>
   /// **原文案**才选得中该品种的幼年那一支（用户口径 2026-10-13：幼年素材要正常显示）。
   String get _homePetBreedStored {
     String metaBreed(String meta) => meta.split('·').first.trim();
-    if (_uiSelectedPet case final selected?) return metaBreed(selected.meta);
     final loadedBreed = _loadedPet?.breed?.trim();
     if (loadedBreed != null && loadedBreed.isNotEmpty) return loadedBreed;
     return metaBreed(_pet.meta);
@@ -480,10 +442,12 @@ class _HomePageState extends ConsumerState<HomePage>
       // decodeWidth 都是 108）。
       (asset: PetAssets.petSamoyed, width: 108),
       (asset: PetAssets.petCat, width: 108),
-      // 顶部宠物头像（`home_header.dart` 的 `_PetAvatarImage(cacheWidth: 192)`）
-      // 与底部导航并非同一个 key：此前只预热 108，头图首帧仍要同步解码一次。
-      (asset: PetAssets.petSamoyed, width: 192),
-      (asset: PetAssets.petCat, width: 192),
+      // 顶部宠物头像切换条（`PetHeaderSwitcher` 选中 46dp / 未选中 36dp，
+      // `PetRowAvatar` 按尺寸 ×2 解码，分别是 92 / 72）。
+      (asset: PetAssets.petSamoyed, width: 92),
+      (asset: PetAssets.petCat, width: 92),
+      (asset: PetAssets.petSamoyed, width: 72),
+      (asset: PetAssets.petCat, width: 72),
       // 新用户宠物立绘（`pet_create_hero.dart` 的 `cacheWidth: 144`）。
       (asset: PetAssets.newUserNavPets, width: 144),
     ]) {
@@ -564,8 +528,6 @@ class _HomePageState extends ConsumerState<HomePage>
       _handledNoPets = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        // 普通登录一个无宠物账号会走到这里：注册礼引导不再弹（用户 2026-09-30 口径）。
-        ref.read(ordinaryLoginEntryProvider.notifier).set(true);
         unawaited(Navigator.of(context).pushReplacementNamed('/new-user-home'));
       });
     }
@@ -597,122 +559,6 @@ class _HomePageState extends ConsumerState<HomePage>
     return _toHomePet(_pet);
   }
 
-  Future<void> _selectPet(PetDemoProfile pet) async {
-    // 用户主动切到别的宠物：刚创建的交接状态立刻作废（否则新宠物会一直顶在
-    // 头部/卡片上，直到快照恰好和它同 id）。
-    if (ref.read(petHandoffProvider) != null) {
-      ref.read(petHandoffProvider.notifier).set(null);
-    }
-    final petId = pet.petId;
-    final pets = _homePets;
-    var selected = pets
-        .where(
-          (candidate) => petId == null
-              ? candidate.name == pet.name
-              : candidate.petId == petId,
-        )
-        .firstOrNull;
-    if (selected == null) return;
-    final HomeFailure? failure;
-    final String? selectedPetId;
-    failure = await ref
-        .read(homePageStateProvider.notifier)
-        .selectPet(selected);
-    selectedPetId = ref.read(homePageStateProvider).snapshot?.pet.petId;
-    if (!mounted || failure != null || selectedPetId != selected.petId) {
-      return;
-    }
-    setState(() => _uiSelectedPet = null);
-    // 文案口径：这里是毛球小屋（不是「成长首页」，用户 2026-09-22 反馈）。
-    _showToast(_homeMessages.switchedToHouseToast(pet.name));
-  }
-
-  /// 箭头切宠的防抖标记：`_selectPet` 是异步的（拉新快照），连点时不叠加请求。
-  bool _petSwitching = false;
-
-  /// 宠物卡横滑切宠的累计位移（dp）：松手时按总位移与速度判定切不切。
-  double _petSwipeDx = 0;
-
-  /// 横滑判定阈值：总位移超过 32dp、或横向速度超过 350dp/s 才切。
-  static const double _petSwipeDistance = 32;
-  static const double _petSwipeVelocity = 350;
-
-  void _handlePetSwipeStart(DragStartDetails details) {
-    _petSwipeDx = 0;
-  }
-
-  void _handlePetSwipeUpdate(DragUpdateDetails details) {
-    _petSwipeDx += details.delta.dx;
-  }
-
-  /// 2026-11-24 用户口径（逐字）：「宠物卡片增加左右滑动手势切换」——卡片上
-  /// 左右滑动即切上 / 下一只，和左右箭头走同一条 [_switchPetBy]。
-  ///
-  /// 只挂**水平**拖动识别器：竖向手势归外层的首页列表，Flutter 的手势竞技场按
-  /// 主方向裁决，斜着拖也是「谁先达到自己的 slop 谁赢」，不会把上下滚动抢掉。
-  void _handlePetSwipeEnd(DragEndDetails details) {
-    final dx = _petSwipeDx;
-    _petSwipeDx = 0;
-    final velocity = details.velocity.pixelsPerSecond.dx;
-    if (dx <= -_petSwipeDistance || velocity <= -_petSwipeVelocity) {
-      // 2026-11-24 用户口径（逐字）：「左右滑动切换到头了，应该要有页面中间的
-      // toast 提示呀，现在是滑动无法切换后，滑动没有提示」——到头时给统一 toast。
-      if (_petNeighbor(1) == null) {
-        _showPetBoundaryToast(last: true);
-        return;
-      }
-      unawaited(_switchPetBy(1));
-    } else if (dx >= _petSwipeDistance || velocity >= _petSwipeVelocity) {
-      if (_petNeighbor(-1) == null) {
-        _showPetBoundaryToast(last: false);
-        return;
-      }
-      unawaited(_switchPetBy(-1));
-    }
-  }
-
-  /// 当前宠物在 [_pets] 里的上 / 下一只；边界或单只宠物返回 null
-  /// （对应那枚箭头置灰不可点）。
-  PetDemoProfile? _petNeighbor(int delta) {
-    final pets = _pets;
-    if (pets.length < 2) return null;
-    final current = _pet;
-    var index = -1;
-    if (current.petId != null) {
-      index = pets.indexWhere((pet) => pet.petId == current.petId);
-    }
-    if (index < 0) {
-      index = pets.indexWhere((pet) => pet.name == current.name);
-    }
-    if (index < 0) return null;
-    final target = index + delta;
-    if (target < 0 || target >= pets.length) return null;
-    return pets[target];
-  }
-
-  /// 宠物卡左右箭头：切到上 / 下一只，复用弹窗同一条 [_selectPet]。
-  Future<void> _switchPetBy(int delta) async {
-    if (_petSwitching) return;
-    final target = _petNeighbor(delta);
-    if (target == null) return;
-    _petSwitching = true;
-    try {
-      await _selectPet(target);
-    } finally {
-      if (mounted) _petSwitching = false;
-    }
-  }
-
-  /// 横滑到第一只 / 最后一只时的提示（走页面中间的统一样式 toast）。
-  void _showPetBoundaryToast({required bool last}) {
-    if (!mounted) return;
-    _showToast(
-      last
-          ? _homeMessages.lastPetBoundaryToast
-          : _homeMessages.firstPetBoundaryToast,
-    );
-  }
-
   HomePet _toHomePet(PetDemoProfile pet) {
     final cat = pet.image == PetAssets.petCat;
     return HomePet(
@@ -735,14 +581,20 @@ class _HomePageState extends ConsumerState<HomePage>
     final breed = storedBreed == null || storedBreed.isEmpty
         ? storedBreed
         : petBreedCanonicalName(storedBreed);
-    final age = pet.ageYears == null
-        ? _homeMessages.ageUnknownLabel
-        : _homeMessages.ageYearsLabel(pet.ageYears!);
+    final age = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => _homeMessages.ageMonthsLabel(months),
+      (null, final years?) => _homeMessages.ageYearsLabel(years),
+      (null, null) => _homeMessages.ageUnknownLabel,
+    };
+    final breedLabel = breed == null || breed.isEmpty
+        ? (pet.hasIncompleteProfile
+              ? _homeMessages.breedUnknownLabel
+              : _speciesName(pet.species))
+        : breed;
     return PetDemoProfile(
       petId: pet.petId,
       name: pet.name,
-      meta:
-          '${breed == null || breed.isEmpty ? _speciesName(pet.species) : breed} · $age',
+      meta: '$breedLabel · $age',
       image: image,
       networkImageUrl: pet.avatarUrl,
       companionDays: 0,
@@ -777,28 +629,6 @@ class _HomePageState extends ConsumerState<HomePage>
       ),
       builder: (_) => child,
     );
-  }
-
-  Future<void> _showPetSwitcher() async {
-    final result = await _showHomeSheet<HomePetSheetResult>(
-      PetSwitchSheet(
-        pets: _pets,
-        selected: _pet,
-        messages: _homeMessages,
-        // 2026-10-29 用户口径：「当毛球小屋页面有宠物了，添加宠物的按钮放在切换宠物
-        // 弹窗的底部」——底部按钮把结果抛回本页，再走原来的创建 / 分享选择流程。
-        onAddPet: () =>
-            Navigator.of(context).pop(const HomePetSheetResult.addPet()),
-      ),
-    );
-    if (!mounted || result == null) return;
-    if (result.addPet) {
-      await _showPetEntryChoice();
-      return;
-    }
-    if (result.pet case final pet?) {
-      _selectPet(pet);
-    }
   }
 
   Future<void> _showPetEntryChoice() async {
@@ -981,7 +811,7 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   /// [FirstUsePet] → [HomePet] 的**最小档案**：只在建档页没预热到 pets 列表时兜底，
-  /// 因此不带 `homeAnimationSetId` / `activeAvatarId`（素材集要等 `GET pets`）。
+  /// 因此不带 `activeAvatarId`（头像等资料要等 `GET pets`）。
   HomePet _homePetFromFirstUse(FirstUsePet pet) => HomePet(
     petId: pet.petId,
     name: pet.name,
@@ -993,8 +823,11 @@ class _HomePageState extends ConsumerState<HomePage>
         : HomePetRelationship.owner,
     birthDate: pet.birthDate,
     ageYears: pet.ageYears,
+    ageMonths: pet.ageMonths,
     avatarUrl: pet.avatarUrl,
     breed: pet.breed,
+    sharedByDisplayName: pet.sharedByDisplayName,
+    createdAt: pet.createdAt,
     sex: pet.sex,
     ageStage: pet.ageStage,
   );
@@ -1019,6 +852,14 @@ class _HomePageState extends ConsumerState<HomePage>
     await Navigator.of(
       context,
     ).push<void>(petSlideRoute<void>(pageBuilder: (_) => page));
+  }
+
+  Future<void> _openPetProfileCompletion(HomePet pet) async {
+    await Navigator.of(context).push<HomePet>(
+      petSlideRoute<HomePet>(
+        pageBuilder: (_) => PetProfileCompletionPage(pet: pet),
+      ),
+    );
   }
 
   /// 「新手指南」入口：进指南页，默认展示**当前这只宠物**的版本（物种 + 品种）。
@@ -1070,6 +911,9 @@ class _HomePageState extends ConsumerState<HomePage>
     await _openHomeDetail(const PetPolicyPage());
   }
 
+  /// 顶栏日历提醒入口：打开照护日历（与「我的」页照护日历同一个功能页）。
+  Future<void> _openCareCalendar() => openCareCalendarPage(context);
+
   void _closeLockedDevicePrompt() {
     final prompt = _bottomPrompt.value;
     if (prompt.lockedDeviceId == null) return;
@@ -1097,28 +941,8 @@ class _HomePageState extends ConsumerState<HomePage>
     unawaited(_openHomeDetail(PetDeviceProductDetailPage(deviceId: deviceId)));
   }
 
-  List<HappyTimePetOption> _happyTimePets() {
-    return _pets
-        .map(
-          (pet) => HappyTimePetOption(
-            id: pet.petId ?? 'preview:${pet.name}',
-            name: pet.name,
-            imageAsset: pet.image,
-            imageUrl: pet.networkImageUrl,
-          ),
-        )
-        .toList(growable: false);
-  }
-
   void _openHappyTime() {
-    unawaited(
-      _openHomeDetail(
-        HomeHappyTimePage(
-          pets: _happyTimePets(),
-          repository: _happyTimeRepository,
-        ),
-      ),
-    );
+    unawaited(_openHomeDetail(const HomeHappyTimePage()));
   }
 
   void _closeNoDeviceExperience() {
@@ -1450,6 +1274,10 @@ class _HomePageState extends ConsumerState<HomePage>
                                         builder: (context) {
                                           final petMotion =
                                               _homePetDefaultMotion;
+                                          final loadedPet = _loadedPet;
+                                          final needsProfileCompletion =
+                                              loadedPet?.hasIncompleteProfile ??
+                                              false;
                                           final card = HomePlayCard(
                                             frosted: kHomeCardFrosted,
                                             edgeStyle:
@@ -1461,19 +1289,19 @@ class _HomePageState extends ConsumerState<HomePage>
                                             messages: _homeMessages,
                                             sharedByDisplayName:
                                                 _pet.sharedByDisplayName,
+                                            needsProfileCompletion:
+                                                needsProfileCompletion,
+                                            onCompleteProfile:
+                                                needsProfileCompletion &&
+                                                    loadedPet != null
+                                                ? () => unawaited(
+                                                    _openPetProfileCompletion(
+                                                      loadedPet,
+                                                    ),
+                                                  )
+                                                : null,
                                           );
-                                          if (_pets.length < 2) return card;
-                                          return GestureDetector(
-                                            behavior:
-                                                HitTestBehavior.translucent,
-                                            onHorizontalDragStart:
-                                                _handlePetSwipeStart,
-                                            onHorizontalDragUpdate:
-                                                _handlePetSwipeUpdate,
-                                            onHorizontalDragEnd:
-                                                _handlePetSwipeEnd,
-                                            child: card,
-                                          );
+                                          return card;
                                         },
                                       ),
                                     ),
@@ -1538,14 +1366,6 @@ class _HomePageState extends ConsumerState<HomePage>
                                         ],
                                       ),
                                     ),
-                                    // 宠物档案 / 照护日历：两个同级常驻入口卡（同尺寸、
-                                    // 同权重），不改变现有四个底部主 Tab。
-                                    const Padding(
-                                      padding: EdgeInsets.only(
-                                        bottom: PetSpacing.homeCardStack,
-                                      ),
-                                      child: HomeArchiveCalendarEntries(),
-                                    ),
                                     // 首页所有整宽卡共用同一个竖直间距
                                     // `PetSpacing.homeCardStack`（15dp）：宠物卡 /
                                     // 宫格 / 快乐时光 / 饮水进食之间处处一致。
@@ -1595,9 +1415,8 @@ class _HomePageState extends ConsumerState<HomePage>
                       top: systemTop,
                       child: HomeHeader(
                         key: const ValueKey('home-header'),
-                        pet: _pet,
-                        onPetTap: _showPetSwitcher,
                         onAddTap: _showPetEntryChoice,
+                        onCareCalendarTap: () => unawaited(_openCareCalendar()),
                         messages: _homeMessages,
                       ),
                     ),

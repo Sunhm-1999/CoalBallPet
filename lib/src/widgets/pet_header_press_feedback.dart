@@ -18,12 +18,16 @@ class PetHeaderPressFeedback extends StatefulWidget {
     required this.child,
     required this.onTap,
     required this.semanticLabel,
+    this.selected,
     super.key,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final String semanticLabel;
+
+  /// 读屏的选中态；`null` = 不是可选中控件（保持既有按钮语义不变）。
+  final bool? selected;
 
   @override
   State<PetHeaderPressFeedback> createState() => _PetHeaderPressFeedbackState();
@@ -41,6 +45,7 @@ class _PetHeaderPressFeedbackState extends State<PetHeaderPressFeedback> {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      selected: widget.selected,
       label: widget.semanticLabel,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

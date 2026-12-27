@@ -6,34 +6,23 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/providers/app_providers.dart';
 import '../../../app/providers/navigation_providers.dart';
-import '../../../data/pet_demo_data.dart';
-import '../../../device/device_list_controller_notifier.dart';
-import '../../../home/home_controller_notifier.dart';
-import '../../../home/home_messages.dart';
 import '../../../home/home_models.dart';
-import '../../../home/home_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/pet_tokens.dart';
 import '../../../widgets/common_messages.dart';
-import '../../../widgets/home_sheets.dart';
 import '../../../widgets/pet_illustration_background.dart';
-import '../../../widgets/pet_row_avatar.dart';
+import '../../../widgets/pet_header_switcher.dart';
 import '../../../widgets/prototype_pull_to_refresh.dart';
 import '../../../widgets/tab_shell_bridge.dart';
-import '../health_report_request_builder.dart';
+import '../providers/health_baseline_providers.dart';
 import '../providers/health_history_provider.dart';
 import '../providers/health_pet_provider.dart';
-import '../providers/health_report_providers.dart';
-import '../providers/health_trend_providers.dart';
-import '../widgets/health_entry_links.dart';
 import 'health_data_section.dart';
-import 'report_center_page.dart';
 
-/// 「健康」Tab：首屏健康报告入口 + 六个维度的趋势数据区。
+/// 「健康」Tab：六个维度的趋势数据区。
 ///
-/// 内容与结构沿用 v2 的 `feature/health-report-redesign`：报告是健康页最重要的
-/// 产出，因此置于顶部主卡；下方按「运动 / 饮食 / 睡眠 / 如厕 / 体征 / 摄像头」
-/// 六个分签给 7 天趋势、个体基线带与周对周对比。
+/// 按「运动 / 饮食 / 睡眠 / 如厕 / 体征 / 摄像头」六个分签给 7 天趋势、
+/// 个体基线带与周对周对比。
 class HealthTabPage extends ConsumerStatefulWidget {
   const HealthTabPage({this.tabShellBridge, super.key});
 
@@ -98,80 +87,13 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   Future<void> _refresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 260));
     if (!mounted) return;
-    // 健康历史是健康页 / 报告的唯一数据源；重新读一次本地记录与品种标准表。
+    // 健康历史是健康页的唯一数据源；重新读一次本地记录与品种标准表。
     ref.invalidate(healthHistoryProvider);
     ref.invalidate(petBaselineCatalogProvider);
   }
 
-  void _openReport(HomePet? pet) {
-    final int deviceCount = ref.read(deviceListStateProvider).devices.length;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ReportCenterPage(
-          request: buildHealthReportRequest(
-            profile: pet,
-            deviceCount: deviceCount,
-          ),
-        ),
-      ),
-    );
-  }
-
   void _openHomeTab() {
     ref.read(selectedTabProvider.notifier).select(MainTabIndex.home);
-  }
-
-  Future<void> _showPetSwitcher(HomePet? pet) async {
-    final List<HomePet> pets = ref.read(homePageStateProvider).pets;
-    if (pets.isEmpty || pet == null) return;
-    final List<PetDemoProfile> options = <PetDemoProfile>[
-      for (final HomePet item in pets) petDemoProfileFromHomePet(item),
-    ];
-    PetDemoProfile? selected;
-    for (final PetDemoProfile option in options) {
-      if (option.petId == pet.petId) {
-        selected = option;
-        break;
-      }
-    }
-    selected ??= petDemoProfileFromHomePet(pet);
-    final HomePetSheetResult? result =
-        await showModalBottomSheet<HomePetSheetResult>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: false,
-          backgroundColor: Colors.transparent,
-          barrierColor: const Color(0x3B0F172A),
-          constraints: const BoxConstraints(maxWidth: 600),
-          builder: (_) => PetSwitchSheet(
-            pets: options,
-            selected: selected!,
-            messages: ref.read(homeMessagesProvider),
-          ),
-        );
-    if (!mounted || result == null) return;
-    final PetDemoProfile? next = result.pet;
-    if (next == null) return;
-    HomePet? target;
-    for (final HomePet item in pets) {
-      if (item.petId == next.petId) {
-        target = item;
-        break;
-      }
-    }
-    if (target == null || target.petId == pet.petId) return;
-    final HomeFailure? failure = await ref
-        .read(homePageStateProvider.notifier)
-        .selectPet(target);
-    if (!mounted || failure == null) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(ref.read(homeMessagesProvider).presentFailure(failure)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 
   @override
@@ -179,7 +101,6 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     super.build(context);
     final AppLocalizations l10n = AppLocalizations.of(context);
     final HomePet? pet = ref.watch(healthPetProvider);
-    final int recordedDays = ref.watch(healthRecordedDaysProvider);
     final CommonMessageCatalog commonMessages = ref.watch(
       commonMessagesProvider,
     );
@@ -193,10 +114,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (pet != null)
-                _PetHeader(
-                  pet: pet,
-                  fallbackName: l10n.healthTrendPetFallback,
-                  onTap: () => _showPetSwitcher(pet),
+                const Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: PetSizes.pageGutter,
+                  ),
+                  child: PetHeaderSwitcher(keyPrefix: 'health-header-pet'),
                 )
               else
                 const SizedBox(height: 12),
@@ -221,14 +143,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                                 PetSizes.bottomNavigationFloatingExtent +
                                 PetSizes.dockedBottomNavigationClearance,
                           ),
-                          children: <Widget>[
-                            HealthReportHero(
-                              recordedDays: recordedDays,
-                              onTap: () => _openReport(pet),
-                            ),
-                            const SizedBox(height: PetSpacing.s4),
-                            const HealthDataSection(),
-                          ],
+                          children: <Widget>[const HealthDataSection()],
                         ),
                       ),
               ),
@@ -236,101 +151,6 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PetHeader extends ConsumerWidget {
-  const _PetHeader({
-    required this.pet,
-    required this.fallbackName,
-    required this.onTap,
-  });
-
-  final HomePet pet;
-  final String fallbackName;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final HomeMessageCatalog messages = ref.watch(homeMessagesProvider);
-    final bool cat = pet.species == HomePetSpecies.cat;
-    final String name = pet.name.trim().isEmpty ? fallbackName : pet.name;
-    final String age = pet.ageYears == null
-        ? ''
-        : messages.ageYearsLabel(pet.ageYears!);
-    final List<String> meta = <String>[
-      if ((pet.breed ?? '').trim().isNotEmpty) pet.breed!.trim(),
-      if (age.isNotEmpty) age,
-    ];
-    return Semantics(
-      button: true,
-      label: messages.switchPetSemantic,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PetSizes.pageGutter,
-            PetSpacing.s2,
-            PetSizes.pageGutter,
-            PetSpacing.s3,
-          ),
-          child: Row(
-            children: <Widget>[
-              PetRowAvatar(
-                size: 40,
-                asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
-                networkUrl: pet.avatarUrl,
-                imageKey: const ValueKey<String>('health-pet-avatar'),
-              ),
-              const SizedBox(width: PetSpacing.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              height: 1.2,
-                              fontWeight: FontWeight.w800,
-                              color: PetColors.text,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          LucideIcons.chevronDown,
-                          size: 20,
-                          color: PetColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                    if (meta.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(
-                        meta.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          height: 1.3,
-                          color: PetColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
