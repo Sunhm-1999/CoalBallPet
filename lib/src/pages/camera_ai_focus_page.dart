@@ -15,6 +15,8 @@ import '../device/camera_preview_sources.dart';
 import 'camera_ai_common.dart';
 import 'camera_ai_focus_controller_notifier.dart';
 import 'devices_common.dart';
+import '../widgets/common_messages.dart';
+import '../widgets/prototype_pull_to_refresh.dart';
 
 import '../theme/pet_typography.dart';
 import '../theme/pet_tokens.dart';
@@ -213,8 +215,9 @@ class _CameraAiFocusPageState extends ConsumerState<CameraAiFocusPage> {
           Expanded(
             child: state.loading && state.config == null
                 ? CameraAiLoading(copy: messages.focusConfigLoadingLabel)
-                : RefreshIndicator(
-                    color: const Color(0xFF1978E4),
+                : PrototypePullToRefresh(
+                    keyPrefix: 'camera-ai-focus-pull-refresh',
+                    messages: CommonMessageCatalog(messages.language),
                     onRefresh: () => ref
                         .read(cameraAiFocusStateProvider(_args).notifier)
                         .load(),

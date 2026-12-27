@@ -582,7 +582,7 @@ final class CameraMessageCatalog {
   String get cloudStorageLabel => _t('云存储', 'Cloud storage');
 
   String get loadingReviewDataLabel =>
-      _t('毛小球正在加载回看数据', 'Maoqiu is loading playback data');
+      _t('煤球正在加载回看数据', 'Meiqiu is loading playback data');
 
   String get deviceOfflineLabel => _t('设备离线', 'Device offline');
 

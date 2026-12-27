@@ -581,7 +581,7 @@ final class ProfileMessageCatalog {
 
   String get usePhotoLabel => _t('使用这张照片', 'Use photo');
 
-  String get recognizingTitle => _t('毛小球正在识别', 'Maoqiu is scanning');
+  String get recognizingTitle => _t('煤球正在识别', 'Meiqiu is scanning');
 
   String get recognizingCopy => _t('正在识别宠物信息', 'Reading your pet info');
 
@@ -1273,7 +1273,7 @@ final class ProfileMessageCatalog {
   // ——原句「遇到问题时，毛小球和照护团队都会在这里陪你解决。」23 字压成 18 字，
   // 字号在帮助页那边同步从 micro 提到 label。
   String get helpFeedbackCopy =>
-      _t('遇到问题？毛小球和照护团队都在这里。', 'Stuck? Maoqiu and the care team are here.');
+      _t('遇到问题？煤球和照护团队都在这里。', 'Stuck? Meiqiu and the care team are here.');
 
   String get contactUsLabel => _t('联系我们', 'Contact us');
 

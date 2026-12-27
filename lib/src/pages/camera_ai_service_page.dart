@@ -13,7 +13,9 @@ import '../app/providers/app_providers.dart';
 import '../camera/camera_messages.dart';
 import '../device/camera_ai_models.dart';
 import '../device/device_repository.dart';
+import '../widgets/common_messages.dart';
 import '../widgets/maoqiu_butler_orb.dart';
+import '../widgets/prototype_pull_to_refresh.dart';
 import 'camera_ai_common.dart';
 import 'camera_ai_focus_controller_notifier.dart';
 import 'camera_ai_controller_notifier.dart';
@@ -222,8 +224,9 @@ class _CameraAiServicePageState extends ConsumerState<CameraAiServicePage> {
           Expanded(
             child: focusState.loading && focusState.config == null
                 ? CameraAiLoading(copy: messages.serviceInfoLoadingLabel)
-                : RefreshIndicator(
-                    color: const Color(0xFF1978E4),
+                : PrototypePullToRefresh(
+                    keyPrefix: 'camera-ai-service-pull-refresh',
+                    messages: CommonMessageCatalog(messages.language),
                     onRefresh: () async {
                       await ref
                           .read(cameraAiFocusStateProvider(_focusArgs).notifier)

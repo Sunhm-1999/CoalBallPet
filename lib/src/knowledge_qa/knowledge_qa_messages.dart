@@ -32,7 +32,7 @@ final class KnowledgeQaMessageCatalog {
   /// 语气对齐 App 的宠物 IP 口吻（毛球/毛孩子），不用「专业/权威」这类
   /// 商务措辞——养宠人想听的是「有人懂我家毛孩子」。
   String get entryPillCaption =>
-      _english ? 'Maoqiu knows your furball' : '宠物的小疑问，毛球都懂';
+      _english ? 'Meiqiu knows your furball' : '宠物的小疑问，煤球都懂';
 
   /// 首页问问卡：输入框里自动打字的示例问题（「输入 → 删除 → 换下一句」循环）。
   List<String> get entryTypingQuestions => _english

@@ -1604,7 +1604,7 @@ final class DeviceMessageCatalog {
   String get addDeviceLabel => _english ? 'Add a device' : '添加设备';
 
   /// 设备页空态的吉祥物问候语。
-  String get devicesEmptyGreeting => _english ? "Hi, I'm Maoqiu" : '你好，我是毛小球';
+  String get devicesEmptyGreeting => _english ? "Hi, I'm Meiqiu" : '你好，我是煤球';
 
   /// 设备页空态副标题。
   String get devicesEmptySubtitle =>
@@ -1659,7 +1659,7 @@ final class DeviceMessageCatalog {
 
   /// 设备列表下拉刷新进行中的提示。
   String get devicesRefreshingCopy =>
-      _english ? 'Maoqiu is syncing devices…' : '毛小球正在同步设备…';
+      _english ? 'Meiqiu is syncing devices…' : '煤球正在同步设备…';
 
   /// 设备列表下拉刷新完成的提示。
   String get devicesRefreshedCopy =>
@@ -4176,7 +4176,7 @@ final class DeviceMessageCatalog {
 
   /// 魔音音色名（值是 `毛小球` / `奶萌` / `搞怪`，展示按语言取）。
   String voiceStyleLabel(String style) => switch (style) {
-    '毛小球' => _english ? 'Maoqiu' : '毛小球',
+    '毛小球' => _english ? 'Meiqiu' : '煤球',
     '奶萌' => _english ? 'Cute' : '奶萌',
     '搞怪' => _english ? 'Goofy' : '搞怪',
     _ => style,
@@ -4709,7 +4709,7 @@ final class DeviceMessageCatalog {
 
   /// 实时画面加载中的占位文案。
   String get livePlayerLoadingLabel =>
-      _english ? 'Maoqiu is loading the live view' : '毛小球正在加载画面';
+      _english ? 'Meiqiu is loading the live view' : '煤球正在加载画面';
 
   /// 实时画面连接失败时的兜底文案（真实错误信息优先）。
   String get liveConnectFailedLabel =>

@@ -1260,7 +1260,7 @@ class _DeviceDetailVideo extends StatelessWidget {
         type == DeviceKind.litter;
     return Semantics(
       button: ready,
-      label: ready ? '显示实时画面控制' : '毛小球正在加载画面',
+      label: ready ? '显示实时画面控制' : '煤球正在加载画面',
       expanded: controlsVisible,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -2019,7 +2019,7 @@ class _DeviceVideoLoaderState extends State<_DeviceVideoLoader>
           ),
           SizedBox(height: 10),
           Text(
-            '毛小球正在加载画面',
+            '煤球正在加载画面',
             textScaler: deviceTextScaler,
             style: TextStyle(
               // 2026-11-11 用户口径（逐字）：「毛小球正在加载画面的文案应该是白色」——

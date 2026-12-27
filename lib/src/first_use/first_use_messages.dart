@@ -310,7 +310,7 @@ final class FirstUseMessageCatalog {
       _english ? 'Selected $name' : '已选择 $name';
 
   // —— 注册引导浮层（新账号首次进入） ——
-  String get mascotGreeting => _english ? "Hi, I'm Maoqiu" : '你好，我是毛小球';
+  String get mascotGreeting => _english ? "Hi, I'm Meiqiu" : '你好，我是煤球';
   String get registrationIntro => _english
       ? "Add your pet first — I'll help you care for them."
       : '先添加宠物，我来帮你更好地照顾它。';

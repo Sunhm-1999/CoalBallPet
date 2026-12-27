@@ -25,7 +25,9 @@ import '../device/camera_ai_models.dart';
 import '../device/camera_message_upgrade_config.dart';
 import '../device/camera_preview_sources.dart';
 import '../widgets/comic_icon.dart';
+import '../widgets/common_messages.dart';
 import '../widgets/pet_sticker_icon.dart';
+import '../widgets/prototype_pull_to_refresh.dart';
 import 'camera_ai_common.dart';
 import 'camera_ai_controller_notifier.dart';
 import 'camera_ai_focus_intro_page.dart';
@@ -414,8 +416,9 @@ class _CameraMessagesPageState extends ConsumerState<CameraMessagesPage> {
             ],
           ),
           Expanded(
-            child: RefreshIndicator(
-              color: const Color(0xFF1978E4),
+            child: PrototypePullToRefresh(
+              keyPrefix: 'camera-messages-pull-refresh',
+              messages: CommonMessageCatalog(catalog.language),
               onRefresh: () async {
                 await _aiNotifier.refreshDeviceState();
                 _reloadForMode();
