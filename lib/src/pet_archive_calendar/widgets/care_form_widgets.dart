@@ -6,8 +6,13 @@ import '../../theme/pet_archive_calendar_tokens.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 import '../../widgets/pet_pressable.dart';
+import '../../widgets/pet_switch.dart';
 import '../care_archive_messages.dart';
+import '../care_archive_models.dart';
 import 'care_photo_view.dart';
+
+/// 快捷记录 / 日程编辑共用的标准提醒偏移（分钟）。
+const List<int> careStandardReminderOptionList = <int>[0, 60, 1440, 4320];
 
 InputDecoration careInputDecoration({String? hintText, bool hasError = false}) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
@@ -406,6 +411,214 @@ class CareFormPhotoField extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 提醒方式编辑器：开关 + 标准 / 自定义提前量。
+class CareReminderEditor extends StatelessWidget {
+  const CareReminderEditor({
+    required this.messages,
+    required this.enabled,
+    required this.standardOffsets,
+    required this.customEnabled,
+    required this.customDaysController,
+    required this.hasSelection,
+    required this.onToggleEnabled,
+    required this.onToggleStandard,
+    required this.onToggleCustom,
+    this.title,
+    this.errorText,
+    this.showNoTimeNote = false,
+    super.key,
+  });
+
+  final PetArchiveCalendarMessages messages;
+  final String? title;
+  final bool enabled;
+  final Set<int> standardOffsets;
+  final bool customEnabled;
+  final TextEditingController customDaysController;
+  final bool hasSelection;
+  final String? errorText;
+  final bool showNoTimeNote;
+  final VoidCallback onToggleEnabled;
+  final ValueChanged<int> onToggleStandard;
+  final VoidCallback onToggleCustom;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null) ...[
+          Text(title!, style: PetTypography.label),
+          const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+        ],
+        Semantics(
+          toggled: enabled,
+          child: PetPressable(
+            onTap: onToggleEnabled,
+            borderRadius: PetRadius.control,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: PetArchiveCalendarStyle.touchTarget,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      messages.remindersEnabledLabel,
+                      style: PetTypography.label,
+                    ),
+                  ),
+                  PetSwitch(value: enabled, onChanged: null),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (enabled) ...[
+          const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+          Wrap(
+            spacing: PetArchiveCalendarStyle.chipGap,
+            runSpacing: PetArchiveCalendarStyle.chipGap,
+            children: [
+              for (final offset in careStandardReminderOptionList)
+                CareChoiceChip(
+                  label: messages.reminderOffsetLabel(offset),
+                  selected: standardOffsets.contains(offset),
+                  onTap: () => onToggleStandard(offset),
+                ),
+              CareChoiceChip(
+                label: messages.reminderCustom,
+                selected: customEnabled,
+                onTap: onToggleCustom,
+              ),
+            ],
+          ),
+          if (customEnabled) ...[
+            const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+            CareTextField(
+              label: messages.reminderCustomDaysField,
+              controller: customDaysController,
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              validator: (value) {
+                final days = int.tryParse((value ?? '').trim());
+                if (days == null || days < 1 || days > 30) {
+                  return messages.reminderCustomRange;
+                }
+                return null;
+              },
+            ),
+          ],
+          if (errorText != null) ...[
+            Text(errorText!, style: PetArchiveCalendarStyle.errorStyle),
+            const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+          ],
+          if (showNoTimeNote) ...[
+            Text(messages.reminderNoTimeNote, style: PetTypography.caption),
+          ],
+          if (!hasSelection && errorText == null) ...[
+            const SizedBox(height: PetArchiveCalendarStyle.tightGap),
+            Text(messages.reminderSelectOne, style: PetTypography.caption),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// 重复方式编辑器：周期、每 N 天与结束日期。
+class CareRecurrenceEditor extends StatelessWidget {
+  const CareRecurrenceEditor({
+    required this.messages,
+    required this.recurrence,
+    required this.everyNController,
+    required this.repeatEndDate,
+    required this.onRecurrenceChanged,
+    required this.onPickRepeatEndDate,
+    required this.onClearRepeatEndDate,
+    this.title,
+    this.repeatEndError,
+    this.showScopeHint = false,
+    super.key,
+  });
+
+  final PetArchiveCalendarMessages messages;
+  final String? title;
+  final CareRecurrenceKind recurrence;
+  final TextEditingController everyNController;
+  final DateTime? repeatEndDate;
+  final ValueChanged<CareRecurrenceKind> onRecurrenceChanged;
+  final VoidCallback onPickRepeatEndDate;
+  final VoidCallback onClearRepeatEndDate;
+  final String? repeatEndError;
+  final bool showScopeHint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null) ...[
+          Text(title!, style: PetTypography.label),
+          const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+        ],
+        Wrap(
+          spacing: PetArchiveCalendarStyle.chipGap,
+          runSpacing: PetArchiveCalendarStyle.chipGap,
+          children: [
+            for (final kind in CareRecurrenceKind.values)
+              CareChoiceChip(
+                label: messages.recurrenceChoiceLabel(kind),
+                selected: recurrence == kind,
+                onTap: () => onRecurrenceChanged(kind),
+              ),
+          ],
+        ),
+        if (recurrence == CareRecurrenceKind.everyNDays) ...[
+          const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+          CareTextField(
+            label: messages.repeatEveryNDaysField,
+            controller: everyNController,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            validator: (value) {
+              final days = int.tryParse((value ?? '').trim());
+              if (days == null || days < 1 || days > 365) {
+                return messages.repeatEveryNDaysRange;
+              }
+              return null;
+            },
+          ),
+        ],
+        if (recurrence.repeats) ...[
+          const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+          CarePickerField(
+            label: messages.repeatEndDateField,
+            value: repeatEndDate == null
+                ? messages.repeatForever
+                : messages.dateFull(repeatEndDate!),
+            icon: LucideIcons.repeat,
+            onTap: onPickRepeatEndDate,
+            onClear: repeatEndDate == null ? null : onClearRepeatEndDate,
+            clearLabel: messages.clearDateSemantic,
+            errorText: repeatEndError,
+            semanticLabel: messages.selectDateSemantic,
+          ),
+          Text(messages.repeatEndDateHint, style: PetTypography.caption),
+        ],
+        if (showScopeHint) ...[
+          const SizedBox(height: PetArchiveCalendarStyle.tightGap),
+          Text(messages.seriesEditScopeHint, style: PetTypography.caption),
+        ],
+      ],
     );
   }
 }

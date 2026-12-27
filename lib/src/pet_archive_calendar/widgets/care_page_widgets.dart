@@ -10,6 +10,7 @@ import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 import '../../widgets/pet_flat_button.dart';
 import '../../widgets/pet_pressable.dart';
+import '../../widgets/pet_row_avatar.dart';
 import '../care_archive_actions.dart';
 import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
@@ -315,97 +316,22 @@ class CareTypeBadge extends StatelessWidget {
   }
 }
 
-class CareStatusChip extends StatelessWidget {
-  const CareStatusChip({
-    required this.label,
-    required this.foreground,
-    required this.background,
-    super.key,
-  });
-
-  final String label;
-  final Color foreground;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: PetArchiveCalendarStyle.statusChipPadding,
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(PetArchiveCalendarStyle.chipRadius),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: PetArchiveCalendarStyle.statusChipMaxWidth,
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: PetTypography.caption.copyWith(
-              color: foreground,
-              fontWeight: PetTextWeight.bold,
-              height: PetTextHeight.single,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-CareStatusChip careEntryStatusChip(
-  CareEntry entry,
-  PetArchiveCalendarMessages messages,
-  DateTime today,
-) {
-  if (entry.state == CareEntryState.planned && entry.isExpiredAt(today)) {
-    return CareStatusChip(
-      label: messages.overdueLabel,
-      foreground: PetColors.danger,
-      background: PetColors.dangerSoft,
-    );
-  }
-  return switch (entry.state) {
-    CareEntryState.planned => CareStatusChip(
-      label: messages.stateLabel(CareEntryState.planned),
-      foreground: PetColors.coralDeep,
-      background: PetColors.peach,
-    ),
-    CareEntryState.completed => CareStatusChip(
-      label: messages.stateLabel(CareEntryState.completed),
-      foreground: PetColors.success,
-      background: PetColors.successSoft,
-    ),
-    CareEntryState.cancelled => CareStatusChip(
-      label: messages.stateLabel(CareEntryState.cancelled),
-      foreground: PetColors.textSecondary,
-      background: PetColors.surfaceMuted,
-    ),
-  };
-}
-
 class CareEntryTile extends StatelessWidget {
   const CareEntryTile({
     required this.entry,
     required this.messages,
-    required this.today,
     required this.onTap,
     this.petLabel,
     this.showDate = true,
-    this.showStatus = true,
     this.showChevron = true,
     super.key,
   });
 
   final CareEntry entry;
   final PetArchiveCalendarMessages messages;
-  final DateTime today;
   final VoidCallback onTap;
   final String? petLabel;
   final bool showDate;
-  final bool showStatus;
   final bool showChevron;
 
   @override
@@ -462,10 +388,6 @@ class CareEntryTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showStatus) ...[
-                const SizedBox(width: PetArchiveCalendarStyle.smallGap),
-                careEntryStatusChip(entry, messages, today),
-              ],
               if (showChevron) ...[
                 const SizedBox(width: PetArchiveCalendarStyle.tightGap),
                 const Icon(
@@ -475,6 +397,154 @@ class CareEntryTile extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 宠物多选标签里的「家里的小事」。
+class CarePetNoneChoice extends StatelessWidget {
+  const CarePetNoneChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: PetPressable(
+        onTap: onTap,
+        borderRadius: PetRadius.sm,
+        feedback: PetPressFeedback.subtle,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: PetArchiveCalendarStyle.quickPetChipMinHeight,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: PetArchiveCalendarStyle.smallGap,
+          ),
+          decoration: PetArchiveCalendarStyle.fieldDecoration(
+            color: selected ? PetColors.peach : PetColors.surface,
+            border: selected ? PetColors.coral : PetColors.surfaceBorder,
+            radius: PetRadius.sm,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.house,
+                size: PetArchiveCalendarStyle.iconSmall,
+                color: selected ? PetColors.coralDeep : PetColors.textSecondary,
+              ),
+              const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+              ExcludeSemantics(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PetTypography.caption.copyWith(
+                    color: selected
+                        ? PetColors.coralDeep
+                        : PetColors.textSecondary,
+                    fontWeight: selected
+                        ? PetTextWeight.bold
+                        : PetTextWeight.medium,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 可勾选的宠物标签：零只、一只、多只都可以。
+class CarePetChoiceChip extends StatelessWidget {
+  const CarePetChoiceChip({
+    required this.pet,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final HomePet pet;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: pet.name,
+      child: PetPressable(
+        onTap: onTap,
+        borderRadius: PetRadius.sm,
+        feedback: PetPressFeedback.subtle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: PetArchiveCalendarStyle.quickPetChipMinHeight,
+            maxWidth: PetArchiveCalendarStyle.quickPetChipMaxWidth,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PetArchiveCalendarStyle.smallGap,
+            ),
+            decoration: PetArchiveCalendarStyle.fieldDecoration(
+              color: selected ? PetColors.peach : PetColors.surface,
+              border: selected ? PetColors.coral : PetColors.surfaceBorder,
+              radius: PetRadius.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PetRowAvatar(
+                  size: PetArchiveCalendarStyle.quickPetAvatarSize,
+                  asset: carePetAvatarAsset(pet),
+                  networkUrl: pet.avatarUrl,
+                  paw: pet.species == HomePetSpecies.unknown,
+                ),
+                const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+                Flexible(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      pet.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PetTypography.caption.copyWith(
+                        color: selected
+                            ? PetColors.coralDeep
+                            : PetColors.textSecondary,
+                        fontWeight: selected
+                            ? PetTextWeight.bold
+                            : PetTextWeight.medium,
+                      ),
+                    ),
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: PetArchiveCalendarStyle.tinyGap),
+                  const Icon(
+                    LucideIcons.circleCheck,
+                    size: PetArchiveCalendarStyle.iconSmall,
+                    color: PetColors.coralDeep,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

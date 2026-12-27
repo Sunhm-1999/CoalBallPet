@@ -354,7 +354,6 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         id: _newEntryId(),
         petId: petId,
         type: type,
-        state: CareEntryState.completed,
         actualDate: date,
         actualMinutes: normalizeMinuteOfDay(actualMinutes),
         details: details,
@@ -372,7 +371,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
 
   /// 煤球小日子的快捷记录：内容 + 类型 + 日期时间 + 零到多只宠物。
   ///
-  /// 过去日期是已完成记录；今天或以后是待处理预约。不创建提醒或重复系列。
+  /// 过去日期写入实际发生日期；今天或以后写入计划日期。不创建提醒或重复系列。
   Future<bool> createCalendarEntry({
     required String title,
     required CareEntryType type,
@@ -400,7 +399,6 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         id: _newEntryId(),
         petIds: selectedPets,
         type: type,
-        state: isPast ? CareEntryState.completed : CareEntryState.planned,
         plannedDate: isPast ? null : day,
         plannedMinutes: isPast ? null : normalizedMinutes,
         actualDate: isPast ? day : null,
@@ -455,7 +453,6 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
           id: _newEntryId(),
           petId: petId,
           type: type,
-          state: CareEntryState.planned,
           plannedDate: date,
           plannedMinutes: minutes,
           details: details,
@@ -507,342 +504,23 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     });
   }
 
-  Future<bool> updateRecord({
+  /// 编辑日程：内容、日期、起止时间、提醒、重复方式与关联宠物一次保存。
+  ///
+  /// 重复系列从当前这一场开始应用修改；把重复改回「不重复」会结束系列并移除
+  /// 之后的场次。
+  Future<bool> updateSchedule({
     required String entryId,
-    required DateTime actualDate,
-    int? actualMinutes,
-    required CareEntryDetails details,
-  }) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null || entry.state != CareEntryState.completed) {
-        return false;
-      }
-      final now = _now;
-      final date = dateOnly(actualDate);
-      if (date.isAfter(dateOnly(now))) return false;
-      final next = entry.copyWith(
-        actualDate: date,
-        actualMinutes: normalizeMinuteOfDay(actualMinutes),
-        details: details,
-        updatedAt: now,
-      );
-      return _commit(
-        accountId,
-        _replaceEntry(data, next),
-        removedPhotoCandidates: <String?>[entry.details.photoPath],
-      );
-    });
-  }
-
-  /// 修改单次预约（无系列）。改期、时间、提醒、地点都在同一条上改。
-  Future<bool> updateAppointment({
-    required String entryId,
-    required DateTime plannedDate,
-    int? plannedMinutes,
-    required CareEntryDetails details,
+    required String content,
+    required DateTime date,
+    int? startMinutes,
+    int? endMinutes,
+    required List<String> petIds,
     required bool remindersEnabled,
     required List<int> reminderMinutesBefore,
+    required CareRecurrenceKind recurrence,
+    int intervalDays = 1,
+    DateTime? recurrenceEndDate,
   }) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null ||
-          entry.state != CareEntryState.planned ||
-          entry.seriesId != null) {
-        return false;
-      }
-      final today = dateOnly(_now);
-      final date = dateOnly(plannedDate);
-      if (date.isBefore(today)) return false;
-      final reminders = _normalizeReminders(
-        remindersEnabled,
-        reminderMinutesBefore,
-      );
-      final next = entry.copyWith(
-        plannedDate: date,
-        plannedMinutes: normalizeMinuteOfDay(plannedMinutes),
-        details: details,
-        remindersEnabled: reminders.enabled,
-        reminderMinutesBefore: reminders.minutes,
-        updatedAt: _now,
-      );
-      return _commit(
-        accountId,
-        _replaceEntry(data, next),
-        removedPhotoCandidates: <String?>[entry.details.photoPath],
-      );
-    });
-  }
-
-  /// 从某一场编辑整个重复系列：这一场及之后未完成的场次应用新值，
-  /// 已完成 / 已过期的场次不动。
-  Future<bool> updateSeriesFromOccurrence({
-    required String entryId,
-    required DateTime anchorDate,
-    int? timeMinutes,
-    required CareEntryDetails details,
-    required bool remindersEnabled,
-    required List<int> reminderMinutesBefore,
-  }) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null ||
-          entry.state != CareEntryState.planned ||
-          entry.seriesId == null ||
-          entry.seriesIndex == null) {
-        return false;
-      }
-      final series = data.seriesById(entry.seriesId);
-      if (series == null || !series.active) return false;
-      final now = _now;
-      final today = dateOnly(now);
-      final date = dateOnly(anchorDate);
-      if (date.isBefore(today)) return false;
-      if (series.endDate != null && date.isAfter(series.endDate!)) return false;
-      final anchorIndex = entry.seriesIndex!;
-      final reminders = _normalizeReminders(
-        remindersEnabled,
-        reminderMinutesBefore,
-      );
-      final nextSeries = series.copyWith(
-        anchorDate: date,
-        anchorIndex: anchorIndex,
-        timeMinutes: normalizeMinuteOfDay(timeMinutes),
-        details: details,
-        remindersEnabled: reminders.enabled,
-        reminderMinutesBefore: reminders.minutes,
-        updatedAt: now,
-      );
-      final nextEntries = <CareEntry>[];
-      final oldPhotoPaths = <String?>[];
-      for (final item in data.entries) {
-        if (item.seriesId != series.id ||
-            item.seriesIndex == null ||
-            item.seriesIndex! < anchorIndex ||
-            item.state != CareEntryState.planned ||
-            item.isExpiredAt(now)) {
-          nextEntries.add(item);
-          continue;
-        }
-        oldPhotoPaths.add(item.details.photoPath);
-        final nextDate = nextSeries.dateForIndex(item.seriesIndex!);
-        if (nextSeries.endDate != null &&
-            nextDate.isAfter(nextSeries.endDate!)) {
-          // 改期/改锚点后落到系列结束日之后的场次不再属于该系列，直接移除；
-          // 已完成 / 已过期的场次不在上面的更新分支里，仍然保留。
-          continue;
-        }
-        nextEntries.add(
-          item.copyWith(
-            plannedDate: nextDate,
-            plannedMinutes: nextSeries.timeMinutes,
-            details: details,
-            remindersEnabled: nextSeries.remindersEnabled,
-            reminderMinutesBefore: nextSeries.reminderMinutesBefore,
-            updatedAt: now,
-          ),
-        );
-      }
-      oldPhotoPaths.add(series.details.photoPath);
-      final nextSeriesList = <CareSeries>[
-        for (final item in data.series)
-          if (item.id == series.id) nextSeries else item,
-      ];
-      final updated = data.copyWith(
-        entries: nextEntries,
-        series: nextSeriesList,
-      );
-      final expanded = _expandSeries(
-        updated,
-        now: now,
-        through: _seriesHorizonFor(now, date),
-      );
-      return _commit(
-        accountId,
-        expanded.data,
-        removedPhotoCandidates: oldPhotoPaths,
-      );
-    });
-  }
-
-  /// 完成预约：只更新同一条 [CareEntry]，绝不新增第二条。
-  Future<bool> completeEntry({
-    required String entryId,
-    required DateTime actualDate,
-    int? actualMinutes,
-    required CareEntryDetails details,
-  }) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null || entry.state != CareEntryState.planned) return false;
-      final now = _now;
-      final date = dateOnly(actualDate);
-      if (date.isAfter(dateOnly(now))) return false;
-      final next = entry.copyWith(
-        state: CareEntryState.completed,
-        actualDate: date,
-        actualMinutes: normalizeMinuteOfDay(actualMinutes),
-        details: details,
-        remindersEnabled: false,
-        reminderMinutesBefore: const <int>[],
-        completedAt: now,
-        updatedAt: now,
-      );
-      return _commit(
-        accountId,
-        _replaceEntry(data, next),
-        removedPhotoCandidates: <String?>[entry.details.photoPath],
-      );
-    });
-  }
-
-  /// 跳过本次：只把当前场次标为已取消（从列表隐藏），系列继续。
-  Future<bool> skipOccurrence(String entryId) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null ||
-          entry.state != CareEntryState.planned ||
-          entry.seriesId == null) {
-        return false;
-      }
-      final now = _now;
-      final next = entry.copyWith(
-        state: CareEntryState.cancelled,
-        cancelledAt: now,
-        updatedAt: now,
-      );
-      return _commit(
-        accountId,
-        _replaceEntry(data, next),
-        removedPhotoCandidates: const <String?>[],
-      );
-    });
-  }
-
-  Future<bool> cancelAppointment(String entryId) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null ||
-          entry.state != CareEntryState.planned ||
-          entry.seriesId != null) {
-        return false;
-      }
-      final now = _now;
-      final next = entry.copyWith(
-        state: CareEntryState.cancelled,
-        cancelledAt: now,
-        updatedAt: now,
-      );
-      return _commit(
-        accountId,
-        _replaceEntry(data, next),
-        removedPhotoCandidates: const <String?>[],
-      );
-    });
-  }
-
-  /// 结束重复：删掉当前场之后的未完成场次，当前场与之前未处理的过期场次保留。
-  Future<bool> endRepeatFromOccurrence(String entryId) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final entry = data.entryById(entryId);
-      if (entry == null ||
-          entry.seriesIndex == null ||
-          entry.seriesId == null) {
-        return false;
-      }
-      final series = data.seriesById(entry.seriesId);
-      if (series == null || !series.active) return false;
-      final currentIndex = entry.seriesIndex!;
-      final now = _now;
-      final kept = <CareEntry>[];
-      final removedPhotos = <String?>[];
-      for (final item in data.entries) {
-        if (item.seriesId == series.id &&
-            item.state == CareEntryState.planned &&
-            (item.seriesIndex ?? -1) > currentIndex) {
-          removedPhotos.add(item.details.photoPath);
-          continue;
-        }
-        kept.add(item);
-      }
-      final nextSeries = series.copyWith(
-        active: false,
-        endedAtIndex: currentIndex,
-        updatedAt: now,
-      );
-      final seriesList = <CareSeries>[
-        for (final item in data.series)
-          if (item.id == series.id) nextSeries else item,
-      ];
-      return _commit(
-        accountId,
-        data.copyWith(entries: kept, series: seriesList),
-        removedPhotoCandidates: removedPhotos,
-      );
-    });
-  }
-
-  /// 删除系列：删掉重复规则与所有未完成场次；已完成记录保留。
-  Future<bool> deleteSeries(String seriesId) {
-    final accountId = _accountId;
-    if (accountId == null) return Future<bool>.value(false);
-    return _enqueue(() async {
-      final data = await _awaitData(accountId);
-      if (data == null || _accountId != accountId) return false;
-      final series = data.seriesById(seriesId);
-      if (series == null) return false;
-      final kept = <CareEntry>[];
-      final removedPhotos = <String?>[series.details.photoPath];
-      for (final item in data.entries) {
-        if (item.seriesId == seriesId &&
-            item.state != CareEntryState.completed) {
-          removedPhotos.add(item.details.photoPath);
-          continue;
-        }
-        kept.add(item);
-      }
-      final seriesList = <CareSeries>[
-        for (final item in data.series)
-          if (item.id != seriesId) item,
-      ];
-      return _commit(
-        accountId,
-        data.copyWith(entries: kept, series: seriesList),
-        removedPhotoCandidates: removedPhotos,
-      );
-    });
-  }
-
-  /// 删除一条事项。删除已完成记录只影响它自己；其他独立预约不受影响。
-  Future<bool> deleteEntry(String entryId) {
     final accountId = _accountId;
     if (accountId == null) return Future<bool>.value(false);
     return _enqueue(() async {
@@ -850,15 +528,368 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
       if (data == null || _accountId != accountId) return false;
       final entry = data.entryById(entryId);
       if (entry == null) return false;
+      final text = content.trim();
+      if (text.isEmpty) return false;
+      final now = _now;
+      final day = dateOnly(date);
+      final minutes = normalizeMinuteOfDay(startMinutes);
+      final end = normalizeMinuteOfDay(endMinutes);
+      if (minutes != null && end != null && end < minutes) return false;
+      final normalizedEnd = minutes == null ? null : end;
+      final selectedPets = _normalizePetIds(petIds);
+      final reminders = _normalizeReminders(
+        remindersEnabled,
+        reminderMinutesBefore,
+      );
+      final details = entry.details.copyWith(customTitle: text);
+      final repeats = recurrence.repeats;
+      if (repeats &&
+          recurrence == CareRecurrenceKind.everyNDays &&
+          (intervalDays < 1 || intervalDays > 365)) {
+        return false;
+      }
+      final repeatEnd = repeats && recurrenceEndDate != null
+          ? dateOnly(recurrenceEndDate)
+          : null;
+      if (repeatEnd != null && repeatEnd.isBefore(day)) return false;
+      final interval = recurrence == CareRecurrenceKind.everyNDays
+          ? intervalDays.clamp(1, 365)
+          : 1;
+
+      var updated = entry.copyWith(
+        petIds: selectedPets,
+        details: details,
+        remindersEnabled: reminders.enabled,
+        reminderMinutesBefore: reminders.minutes,
+        endMinutes: normalizedEnd,
+        updatedAt: now,
+      );
+      if (entry.plannedDate != null || entry.actualDate == null) {
+        updated = updated.copyWith(plannedDate: day, plannedMinutes: minutes);
+      }
+      if (entry.actualDate != null) {
+        updated = updated.copyWith(actualDate: day, actualMinutes: minutes);
+      }
+
+      final activeSeries = data.seriesById(entry.seriesId);
+      final series = activeSeries != null && activeSeries.active
+          ? activeSeries
+          : null;
+      if (series != null) {
+        final anchorIndex = entry.seriesIndex;
+        if (anchorIndex == null) return false;
+
+        if (!repeats) {
+          final kept = <CareEntry>[];
+          final removedPhotos = <String?>[];
+          for (final item in data.entries) {
+            if (item.seriesId == series.id &&
+                (item.seriesIndex ?? -1) > anchorIndex) {
+              removedPhotos.add(item.details.photoPath);
+              continue;
+            }
+            if (item.id == updated.id) {
+              kept.add(updated.copyWith(seriesId: null, seriesIndex: null));
+            } else {
+              kept.add(item);
+            }
+          }
+          final nextSeries = series.copyWith(
+            active: false,
+            endedAtIndex: anchorIndex,
+            updatedAt: now,
+          );
+          final seriesList = <CareSeries>[
+            for (final item in data.series)
+              if (item.id == series.id) nextSeries else item,
+          ];
+          return _commit(
+            accountId,
+            data.copyWith(entries: kept, series: seriesList),
+            removedPhotoCandidates: removedPhotos,
+          );
+        }
+
+        var nextSeries = series.copyWith(
+          petIds: selectedPets,
+          recurrence: recurrence,
+          intervalDays: interval,
+          anchorDate: day,
+          anchorIndex: anchorIndex,
+          nextIndex: max(series.nextIndex, anchorIndex + 1),
+          endDate: repeatEnd,
+          timeMinutes: minutes,
+          endMinutes: normalizedEnd,
+          details: details,
+          remindersEnabled: reminders.enabled,
+          reminderMinutesBefore: reminders.minutes,
+          updatedAt: now,
+          active: true,
+        );
+        final nextEntries = <CareEntry>[];
+        final oldPhotoPaths = <String?>[];
+        int? firstRemovedIndex;
+        for (final item in data.entries) {
+          if (item.seriesId != series.id ||
+              item.seriesIndex == null ||
+              item.seriesIndex! < anchorIndex) {
+            nextEntries.add(item);
+            continue;
+          }
+          final index = item.seriesIndex!;
+          oldPhotoPaths.add(item.details.photoPath);
+          final nextDate = nextSeries.dateForIndex(index);
+          if (nextSeries.endDate != null &&
+              nextDate.isAfter(nextSeries.endDate!)) {
+            if (firstRemovedIndex == null || index < firstRemovedIndex) {
+              firstRemovedIndex = index;
+            }
+            continue;
+          }
+          final updatePlanned =
+              item.plannedDate != null || item.actualDate == null;
+          nextEntries.add(
+            item.copyWith(
+              petIds: selectedPets,
+              plannedDate: updatePlanned ? nextDate : item.plannedDate,
+              plannedMinutes: updatePlanned ? minutes : item.plannedMinutes,
+              actualDate: item.actualDate != null ? nextDate : item.actualDate,
+              actualMinutes: item.actualDate != null
+                  ? minutes
+                  : item.actualMinutes,
+              endMinutes: normalizedEnd,
+              details: details,
+              remindersEnabled: reminders.enabled,
+              reminderMinutesBefore: reminders.minutes,
+              updatedAt: now,
+            ),
+          );
+        }
+        if (firstRemovedIndex != null) {
+          nextSeries = nextSeries.copyWith(nextIndex: firstRemovedIndex);
+        }
+        oldPhotoPaths.add(series.details.photoPath);
+        final seriesList = <CareSeries>[
+          for (final item in data.series)
+            if (item.id == series.id) nextSeries else item,
+        ];
+        final updatedData = data.copyWith(
+          entries: nextEntries,
+          series: seriesList,
+        );
+        final expanded = _expandSeries(
+          updatedData,
+          now: now,
+          through: _seriesHorizonFor(now, day),
+        );
+        return _commit(
+          accountId,
+          expanded.data,
+          removedPhotoCandidates: oldPhotoPaths,
+        );
+      }
+
+      var detached = updated;
+      if (entry.seriesId != null) {
+        detached = detached.copyWith(seriesId: null, seriesIndex: null);
+      }
+      if (!repeats) {
+        return _commit(
+          accountId,
+          _replaceEntry(data, detached),
+          removedPhotoCandidates: <String?>[entry.details.photoPath],
+        );
+      }
+      final newSeries = CareSeries(
+        id: _newSeriesId(),
+        petIds: selectedPets,
+        type: entry.type,
+        recurrence: recurrence,
+        intervalDays: interval,
+        anchorDate: day,
+        anchorIndex: 0,
+        // 当前事项已经是第 0 场，后续场次从第 1 场开始生成。
+        nextIndex: 1,
+        endDate: repeatEnd,
+        timeMinutes: minutes,
+        endMinutes: normalizedEnd,
+        details: details,
+        remindersEnabled: reminders.enabled,
+        reminderMinutesBefore: reminders.minutes,
+        createdAt: now,
+        updatedAt: now,
+      );
+      detached = detached.copyWith(seriesId: newSeries.id, seriesIndex: 0);
+      final nextData = data.copyWith(
+        entries: <CareEntry>[
+          for (final item in data.entries)
+            if (item.id == detached.id) detached else item,
+        ],
+        series: <CareSeries>[
+          for (final item in data.series)
+            if (item.id == newSeries.id) newSeries else item,
+        ],
+      );
+      final expanded = _expandSeries(
+        nextData,
+        now: now,
+        through: _seriesHorizonFor(now, day),
+      );
+      return _commit(
+        accountId,
+        expanded.data,
+        removedPhotoCandidates: <String?>[entry.details.photoPath],
+      );
+    });
+  }
+
+  /// 创建副本：复制当前这一场的内容、时间、提醒与关联宠物；仍在重复的日程会
+  /// 连同重复规则一起复制成新系列。成功时返回新事项 id。
+  Future<String?> duplicateSchedule(String entryId) {
+    final accountId = _accountId;
+    if (accountId == null) return Future<String?>.value(null);
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) return null;
+      final entry = data.entryById(entryId);
+      if (entry == null) return null;
+      final date = entry.displayDate;
+      if (date == null) return null;
+      final day = dateOnly(date);
+      final now = _now;
+      final newEntryId = _newEntryId();
+      final existingSeries = data.seriesById(entry.seriesId);
+      final series =
+          existingSeries != null &&
+              existingSeries.active &&
+              existingSeries.recurrence.repeats
+          ? existingSeries
+          : null;
+
+      if (series != null) {
+        final newSeries = CareSeries(
+          id: _newSeriesId(),
+          petIds: entry.petIds,
+          type: entry.type,
+          recurrence: series.recurrence,
+          intervalDays: series.intervalDays,
+          anchorDate: day,
+          anchorIndex: 0,
+          // 副本事项已经是第 0 场，后续场次从第 1 场开始生成。
+          nextIndex: 1,
+          endDate: series.endDate,
+          timeMinutes: entry.displayMinutes,
+          endMinutes: entry.endMinutes,
+          details: entry.details,
+          remindersEnabled: entry.remindersEnabled,
+          reminderMinutesBefore: entry.reminderMinutesBefore,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final copy = CareEntry(
+          id: newEntryId,
+          petIds: entry.petIds,
+          type: entry.type,
+          plannedDate: day,
+          plannedMinutes: entry.displayMinutes,
+          endMinutes: entry.endMinutes,
+          seriesId: newSeries.id,
+          seriesIndex: 0,
+          details: entry.details,
+          remindersEnabled: entry.remindersEnabled,
+          reminderMinutesBefore: entry.reminderMinutesBefore,
+          quickTypeId: entry.quickTypeId,
+          quickTypeLabel: entry.quickTypeLabel,
+          createdAt: now,
+          updatedAt: now,
+        );
+        final nextData = data.copyWith(
+          entries: <CareEntry>[...data.entries, copy],
+          series: <CareSeries>[...data.series, newSeries],
+        );
+        final expanded = _expandSeries(
+          nextData,
+          now: now,
+          through: _seriesHorizonFor(now, day),
+        );
+        final saved = await _commit(
+          accountId,
+          expanded.data,
+          removedPhotoCandidates: const <String?>[],
+        );
+        return saved ? newEntryId : null;
+      }
+
+      final copy = CareEntry(
+        id: newEntryId,
+        petIds: entry.petIds,
+        type: entry.type,
+        plannedDate: day,
+        plannedMinutes: entry.displayMinutes,
+        endMinutes: entry.endMinutes,
+        details: entry.details,
+        remindersEnabled: entry.remindersEnabled,
+        reminderMinutesBefore: entry.reminderMinutesBefore,
+        quickTypeId: entry.quickTypeId,
+        quickTypeLabel: entry.quickTypeLabel,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final saved = await _commit(
+        accountId,
+        data.copyWith(entries: <CareEntry>[...data.entries, copy]),
+        removedPhotoCandidates: const <String?>[],
+      );
+      return saved ? newEntryId : null;
+    });
+  }
+
+  /// 删除日程：重复日程会连同重复规则和它的所有场次一起删除。
+  Future<bool> deleteSchedule(String entryId) {
+    final accountId = _accountId;
+    if (accountId == null) return Future<bool>.value(false);
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) return false;
+      final entry = data.entryById(entryId);
+      if (entry == null) return false;
+      final series = data.seriesById(entry.seriesId);
+      if (series == null || !series.active) {
+        return _commit(
+          accountId,
+          data.copyWith(
+            entries: <CareEntry>[
+              for (final item in data.entries)
+                if (item.id != entry.id) item,
+            ],
+          ),
+          removedPhotoCandidates: <String?>[entry.details.photoPath],
+        );
+      }
+      final removedIds = <String>{entry.id};
+      final removedPhotos = <String?>[
+        entry.details.photoPath,
+        series.details.photoPath,
+      ];
+      for (final item in data.entries) {
+        if (item.seriesId == series.id) {
+          removedIds.add(item.id);
+          removedPhotos.add(item.details.photoPath);
+        }
+      }
       return _commit(
         accountId,
         data.copyWith(
           entries: <CareEntry>[
             for (final item in data.entries)
-              if (item.id != entryId) item,
+              if (!removedIds.contains(item.id)) item,
+          ],
+          series: <CareSeries>[
+            for (final item in data.series)
+              if (item.id != series.id) item,
           ],
         ),
-        removedPhotoCandidates: <String?>[entry.details.photoPath],
+        removedPhotoCandidates: removedPhotos,
       );
     });
   }
@@ -916,7 +947,15 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         ],
         series: <CareSeries>[
           for (final series in data.series)
-            if (series.petId != petId) series,
+            if (!series.petIds.contains(petId))
+              series
+            else if (series.petIds.length > 1)
+              series.copyWith(
+                petIds: <String>[
+                  for (final id in series.petIds)
+                    if (id != petId) id,
+                ],
+              ),
         ],
         neuters: <String, PetNeuterInfo>{
           for (final item in data.neuters.entries)
@@ -1171,6 +1210,15 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     final unique = minutes.where((m) => m >= 0).toSet().toList()..sort();
     return (enabled: true, minutes: List<int>.unmodifiable(unique));
   }
+
+  List<String> _normalizePetIds(Iterable<String> petIds) {
+    final seen = <String>{};
+    for (final raw in petIds) {
+      final id = raw.trim();
+      if (id.isNotEmpty) seen.add(id);
+    }
+    return List<String>.unmodifiable(seen);
+  }
 }
 
 ({CareArchiveData data, bool changed}) _expandSeries(
@@ -1211,11 +1259,11 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
       entries.add(
         CareEntry(
           id: id,
-          petId: series.petId,
+          petIds: series.petIds,
           type: series.type,
-          state: CareEntryState.planned,
           plannedDate: occurrence,
           plannedMinutes: series.timeMinutes,
+          endMinutes: series.endMinutes,
           seriesId: series.id,
           seriesIndex: occurrenceIndex,
           details: series.details,

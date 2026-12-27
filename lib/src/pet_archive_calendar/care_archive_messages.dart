@@ -217,14 +217,6 @@ final class PetArchiveCalendarMessages {
     CareEntryType.other => _t('其他', 'Other'),
   };
 
-  String stateLabel(CareEntryState state) => switch (state) {
-    CareEntryState.planned => _t('待处理', 'To do'),
-    CareEntryState.completed => _t('已完成', 'Done'),
-    CareEntryState.cancelled => _t('已取消', 'Cancelled'),
-  };
-
-  String get overdueLabel => _t('已过期', 'Overdue');
-
   String dewormingKindLabel(CareDewormingKind kind) => switch (kind) {
     CareDewormingKind.internal => _t('体内', 'Internal'),
     CareDewormingKind.external => _t('体外', 'External'),
@@ -573,70 +565,30 @@ final class PetArchiveCalendarMessages {
   String get quickAddSaveAction => _t('保存', 'Save');
   String get quickAddContentRequired => _t('先写下这件事吧', 'Write something first');
 
-  // ---------------------------------------------------------------- 详情 / 操作
-  String get detailTitle => _t('事项详情', 'Care details');
-  String get deleteRecordTitle => _t('删除这条记录？', 'Delete this record?');
-  String get deleteRecordBody => _t(
-    '只会删除这一条记录；其他预约和这个系列的其他场次不受影响。',
-    'Only this record will be deleted. Other appointments and future occurrences are kept.',
+  // ---------------------------------------------------------------- 编辑日程
+  String get editScheduleTitle => _t('编辑日程', 'Edit schedule');
+  String get moreActionsSemantic => _t('更多操作', 'More actions');
+  String get duplicateScheduleAction => _t('创建副本', 'Duplicate');
+  String get deleteScheduleAction => _t('删除日程', 'Delete schedule');
+  String get deleteScheduleTitle => _t('删除这个日程？', 'Delete this schedule?');
+  String get deleteScheduleBody => _t(
+    '删除后无法恢复，相关的提醒和重复安排也会一起删除。',
+    'This cannot be undone. Its reminders and repeating schedule will be removed too.',
   );
-  String get deleteAppointmentTitle =>
-      _t('删除这个预约？', 'Delete this appointment?');
-  String get deleteAppointmentBody => _t(
-    '预约和它的所有本地提醒会一起删除。',
-    'The appointment and all its local reminders will be deleted.',
-  );
-  String get cancelAppointmentTitle =>
-      _t('取消这个预约？', 'Cancel this appointment?');
-  String get cancelAppointmentBody => _t(
-    '取消后不再提醒，也不会出现在普通列表里。',
-    'It will no longer remind you or appear in the usual lists.',
-  );
-  String get skipOccurrenceTitle => _t('跳过本次？', 'Skip this occurrence?');
-  String get skipOccurrenceBody => _t(
-    '只跳过这一场，这个重复系列会继续。',
-    'Only this occurrence is skipped. The repeating series continues.',
-  );
-  String get endRepeatTitle => _t('结束重复？', 'End repeating?');
-  String get endRepeatBody => _t(
-    '只停止生成之后的场次；当前场和之前未处理的过期场次仍留在这里。',
-    'Future occurrences stop. This occurrence and earlier overdue ones remain for you to handle.',
-  );
-  String get deleteSeriesTitle => _t('删除整个系列？', 'Delete the whole series?');
-  String get deleteSeriesBody => _t(
-    '所有未完成的场次和重复规则会被删除；已完成的记录保留。',
-    'All unfinished occurrences and the repeat rule will be deleted. Completed records are kept.',
-  );
-  String get markCompleteAction => _t('完成', 'Complete');
-  String get markCompleteHint => _t(
-    '完成这一场，并把同一条事项记入档案',
-    'Complete this occurrence and add it to the archive',
-  );
-  String get editSeriesAction => _t('编辑系列', 'Edit series');
-  String get editAppointmentAction => _t('改期 / 编辑', 'Reschedule / edit');
-  String get editRecordAction => _t('编辑记录', 'Edit record');
-  String get skipOccurrenceAction => _t('跳过本次', 'Skip this time');
-  String get cancelAppointmentAction => _t('取消预约', 'Cancel appointment');
-  String get endRepeatAction => _t('结束重复', 'End repeating');
-  String get deleteSeriesAction => _t('删除系列', 'Delete series');
-  String get deleteRecordAction => _t('删除这条记录', 'Delete record');
-  String get deleteAppointmentAction => _t('删除预约', 'Delete appointment');
-  String get viewInCalendar => _t('在日历里看', 'View in calendar');
-  String get bookInCalendar => _t('去日历预约', 'Book in calendar');
+  String get duplicateScheduleToast => _t('已创建副本', 'Duplicate created');
+  String get scheduleSettingsTitle => _t('设置', 'Settings');
+  String get scheduleDateLabel => _t('日期', 'Date');
+  String get startTimeLabel => _t('起始时间', 'Start time');
+  String get endTimeLabel => _t('结束时间', 'End time');
+  String get endTimeBeforeStart =>
+      _t('结束时间不能早于起始时间', 'End time cannot be before start time.');
+  String get affectedPetsLabel => _t('影响的宠物', 'Affected pets');
+  String get reminderMethodLabel => _t('提醒方式', 'Reminder');
+  String get repeatMethodLabel => _t('重复方式', 'Repeat');
   String get seriesEditScopeHint => _t(
-    '修改日期、时间、提醒或地点，会应用于这一场及之后所有未完成的场次；已完成和已过期的场次不会被改动。',
-    'Changes to date, time, reminders or place apply to this and all later unfinished occurrences. Completed and overdue ones stay unchanged.',
+    '修改会应用于这个日程及之后的所有重复日程。',
+    'Changes apply to this occurrence and all later repeating occurrences.',
   );
-  String get seriesTypeFixedHint =>
-      _t('重复系列的类型不能在这里修改。', 'A repeating series keeps its type.');
-  String get completedToast =>
-      _t('已完成并记入档案', 'Completed and added to the archive');
-  String get skippedToast => _t('已跳过本次', 'Skipped this time');
-  String get cancelledToast => _t('预约已取消', 'Appointment cancelled');
-  String get repeatEndedToast => _t('已结束重复', 'Repeating ended');
-  String get seriesDeletedToast => _t('已删除系列', 'Series deleted');
-  String get appointmentSaved => _t('预约已保存', 'Appointment saved');
-  String get recordSaved => _t('记录已保存', 'Record saved');
   String get entryNotFound =>
       _t('这条事项不存在或已删除', 'This care item no longer exists');
   String get noEntriesForPet => _t('还没有照护事项', 'No care items yet');
@@ -706,25 +658,6 @@ final class PetArchiveCalendarMessages {
     final label = typeName ?? typeLabel(type);
     return _t('约一次 · $label', 'Book · $label');
   }
-
-  String editRecordFormTitle(CareEntryType type, {String? typeName}) {
-    final label = typeName ?? typeLabel(type);
-    return _t('编辑$label记录', 'Edit ${label.toLowerCase()} record');
-  }
-
-  String editAppointmentFormTitle(CareEntryType type, {String? typeName}) {
-    final label = typeName ?? typeLabel(type);
-    return _t('改期 · $label', 'Reschedule · $label');
-  }
-
-  String completeFormTitle(CareEntryType type, {String? typeName}) {
-    final label = typeName ?? typeLabel(type);
-    return _t('完成 · $label', 'Complete · $label');
-  }
-
-  String get editSeriesFormTitle => _t('编辑系列', 'Edit series');
-  String get recordDateHelp => _t('只能是今天或更早', 'Today or earlier');
-  String get planDateHelp => _t('只能是今天或以后', 'Today or later');
 
   // ---------------------------------------------------------------- 提醒
   String get remindersEnabledLabel => _t('开启提醒', 'Enable reminders');

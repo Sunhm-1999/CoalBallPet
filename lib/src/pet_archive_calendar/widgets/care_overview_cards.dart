@@ -171,7 +171,6 @@ class CareModuleOverviewCard extends StatelessWidget {
     final title = messages.entryTitle(entry).trim();
     final module = messages.moduleTitle(entry.type).trim();
     if (title.isEmpty) return module;
-    if (title == module) return messages.stateLabel(entry.state);
     return title;
   }
 

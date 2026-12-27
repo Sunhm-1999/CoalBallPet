@@ -17,6 +17,7 @@ import '../theme/pet_archive_calendar_tokens.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
+import '../widgets/furball_toast.dart';
 import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_flat_button.dart';
 import '../widgets/pet_row_avatar.dart';
@@ -60,7 +61,6 @@ class CareModulePage extends ConsumerWidget {
       );
     }
     final state = ref.watch(careArchiveProvider);
-    final today = ref.watch(careTodayProvider);
     final Widget body;
     if (state.phase == CareArchivePhase.loading) {
       body = const Center(child: CircularProgressIndicator());
@@ -83,7 +83,6 @@ class CareModulePage extends ConsumerWidget {
         pet: pet,
         type: type,
         data: state.value,
-        today: today,
         messages: messages,
       );
     }
@@ -100,14 +99,12 @@ class _ModuleBody extends ConsumerWidget {
     required this.pet,
     required this.type,
     required this.data,
-    required this.today,
     required this.messages,
   });
 
   final HomePet pet;
   final CareEntryType type;
   final CareArchiveData data;
-  final DateTime today;
   final PetArchiveCalendarMessages messages;
 
   @override
@@ -208,8 +205,7 @@ class _ModuleBody extends ConsumerWidget {
                   child: CareEntryTile(
                     entry: entry,
                     messages: messages,
-                    today: today,
-                    onTap: () => _openDetail(context, entry),
+                    onTap: () => _openDetail(context, ref, entry),
                   ),
                 );
               },
@@ -231,11 +227,26 @@ class _ModuleBody extends ConsumerWidget {
     );
   }
 
-  void _openDetail(BuildContext context, CareEntry entry) {
-    Navigator.of(context).push<void>(
-      petSlideRoute<void>(
+  void _openDetail(BuildContext context, WidgetRef ref, CareEntry entry) {
+    unawaited(_openDetailAndHandleResult(context, ref, entry));
+  }
+
+  Future<void> _openDetailAndHandleResult(
+    BuildContext context,
+    WidgetRef ref,
+    CareEntry entry,
+  ) async {
+    final result = await Navigator.of(context).push<CareEntryDetailResult>(
+      petSlideRoute<CareEntryDetailResult>(
         pageBuilder: (_) => CareEntryDetailPage(entryId: entry.id),
       ),
+    );
+    if (!context.mounted || result != CareEntryDetailResult.duplicated) return;
+    showFurballToast(
+      context,
+      message: ref
+          .read(petArchiveCalendarMessagesProvider)
+          .duplicateScheduleToast,
     );
   }
 }

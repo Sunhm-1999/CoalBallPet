@@ -1,8 +1,7 @@
-/// 宠物档案 / 照护日历的唯一照护事项模型。
+/// 宠物档案 / 煤球小日子的唯一照护事项模型。
 ///
-/// 预约、记录、重复系列共用 [CareEntry]：完成预约只把同一条从
-/// [CareEntryState.planned] 原地改成 [CareEntryState.completed]；档案只是
-/// 「已完成 + 五类健康类型」的筛选视图，日历则是全部待处理 / 已完成事项的视图。
+/// 记一笔、约一次、重复系列共用 [CareEntry]；事项不维护待处理 / 已完成等状态，
+/// 日历只按日期展示，档案按是否记下发生日期筛选五类健康记录。
 library;
 
 import 'dart:math' as math;
@@ -43,24 +42,6 @@ final class CareCustomType {
 
   CareCustomType copyWith({String? name}) =>
       CareCustomType(id: id, name: name ?? this.name);
-}
-
-/// 照护事项只有三种状态。已取消（包括「跳过本次」）的事项从普通列表与月历中隐藏。
-enum CareEntryState {
-  planned('planned'),
-  completed('completed'),
-  cancelled('cancelled');
-
-  const CareEntryState(this.wireName);
-
-  final String wireName;
-
-  static CareEntryState? fromWireName(String? value) {
-    for (final state in CareEntryState.values) {
-      if (state.wireName == value) return state;
-    }
-    return null;
-  }
 }
 
 enum CareDewormingKind {
@@ -265,30 +246,30 @@ final class CareEntryDetails {
   }
 }
 
-/// 唯一的照护事项：预约（planned）、记录（completed）与取消/跳过的痕迹共用此模型。
+/// 唯一的照护事项：日程与档案记录共用此模型。
 final class CareEntry {
   CareEntry({
     required this.id,
     String? petId,
     List<String> petIds = const <String>[],
     required this.type,
-    required this.state,
     required this.createdAt,
     required this.updatedAt,
     this.plannedDate,
     this.plannedMinutes,
     this.actualDate,
     this.actualMinutes,
+    int? endMinutes,
     this.seriesId,
     this.seriesIndex,
     this.details = const CareEntryDetails(),
     this.remindersEnabled = false,
     List<int> reminderMinutesBefore = const <int>[],
     this.completedAt,
-    this.cancelledAt,
     this.quickTypeId,
     this.quickTypeLabel,
   }) : petIds = _normaliseCarePetIds(petId, petIds),
+       endMinutes = normalizeMinuteOfDay(endMinutes),
        reminderMinutesBefore = List<int>.unmodifiable(
          reminderMinutesBefore.toSet().toList()..sort(),
        );
@@ -304,7 +285,6 @@ final class CareEntry {
   String get petId => petIds.isEmpty ? '' : petIds.first;
 
   final CareEntryType type;
-  final CareEntryState state;
 
   /// 快捷记录所选的类型 id；`null` 表示不是快捷记录。
   ///
@@ -318,9 +298,13 @@ final class CareEntry {
   final DateTime? plannedDate;
   final int? plannedMinutes;
 
-  /// 实际发生日期与时间（仅已完成记录有）。时间空 = 未填时间。
+  /// 实际发生日期与时间（档案记录有）。时间空 = 未填时间。
   final DateTime? actualDate;
   final int? actualMinutes;
+
+  /// 同一天的结束时间（分钟数）；空 = 未设置。开始时间仍沿用
+  /// [plannedMinutes] / [actualMinutes]。
+  final int? endMinutes;
 
   final String? seriesId;
   final int? seriesIndex;
@@ -330,27 +314,17 @@ final class CareEntry {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? completedAt;
-  final DateTime? cancelledAt;
 
-  bool get isPlanned => state == CareEntryState.planned;
-  bool get isCompleted => state == CareEntryState.completed;
-  bool get isCancelled => state == CareEntryState.cancelled;
   bool get isRecurring => seriesId != null;
 
-  /// 显示在日历那一天上的日期：记录看实际发生日期，预约看原定日期。
-  DateTime? get displayDate {
-    if (state == CareEntryState.completed) {
-      return actualDate ?? plannedDate;
-    }
-    return plannedDate ?? actualDate;
-  }
+  /// 是否已经记下实际发生日期（档案里的健康记录）。
+  bool get isRecord => actualDate != null;
 
-  int? get displayMinutes {
-    if (state == CareEntryState.completed) {
-      return actualMinutes;
-    }
-    return plannedMinutes ?? actualMinutes;
-  }
+  /// 显示在日历那一天上的日期：记录看实际发生日期，预约看原定日期。
+  DateTime? get displayDate => actualDate ?? plannedDate;
+
+  int? get displayMinutes =>
+      actualDate != null ? actualMinutes : plannedMinutes ?? actualMinutes;
 
   bool isOnDay(DateTime day) {
     final date = displayDate;
@@ -359,7 +333,7 @@ final class CareEntry {
 
   bool isExpiredAt(DateTime now) {
     final date = plannedDate;
-    if (state != CareEntryState.planned || date == null) return false;
+    if (actualDate != null || date == null) return false;
     return localDayKey(date) < localDayKey(now);
   }
 
@@ -372,23 +346,21 @@ final class CareEntry {
   }
 
   /// 「来自 12/25 的预约」只给完成自预约的记录。
-  bool get cameFromAppointment =>
-      state == CareEntryState.completed && plannedDate != null;
+  bool get cameFromAppointment => actualDate != null && plannedDate != null;
 
   CareEntry copyWith({
-    Object? state,
     List<String>? petIds,
     Object? plannedDate = _unset,
     Object? plannedMinutes = _unset,
     Object? actualDate = _unset,
     Object? actualMinutes = _unset,
+    Object? endMinutes = _unset,
     Object? seriesId = _unset,
     Object? seriesIndex = _unset,
     CareEntryDetails? details,
     bool? remindersEnabled,
     List<int>? reminderMinutesBefore,
     Object? completedAt = _unset,
-    Object? cancelledAt = _unset,
     DateTime? updatedAt,
     String? quickTypeId,
     String? quickTypeLabel,
@@ -397,7 +369,6 @@ final class CareEntry {
       id: id,
       petIds: petIds ?? this.petIds,
       type: type,
-      state: state is CareEntryState ? state : this.state,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       plannedDate: identical(plannedDate, _unset)
@@ -412,6 +383,9 @@ final class CareEntry {
       actualMinutes: identical(actualMinutes, _unset)
           ? this.actualMinutes
           : actualMinutes as int?,
+      endMinutes: identical(endMinutes, _unset)
+          ? this.endMinutes
+          : endMinutes as int?,
       seriesId: identical(seriesId, _unset)
           ? this.seriesId
           : seriesId as String?,
@@ -425,9 +399,6 @@ final class CareEntry {
       completedAt: identical(completedAt, _unset)
           ? this.completedAt
           : completedAt as DateTime?,
-      cancelledAt: identical(cancelledAt, _unset)
-          ? this.cancelledAt
-          : cancelledAt as DateTime?,
       quickTypeId: quickTypeId ?? this.quickTypeId,
       quickTypeLabel: quickTypeLabel ?? this.quickTypeLabel,
     );
@@ -449,7 +420,8 @@ List<String> _normaliseCarePetIds(String? petId, List<String> petIds) {
 final class CareSeries {
   CareSeries({
     required this.id,
-    required this.petId,
+    String? petId,
+    List<String> petIds = const <String>[],
     required this.type,
     required this.recurrence,
     required this.anchorDate,
@@ -460,17 +432,25 @@ final class CareSeries {
     this.intervalDays = 1,
     this.endDate,
     this.timeMinutes,
+    int? endMinutes,
     this.details = const CareEntryDetails(),
     this.remindersEnabled = false,
     List<int> reminderMinutesBefore = const <int>[],
     this.active = true,
     this.endedAtIndex,
-  }) : reminderMinutesBefore = List<int>.unmodifiable(
+  }) : petIds = _normaliseCarePetIds(petId, petIds),
+       endMinutes = normalizeMinuteOfDay(endMinutes),
+       reminderMinutesBefore = List<int>.unmodifiable(
          reminderMinutesBefore.toSet().toList()..sort(),
        );
 
   final String id;
-  final String petId;
+
+  /// 这个系列关联的宠物；空列表 = 家里的小事。
+  final List<String> petIds;
+
+  String get petId => petIds.isEmpty ? '' : petIds.first;
+
   final CareEntryType type;
   final CareRecurrenceKind recurrence;
 
@@ -486,6 +466,7 @@ final class CareSeries {
   final int nextIndex;
   final DateTime? endDate;
   final int? timeMinutes;
+  final int? endMinutes;
   final CareEntryDetails details;
   final bool remindersEnabled;
   final List<int> reminderMinutesBefore;
@@ -532,6 +513,7 @@ final class CareSeries {
   }
 
   CareSeries copyWith({
+    List<String>? petIds,
     CareRecurrenceKind? recurrence,
     int? intervalDays,
     Object? endDate = _unset,
@@ -539,6 +521,7 @@ final class CareSeries {
     int? anchorIndex,
     int? nextIndex,
     Object? timeMinutes = _unset,
+    Object? endMinutes = _unset,
     CareEntryDetails? details,
     bool? remindersEnabled,
     List<int>? reminderMinutesBefore,
@@ -548,7 +531,7 @@ final class CareSeries {
   }) {
     return CareSeries(
       id: id,
-      petId: petId,
+      petIds: petIds ?? this.petIds,
       type: type,
       recurrence: recurrence ?? this.recurrence,
       intervalDays: intervalDays ?? this.intervalDays,
@@ -559,6 +542,9 @@ final class CareSeries {
       timeMinutes: identical(timeMinutes, _unset)
           ? this.timeMinutes
           : timeMinutes as int?,
+      endMinutes: identical(endMinutes, _unset)
+          ? this.endMinutes
+          : endMinutes as int?,
       details: details ?? this.details,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       reminderMinutesBefore:

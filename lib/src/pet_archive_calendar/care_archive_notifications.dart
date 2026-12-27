@@ -93,7 +93,7 @@ final class CareNotificationStatus {
 ///   启动、回到前台、每次数据变更后都会用最新数据重建这一批。
 /// - Android 没有精确闹钟权限时退化为 `inexactAllowWhileIdle`，并在界面上明确提示
 ///   「可能延迟」，不假装到点必响。
-/// - 重复系列按场次显式排程而不是系统重复触发器：完成本次 / 跳过本次只影响一场、
+/// - 重复系列按场次显式排程而不是系统重复触发器：每一场都可以独立修改或删除、
 ///   每月 31 日回退到月末、系列结束日期与「只改这一场及以后」的编辑范围都要求
 ///   每个场次可以有独立例外，系统重复触发器无法表达这些例外。
 final class CareArchiveNotificationScheduler {
@@ -225,7 +225,7 @@ final class CareArchiveNotificationScheduler {
     final current = (now ?? DateTime.now()).toLocal();
     final candidates = <_ReminderCandidate>[];
     for (final entry in data.entries) {
-      if (entry.state != CareEntryState.planned || !entry.remindersEnabled) {
+      if (!entry.remindersEnabled || entry.isRecord) {
         continue;
       }
       final base = entry.reminderBaseAt;

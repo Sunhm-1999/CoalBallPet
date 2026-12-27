@@ -16,7 +16,6 @@ import '../../widgets/furball_toast.dart';
 import '../../widgets/pet_bottom_sheet_surface.dart';
 import '../../widgets/pet_flat_button.dart';
 import '../../widgets/pet_pressable.dart';
-import '../../widgets/pet_row_avatar.dart';
 import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
 import '../care_quick_types.dart';
@@ -689,13 +688,13 @@ class _CareQuickPetSheetBodyState
                 spacing: PetArchiveCalendarStyle.smallGap,
                 runSpacing: PetArchiveCalendarStyle.smallGap,
                 children: [
-                  _PetNoneChoice(
+                  CarePetNoneChoice(
                     label: messages.unassignedPetLabel,
                     selected: _selected.isEmpty,
                     onTap: () => setState(_selected.clear),
                   ),
                   for (final pet in pets)
-                    _PetChoiceChip(
+                    CarePetChoiceChip(
                       pet: pet,
                       selected: _selected.contains(pet.petId),
                       onTap: () => setState(() {
@@ -716,150 +715,6 @@ class _CareQuickPetSheetBodyState
           height: PetArchiveCalendarStyle.touchTarget,
         ),
       ],
-    );
-  }
-}
-
-class _PetNoneChoice extends StatelessWidget {
-  const _PetNoneChoice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: PetPressable(
-        onTap: onTap,
-        borderRadius: PetRadius.sm,
-        feedback: PetPressFeedback.subtle,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: PetArchiveCalendarStyle.quickPetChipMinHeight,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: PetArchiveCalendarStyle.smallGap,
-          ),
-          decoration: PetArchiveCalendarStyle.fieldDecoration(
-            color: selected ? PetColors.peach : PetColors.surface,
-            border: selected ? PetColors.coral : PetColors.surfaceBorder,
-            radius: PetRadius.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.house,
-                size: PetArchiveCalendarStyle.iconSmall,
-                color: selected ? PetColors.coralDeep : PetColors.textSecondary,
-              ),
-              const SizedBox(width: PetArchiveCalendarStyle.tightGap),
-              ExcludeSemantics(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: PetTypography.caption.copyWith(
-                    color: selected
-                        ? PetColors.coralDeep
-                        : PetColors.textSecondary,
-                    fontWeight: selected
-                        ? PetTextWeight.bold
-                        : PetTextWeight.medium,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PetChoiceChip extends StatelessWidget {
-  const _PetChoiceChip({
-    required this.pet,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final HomePet pet;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: pet.name,
-      child: PetPressable(
-        onTap: onTap,
-        borderRadius: PetRadius.sm,
-        feedback: PetPressFeedback.subtle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: PetArchiveCalendarStyle.quickPetChipMinHeight,
-            maxWidth: PetArchiveCalendarStyle.quickPetChipMaxWidth,
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: PetArchiveCalendarStyle.smallGap,
-            ),
-            decoration: PetArchiveCalendarStyle.fieldDecoration(
-              color: selected ? PetColors.peach : PetColors.surface,
-              border: selected ? PetColors.coral : PetColors.surfaceBorder,
-              radius: PetRadius.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PetRowAvatar(
-                  size: PetArchiveCalendarStyle.quickPetAvatarSize,
-                  asset: carePetAvatarAsset(pet),
-                  networkUrl: pet.avatarUrl,
-                  paw: pet.species == HomePetSpecies.unknown,
-                ),
-                const SizedBox(width: PetArchiveCalendarStyle.tightGap),
-                Flexible(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      pet.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PetTypography.caption.copyWith(
-                        color: selected
-                            ? PetColors.coralDeep
-                            : PetColors.textSecondary,
-                        fontWeight: selected
-                            ? PetTextWeight.bold
-                            : PetTextWeight.medium,
-                      ),
-                    ),
-                  ),
-                ),
-                if (selected) ...[
-                  const SizedBox(width: PetArchiveCalendarStyle.tinyGap),
-                  const Icon(
-                    LucideIcons.circleCheck,
-                    size: PetArchiveCalendarStyle.iconSmall,
-                    color: PetColors.coralDeep,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

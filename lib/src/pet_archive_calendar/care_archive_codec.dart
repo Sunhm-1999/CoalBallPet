@@ -7,7 +7,7 @@ import 'care_archive_models.dart';
 
 Map<String, Object?> careArchiveDataToJson(CareArchiveData data) {
   return <String, Object?>{
-    'version': 3,
+    'version': 4,
     'entries': [for (final entry in data.entries) careEntryToJson(entry)],
     'series': [for (final series in data.series) careSeriesToJson(series)],
     'neuters': <String, Object?>{
@@ -30,14 +30,15 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
   }
   final map = raw.cast<String, Object?>();
   final version = _intValue(map['version']) ?? 1;
-  if (version != 1 && version != 2 && version != 3) {
+  if (version != 1 && version != 2 && version != 3 && version != 4) {
     throw FormatException('Unsupported care archive version: $version');
   }
   final entries = <CareEntry>[];
   final rawEntries = map['entries'];
   if (rawEntries is List) {
     for (final item in rawEntries) {
-      entries.add(careEntryFromJson(item));
+      final entry = careEntryFromJson(item);
+      if (entry != null) entries.add(entry);
     }
   }
   final series = <CareSeries>[];
@@ -88,12 +89,12 @@ Map<String, Object?> careEntryToJson(CareEntry entry) {
     'type': entry.type.wireName,
     if (entry.quickTypeId != null) 'quickTypeId': entry.quickTypeId,
     if (entry.quickTypeLabel != null) 'quickTypeLabel': entry.quickTypeLabel,
-    'state': entry.state.wireName,
     if (entry.plannedDate != null)
       'plannedDate': _encodeDate(entry.plannedDate!),
     if (entry.plannedMinutes != null) 'plannedMinutes': entry.plannedMinutes,
     if (entry.actualDate != null) 'actualDate': _encodeDate(entry.actualDate!),
     if (entry.actualMinutes != null) 'actualMinutes': entry.actualMinutes,
+    if (entry.endMinutes != null) 'endMinutes': entry.endMinutes,
     if (entry.seriesId != null) 'seriesId': entry.seriesId,
     if (entry.seriesIndex != null) 'seriesIndex': entry.seriesIndex,
     'details': careDetailsToJson(entry.details),
@@ -103,20 +104,20 @@ Map<String, Object?> careEntryToJson(CareEntry entry) {
     'updatedAtMs': entry.updatedAt.millisecondsSinceEpoch,
     if (entry.completedAt != null)
       'completedAtMs': entry.completedAt!.millisecondsSinceEpoch,
-    if (entry.cancelledAt != null)
-      'cancelledAtMs': entry.cancelledAt!.millisecondsSinceEpoch,
   };
 }
 
-CareEntry careEntryFromJson(Object? raw) {
+CareEntry? careEntryFromJson(Object? raw) {
   if (raw is! Map) throw const FormatException('Care entry is not an object.');
   final map = raw.cast<String, Object?>();
   final id = _stringValue(map['id']).trim();
   final type = CareEntryType.fromWireName(_stringValue(map['type']));
-  final state = CareEntryState.fromWireName(_stringValue(map['state']));
-  if (id.isEmpty || type == null || state == null) {
+  if (id.isEmpty || type == null) {
     throw const FormatException('Care entry has missing required fields.');
   }
+  // 旧版本用 state 区分待处理 / 已完成 / 已取消；新版本不维护状态。
+  // 旧数据里被取消（含跳过本次）的事项原本就不展示，读取时直接丢弃。
+  if (_stringValue(map['state']) == 'cancelled') return null;
   final petIds = _stringList(map['petIds']);
   final legacyPetId = _stringValue(map['petId']).trim();
   if (petIds.isEmpty && legacyPetId.isNotEmpty) {
@@ -129,11 +130,11 @@ CareEntry careEntryFromJson(Object? raw) {
     id: id,
     petIds: petIds,
     type: type,
-    state: state,
     plannedDate: _decodeDate(map['plannedDate']),
     plannedMinutes: normalizeMinuteOfDay(_intValue(map['plannedMinutes'])),
     actualDate: _decodeDate(map['actualDate']),
     actualMinutes: normalizeMinuteOfDay(_intValue(map['actualMinutes'])),
+    endMinutes: normalizeMinuteOfDay(_intValue(map['endMinutes'])),
     seriesId: _nullableString(map['seriesId']),
     seriesIndex: _intValue(map['seriesIndex']),
     details: careDetailsFromJson(map['details']),
@@ -145,7 +146,6 @@ CareEntry careEntryFromJson(Object? raw) {
     createdAt: DateTime.fromMillisecondsSinceEpoch(created),
     updatedAt: DateTime.fromMillisecondsSinceEpoch(updated),
     completedAt: _decodeTimestamp(map['completedAtMs']),
-    cancelledAt: _decodeTimestamp(map['cancelledAtMs']),
     quickTypeId: _nullableString(map['quickTypeId']),
     quickTypeLabel: _nullableString(map['quickTypeLabel']),
   );
@@ -154,7 +154,7 @@ CareEntry careEntryFromJson(Object? raw) {
 Map<String, Object?> careSeriesToJson(CareSeries series) {
   return <String, Object?>{
     'id': series.id,
-    'petId': series.petId,
+    'petIds': series.petIds,
     'type': series.type.wireName,
     'recurrence': series.recurrence.wireName,
     'intervalDays': series.intervalDays,
@@ -163,6 +163,7 @@ Map<String, Object?> careSeriesToJson(CareSeries series) {
     'nextIndex': series.nextIndex,
     if (series.endDate != null) 'endDate': _encodeDate(series.endDate!),
     if (series.timeMinutes != null) 'timeMinutes': series.timeMinutes,
+    if (series.endMinutes != null) 'endMinutes': series.endMinutes,
     'details': careDetailsToJson(series.details),
     'remindersEnabled': series.remindersEnabled,
     'reminderMinutesBefore': series.reminderMinutesBefore,
@@ -177,17 +178,19 @@ CareSeries careSeriesFromJson(Object? raw) {
   if (raw is! Map) throw const FormatException('Care series is not an object.');
   final map = raw.cast<String, Object?>();
   final id = _stringValue(map['id']).trim();
-  final petId = _stringValue(map['petId']).trim();
   final type = CareEntryType.fromWireName(_stringValue(map['type']));
   final anchorDate = _decodeDate(map['anchorDate']);
-  if (id.isEmpty || petId.isEmpty || type == null || anchorDate == null) {
+  if (id.isEmpty || type == null || anchorDate == null) {
     throw const FormatException('Care series has missing required fields.');
   }
+  final petIds = _stringList(map['petIds']);
+  final legacyPetId = _stringValue(map['petId']).trim();
+  if (petIds.isEmpty && legacyPetId.isNotEmpty) petIds.add(legacyPetId);
   final created = _intValue(map['createdAtMs']) ?? 0;
   final updated = _intValue(map['updatedAtMs']) ?? created;
   return CareSeries(
     id: id,
-    petId: petId,
+    petIds: petIds,
     type: type,
     recurrence: CareRecurrenceKind.fromWireName(
       _stringValue(map['recurrence']),
@@ -198,6 +201,7 @@ CareSeries careSeriesFromJson(Object? raw) {
     nextIndex: _intValue(map['nextIndex']) ?? 0,
     endDate: _decodeDate(map['endDate']),
     timeMinutes: normalizeMinuteOfDay(_intValue(map['timeMinutes'])),
+    endMinutes: normalizeMinuteOfDay(_intValue(map['endMinutes'])),
     details: careDetailsFromJson(map['details']),
     remindersEnabled: map['remindersEnabled'] == true,
     reminderMinutesBefore: _intList(map['reminderMinutesBefore']),

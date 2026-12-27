@@ -88,12 +88,21 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
   }
 
   void _openDetail(CareEntry entry) {
-    unawaited(
-      Navigator.of(context).push<void>(
-        petSlideRoute<void>(
-          pageBuilder: (_) => CareEntryDetailPage(entryId: entry.id),
-        ),
+    unawaited(_openDetailAndHandleResult(entry));
+  }
+
+  Future<void> _openDetailAndHandleResult(CareEntry entry) async {
+    final result = await Navigator.of(context).push<CareEntryDetailResult>(
+      petSlideRoute<CareEntryDetailResult>(
+        pageBuilder: (_) => CareEntryDetailPage(entryId: entry.id),
       ),
+    );
+    if (!mounted || result != CareEntryDetailResult.duplicated) return;
+    showFurballToast(
+      context,
+      message: ref
+          .read(petArchiveCalendarMessagesProvider)
+          .duplicateScheduleToast,
     );
   }
 
@@ -316,7 +325,6 @@ class _CalendarBody extends StatelessWidget {
                     child: CareEntryTile(
                       entry: entry,
                       messages: messages,
-                      today: today,
                       petLabel: careEntryPetLabel(entry, pets, messages),
                       showDate: false,
                       showChevron: false,
