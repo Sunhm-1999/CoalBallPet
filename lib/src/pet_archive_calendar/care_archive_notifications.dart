@@ -48,7 +48,7 @@ final class CareNotificationLink {
       final accountId = '${map['accountId'] ?? ''}'.trim();
       final petId = '${map['petId'] ?? ''}'.trim();
       final date = _parseDateKey('${map['date'] ?? ''}');
-      if (accountId.isEmpty || petId.isEmpty || date == null) return null;
+      if (accountId.isEmpty || date == null) return null;
       return CareNotificationLink(
         accountId: accountId,
         petId: petId,
@@ -281,7 +281,11 @@ final class CareArchiveNotificationScheduler {
       final entry = candidate.entry;
       final date = entry.plannedDate;
       if (date == null) continue;
-      final petName = petNames[entry.petId]?.trim() ?? '';
+      final entryPets = <String>[
+        for (final id in entry.petIds)
+          if ((petNames[id] ?? '').trim().isNotEmpty) petNames[id]!.trim(),
+      ];
+      final petName = messages.joinNames(entryPets);
       final kindLabel = messages.entryTitle(entry);
       final when = messages.dateTimeFull(date, entry.plannedMinutes);
       final body = candidate.offsetMinutes == 0
@@ -298,7 +302,7 @@ final class CareArchiveNotificationScheduler {
         await _plugin.zonedSchedule(
           id: _stableNotificationId(entry.id, candidate.offsetMinutes),
           title: messages.notificationTitle(
-            petName.isEmpty ? messages.petFallbackName : petName,
+            petName.isEmpty ? messages.householdLabel : petName,
             kindLabel,
           ),
           body: body,

@@ -14,6 +14,7 @@ abstract final class PetArchiveCalendarStyle {
   static const double blockGap = PetSpacing.s4;
   static const double sectionGap = PetSpacing.s5;
   static const double smallGap = PetSpacing.s2;
+  static const double tinyGap = 2;
   static const double tightGap = PetSpacing.s1;
   static const double cardRadius = PetRadius.card;
   static const double fieldRadius = PetRadius.sm;
@@ -116,6 +117,40 @@ abstract final class PetArchiveCalendarStyle {
   static const double monthNavSize = touchTarget;
   static const double monthTitleHeight = 44;
   static const int daysPerWeek = 7;
+  static const double weekStripMinHeight = 68;
+  static const double weekDateCircleSize = 36;
+  static const double monthViewCellHeight = 78;
+  static const double monthDateBadgeSize = 28;
+  static const EdgeInsets monthCellPadding = EdgeInsets.symmetric(
+    horizontal: tinyGap,
+  );
+  static const double monthEventMinHeight = 18;
+  static const double monthEventRadius = PetRadius.xs2;
+  static const double monthViewHeaderHeight = 28;
+  static const double calendarDayHeadingMinHeight = touchTarget;
+  static const double calendarEmptyArtSize = 104;
+  static const double calendarEmptyCardSize = 64;
+  static const double calendarEmptyIconSize = 32;
+  static const double calendarEmptySparkleSize = 18;
+  static const double calendarEmptyPawSize = 24;
+  static const double calendarEmptyPawIconSize = 12;
+  static const double calendarFabSize = 56;
+  static const double calendarFabIconSize = 30;
+  static const double petContextAvatarSize = 28;
+  static const double petContextChipMaxWidth = 220;
+  static const double calendarFabMargin = PetSpacing.s4;
+  static const double calendarListBottomGap = 104;
+  static const double quickSheetRadius = PetRadius.feature;
+  static const double quickSheetMaxWidth = contentMaxWidth;
+  static const double quickSheetMaxHeightFactor = 0.92;
+  static const double quickSheetHandleWidth = 36;
+  static const double quickSheetHandleHeight = 4;
+  static const double quickPetAvatarSize = 24;
+  static const double quickTypeIconSize = 20;
+  static const double quickPetChipMinHeight = touchTarget;
+  static const double quickPetChipMaxWidth = 180;
+  static const double quickTypeChipMinHeight = touchTarget;
+  static const double quickSheetTopPadding = PetSpacing.s3;
 
   static const TextStyle identityIssueDateStyle = TextStyle(
     fontFamily: PetFonts.latin,

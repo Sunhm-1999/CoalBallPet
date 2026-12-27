@@ -8,7 +8,6 @@ import '../app/providers/app_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../app/providers/pet_archive_calendar_providers.dart';
 import '../home/home_models.dart';
-import '../pet_archive_calendar/care_archive_actions.dart';
 import '../pet_archive_calendar/care_archive_messages.dart';
 import '../pet_archive_calendar/care_archive_models.dart';
 import '../pet_archive_calendar/care_archive_queries.dart';
@@ -62,16 +61,13 @@ class CareEntryDetailPage extends ConsumerWidget {
         onBack: () => Navigator.of(context).pop(),
       );
     } else {
-      HomePet? pet;
-      for (final item in ref.watch(homePetsProvider)) {
-        if (item.petId == entry.petId) {
-          pet = item;
-          break;
-        }
-      }
+      final pets = <HomePet>[
+        for (final item in ref.watch(homePetsProvider))
+          if (entry.petIds.contains(item.petId)) item,
+      ];
       body = _DetailBody(
         entry: entry,
-        pet: pet,
+        pets: pets,
         data: state.value,
         today: today,
         messages: messages,
@@ -111,14 +107,14 @@ class _MissingEntry extends StatelessWidget {
 class _DetailBody extends ConsumerWidget {
   const _DetailBody({
     required this.entry,
-    required this.pet,
+    required this.pets,
     required this.data,
     required this.today,
     required this.messages,
   });
 
   final CareEntry entry;
-  final HomePet? pet;
+  final List<HomePet> pets;
   final CareArchiveData data;
   final DateTime today;
   final PetArchiveCalendarMessages messages;
@@ -131,7 +127,7 @@ class _DetailBody extends ConsumerWidget {
     final isPlanned = entry.state == CareEntryState.planned;
     final isCompleted = entry.state == CareEntryState.completed;
     final hasPendingReminders =
-        isPlanned && hasActiveReminders(<CareEntry>[entry], entry.petId);
+        isPlanned && hasActiveReminders(<CareEntry>[entry], null);
     final photo = entry.details.photoPath?.trim() ?? '';
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -141,10 +137,8 @@ class _DetailBody extends ConsumerWidget {
         bottom + PetArchiveCalendarStyle.sectionGap,
       ),
       children: [
-        if (pet != null) ...[
-          _PetContextLine(pet: pet!, messages: messages),
-          const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-        ],
+        _EntryPetsRow(entry: entry, pets: pets, messages: messages),
+        const SizedBox(height: PetArchiveCalendarStyle.blockGap),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -281,6 +275,7 @@ class _DetailBody extends ConsumerWidget {
       );
     }
 
+    add(messages.customTitleLabel, d.customTitle);
     if (entry.state == CareEntryState.completed && entry.type.isHealth) {
       switch (entry.type) {
         case CareEntryType.vaccine:
@@ -329,9 +324,6 @@ class _DetailBody extends ConsumerWidget {
         messages.groomingKindLabelText,
         messages.groomingKindLabel(d.groomingKind!),
       );
-    } else if (entry.type == CareEntryType.other &&
-        d.customTitle.trim().isNotEmpty) {
-      add(messages.customTitleLabel, d.customTitle);
     }
     add(messages.noteLabel, d.note);
     return rows;
@@ -411,7 +403,7 @@ class _DetailBody extends ConsumerWidget {
       const SizedBox(height: PetArchiveCalendarStyle.smallGap),
       PetFlatButton(
         label: messages.viewInCalendar,
-        onTap: () => _openInCalendar(context, ref),
+        onTap: () => _openInCalendar(context),
         tone: PetFlatButtonTone.secondary,
         expand: true,
         height: PetArchiveCalendarStyle.touchTarget,
@@ -420,7 +412,7 @@ class _DetailBody extends ConsumerWidget {
       if (entry.type.isHealth) ...[
         PetFlatButton(
           label: messages.bookInCalendar,
-          onTap: () => _bookAgain(context, ref),
+          onTap: () => _bookAgain(context),
           tone: PetFlatButtonTone.soft,
           expand: true,
           height: PetArchiveCalendarStyle.touchTarget,
@@ -446,8 +438,7 @@ class _DetailBody extends ConsumerWidget {
     );
   }
 
-  void _openInCalendar(BuildContext context, WidgetRef ref) {
-    if (pet != null) selectCarePet(ref, pet!);
+  void _openInCalendar(BuildContext context) {
     final date = entry.displayDate;
     Navigator.of(context).push<void>(
       petSlideRoute<void>(
@@ -456,8 +447,7 @@ class _DetailBody extends ConsumerWidget {
     );
   }
 
-  void _bookAgain(BuildContext context, WidgetRef ref) {
-    if (pet != null) selectCarePet(ref, pet!);
+  void _bookAgain(BuildContext context) {
     Navigator.of(context).push<void>(
       petSlideRoute<void>(
         pageBuilder: (_) => CareEntryFormPage(
@@ -568,32 +558,125 @@ class _DetailBody extends ConsumerWidget {
   }
 }
 
-class _PetContextLine extends StatelessWidget {
-  const _PetContextLine({required this.pet, required this.messages});
+class _EntryPetsRow extends StatelessWidget {
+  const _EntryPetsRow({
+    required this.entry,
+    required this.pets,
+    required this.messages,
+  });
 
-  final HomePet pet;
+  final CareEntry entry;
+  final List<HomePet> pets;
   final PetArchiveCalendarMessages messages;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        PetRowAvatar(
-          size: PetArchiveCalendarStyle.rowAvatar,
-          asset: carePetAvatarAsset(pet),
-          networkUrl: pet.avatarUrl,
-          paw: pet.species == HomePetSpecies.unknown,
+    final label = careEntryPetLabel(entry, pets, messages);
+    if (pets.isEmpty) {
+      return Semantics(
+        label: '${messages.assigneeLabel}，$label',
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: _PetContextChipShell(icon: LucideIcons.house, label: label),
         ),
-        const SizedBox(width: PetArchiveCalendarStyle.smallGap),
-        Expanded(
-          child: Text(
-            pet.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: PetTypography.cardTitle,
+      );
+    }
+    return Semantics(
+      label:
+          '${messages.assigneeLabel}，${messages.joinNames(pets.map((pet) => pet.name))}',
+      child: ExcludeSemantics(
+        child: Wrap(
+          spacing: PetArchiveCalendarStyle.smallGap,
+          runSpacing: PetArchiveCalendarStyle.smallGap,
+          children: [for (final pet in pets) _PetContextChip(pet: pet)],
+        ),
+      ),
+    );
+  }
+}
+
+class _PetContextChip extends StatelessWidget {
+  const _PetContextChip({required this.pet});
+
+  final HomePet pet;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxWidth: PetArchiveCalendarStyle.petContextChipMaxWidth,
+      ),
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: PetArchiveCalendarStyle.touchTarget,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PetArchiveCalendarStyle.smallGap,
+          vertical: PetArchiveCalendarStyle.tinyGap,
+        ),
+        decoration: PetArchiveCalendarStyle.fieldDecoration(
+          color: PetColors.surface,
+          radius: PetRadius.round,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PetRowAvatar(
+              size: PetArchiveCalendarStyle.petContextAvatarSize,
+              asset: carePetAvatarAsset(pet),
+              networkUrl: pet.avatarUrl,
+              paw: pet.species == HomePetSpecies.unknown,
+            ),
+            const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+            Flexible(
+              child: Text(
+                pet.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PetTypography.label.copyWith(
+                  fontWeight: PetTextWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PetContextChipShell extends StatelessWidget {
+  const _PetContextChipShell({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(
+        minHeight: PetArchiveCalendarStyle.touchTarget,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PetArchiveCalendarStyle.smallGap,
+        vertical: PetArchiveCalendarStyle.tinyGap,
+      ),
+      decoration: PetArchiveCalendarStyle.fieldDecoration(
+        color: PetColors.surface,
+        radius: PetRadius.round,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: PetArchiveCalendarStyle.iconSmall,
+            color: PetColors.textSecondary,
           ),
-        ),
-      ],
+          const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+          Text(label, style: PetTypography.label),
+        ],
+      ),
     );
   }
 }

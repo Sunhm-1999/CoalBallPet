@@ -15,7 +15,7 @@ final class PetArchiveCalendarMessages {
 
   // ---------------------------------------------------------------- 入口 / 壳层
   String get archiveTitle => _t('宠物档案', 'Pet archive');
-  String get calendarTitle => _t('照护日历', 'Care calendar');
+  String get calendarTitle => _t('煤球小日子', 'Meiqiu Moments');
   String get archiveEntryTitle => archiveTitle;
   String get calendarEntryTitle => calendarTitle;
   String get archiveEntryHint =>
@@ -25,7 +25,7 @@ final class PetArchiveCalendarMessages {
       _t('身份证，查看宠物档案', 'ID card, open pet archive');
   String get healthInfoTitle => _t('健康信息', 'Health info');
   String get calendarEntryHint =>
-      _t('记今天，约以后，本机提醒', 'Log today, plan ahead, get local reminders');
+      _t('把毛球一家的小日子，都收在这里', 'All your furballs’ little moments');
   String get localOnlyNote =>
       _t('记录只保存在这台手机上', 'Records stay on this phone only');
   String fieldLabelForDetail(String label) =>
@@ -136,6 +136,14 @@ final class PetArchiveCalendarMessages {
   String dateWithWeekday(DateTime date) =>
       '${dateFull(date)} · ${weekdayShort(date.weekday - 1)}';
 
+  String monthDayWithWeekday(DateTime date) => _en
+      ? '${_enMonthsShort[date.month - 1]} ${date.day} · ${weekdayShort(date.weekday - 1)}'
+      : '${date.month}月${date.day}日 · ${weekdayShort(date.weekday - 1)}';
+
+  String dateShortWithWeekday(DateTime date) => _en
+      ? '${_enMonthsShort[date.month - 1]} ${date.day} · ${weekdayShort(date.weekday - 1)}'
+      : '${date.month}/${date.day} · ${weekdayShort(date.weekday - 1)}';
+
   String timeLabel(int minutes) =>
       '${_two(minutes ~/ 60)}:${_two(minutes % 60)}';
 
@@ -237,6 +245,8 @@ final class PetArchiveCalendarMessages {
     required CareEntryType type,
     required CareEntryDetails details,
   }) {
+    final customTitle = details.customTitle.trim();
+    if (customTitle.isNotEmpty) return customTitle;
     switch (type) {
       case CareEntryType.vaccine:
         return details.vaccineName.trim().isEmpty
@@ -260,9 +270,7 @@ final class PetArchiveCalendarMessages {
             ? typeLabel(type)
             : groomingKindLabel(details.groomingKind!);
       case CareEntryType.other:
-        return details.customTitle.trim().isEmpty
-            ? typeLabel(type)
-            : details.customTitle.trim();
+        return typeLabel(type);
     }
   }
 
@@ -402,18 +410,24 @@ final class PetArchiveCalendarMessages {
   // ---------------------------------------------------------------- 日历
   String get previousMonth => _t('上个月', 'Previous month');
   String get nextMonth => _t('下个月', 'Next month');
+  String get previousWeek => _t('上一周', 'Previous week');
+  String get nextWeek => _t('下一周', 'Next week');
   String get backToToday => _t('今天', 'Today');
+  String get switchToMonthView => _t('查看整月', 'Show month');
+  String get switchToWeekView => _t('回到周视图', 'Show week');
   String get allFilter => _t('全部', 'All');
   String get plansFilter => _t('预约', 'Appointments');
   String get recordsFilter => _t('记录', 'Records');
   String get upcomingTitle => _t('接下来', 'Coming up');
-  String get noTodayPlans => _t('今天没有安排', 'Nothing scheduled today');
-  String get noDayPlans => _t('这一天没有安排', 'Nothing scheduled this day');
+  String get noTodayPlans => _t('今天没有任务呦～', 'No plans for today');
+  String get noDayPlans => _t('这一天没有任务呦～', 'No plans for this day');
+  String get noTasksHint =>
+      _t('点右下角的「+」，记下一件小事吧', 'Tap + to note something small');
   String get noMonthItems => _t('这个月没有事项', 'Nothing scheduled this month');
   String get noMonthItemsHint =>
       _t('记一笔已经发生的，或者约一次以后的照护。', 'Log something that happened, or plan ahead.');
   String get noFilterItems => _t('这个筛选下没有事项', 'Nothing for this filter');
-  String get addEntrySemantic => _t('添加照护事项', 'Add a care item');
+  String get addEntrySemantic => _t('记下一件小事', 'Note something small');
   String get planDotLegend => _t('预约', 'Appointment');
   String get recordDotLegend => _t('记录', 'Record');
   String calendarDaySemantic(
@@ -431,6 +445,29 @@ final class PetArchiveCalendarMessages {
       _t('这个月没有事项', 'Nothing scheduled this month');
   String get noPetsCalendarHint =>
       _t('添加宠物后，就可以记录照护和安排预约。', 'Add a pet to log care and book appointments.');
+  String joinNames(Iterable<String> names) => names.join(_en ? ', ' : '、');
+  String get assigneeLabel => _t('给谁', 'For');
+  String get unassignedPetLabel => _t('家里的小事', 'Home');
+  String get householdLabel => _t('家里', 'Home');
+
+  // ---------------------------------------------------------------- 快捷记录
+  String get quickAddTitle => _t('记下一件小事', 'Note a little something');
+  String get quickAddContentLabel => _t('内容', 'What happened');
+  String get quickAddContentHint =>
+      _t('比如：今天去洗澡，记得带上小毛巾…', 'For example: bath day — bring a little towel…');
+  String get quickAddTypeLabel => _t('类型', 'Type');
+  String get quickAddWhenLabel => _t('日期与时间', 'When');
+  String get quickAddPetsLabel => _t('给谁做这件事？', 'Who is it for?');
+  String get quickAddPetsHint =>
+      _t('可以选一只、多只，也可以不选', 'Pick one, several, or none');
+  String get quickAddNoPetsHint => _t(
+    '还没有宠物，也可以先记成家里的小事',
+    'No pets yet — you can still note a little home moment',
+  );
+  String get quickAddAllDay => _t('全天', 'All day');
+  String get quickAddClearTime => _t('改为全天', 'Set all day');
+  String get quickAddSaveAction => _t('保存', 'Save');
+  String get quickAddContentRequired => _t('先写下这件事吧', 'Write something first');
 
   // ---------------------------------------------------------------- 详情 / 操作
   String get detailTitle => _t('事项详情', 'Care details');

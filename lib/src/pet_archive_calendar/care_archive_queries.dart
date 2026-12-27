@@ -25,7 +25,7 @@ List<CareEntry> completedHealthEntries(
 }) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (entry.petIds.contains(petId) &&
           entry.type == type &&
           entry.state == CareEntryState.completed)
         entry,
@@ -41,7 +41,7 @@ List<CareEntry> completedHealthEntriesForPet(
 ) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (entry.petIds.contains(petId) &&
           entry.type.isHealth &&
           entry.state == CareEntryState.completed)
         entry,
@@ -99,13 +99,13 @@ int _daySort(CareEntry a, CareEntry b) {
 
 List<CareEntry> entriesOnDay(
   Iterable<CareEntry> entries, {
-  required String petId,
+  String? petId,
   required DateTime day,
   CareCalendarFilter filter = CareCalendarFilter.all,
 }) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (_matchesPet(entry, petId) &&
           entry.state != CareEntryState.cancelled &&
           entry.isOnDay(day) &&
           switch (filter) {
@@ -121,13 +121,13 @@ List<CareEntry> entriesOnDay(
 
 List<CareEntry> entriesInMonth(
   Iterable<CareEntry> entries, {
-  required String petId,
+  String? petId,
   required int year,
   required int month,
 }) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (_matchesPet(entry, petId) &&
           entry.state != CareEntryState.cancelled &&
           entry.displayDate != null &&
           entry.displayDate!.year == year &&
@@ -140,13 +140,13 @@ List<CareEntry> entriesInMonth(
 /// 月历某天是否分别有待处理预约 / 已完成记录（已取消不参与）。
 ({bool planned, bool completed}) calendarDayMarks(
   Iterable<CareEntry> entries, {
-  required String petId,
+  String? petId,
   required DateTime day,
 }) {
   var planned = false;
   var completed = false;
   for (final entry in entries) {
-    if (entry.petId != petId ||
+    if (!_matchesPet(entry, petId) ||
         entry.state == CareEntryState.cancelled ||
         !entry.isOnDay(day)) {
       continue;
@@ -168,7 +168,7 @@ CareEntry? nextPlannedForType(
 }) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (entry.petIds.contains(petId) &&
           entry.type == type &&
           entry.state == CareEntryState.planned &&
           !entry.isExpiredAt(today))
@@ -186,7 +186,7 @@ List<CareEntry> upcomingAppointments(
 }) {
   final result = <CareEntry>[
     for (final entry in entries)
-      if (entry.petId == petId &&
+      if (entry.petIds.contains(petId) &&
           entry.state == CareEntryState.planned &&
           !entry.isExpiredAt(today))
         entry,
@@ -215,12 +215,12 @@ int _plannedSort(CareEntry a, CareEntry b) {
 
 bool hasActiveReminders(
   Iterable<CareEntry> entries,
-  String petId, {
+  String? petId, {
   DateTime? now,
 }) {
   final current = now ?? DateTime.now();
   for (final entry in entries) {
-    if (entry.petId == petId &&
+    if (_matchesPet(entry, petId) &&
         entry.state == CareEntryState.planned &&
         entry.remindersEnabled &&
         entry.reminderMinutesBefore.isNotEmpty) {
@@ -236,6 +236,9 @@ bool hasActiveReminders(
   }
   return false;
 }
+
+bool _matchesPet(CareEntry entry, String? petId) =>
+    petId == null || entry.petIds.contains(petId);
 
 bool hasUnfinishedSeriesEntries(Iterable<CareEntry> entries, String seriesId) {
   for (final entry in entries) {

@@ -7,7 +7,7 @@ import 'care_archive_models.dart';
 
 Map<String, Object?> careArchiveDataToJson(CareArchiveData data) {
   return <String, Object?>{
-    'version': 1,
+    'version': 2,
     'entries': [for (final entry in data.entries) careEntryToJson(entry)],
     'series': [for (final series in data.series) careSeriesToJson(series)],
     'neuters': <String, Object?>{
@@ -26,7 +26,7 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
   }
   final map = raw.cast<String, Object?>();
   final version = _intValue(map['version']) ?? 1;
-  if (version != 1) {
+  if (version != 1 && version != 2) {
     throw FormatException('Unsupported care archive version: $version');
   }
   final entries = <CareEntry>[];
@@ -62,7 +62,7 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
 Map<String, Object?> careEntryToJson(CareEntry entry) {
   return <String, Object?>{
     'id': entry.id,
-    'petId': entry.petId,
+    'petIds': entry.petIds,
     'type': entry.type.wireName,
     'state': entry.state.wireName,
     if (entry.plannedDate != null)
@@ -88,18 +88,22 @@ CareEntry careEntryFromJson(Object? raw) {
   if (raw is! Map) throw const FormatException('Care entry is not an object.');
   final map = raw.cast<String, Object?>();
   final id = _stringValue(map['id']).trim();
-  final petId = _stringValue(map['petId']).trim();
   final type = CareEntryType.fromWireName(_stringValue(map['type']));
   final state = CareEntryState.fromWireName(_stringValue(map['state']));
-  if (id.isEmpty || petId.isEmpty || type == null || state == null) {
+  if (id.isEmpty || type == null || state == null) {
     throw const FormatException('Care entry has missing required fields.');
+  }
+  final petIds = _stringList(map['petIds']);
+  final legacyPetId = _stringValue(map['petId']).trim();
+  if (petIds.isEmpty && legacyPetId.isNotEmpty) {
+    petIds.add(legacyPetId);
   }
   final created = _intValue(map['createdAtMs']) ?? 0;
   final updated = _intValue(map['updatedAtMs']) ?? created;
   final reminderMinutes = _intList(map['reminderMinutesBefore']);
   return CareEntry(
     id: id,
-    petId: petId,
+    petIds: petIds,
     type: type,
     state: state,
     plannedDate: _decodeDate(map['plannedDate']),
@@ -289,4 +293,14 @@ List<int> _intList(Object? value) {
     for (final item in value)
       if (_intValue(item) case final int number) number,
   ];
+}
+
+List<String> _stringList(Object? value) {
+  if (value is! List) return <String>[];
+  final seen = <String>{};
+  for (final item in value) {
+    final text = _stringValue(item).trim();
+    if (text.isNotEmpty) seen.add(text);
+  }
+  return seen.toList();
 }

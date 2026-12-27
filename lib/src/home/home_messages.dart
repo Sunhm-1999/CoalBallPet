@@ -187,6 +187,9 @@ final class HomeMessageCatalog {
   String get addOrSharePetSemantic =>
       _english ? 'Add or share a pet' : '添加宠物或分享宠物';
 
+  /// 首页头部「煤球小日子」入口的无障碍语义。
+  String get careCalendarSemantic => _english ? 'Meiqiu Moments' : '煤球小日子';
+
   /// 首页头部毛球余额入口的无障碍语义。
   /// 首页顶栏余额胶囊的读屏语义。
   ///

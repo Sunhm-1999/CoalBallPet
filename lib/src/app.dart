@@ -429,7 +429,9 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
     ref.invalidate(careNotificationStatusProvider);
   }
 
-  /// 点击本地提醒：登录、启动与宠物清单就绪后，打开对应日期与宠物的照护日历。
+  /// 点击本地提醒：登录、启动就绪后，打开对应日期的煤球小日子。
+  ///
+  /// 日历已汇总全部宠物；宠物被删除或没有宠物时，也应按日期打开本机记录。
   void _openPendingCareNotificationIfReady() {
     if (!mounted || !_startupReady) return;
     final navigator = _navigatorKey.currentState;
@@ -442,30 +444,7 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
       ref.read(careNotificationLinkProvider.notifier).take();
       return;
     }
-    final homeState = ref.read(homePageStateProvider);
-    if (homeState.pets.isEmpty) {
-      if (homeState.phase == HomePagePhase.initialLoading ||
-          homeState.phase == HomePagePhase.switching) {
-        return;
-      }
-      ref.read(careNotificationLinkProvider.notifier).take();
-      return;
-    }
-    HomePet? target;
-    for (final pet in homeState.pets) {
-      if (pet.petId == link.petId) {
-        target = pet;
-        break;
-      }
-    }
-    if (target == null) {
-      ref.read(careNotificationLinkProvider.notifier).take();
-      return;
-    }
     ref.read(careNotificationLinkProvider.notifier).take();
-    ref
-        .read(profileSelectedPetProvider.notifier)
-        .set(petDemoProfileFromHomePet(target));
     unawaited(
       navigator.push<void>(
         petSlideRoute<void>(

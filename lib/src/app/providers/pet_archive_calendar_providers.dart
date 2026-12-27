@@ -359,6 +359,52 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     });
   }
 
+  /// 煤球小日子的快捷记录：内容 + 类型 + 日期时间 + 零到多只宠物。
+  ///
+  /// 过去日期是已完成记录；今天或以后是待处理预约。不创建提醒或重复系列。
+  Future<bool> createCalendarEntry({
+    required String title,
+    required CareEntryType type,
+    required DateTime date,
+    int? minutes,
+    required List<String> petIds,
+  }) {
+    final accountId = _accountId;
+    final text = title.trim();
+    if (accountId == null || text.isEmpty) return Future<bool>.value(false);
+    final selectedPets = <String>[
+      for (final raw in petIds)
+        if (raw.trim().isNotEmpty) raw.trim(),
+    ];
+    return _enqueue(() async {
+      final data = await _awaitData(accountId);
+      if (data == null || _accountId != accountId) return false;
+      final now = _now;
+      final day = dateOnly(date);
+      final isPast = day.isBefore(dateOnly(now));
+      final normalizedMinutes = normalizeMinuteOfDay(minutes);
+      final entry = CareEntry(
+        id: _newEntryId(),
+        petIds: selectedPets,
+        type: type,
+        state: isPast ? CareEntryState.completed : CareEntryState.planned,
+        plannedDate: isPast ? null : day,
+        plannedMinutes: isPast ? null : normalizedMinutes,
+        actualDate: isPast ? day : null,
+        actualMinutes: isPast ? normalizedMinutes : null,
+        details: CareEntryDetails(customTitle: text),
+        createdAt: now,
+        updatedAt: now,
+        completedAt: isPast ? now : null,
+      );
+      return _commit(
+        accountId,
+        data.copyWith(entries: <CareEntry>[...data.entries, entry]),
+        removedPhotoCandidates: const <String?>[],
+      );
+    });
+  }
+
   Future<bool> createAppointment({
     required String petId,
     required CareEntryType type,
@@ -831,7 +877,9 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     });
   }
 
-  /// 删除宠物：清掉它的档案记录、日历事项、系列、绝育扩展字段和照片。
+  /// 删除宠物：清掉只关联它的记录、系列、绝育扩展字段和照片。
+  ///
+  /// 关联多只宠物的事项只移除这一只的关联，仍留给其他宠物或「家里的小事」。
   Future<bool> purgePet(String petId) {
     final accountId = _accountId;
     if (accountId == null) return Future<bool>.value(false);
@@ -841,7 +889,15 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
       final next = data.copyWith(
         entries: <CareEntry>[
           for (final entry in data.entries)
-            if (entry.petId != petId) entry,
+            if (!entry.petIds.contains(petId))
+              entry
+            else if (entry.petIds.length > 1)
+              entry.copyWith(
+                petIds: <String>[
+                  for (final id in entry.petIds)
+                    if (id != petId) id,
+                ],
+              ),
         ],
         series: <CareSeries>[
           for (final series in data.series)

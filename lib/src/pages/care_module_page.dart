@@ -113,9 +113,11 @@ class _ModuleBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ascending = weightEntriesAscending(data.entries, pet.petId);
-    final records = type == CareEntryType.weight
-        ? ascending.reversed.toList(growable: false)
-        : completedHealthEntries(data.entries, petId: pet.petId, type: type);
+    final records = completedHealthEntries(
+      data.entries,
+      petId: pet.petId,
+      type: type,
+    );
     final bottom = MediaQuery.paddingOf(context).bottom;
     return CustomScrollView(
       slivers: [

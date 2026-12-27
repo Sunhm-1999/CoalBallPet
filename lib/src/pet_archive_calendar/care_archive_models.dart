@@ -258,7 +258,8 @@ final class CareEntryDetails {
 final class CareEntry {
   CareEntry({
     required this.id,
-    required this.petId,
+    String? petId,
+    List<String> petIds = const <String>[],
     required this.type,
     required this.state,
     required this.createdAt,
@@ -274,12 +275,21 @@ final class CareEntry {
     List<int> reminderMinutesBefore = const <int>[],
     this.completedAt,
     this.cancelledAt,
-  }) : reminderMinutesBefore = List<int>.unmodifiable(
+  }) : petIds = _normaliseCarePetIds(petId, petIds),
+       reminderMinutesBefore = List<int>.unmodifiable(
          reminderMinutesBefore.toSet().toList()..sort(),
        );
 
   final String id;
-  final String petId;
+
+  /// 这件事关联的宠物；空列表 = 家里的小事，不关联任何宠物。
+  ///
+  /// 旧数据只有一只宠物，构造时仍可传 [petId]；读取时经 getter 兼容旧逻辑。
+  final List<String> petIds;
+
+  /// 旧调用的单宠物入口：取关联中的第一只，没有关联时返回空串。
+  String get petId => petIds.isEmpty ? '' : petIds.first;
+
   final CareEntryType type;
   final CareEntryState state;
 
@@ -346,6 +356,7 @@ final class CareEntry {
 
   CareEntry copyWith({
     Object? state,
+    List<String>? petIds,
     Object? plannedDate = _unset,
     Object? plannedMinutes = _unset,
     Object? actualDate = _unset,
@@ -361,7 +372,7 @@ final class CareEntry {
   }) {
     return CareEntry(
       id: id,
-      petId: petId,
+      petIds: petIds ?? this.petIds,
       type: type,
       state: state is CareEntryState ? state : this.state,
       createdAt: createdAt,
@@ -396,6 +407,17 @@ final class CareEntry {
           : cancelledAt as DateTime?,
     );
   }
+}
+
+List<String> _normaliseCarePetIds(String? petId, List<String> petIds) {
+  final seen = <String>{};
+  final legacy = petId?.trim() ?? '';
+  if (legacy.isNotEmpty) seen.add(legacy);
+  for (final raw in petIds) {
+    final id = raw.trim();
+    if (id.isNotEmpty) seen.add(id);
+  }
+  return List<String>.unmodifiable(seen);
 }
 
 /// 重复系列规则。场次以 [seriesId] 串起，每个场次仍是一条普通 [CareEntry]。
@@ -574,7 +596,7 @@ final class CareArchiveData {
   }
 
   Iterable<CareEntry> entriesForPet(String petId) =>
-      entries.where((entry) => entry.petId == petId);
+      entries.where((entry) => entry.petIds.contains(petId));
 
   Iterable<CareSeries> seriesForPet(String petId) =>
       series.where((item) => item.petId == petId);
