@@ -216,13 +216,17 @@ class PetPrimaryActionButton extends StatelessWidget {
             ],
           );
     final semantic = semanticLabel ?? label;
-    // 进行中：主行动面片照旧，只把内容换成白圈 loading。走 [Semantics] 而不是
-    // [PetPressable]——进行中不给按压缩放，也不能再吃一次点击（§38 状态显式建模）。
+    // 进行中：主行动面片照旧，只把内容换成白圈 loading。根节点仍保留
+    // [PetPressable]（禁用新点击），这样松手后已经起播的回弹不会因为按钮切到
+    // loading 态而被整棵替换掉；`enabled: false` 同时挡住重复点击。
     if (loading) {
-      return Semantics(
-        button: true,
+      return PetPressable(
+        onTap: null,
         enabled: false,
-        label: semantic,
+        borderRadius: radius,
+        semanticLabel: semantic,
+        feedback: feedback,
+        clip: false,
         child: PetSolidActionFace(
           height: height,
           radius: radius,

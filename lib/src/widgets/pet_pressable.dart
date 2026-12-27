@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../theme/pet_press_feedback_tokens.dart';
 import '../theme/pet_tokens.dart';
-import 'dart:async';
 
 /// 按压反馈强度。
 enum PetPressFeedback {
@@ -14,6 +16,11 @@ enum PetPressFeedback {
 
   /// 强反馈：按下轻微放大、松开回弹，适合商品卡等大面积卡片。
   strong,
+
+  /// 按下缩小回弹：按下缩到 [PetPressFeedbackSpec.scale]（90ms ease-out），
+  /// 松手用 [PetPressFeedbackSpec.releaseCurve]（320ms）弹回；减少动态时不缩放，
+  /// 按下改为整体变暗。
+  pressBounce,
 
   /// 果冻反馈：按下把整块**压扁**（纵向压缩的同时横向鼓出，非等比），松开弹回时
   /// 反向过冲、再振荡两下收回——像一块软糖被指尖按下去又弹起来。
@@ -74,6 +81,30 @@ class _PetPressableState extends State<PetPressable>
   static const _strongPressScale = 1.03;
   static const _strongBouncePeak = 1.02;
 
+  /// 减少动态时把整枚按钮的亮度压到 [PetPressFeedbackSpec.dimBrightness]。
+  static const _pressDimMatrix = <double>[
+    PetPressFeedbackSpec.dimBrightness,
+    0,
+    0,
+    0,
+    0,
+    0,
+    PetPressFeedbackSpec.dimBrightness,
+    0,
+    0,
+    0,
+    0,
+    0,
+    PetPressFeedbackSpec.dimBrightness,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+
   /// 果冻按压：压到最扁时的纵向压缩（14.5%），横向同时鼓出 [_jellyPressStretch]。
   ///
   /// 两个方向一压一鼓（而不是等比缩小）才有「软糖被按住」的体积感。幅度取 14.5% / 8.2%：
@@ -116,6 +147,13 @@ class _PetPressableState extends State<PetPressable>
   ///
   /// 起点在每次松手时按 [_jellyReleaseFor] 重建，见那里的说明。
   late Animation<double> _jellyRelease;
+
+  /// 「按下缩小回弹」的按压量：0 = 原状，1 = 缩到
+  /// [PetPressFeedbackSpec.scale]；松手缓动会短暂越过 0（略大于 1 倍）再归位。
+  late final AnimationController _pressController;
+
+  /// 当前系统是否开启「减少动态」，随 [didChangeDependencies] 同步。
+  bool _reduceMotion = false;
 
   Animation<double> _jellyPressFor(double from) => Tween(
     begin: from,
@@ -196,17 +234,76 @@ class _PetPressableState extends State<PetPressable>
     );
     _jellyPress = _jellyPressFor(1);
     _jellyRelease = _jellyReleaseFor(1);
+    _pressController = AnimationController.unbounded(vsync: this, value: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _resetPressScale();
+    } else if (_reduceMotion &&
+        _pressed &&
+        widget.feedback == PetPressFeedback.pressBounce) {
+      _animatePressIn();
+    }
+    _reduceMotion = reduceMotion;
+  }
+
+  @override
+  void didUpdateWidget(covariant PetPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 按住期间按钮被外部切成 loading / 禁用时，原始指针的抬手事件不会再回到
+    // 已替换的手势树；这里补一次松手，避免停在按下的缩放状态。
+    if (_pressed && (!widget.enabled || widget.onTap == null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_pressed) return;
+        if (widget.enabled && widget.onTap != null) return;
+        _setPressed(false);
+      });
+    }
   }
 
   @override
   void dispose() {
     _strongController.dispose();
     _jellyController.dispose();
+    _pressController.dispose();
     super.dispose();
   }
 
+  void _resetPressScale() {
+    if (!_pressController.isAnimating && _pressController.value == 0) return;
+    _pressController.stop();
+    _pressController.value = 0;
+  }
+
+  void _animatePressIn() {
+    _pressController.stop();
+    unawaited(
+      _pressController.animateTo(
+        1,
+        duration: PetPressFeedbackSpec.pressDuration,
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  void _animatePressOut() {
+    _pressController.stop();
+    unawaited(
+      _pressController.animateTo(
+        0,
+        duration: PetPressFeedbackSpec.releaseDuration,
+        curve: PetPressFeedbackSpec.releaseCurve,
+      ),
+    );
+  }
+
   void _setPressed(bool value, {bool bounceOnRelease = true}) {
-    if (_pressed == value || widget.onTap == null) return;
+    if (_pressed == value) return;
+    if (value && (!widget.enabled || widget.onTap == null)) return;
     if (widget.feedback == PetPressFeedback.none) return;
     // 果冻要「接着屏幕上的形变继续」：先记下此刻的压扁量，再翻 `_pressed`
     //（[_jellySquashValue] 按 `_pressed` 分支，翻过之后读到的就是另一条曲线了）。
@@ -214,6 +311,16 @@ class _PetPressableState extends State<PetPressable>
         ? _jellySquashValue()
         : 0.0;
     setState(() => _pressed = value);
+    if (widget.feedback == PetPressFeedback.pressBounce) {
+      if (_reduceMotion || !bounceOnRelease) {
+        _resetPressScale();
+      } else if (value) {
+        _animatePressIn();
+      } else {
+        _animatePressOut();
+      }
+      return;
+    }
     if (widget.feedback == PetPressFeedback.jelly) {
       if (value) {
         // 按下去要「立刻」扁：按压段 120ms（[PetMotion.fast]），比 `strong` 的 220ms
@@ -286,6 +393,29 @@ class _PetPressableState extends State<PetPressable>
         },
         child: base,
       );
+    } else if (widget.feedback == PetPressFeedback.pressBounce) {
+      content = AnimatedBuilder(
+        animation: _pressController,
+        builder: (context, child) {
+          Widget result = child!;
+          if (reduceMotion) {
+            if (_pressed) {
+              result = ColorFiltered(
+                colorFilter: const ColorFilter.matrix(_pressDimMatrix),
+                child: result,
+              );
+            }
+          } else {
+            result = Transform.scale(
+              scale:
+                  1 - _pressController.value * (1 - PetPressFeedbackSpec.scale),
+              child: result,
+            );
+          }
+          return result;
+        },
+        child: base,
+      );
     } else if (widget.feedback == PetPressFeedback.jelly) {
       content = AnimatedBuilder(
         animation: _jellyController,
@@ -325,7 +455,7 @@ class _PetPressableState extends State<PetPressable>
       );
     }
 
-    return Semantics(
+    final semantics = Semantics(
       button: true,
       // 只在禁用时显式标注：可用状态不写这个字段，既有控件的语义树因此一个标志
       // 都没多（`_setPressed` 里 `onTap == null` 已经拦住按压反馈，这里再把
@@ -341,6 +471,19 @@ class _PetPressableState extends State<PetPressable>
         onLongPress: widget.enabled ? widget.onLongPress : null,
         child: Focus(child: content),
       ),
+    );
+    // 滚动容器里的点击识别要等手势竞技场（约 100ms）才回调 onTapDown；这档效果
+    // 改由原始指针事件在按下瞬间缩一下，抬手 / 取消仍交给上面的手势识别收尾。
+    if (widget.feedback != PetPressFeedback.pressBounce ||
+        !widget.enabled ||
+        widget.onTap == null) {
+      return semantics;
+    }
+    return Listener(
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false, bounceOnRelease: false),
+      child: semantics,
     );
   }
 }

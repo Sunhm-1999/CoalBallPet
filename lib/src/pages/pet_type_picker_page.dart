@@ -125,7 +125,7 @@ class PetTypePickerPage extends StatelessWidget {
                     height: PetSizes.controlLarge,
                     fontSize: PetTextSize.cardTitle,
                     fontWeight: PetTextWeight.heavy,
-                    feedback: PetPressFeedback.none,
+                    feedback: PetPressFeedback.pressBounce,
                   ),
                 ),
               ],
