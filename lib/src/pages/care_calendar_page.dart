@@ -231,7 +231,7 @@ class _CalendarBody extends StatelessWidget {
               ),
             ),
             const SliverToBoxAdapter(
-              child: SizedBox(height: PetArchiveCalendarStyle.blockGap),
+              child: SizedBox(height: PetArchiveCalendarStyle.monthGridTopGap),
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -380,11 +380,11 @@ class _MonthHeading extends StatelessWidget {
                       style: PetTypography.cardTitle,
                     ),
                   ),
-                  const SizedBox(width: PetArchiveCalendarStyle.tinyGap),
-                  MiuixIcon(
-                    vector: MiuixIcons.os4.expandMore,
+                  const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+                  const Icon(
+                    LucideIcons.chevronDown,
                     size: PetArchiveCalendarStyle.calendarPickerChevronSize,
-                    tint: PetColors.textSecondary,
+                    color: PetColors.textSecondary,
                   ),
                 ],
               ),

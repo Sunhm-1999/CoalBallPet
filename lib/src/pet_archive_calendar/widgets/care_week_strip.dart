@@ -35,8 +35,10 @@ class CareWeekStrip extends StatelessWidget {
     final textScaler = MediaQuery.textScalerOf(context);
     final cellHeight = math.max(
       PetArchiveCalendarStyle.weekStripMinHeight,
-      textScaler.scale(PetTextSize.caption) * PetTextHeight.single +
-          textScaler.scale(PetTextSize.micro) * PetTextHeight.single +
+      textScaler.scale(PetArchiveCalendarStyle.calendarWeekdayFontSize) *
+              PetTextHeight.single +
+          textScaler.scale(PetArchiveCalendarStyle.calendarLunarFontSize) *
+              PetTextHeight.single +
           PetArchiveCalendarStyle.weekDateCircleSize +
           PetArchiveCalendarStyle.statusDot +
           PetArchiveCalendarStyle.tinyGap * 5,
@@ -112,12 +114,10 @@ class _WeekDayCell extends StatelessWidget {
                 child: Text(
                   messages.weekdayHeader(weekday),
                   maxLines: 1,
-                  style: PetTypography.caption.copyWith(
+                  style: PetArchiveCalendarStyle.calendarWeekdayStyle.copyWith(
                     color: weekday == 0 || weekday == 6
                         ? PetColors.honey
                         : PetColors.textTertiary,
-                    fontWeight: PetTextWeight.medium,
-                    height: PetTextHeight.single,
                   ),
                 ),
               ),
@@ -148,7 +148,7 @@ class _WeekDayCell extends StatelessWidget {
                       isToday ? messages.todayMark : '${date.day}',
                       maxLines: 1,
                       textAlign: TextAlign.center,
-                      style: PetTypography.bodyLarge.copyWith(
+                      style: PetArchiveCalendarStyle.calendarDateStyle.copyWith(
                         color: selectedFill
                             ? PetColors.onCoral
                             : isToday
@@ -157,7 +157,6 @@ class _WeekDayCell extends StatelessWidget {
                         fontWeight: selected || isToday
                             ? PetTextWeight.heavy
                             : PetTextWeight.medium,
-                        height: PetTextHeight.single,
                       ),
                     ),
                   ),
@@ -169,20 +168,19 @@ class _WeekDayCell extends StatelessWidget {
                   height:
                       MediaQuery.textScalerOf(
                         context,
-                      ).scale(PetTextSize.micro) *
+                      ).scale(PetArchiveCalendarStyle.calendarLunarFontSize) *
                       PetTextHeight.single,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       meta.label,
                       maxLines: 1,
-                      style: PetTypography.micro.copyWith(
-                        color: meta.emphasized
-                            ? PetColors.text
-                            : PetColors.textTertiary,
-                        fontWeight: PetTextWeight.regular,
-                        height: PetTextHeight.single,
-                      ),
+                      style: PetArchiveCalendarStyle.calendarLunarStyle
+                          .copyWith(
+                            color: meta.emphasized
+                                ? PetColors.text
+                                : PetColors.textTertiary,
+                          ),
                     ),
                   ),
                 ),

@@ -35,6 +35,14 @@ class CareMonthGrid extends StatelessWidget {
   final PetArchiveCalendarMessages messages;
   final ValueChanged<DateTime> onSelected;
 
+  TextStyle _weekdayStyle(int index) {
+    final isWeekend =
+        index == 0 || index == PetArchiveCalendarStyle.daysPerWeek - 1;
+    return PetArchiveCalendarStyle.calendarWeekdayStyle.copyWith(
+      color: isWeekend ? PetColors.honey : PetColors.textTertiary,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final firstDay = DateTime(year, month);
@@ -47,18 +55,19 @@ class CareMonthGrid extends StatelessWidget {
     final textScaler = MediaQuery.textScalerOf(context);
     final headerHeight = math.max(
       PetArchiveCalendarStyle.monthViewHeaderHeight,
-      textScaler.scale(PetTextSize.caption) * PetTextHeight.single +
+      textScaler.scale(PetArchiveCalendarStyle.calendarWeekdayFontSize) *
+              PetTextHeight.single +
           PetArchiveCalendarStyle.smallGap,
     );
     final lunarHeight =
-        textScaler.scale(PetTextSize.micro) * PetTextHeight.single;
+        textScaler.scale(PetArchiveCalendarStyle.calendarLunarFontSize) *
+        PetTextHeight.single;
     final cellHeight = math.max(
       PetArchiveCalendarStyle.monthViewCellHeight,
       PetArchiveCalendarStyle.monthDateBadgeSize +
           PetArchiveCalendarStyle.tinyGap * 2 +
           lunarHeight +
-          PetArchiveCalendarStyle.statusDot +
-          PetArchiveCalendarStyle.smallGap,
+          PetArchiveCalendarStyle.statusDot,
     );
     return Column(
       children: [
@@ -78,16 +87,7 @@ class CareMonthGrid extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           messages.weekdayHeader(index),
-                          style: PetTypography.caption.copyWith(
-                            color:
-                                index == 0 ||
-                                    index ==
-                                        PetArchiveCalendarStyle.daysPerWeek - 1
-                                ? PetColors.honey
-                                : PetColors.textTertiary,
-                            fontWeight: PetTextWeight.medium,
-                            height: PetTextHeight.single,
-                          ),
+                          style: _weekdayStyle(index),
                         ),
                       ),
                     ),
@@ -219,13 +219,13 @@ class _MonthDayCell extends StatelessWidget {
                         isToday ? messages.todayMark : '${date.day}',
                         maxLines: 1,
                         textAlign: TextAlign.center,
-                        style: PetTypography.bodyLarge.copyWith(
-                          color: foreground,
-                          fontWeight: isToday || selected
-                              ? PetTextWeight.heavy
-                              : PetTextWeight.medium,
-                          height: PetTextHeight.single,
-                        ),
+                        style: PetArchiveCalendarStyle.calendarDateStyle
+                            .copyWith(
+                              color: foreground,
+                              fontWeight: isToday || selected
+                                  ? PetTextWeight.heavy
+                                  : PetTextWeight.medium,
+                            ),
                       ),
                     ),
                   ),
@@ -238,13 +238,12 @@ class _MonthDayCell extends StatelessWidget {
                     child: Text(
                       meta.label,
                       maxLines: 1,
-                      style: PetTypography.micro.copyWith(
-                        color: meta.emphasized && inDisplayedMonth
-                            ? PetColors.text
-                            : PetColors.textTertiary,
-                        fontWeight: PetTextWeight.regular,
-                        height: PetTextHeight.single,
-                      ),
+                      style: PetArchiveCalendarStyle.calendarLunarStyle
+                          .copyWith(
+                            color: meta.emphasized && inDisplayedMonth
+                                ? PetColors.text
+                                : PetColors.textTertiary,
+                          ),
                     ),
                   ),
                 ),

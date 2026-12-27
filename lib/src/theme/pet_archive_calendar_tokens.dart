@@ -37,7 +37,7 @@ abstract final class PetArchiveCalendarStyle {
   static const double chartHeight = 164;
   static const double chartDot = 5;
   static const double chartLineWidth = 2.4;
-  static const double statusDot = 6;
+  static const double statusDot = 4;
   static const double legendDot = 7;
   static const double markGap = 2;
   static const double markRadius = 1.5;
@@ -117,14 +117,17 @@ abstract final class PetArchiveCalendarStyle {
   static const double monthNavSize = touchTarget;
   static const double monthTitleHeight = 44;
   static const int daysPerWeek = 7;
-  static const double weekStripMinHeight = 84;
-  static const double weekDateCircleSize = 36;
-  static const double monthViewCellHeight = 64;
-  static const double monthDateBadgeSize = 34;
+  static const double weekStripMinHeight = 60;
+  static const double weekDateCircleSize = 30;
+  static const double monthViewCellHeight = 52;
+  static const double monthDateBadgeSize = 30;
   static const EdgeInsets monthCellPadding = EdgeInsets.symmetric(
     horizontal: tinyGap,
   );
-  static const double monthViewHeaderHeight = 30;
+  static const double monthViewHeaderHeight = 24;
+  static const double calendarDateFontSize = PetTextSize.body;
+  static const double calendarLunarFontSize = 9;
+  static const double calendarWeekdayFontSize = 11;
   static const double calendarTodayBorderWidth = 1.5;
   static const double calendarEmptyIconSize = 96;
   static const double calendarPickerChevronSize = 16;
@@ -191,6 +194,28 @@ abstract final class PetArchiveCalendarStyle {
     fontSize: PetTextSize.label,
     fontWeight: PetTextWeight.bold,
     color: PetColors.coralDeep,
+    height: PetTextHeight.single,
+  );
+
+  static const TextStyle calendarDateStyle = TextStyle(
+    fontSize: calendarDateFontSize,
+    fontWeight: PetTextWeight.medium,
+    color: PetColors.text,
+    height: PetTextHeight.single,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle calendarLunarStyle = TextStyle(
+    fontSize: calendarLunarFontSize,
+    fontWeight: PetTextWeight.regular,
+    color: PetColors.textTertiary,
+    height: PetTextHeight.single,
+  );
+
+  static const TextStyle calendarWeekdayStyle = TextStyle(
+    fontSize: calendarWeekdayFontSize,
+    fontWeight: PetTextWeight.medium,
+    color: PetColors.textTertiary,
     height: PetTextHeight.single,
   );
 
