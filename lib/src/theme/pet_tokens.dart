@@ -4169,7 +4169,10 @@ abstract final class PetSizes {
   static const bottomNavigationFloatingHorizontalInset = 16.0;
 
   /// 悬浮底栏在系统底部安全区之上再让出的悬空高度。
-  static const bottomNavigationFloatingBottomInset = 12.0;
+  ///
+  /// 2026-12-27 用户反馈底栏距屏幕底边偏远，附加悬空由 12 收到 4；
+  /// 系统底部安全区仍由 [PetNavSolidSurface] 完整保留。
+  static const bottomNavigationFloatingBottomInset = 4.0;
 
   /// 悬浮底栏四角的圆角半径。
   static const bottomNavigationFloatingRadius = 24.0;

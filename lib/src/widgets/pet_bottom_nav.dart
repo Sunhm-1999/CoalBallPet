@@ -120,7 +120,7 @@ class PetNavSolidSurface extends StatelessWidget {
     );
     if (!docked) return surface;
     // 2026-12-27 用户口径：底栏改为悬浮圆角。左右各让出 16dp，底部在系统
-    // 安全区之上再让 12dp；不再把安全区折半塞进栏高。
+    // 安全区之上再让 4dp；不再把安全区折半塞进栏高。
     return Padding(
       padding: EdgeInsets.fromLTRB(
         PetSizes.bottomNavigationFloatingHorizontalInset,

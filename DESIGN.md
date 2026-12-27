@@ -49,8 +49,8 @@
 | --- | --- |
 | 悬浮底栏圆角 | `24dp`、`PetSizes.bottomNavigationFloatingRadius` |
 | 悬浮底栏左右缩进 | `16dp`、`PetSizes.bottomNavigationFloatingHorizontalInset` |
-| 悬浮底栏底部悬空 | `12dp`、`PetSizes.bottomNavigationFloatingBottomInset` |
-| 悬浮底栏安全区以上总高 | `77dp`、`PetSizes.bottomNavigationFloatingExtent` |
+| 悬浮底栏底部悬空 | `4dp`、`PetSizes.bottomNavigationFloatingBottomInset` |
+| 悬浮底栏安全区以上总高 | `69dp`、`PetSizes.bottomNavigationFloatingExtent` |
 | 悬浮底栏落影 | `PetShadows.bottomNavigationFloating` |
 | 主 Tab 悬浮底栏内容区上下留白 | `14dp` |
 | 悬浮底栏选中图标圆底 | `44dp`、`PetSizes.bottomNavigationSelectedBadgeSize` |
