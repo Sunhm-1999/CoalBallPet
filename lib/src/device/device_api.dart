@@ -244,7 +244,7 @@ final class DeviceLicenseStatusDto {
   final String license;
 }
 
-/// 固件升级检查响应（`GET /furball_home/devices/firmware/check`）。
+/// 固件升级检查响应（`GET /coalballpet/devices/firmware/check`）。
 ///
 /// 无需升级时服务端只返回 `needsUpgrade=false`，不带 `firmware`。
 final class FirmwareUpgradeCheckDto {
@@ -283,7 +283,7 @@ final class FirmwarePackageDto {
   );
 }
 
-/// 固件升级任务下发响应（`POST /furball_home/devices/firmware/upgrade`）。
+/// 固件升级任务下发响应（`POST /coalballpet/devices/firmware/upgrade`）。
 final class FirmwareUpgradeTaskDto {
   const FirmwareUpgradeTaskDto({
     required this.taskId,
@@ -320,7 +320,7 @@ final class FirmwareUpgradeTaskDto {
   );
 }
 
-/// 固件升级状态轮询响应（`GET /furball_home/devices/firmware/upgrade/status`）。
+/// 固件升级状态轮询响应（`GET /coalballpet/devices/firmware/upgrade/status`）。
 ///
 /// 从未发起过升级时服务端返回空对象，[task] 为 `null`。
 final class FirmwareUpgradeStatusDto {
@@ -361,7 +361,7 @@ final class DeviceLastReportDto {
       longitude!.abs() <= 180;
 }
 
-/// 触发实时定位的响应（`POST /furball_home/devices/items/{license}/location/refresh`）。
+/// 触发实时定位的响应（`POST /coalballpet/devices/items/{license}/location/refresh`）。
 ///
 /// 只代表"指令已下发且设备受理"；坐标要等设备上报后用 [DeviceLastReportDto] 读。
 final class DeviceLocationTriggerDto {
@@ -377,7 +377,7 @@ final class DeviceLocationTriggerDto {
   final bool accepted;
 }
 
-/// 喂食器粮仓余量响应（`GET /furball_home/devices/items/{license}/feeder_storage`）。
+/// 喂食器粮仓余量响应（`GET /coalballpet/devices/items/{license}/feeder_storage`）。
 ///
 /// 从未上报过粮仓数据时 HTTP 仍为 200，`hasData=false`、`reportedAt="0"`，
 /// 客户端必须先判断 [hasData]，不得把「无数据」当错误或展示 0 g。
@@ -406,7 +406,7 @@ final class FeederStorageDto {
   );
 }
 
-/// 饮水机水位响应（`GET /furball_home/devices/items/{license}/water_level`）。
+/// 饮水机水位响应（`GET /coalballpet/devices/items/{license}/water_level`）。
 ///
 /// 从未上报过水位信息时 HTTP 仍为 200，`hasData=false`、`reportedAt="0"`，
 /// 客户端必须先判断 [hasData]，不得把「无数据」当错误或展示 0 ml。
@@ -514,27 +514,27 @@ final class DeviceLeaveResultDto {
 final class DeviceApi {
   const DeviceApi(this._client);
 
-  static const listPath = '/furball_home/devices';
-  static const allocateBindCodePath = '/furball_home/devices/bind_codes';
-  static const bindDevicePath = '/furball_home/devices/bind';
-  static const unbindDevicePath = '/furball_home/devices/unbind';
-  static const updateDeviceNamePath = '/furball_home/devices/update_name';
-  static const playAlarmPath = '/furball_home/devices/play_alarm';
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
-  static const statusByLicensePrefix = '/furball_home/devices/status/license/';
+  static const listPath = '/coalballpet/devices';
+  static const allocateBindCodePath = '/coalballpet/devices/bind_codes';
+  static const bindDevicePath = '/coalballpet/devices/bind';
+  static const unbindDevicePath = '/coalballpet/devices/unbind';
+  static const updateDeviceNamePath = '/coalballpet/devices/update_name';
+  static const playAlarmPath = '/coalballpet/devices/play_alarm';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
+  static const statusByLicensePrefix = '/coalballpet/devices/status/license/';
   static const statusByBindCodePrefix =
-      '/furball_home/devices/status/bind_code/';
+      '/coalballpet/devices/status/bind_code/';
   static const bindingStatusByLicensePrefix =
-      '/furball_home/devices/binding_status/license/';
+      '/coalballpet/devices/binding_status/license/';
   static const bindingStatusByMacPrefix =
-      '/furball_home/devices/binding_status/mac/';
-  static const firmwareCheckPath = '/furball_home/devices/firmware/check';
-  static const firmwareUpgradePath = '/furball_home/devices/firmware/upgrade';
+      '/coalballpet/devices/binding_status/mac/';
+  static const firmwareCheckPath = '/coalballpet/devices/firmware/check';
+  static const firmwareUpgradePath = '/coalballpet/devices/firmware/upgrade';
   static const firmwareUpgradeStatusPath =
-      '/furball_home/devices/firmware/upgrade/status';
+      '/coalballpet/devices/firmware/upgrade/status';
   static const lastReportByLicensePrefix =
-      '/furball_home/devices/last_report/license/';
-  static const saveGeofencePath = '/furball_home/devices/geofences/save';
+      '/coalballpet/devices/last_report/license/';
+  static const saveGeofencePath = '/coalballpet/devices/geofences/save';
 
   final AuthenticatedApiClient _client;
 

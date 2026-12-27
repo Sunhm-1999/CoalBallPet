@@ -1,7 +1,7 @@
 // 项圈设置页「绑定宠物」弹层：从自己管理的宠物里选一只，绑定 / 换绑到这台项圈。
 //
-// 数据来自共享的 `homePetsProvider`（服务端 `GET /furball_home/users/home/pets`），
-// 不额外请求；提交走 `POST /furball_home/devices/items/{deviceId}/pet_rebind`。
+// 数据来自共享的 `homePetsProvider`（服务端 `GET /coalballpet/users/home/pets`），
+// 不额外请求；提交走 `POST /coalballpet/devices/items/{deviceId}/pet_rebind`。
 //
 // 2026-12-02 用户口径（逐字）：「项圈设备，在没有绑定宠物情况下，点击去绑定，然后弹出
 // 如图的选择宠物的一个弹窗，这个弹窗实在是太丑，太简陋了，没有任何 UI 设计和美工在这，

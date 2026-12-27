@@ -352,7 +352,7 @@ class _PlaybackEmptyState extends StatelessWidget {
 /// 事件行以「真实抓图 + 播放角标 + 标题 + 时间」的卡片形式排列，
 /// 与存储卡模式按小时分组的紧凑行区分开。
 ///
-/// 数据来自 `GET /furball_home/devices/events`（`withCover=true`）：加载中 /
+/// 数据来自 `GET /coalballpet/devices/events`（`withCover=true`）：加载中 /
 /// 加载失败 / 当天没有事件都有独立状态，不再用本地伪随机事件填充。
 class CloudPlaybackEventList extends StatelessWidget {
   const CloudPlaybackEventList({

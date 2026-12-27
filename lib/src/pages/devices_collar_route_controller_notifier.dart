@@ -192,7 +192,7 @@ final class CollarRouteControllerNotifier extends Notifier<CollarRouteState> {
 
   /// 拉取有 GPS 轨迹/运动数据的 UTC 自然日（日历打点；近一年窗口）。
   ///
-  /// 契约：`GET /furball_home/devices/pets/{petId}/activity/days`，后端待实现；
+  /// 契约：`GET /coalballpet/devices/pets/{petId}/activity/days`，后端待实现；
   /// 失败时静默保留空打点，不阻塞轨迹加载。
   Future<void> loadActivityDays() async {
     final now = DateTime.now().toUtc();

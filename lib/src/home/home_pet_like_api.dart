@@ -477,8 +477,8 @@ final class PetLikeApi {
   /// `POST /furball_home/orders/pet_like/submit`
   static const submitPath = '/furball_home/orders/pet_like/submit';
 
-  /// `POST /furball_home/orders/pet_like/make_up`
-  static const makeUpPath = '/furball_home/orders/pet_like/make_up';
+  /// `POST /coalballpet/orders/pet_like/make_up`
+  static const makeUpPath = '/coalballpet/orders/pet_like/make_up';
 
   /// `POST /furball_home/orders/pet_like/freeze`
   static const freezePath = '/furball_home/orders/pet_like/freeze';

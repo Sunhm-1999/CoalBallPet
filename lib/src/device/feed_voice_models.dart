@@ -1,6 +1,6 @@
 // 出粮语音领域模型：每台设备只有一个当前语音，支持替换，不支持多语音列表。
 //
-// 服务端契约：`GET/POST /furball_home/devices/items/{license}/feed_voice`
+// 服务端契约：`GET/POST /coalballpet/devices/items/{license}/feed_voice`
 // `POST .../feed_voice/clear`、`POST .../feed_voice/sync`。
 // URL 是 COS 2 小时签名地址，同一音频每次签发都不同；客户端只把 URL 当下载/试听地址，
 // 语音身份用 voiceId + format + duration + size + createdAt，不能把 URL 当缓存键。

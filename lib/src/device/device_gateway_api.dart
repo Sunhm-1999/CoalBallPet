@@ -1,10 +1,10 @@
 /// device-gateway 下行接口（立即喂食等物模型指令）。
 ///
-/// 与 `service_gateway`（`/furball_home/...` 业务接口）不同，本文件走设备侧网关：
+/// 与 `service_gateway`（`/coalballpet/...` 业务接口）不同，本文件走设备侧网关：
 ///
-/// 1. `POST /auth/device-access-token`：用设备身份（`UserID`/`CompanyID`/
+/// 1. `POST /coalballpet/auth/device-access-token`：用设备身份（`UserID`/`CompanyID`/
 ///    `ProductID`/`License`）换取设备 accessToken；
-/// 2. `POST /device/publish/setThing`：带设备 accessToken 下发物模型指令
+/// 2. `POST /coalballpet/device/publish/setThing`：带设备 accessToken 下发物模型指令
 ///    （立即喂食为 `FuncName=ManualFeed`，Body `Portion`），同步等待设备
 ///    `set_thing_reply` 后返回 `Code`/`ErrMsg`。
 ///
@@ -53,8 +53,9 @@ final class DeviceSetThingReply {
 final class DeviceGatewayApi {
   const DeviceGatewayApi(this._client);
 
-  static const issueDeviceAccessTokenPath = '/auth/device-access-token';
-  static const setThingPath = '/device/publish/setThing';
+  static const issueDeviceAccessTokenPath =
+      '/coalballpet/auth/device-access-token';
+  static const setThingPath = '/coalballpet/device/publish/setThing';
 
   final ApiClient _client;
 

@@ -142,8 +142,8 @@ final class CameraEventSegmentDto {
 final class CameraEventApi {
   const CameraEventApi(this._client);
 
-  static const queryEventDaysPath = '/furball_home/devices/events/days';
-  static const queryEventsPath = '/furball_home/devices/events';
+  static const queryEventDaysPath = '/coalballpet/devices/events/days';
+  static const queryEventsPath = '/coalballpet/devices/events';
   static const _maxPageSize = 30;
 
   final AuthenticatedApiClient _client;

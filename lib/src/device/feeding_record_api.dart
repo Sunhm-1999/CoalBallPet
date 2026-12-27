@@ -205,14 +205,14 @@ FeedingRecordStatus feedingRecordStatusFromApi(String raw) {
 final class FeedingRecordApi {
   const FeedingRecordApi(this._client);
 
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
 
   /// 写入接口只接受手动喂食（计划记录由服务端按设备上报回填）。
   static const manualKindApiName = 'FEEDING_RECORD_KIND_MANUAL';
 
   final AuthenticatedApiClient _client;
 
-  /// `GET /furball_home/devices/items/{license}/feeding_records`
+  /// `GET /coalballpet/devices/items/{license}/feeding_records`
   ///
   /// [kind] 为空表示「全部」（服务端不跨设备聚合）。
   Future<FeedingRecordPageDto> listRecords({
@@ -245,7 +245,7 @@ final class FeedingRecordApi {
     );
   }
 
-  /// `POST /furball_home/devices/items/{license}/feeding_records`
+  /// `POST /coalballpet/devices/items/{license}/feeding_records`
   ///
   /// 只在设备回执 `Code=0`（[accepted]）之后调用；只落库，不下发设备。
   /// [idempotencyKey] 复用本次下行的 `SeqId`，同一次点击的重试必须带同一个值。
@@ -279,7 +279,7 @@ final class FeedingRecordApi {
     );
   }
 
-  /// `GET /furball_home/devices/items/{license}/feeding_records/summary`
+  /// `GET /coalballpet/devices/items/{license}/feeding_records/summary`
   ///
   /// 只读、无副作用；自然日口径由服务端统一业务时区计算，客户端直接展示，
   /// 不再按本地时间二次过滤。

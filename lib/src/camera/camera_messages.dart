@@ -630,7 +630,7 @@ final class CameraMessageCatalog {
   String get noCloudEventsForDayLabel =>
       _t('当前日期暂无云回看事件', 'No cloud events on this date');
 
-  /// 云回看事件列表加载失败（真实事件接口：`GET /furball_home/devices/events`）。
+  /// 云回看事件列表加载失败（真实事件接口：`GET /coalballpet/devices/events`）。
   String get cloudEventsLoadFailedLabel =>
       _t('云回看事件加载失败', 'Failed to load cloud events');
 

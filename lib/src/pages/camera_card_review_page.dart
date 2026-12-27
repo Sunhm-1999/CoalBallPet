@@ -69,7 +69,7 @@ const _webRtcDeviceTokenUserId = String.fromEnvironment(
 /// （游标串行拉全）与事件列表（withCover=true），渲染时间轴色块与事件标记。
 /// 打开页面即建链（StartRecord），起播/暂停/seek 在同一会话内反复下发。
 ///
-/// 云回看分签的数据来自平台事件存储（`GET /furball_home/devices/events`）：
+/// 云回看分签的数据来自平台事件存储（`GET /coalballpet/devices/events`）：
 /// 列表展示真实事件（抓图封面 / 标题 / 时间），点事件用事件自带的
 /// `videoUrl` 直接播放云存视频；没有云录像的事件给明确提示，不再用本地演示数据。
 class CameraCardReviewPage extends ConsumerStatefulWidget {
@@ -178,7 +178,7 @@ class _CameraCardReviewPageState extends ConsumerState<CameraCardReviewPage> {
     timeoutMs: 10000,
   );
 
-  /// 云回看事件列表的 provider 参数：真实平台事件（`/furball_home/devices/events`），
+  /// 云回看事件列表的 provider 参数：真实平台事件（`/coalballpet/devices/events`），
   /// 不走预览数据源。
   CameraEventsArgs get _cloudArgs =>
       (license: widget.license.trim(), preview: null);

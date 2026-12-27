@@ -325,7 +325,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
   }
 
   /// 拉取「今日吃播」用的当天平台事件（与摄像头消息列表同源：
-  /// `GET /furball_home/devices/events`，`withCover=true`）。
+  /// `GET /coalballpet/devices/events`，`withCover=true`）。
   ///
   /// 只有带摄像头能力的喂食器才发请求；无 license（预览/演示态）不发。
   void _ensureFeederEventsLoaded() {
@@ -2625,7 +2625,7 @@ class DeviceDateCalendarSheetState extends State<DeviceDateCalendarSheet> {
 
 /// 平台事件 → 「今日吃播」行：时间 / 标题 / 云抓图 / 云视频。
 ///
-/// 与摄像头消息列表同源（`GET /furball_home/devices/events`，`withCover=true`）：
+/// 与摄像头消息列表同源（`GET /coalballpet/devices/events`，`withCover=true`）：
 /// 标题优先全能 AI 分析标题，其次命中的关注项名称，最后用默认事件文案。
 CameraFeedMessage _feederMessageFromEvent(
   CameraEvent event, {

@@ -133,8 +133,8 @@ final class AiServiceActivationResultDto {
 final class AiServiceApi {
   const AiServiceApi(this._client);
 
-  static const overviewPath = '/furball_home/orders/ai_service';
-  static const activatePath = '/furball_home/orders/ai_service/activate';
+  static const overviewPath = '/coalballpet/orders/ai_service';
+  static const activatePath = '/coalballpet/orders/ai_service/activate';
 
   final AuthenticatedApiClient _client;
 

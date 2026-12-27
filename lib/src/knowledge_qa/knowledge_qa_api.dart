@@ -7,13 +7,13 @@ import 'knowledge_qa_models.dart';
 /// 「问问毛球」知识问答 service_gateway 契约客户端。
 ///
 /// 接口契约（见 `codex/api/service_gateway_api.md`）：
-/// - `GET  /furball_home/knowledge_qa/config?petId=`：引导问题（按当前选中的宠物）
+/// - `GET  /coalballpet/knowledge_qa/config?petId=`：引导问题（按当前选中的宠物）
 ///   + 计费 + 钱包
-/// - `GET  /furball_home/knowledge_qa/sessions`：会话列表
-/// - `GET  /furball_home/knowledge_qa/sessions/{id}/messages`：会话消息
-/// - `POST /furball_home/knowledge_qa/messages`：提问（SSE 流式，
+/// - `GET  /coalballpet/knowledge_qa/sessions`：会话列表
+/// - `GET  /coalballpet/knowledge_qa/sessions/{id}/messages`：会话消息
+/// - `POST /coalballpet/knowledge_qa/messages`：提问（SSE 流式，
 ///   事件序列 `sessionCreated? -> delta* -> done`）
-/// - `POST /furball_home/knowledge_qa/sessions/{id}/delete`：删除会话
+/// - `POST /coalballpet/knowledge_qa/sessions/{id}/delete`：删除会话
 final class KnowledgeQaApi {
   const KnowledgeQaApi(this._client);
 
@@ -23,9 +23,9 @@ final class KnowledgeQaApi {
   /// 连接建立与每个事件之间的等待（每个事件到达都会重置计时）。
   static const askStreamTimeout = Duration(seconds: 90);
 
-  static const configPath = '/furball_home/knowledge_qa/config';
-  static const sessionsPath = '/furball_home/knowledge_qa/sessions';
-  static const messagesPath = '/furball_home/knowledge_qa/messages';
+  static const configPath = '/coalballpet/knowledge_qa/config';
+  static const sessionsPath = '/coalballpet/knowledge_qa/sessions';
+  static const messagesPath = '/coalballpet/knowledge_qa/messages';
 
   /// 拉取问答页配置。
   ///

@@ -32,7 +32,7 @@ final class DeviceMapPosition {
 
 /// 所有地图界面统一的「初始定位」解析逻辑：
 ///
-/// 1. 优先调用 `GET /furball_home/devices/last_report/license/:license`
+/// 1. 优先调用 `GET /coalballpet/devices/last_report/license/:license`
 ///    获取设备最后一次上报的 GPS 定位（设备离线时也有缓存位置）；
 /// 2. 无上报数据或接口报错时，降级为当前手机定位；
 /// 3. 手机定位也不可用时返回 `null`，由调用方保持默认地图位置。

@@ -1,6 +1,6 @@
 /// 设备主动下行仓库：立即喂食直连 device-gateway 下发 `ManualFeed`。
 ///
-/// 与 [DeviceControlRepository] 的 `/furball_home/devices/items/{deviceId}/commands`
+/// 与 [DeviceControlRepository] 的 `/coalballpet/devices/items/{deviceId}/commands`
 /// 不同，本仓库不经过 `device_rpc` 命令队列，也不使用幂等键：
 ///
 /// 1. 用设备身份换取设备 accessToken（按账号 + 设备缓存到过期前）；

@@ -1,8 +1,8 @@
 // 毛球摄像机「今日动态」宠物侦测事件领域模型。
 //
 // 契约来源：服务端 `docs/device_detect_event_query_api.md`（2026-08-21）：
-// `GET /furball_home/devices/events/days` 与
-// `GET /furball_home/devices/events`。所有 int64 字段在 JSON 中为字符串，
+// `GET /coalballpet/devices/events/days` 与
+// `GET /coalballpet/devices/events`。所有 int64 字段在 JSON 中为字符串，
 // 时间统一为 UTC 毫秒，解析收口在 `CameraEventApi`。
 
 import 'dart:convert';

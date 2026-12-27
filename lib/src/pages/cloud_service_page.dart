@@ -32,7 +32,7 @@ const String _cloudPackageType = '5';
 /// 云回看（云存储权益）开通页。
 ///
 /// **服务支付化改造（§C3）后本页为法币购买**：可售档位来自
-/// `GET /furball_home/orders/devices/{deviceId}/service_packages` 的
+/// `GET /coalballpet/orders/devices/{deviceId}/service_packages` 的
 /// `availablePackages`（名称、描述、价格、划线原价、周期与 App Store 商品 ID
 /// 全部以服务端目录为准，客户端不本地改写）；下单走
 /// `POST .../service_packages/purchase` 创建待支付订单，支付渠道拉起、回到前台的

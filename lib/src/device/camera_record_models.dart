@@ -1,13 +1,13 @@
 // 毛球摄像机「卡回看（存储卡回看）」设备直查领域模型。
 //
 // 契约来源：服务端 `docs/device_direct_query_api.md`（2026-08-24）：
-//   GET /furball_home/devices/records/calendar       录像日历
-//   GET /furball_home/devices/records/segments       录像片段
-//   GET /furball_home/devices/device_events/calendar 事件日历
-//   GET /furball_home/devices/device_events          事件列表（带抓图）
+//   GET /coalballpet/devices/records/calendar       录像日历
+//   GET /coalballpet/devices/records/segments       录像片段
+//   GET /coalballpet/devices/device_events/calendar 事件日历
+//   GET /coalballpet/devices/device_events          事件列表（带抓图）
 //
-// ⚠️ 与「平台事件存储版」（`/furball_home/devices/events/days`、
-// `/furball_home/devices/events`）完全独立，不要混用请求参数。
+// ⚠️ 与「平台事件存储版」（`/coalballpet/devices/events/days`、
+// `/coalballpet/devices/events`）完全独立，不要混用请求参数。
 // int64 字段在 JSON 中一律为字符串，解析收口在 `CameraRecordApi`。
 
 /// 日历标记：查询窗口内存在录像（或事件）的 UTC 自然日。

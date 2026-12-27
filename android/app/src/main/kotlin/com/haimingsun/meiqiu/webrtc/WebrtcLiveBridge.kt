@@ -73,6 +73,23 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocketFactory
 
 private const val NATIVE_LOG_TAG = "WebRtcLiveNative"
+
+internal const val COALBALLPET_API_PATH_PREFIX = "/coalballpet"
+
+/// 给设备网关 HTTP 接口补上 `/coalballpet` 前缀。
+///
+/// `baseUrl` 只含网关域名（与 Dart `gatewayBaseUrl` 同源），不要在这里写死 host；
+/// 已带前缀时保持幂等，避免拼出 `/coalballpet/coalballpet/...`。
+internal fun coalballpetGatewayUrl(baseUrl: String, path: String): String {
+    val normalizedBase = baseUrl.trimEnd('/')
+    val normalizedPath = if (path.startsWith("/")) path else "/$path"
+    val prefixedPath = when {
+        normalizedPath == COALBALLPET_API_PATH_PREFIX -> normalizedPath
+        normalizedPath.startsWith("$COALBALLPET_API_PATH_PREFIX/") -> normalizedPath
+        else -> "$COALBALLPET_API_PATH_PREFIX$normalizedPath"
+    }
+    return normalizedBase + prefixedPath
+}
 private const val DEFAULT_VIDEO_CODEC = "H264"
 private val SUPPORTED_VIDEO_CODECS = listOf("H264", "H265")
 // 对讲需要 App 上行音频，因此在 PCMA/PCMU 之外额外协商 OPUS（设备对讲 AudioDecoder 常用）。
@@ -815,9 +832,9 @@ internal class DeviceAccessTokenProvider {
 
 /// 直播退出时通知服务端立即回收 WebRTC 会话（止血链路）。
 ///
-/// `POST {base}/device/media/webrtc/stop`，请求体带 `SessionID`（附
+/// `POST /coalballpet/device/media/webrtc/stop`，请求体带 `SessionID`（附
 /// `Reason=app_exit` 便于服务端按关闭原因统计）；鉴权与建链一致：Bearer 设备
-/// AccessToken（来自 `/auth/device-access-token`，不是 StartWebRTC 响应里的信令
+/// AccessToken（来自 `/coalballpet/auth/device-access-token`，不是 StartWebRTC 响应里的信令
 /// token）。best-effort：只在 daemon 线程调用，失败只打日志不回抛；会话尚未建立
 /// （拿不到 SessionID）时调用方不应调用本函数。
 internal fun postWebRtcLiveStop(
@@ -837,7 +854,7 @@ internal fun postWebRtcLiveStop(
         )
         return false
     }
-    val url = URL("$baseUrl/device/media/webrtc/stop")
+    val url = URL(coalballpetGatewayUrl(baseUrl, "/device/media/webrtc/stop"))
     val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
         connectTimeout = connectTimeoutMs
         readTimeout = 8000
@@ -896,7 +913,7 @@ private fun fetchDeviceAccessTokenHttp(
     baseUrl: String,
     request: PlaybackRequest,
 ): DeviceAccessToken {
-    val url = URL("$baseUrl/auth/device-access-token")
+    val url = URL(coalballpetGatewayUrl(baseUrl, "/auth/device-access-token"))
     val startMs = System.currentTimeMillis()
     val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
         connectTimeout = DEVICE_ACCESS_TOKEN_TIMEOUT_MS
@@ -3822,7 +3839,9 @@ internal class NativeWebRtcPlayer(
 
         private fun startWebRtcSession(): NativeSessionInfo {
             val accessToken = tokenProvider(config.baseUrl, request)
-            val url = URL("${config.baseUrl}/device/media/webrtc/start")
+            val url = URL(
+                coalballpetGatewayUrl(config.baseUrl, "/device/media/webrtc/start"),
+            )
             val readTimeoutMs = (request.timeoutMs + START_WEBRTC_READ_TIMEOUT_BUFFER_MS)
                 .coerceAtLeast(config.signalingTimeoutMs + START_WEBRTC_READ_TIMEOUT_BUFFER_MS)
             val startMs = System.currentTimeMillis()

@@ -1,6 +1,6 @@
 // 设备套餐台账状态控制器。
 //
-// 按设备 license 拉取套餐台账（`GET /furball_home/orders/devices/service_packages`），
+// 按设备 license 拉取套餐台账（`GET /coalballpet/orders/devices/service_packages`），
 // 供设备列表、摄像头卡片、卡回看/云回看入口与全能 AI 入口消费；
 // `build()` 只负责初始状态与 dispose 清理，不发起请求；页面打开/刷新时调用
 // [load]/[refresh]。无数据源（预览兜底）时保持空台账，调用方回退本地状态。

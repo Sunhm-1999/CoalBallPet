@@ -79,7 +79,7 @@ final class ProfileMessageCatalog {
   /// 「体重」行（用户口径 2026-10-23：与创建宠物档案页同一行、同一个滚轮弹层）。
   ///
   /// 2026-10-27 起体重在服务端（`pet.weight_kg` → `HomePet.weightKg`）：详情页进面直接显示
-  /// 服务端值，弹层点确定即调用 `POST /furball_home/users/pets/{petId}/weight` 保存，
+  /// 服务端值，弹层点确定即调用 `POST /coalballpet/users/pets/{petId}/weight` 保存，
   /// 不再写本机 SharedPreferences。
   String get weightLabel => _t('体重', 'Weight');
 

@@ -14,7 +14,7 @@ final class PetShareApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/share',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}/share',
       query: <String, String>{'page': '$page', 'pageSize': '$pageSize'},
       cancellation: cancellation,
     );
@@ -27,7 +27,7 @@ final class PetShareApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/share/refresh',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}/share/refresh',
       <String, Object?>{'idempotencyKey': idempotencyKey},
       cancellation: cancellation,
     );
@@ -40,7 +40,7 @@ final class PetShareApi {
     RequestCancellation? cancellation,
   }) async {
     await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/caregivers/${Uri.encodeComponent(memberUserUid)}',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}/caregivers/${Uri.encodeComponent(memberUserUid)}',
       const <String, Object?>{},
       cancellation: cancellation,
     );
@@ -56,7 +56,7 @@ final class PetShareApi {
     RequestCancellation? cancellation,
   }) async {
     await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/leave',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}/leave',
       const <String, Object?>{},
       cancellation: cancellation,
     );

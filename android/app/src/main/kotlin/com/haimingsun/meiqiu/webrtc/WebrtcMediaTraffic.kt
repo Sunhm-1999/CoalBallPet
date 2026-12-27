@@ -520,13 +520,15 @@ internal class WebrtcMediaTrafficTracker(
         }
     }
 
-    /// POST {deviceGatewayBase}/device/media/webrtc/traffic/report。
-    /// 设备 access token 与 /device/media/webrtc/start 同一来源。
+    /// POST /coalballpet/device/media/webrtc/traffic/report。
+    /// 设备 access token 与 /coalballpet/device/media/webrtc/start 同一来源。
     private fun sendReport(batch: MediaTrafficBatch): Boolean {
         var connection: HttpURLConnection? = null
         return try {
             val accessToken = tokenProvider(baseUrl, request)
-            val url = URL("$baseUrl/device/media/webrtc/traffic/report")
+            val url = URL(
+                coalballpetGatewayUrl(baseUrl, "/device/media/webrtc/traffic/report"),
+            )
             connection = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = TRAFFIC_REPORT_CONNECT_TIMEOUT_MS
                 readTimeout = TRAFFIC_REPORT_READ_TIMEOUT_MS

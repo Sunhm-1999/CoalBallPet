@@ -14,7 +14,7 @@ import '../network/api_transport_types.dart';
 import '../network/json_reader.dart';
 import 'device_temperature_models.dart';
 
-/// 项圈体表温度响应（`GET /furball_home/devices/items/{license}/temperature`）。
+/// 项圈体表温度响应（`GET /coalballpet/devices/items/{license}/temperature`）。
 ///
 /// 从未上报过体表温度时 HTTP 仍为 200，`hasData=false`、`celsius=0`、
 /// `alarmState="normal"`、`reportedAt="0"`，客户端必须先判断 [hasData]，
@@ -51,7 +51,7 @@ final class CollarTemperatureDto {
 final class CollarTemperatureApi {
   const CollarTemperatureApi(this._client);
 
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
 
   final AuthenticatedApiClient _client;
 

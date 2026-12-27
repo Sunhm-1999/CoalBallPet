@@ -70,7 +70,7 @@ final class IapProduct {
 /// 一次 App Store 购买的结果（原生桥 `purchase` 返回）。
 ///
 /// 仅 [IapPurchaseStatus.success] 携带 [signedTransaction]（JWS），由客户端
-/// 上送 `/furball_home/orders/apple/verify` 结算；[transactionId] 在
+/// 上送 `/coalballpet/orders/apple/verify` 结算；[transactionId] 在
 /// success/pending 下都有值，成功结算后才调用网关 `finish`。
 final class IapPurchaseResult {
   const IapPurchaseResult({

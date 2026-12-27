@@ -829,11 +829,11 @@ final class RemoteDeviceRepository
 }
 
 /// 演示模式（Preview/测试）喂食器粮仓余量：本地 Mock，单位克。
-/// 真实实现走 `GET /furball_home/devices/items/{license}/feeder_storage`。
+/// 真实实现走 `GET /coalballpet/devices/items/{license}/feeder_storage`。
 const double previewFeederStorageWeightGrams = 1200;
 
 /// 演示模式（Preview/测试）饮水机水位：本地 Mock，单位固定毫升。
-/// 真实实现走 `GET /furball_home/devices/items/{license}/water_level`。
+/// 真实实现走 `GET /coalballpet/devices/items/{license}/water_level`。
 const int previewWaterVolumeMilliliters = 800;
 const int previewWaterTemperatureCelsius = 20;
 const int previewWaterQualityPercent = 100;

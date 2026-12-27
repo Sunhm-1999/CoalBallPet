@@ -80,7 +80,7 @@ abstract interface class HomeRepository {
     RequestCancellation? cancellation,
   });
 
-  /// 更新宠物资料（`POST /furball_home/users/pets/{petId}`）。
+  /// 更新宠物资料（`POST /coalballpet/users/pets/{petId}`）。
   ///
   /// [avatarObjectKey] 是**头像覆盖值**：为空时沿用 [pet] 自带的头像（原语义，
   /// 例如「我的 · 宠物资料」改名字/性别/生日时把现有头像原样回传）；非空时用它
@@ -101,7 +101,7 @@ abstract interface class HomeRepository {
     RequestCancellation? cancellation,
   });
 
-  /// 保存宠物**当前体重**（`POST /furball_home/users/pets/{petId}/weight`）。
+  /// 保存宠物**当前体重**（`POST /coalballpet/users/pets/{petId}/weight`）。
   ///
   /// 与 [updatePet] 分开：只带一个数值，不触碰昵称 / 性别 / 生日等档案字段；
   /// 服务端只允许所有者调用，分享宠物会返回 404（客户端在 UI 层就不展示编辑入口）。

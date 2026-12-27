@@ -1,7 +1,7 @@
 // 喂养统计接口（DTO 层）。
 //
 // 只做 HTTP path 与 JSON -> DTO 解析，不含业务语义。契约：
-// `GET /furball_home/devices/items/{license}/feeding_records/stats?range=7d|30d`，
+// `GET /coalballpet/devices/items/{license}/feeding_records/stats?range=7d|30d`，
 // 见 `codex/api/service_gateway_api.md` 8.25.4 与
 // `codex_log/喂食记录统计接口需求提示词.md`。
 //
@@ -152,7 +152,7 @@ final class FeedingStatsApi {
 
   final AuthenticatedApiClient _client;
 
-  /// `GET /furball_home/devices/items/{license}/feeding_records/stats`
+  /// `GET /coalballpet/devices/items/{license}/feeding_records/stats`
   ///
   /// 只读、无副作用；[range] 只接受 7d / 30d（其他值服务端 400）。
   Future<FeedingStatsReportDto> getReport({

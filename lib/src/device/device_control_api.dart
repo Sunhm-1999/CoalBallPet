@@ -13,12 +13,12 @@ import 'device_control_models.dart';
 final class DeviceControlApi {
   const DeviceControlApi(this._client);
 
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
-  static const saveSchedulePath = '/furball_home/devices/schedules/save';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
+  static const saveSchedulePath = '/coalballpet/devices/schedules/save';
 
   final AuthenticatedApiClient _client;
 
-  /// `POST /furball_home/devices/items/{deviceId}/commands`
+  /// `POST /coalballpet/devices/items/{deviceId}/commands`
   ///
   /// [quantity] 仅「立即出粮」必填（1~20 份），其余动作不得携带。
   Future<DeviceCommandReceipt> sendCommand({
@@ -61,7 +61,7 @@ final class DeviceControlApi {
     return _parseCommandReceipt(response);
   }
 
-  /// `POST /furball_home/devices/items/{license}/collar_alarm`
+  /// `POST /coalballpet/devices/items/{license}/collar_alarm`
   ///
   /// 注意这里用物理设备 [license]，不是 deviceId。
   Future<DeviceCollarAlarmResult> setCollarAlarm({
@@ -88,7 +88,7 @@ final class DeviceControlApi {
     );
   }
 
-  /// `GET /furball_home/devices/items/{deviceId}/schedules?kind=...`
+  /// `GET /coalballpet/devices/items/{deviceId}/schedules?kind=...`
   Future<List<DeviceSchedule>> listSchedules({
     required String deviceId,
     required DeviceScheduleKind kind,
@@ -107,7 +107,7 @@ final class DeviceControlApi {
         .toList(growable: false);
   }
 
-  /// `POST /furball_home/devices/schedules/save`
+  /// `POST /coalballpet/devices/schedules/save`
   Future<DeviceSchedule> saveSchedule({
     required DeviceScheduleDraft draft,
     required String idempotencyKey,
@@ -128,7 +128,7 @@ final class DeviceControlApi {
     return _parseSchedule(payload);
   }
 
-  /// `POST /furball_home/devices/items/{deviceId}/schedules/{scheduleId}/delete`
+  /// `POST /coalballpet/devices/items/{deviceId}/schedules/{scheduleId}/delete`
   ///
   /// 该接口不需要幂等键（body 传 `{}`）。
   Future<DeviceScheduleDeleteResult> deleteSchedule({

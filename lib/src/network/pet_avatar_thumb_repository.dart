@@ -6,7 +6,7 @@
 // 原图**（几百 KB ~ 几 MB），下载后整张解码再裁成 32dp 的圆；而且它是按请求现签的
 // 短期地址，同一只宠物每次刷新都换一串 `q-sign-*`，按 URL 做键的缓存永远命不中。
 //
-// 现在统一走 `GET /furball_home/pets/{petId}/avatar/thumb?size=192`：只凭 petId
+// 现在统一走 `GET /coalballpet/pets/{petId}/avatar/thumb?size=192`：只凭 petId
 // 就能拿一张 ≤30KB 的方形缩略图 + 一个**只随头像内容变化**的 `version`。缓存键因此
 // 变成 `(petId, version, size)`，与宠物列表、与签名轮换彻底解耦。
 //
@@ -268,7 +268,7 @@ final class PetAvatarThumbRepository {
     final headers = ifNoneMatch == null || ifNoneMatch.isEmpty
         ? const <String, String>{}
         : <String, String>{'If-None-Match': '"$ifNoneMatch"'};
-    final path = '/furball_home/pets/$petId/avatar/thumb';
+    final path = '/coalballpet/pets/$petId/avatar/thumb';
     try {
       final json = await _client.getJson(
         path,
@@ -292,7 +292,7 @@ final class PetAvatarThumbRepository {
     required Map<String, String> headers,
   }) async {
     final json = await _client.getJson(
-      '/furball_home/pets/$petId/avatar/thumb',
+      '/coalballpet/pets/$petId/avatar/thumb',
       headers: headers,
       timeout: requestTimeout,
     );

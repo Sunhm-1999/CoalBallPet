@@ -34,7 +34,7 @@ enum AuthIdentityType {
 enum VerificationCodeScene {
   /// 登录或自动注册：服务端不校验账号是否存在。
   ///
-  /// 该场景必须与 `POST /furball_home/public/login/code_or_register` 成对使用；
+  /// 该场景必须与 `POST /coalballpet/public/login/code_or_register` 成对使用；
   /// 验证码跨场景隔离，不能与其他场景签发的验证码混用。
   loginOrRegister('VERIFICATION_CODE_SCENE_LOGIN_OR_REGISTER');
 

@@ -27,7 +27,7 @@ final class DeviceLicenseStatus {
   final String license;
 }
 
-/// 固件升级检查结果（`GET /furball_home/devices/firmware/check`）。
+/// 固件升级检查结果（`GET /coalballpet/devices/firmware/check`）。
 ///
 /// 无需升级时服务端只返回 `needsUpgrade=false`，不带 `firmware`；
 /// 客户端必须先判断 [needsUpgrade]，不能根据 [firmware] 是否存在判断。
@@ -126,7 +126,7 @@ final class FirmwareUpgradeTask {
   bool get isTerminal => succeeded || failed;
 }
 
-/// 固件升级状态查询结果（`GET /furball_home/devices/firmware/upgrade/status`）。
+/// 固件升级状态查询结果（`GET /coalballpet/devices/firmware/upgrade/status`）。
 ///
 /// 设备从未发起过升级时服务端返回空对象，[task] 为 `null`。
 final class FirmwareUpgradeStatus {
@@ -181,7 +181,7 @@ final class DeviceBindResult {
 
 /// 项圈绑定宠物 / 换绑宠物的结果。
 ///
-/// 对应 `POST /furball_home/devices/items/{deviceId}/pet_rebind`：`device_id` 不变，
+/// 对应 `POST /coalballpet/devices/items/{deviceId}/pet_rebind`：`device_id` 不变，
 /// 只改「设备-宠物」关系，因此设备上的生效权益继续有效、不需要重新激活。
 final class CollarPetRebindResult {
   const CollarPetRebindResult({
@@ -273,7 +273,7 @@ final class DeviceSummary {
   /// 两者都为空时才用调用方的兜底文案。
   ///
   /// 2026-12-02 用户口径（逐字）：「所有设备的产品型号，都要用这个字段 productId 进行展示」。
-  /// 真机 `GET /furball_home/devices` 实测 `modelCode` 为空串、`productId` 有值
+  /// 真机 `GET /coalballpet/devices` 实测 `modelCode` 为空串、`productId` 有值
   /// （如 `PV3Pe9jBuCEPnEYs`），此前页面显示的是客户端兜底常量。
   String productModelOr(String fallback) {
     final product = productId?.trim() ?? '';
@@ -317,7 +317,7 @@ final class DeviceSummary {
 
 /// 设备实时定位结果。
 ///
-/// 对应 `GET /furball_home/devices/items/:license/location` 的成功响应；
+/// 对应 `GET /coalballpet/devices/items/:license/location` 的成功响应；
 /// 服务端已统一把设备上报的 WGS-84 转换为高德 GCJ-02 后下发。
 final class DeviceLocation {
   const DeviceLocation({
@@ -377,7 +377,7 @@ final class DeviceLocationTrigger {
 
 /// 项圈一键报警命令结果。
 ///
-/// 对应 `POST /furball_home/devices/play_alarm` 的成功响应。
+/// 对应 `POST /coalballpet/devices/play_alarm` 的成功响应。
 final class DevicePlayAlarmResult {
   const DevicePlayAlarmResult({
     required this.license,

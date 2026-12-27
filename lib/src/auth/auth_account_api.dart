@@ -6,20 +6,20 @@ import 'auth_models.dart';
 final class AuthAccountApi {
   const AuthAccountApi(this._client);
 
-  static const logoutPath = '/furball_home/users/session/logout';
+  static const logoutPath = '/coalballpet/users/session/logout';
 
   /// 进入「结束会话」阶段（退出登录 / 注销账号）：期间 401 不再上报会话失效。
   void markSessionEnding() => _client.markSessionEnding();
 
   /// 新会话已建立（登录 / 注册成功）：解除「结束会话」阶段。
   void markSessionStarted() => _client.markSessionStarted();
-  static const deactivatePath = '/furball_home/users/account/deactivate';
-  static const profilePath = '/furball_home/users/profile';
+  static const deactivatePath = '/coalballpet/users/account/deactivate';
+  static const profilePath = '/coalballpet/users/profile';
   static const passwordVerificationCodesPath =
-      '/furball_home/users/account/password_verification_codes';
+      '/coalballpet/users/account/password_verification_codes';
   static const currentPasswordResetPath =
-      '/furball_home/users/account/password/reset';
-  static const feedbackPath = '/furball_home/users/feedback';
+      '/coalballpet/users/account/password/reset';
+  static const feedbackPath = '/coalballpet/users/feedback';
 
   final AuthenticatedApiClient _client;
 

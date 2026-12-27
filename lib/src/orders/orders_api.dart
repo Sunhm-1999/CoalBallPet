@@ -20,7 +20,7 @@ final class OrdersApi {
   static const pointPurchaseOptionsPath =
       '/furball_home/orders/points/purchase_options';
   static const pointPurchasePath = '/furball_home/orders/points/purchase';
-  static const appleVerifyPath = '/furball_home/orders/apple/verify';
+  static const appleVerifyPath = '/coalballpet/orders/apple/verify';
   static const furballExchangePath = '/furball_home/orders/furball_exchange';
   static const furballExchangeRedeemPath =
       '/furball_home/orders/furball_exchange/redeem';
@@ -30,14 +30,14 @@ final class OrdersApi {
       '/furball_home/orders/furball_exchange/records';
   static const furballBenefitBindPath =
       '/furball_home/orders/furball_exchange/benefits/bind';
-  static const cloudStorageOverviewPath = '/furball_home/orders/cloud_storage';
+  static const cloudStorageOverviewPath = '/coalballpet/orders/cloud_storage';
   static const cloudStorageActivatePath =
-      '/furball_home/orders/cloud_storage/activate';
-  static const userOrdersPath = '/furball_home/orders';
+      '/coalballpet/orders/cloud_storage/activate';
+  static const userOrdersPath = '/coalballpet/orders';
 
   /// 单个设备法币云服务目录与开通状态：`GET .../{deviceId}/service_packages`。
   static String deviceServicePackageStatePath(String deviceId) =>
-      '/furball_home/orders/devices/${Uri.encodeComponent(deviceId.trim())}'
+      '/coalballpet/orders/devices/${Uri.encodeComponent(deviceId.trim())}'
       '/service_packages';
 
   /// 设备云服务套餐法币下单：`POST .../{deviceId}/service_packages/purchase`。
@@ -463,7 +463,7 @@ final class OrdersApi {
   }
 
   /// 购买设备云服务套餐（法币），
-  /// `POST /furball_home/orders/devices/{deviceId}/service_packages/purchase`。
+  /// `POST /coalballpet/orders/devices/{deviceId}/service_packages/purchase`。
   ///
   /// 只创建**待支付**订单（订单号前缀 `DP`）：支付渠道确认成功前不建立任何权益，
   /// 确认后由服务端回调在同一事务内写入 `device_service_packages`。
@@ -566,7 +566,7 @@ final class OrdersApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.postJson(
-      '/furball_home/orders/${Uri.encodeComponent(orderNo)}/pay',
+      '/coalballpet/orders/${Uri.encodeComponent(orderNo)}/pay',
       const <String, Object?>{},
       cancellation: cancellation,
     );

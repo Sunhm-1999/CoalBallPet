@@ -1,6 +1,6 @@
 // 智能喂食「开通」控制器（法币购买）。
 //
-// 数据来源：`GET /furball_home/orders/devices/{deviceId}/service_packages` 的
+// 数据来源：`GET /coalballpet/orders/devices/{deviceId}/service_packages` 的
 // `availablePackages` 里 `packageType=9`（[DeviceServicePackageType.smartFeeding]）
 // 的档位；下单走 `POST .../service_packages/purchase`。
 //

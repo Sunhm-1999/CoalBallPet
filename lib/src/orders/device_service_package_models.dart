@@ -1,6 +1,6 @@
 // 设备套餐台账领域模型。
 //
-// 数据源：`GET /furball_home/orders/devices/service_packages`（按 license 查询，
+// 数据源：`GET /coalballpet/orders/devices/service_packages`（按 license 查询，
 // 见 `codex/api/service_gateway_api.md`）。该接口是 `device_service_packages`
 // 表的对外投影，是 App 判断设备权益（全能 AI / 云回看 / 套餐列表 / 到期时间）
 // 的唯一真实来源；客户端不本地硬编码、不从其他接口拼装套餐状态。
@@ -163,7 +163,7 @@ enum DeviceServicePackageCycleType {
 }
 
 /// 可售法币设备套餐目录项
-/// （`GET /furball_home/orders/devices/{deviceId}/service_packages` 的
+/// （`GET /coalballpet/orders/devices/{deviceId}/service_packages` 的
 /// `availablePackages[]` 与 `currentPackage`，两者同结构）。
 ///
 /// **展示文案与价格一律以服务端为准**：`name` / `description` / `priceMinor` /
@@ -248,7 +248,7 @@ final class DeviceServicePackageOffer {
 }
 
 /// 设备云服务目录与开通状态
-/// （`GET /furball_home/orders/devices/{deviceId}/service_packages` 成功响应）。
+/// （`GET /coalballpet/orders/devices/{deviceId}/service_packages` 成功响应）。
 final class DeviceServicePackageCatalog {
   DeviceServicePackageCatalog({
     required this.deviceId,
@@ -289,7 +289,7 @@ final class DeviceServicePackageCatalog {
       offersOfType(DeviceServicePackageType.cloudStorage);
 }
 
-/// 设备套餐台账（`GET /furball_home/orders/devices/service_packages` 成功响应）。
+/// 设备套餐台账（`GET /coalballpet/orders/devices/service_packages` 成功响应）。
 final class DeviceServicePackageLedger {
   DeviceServicePackageLedger({
     required this.license,

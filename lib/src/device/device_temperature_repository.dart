@@ -37,7 +37,7 @@ final class RemoteCollarTemperatureRepository
 }
 
 /// 演示模式（Preview）项圈体表温度：本地 Mock，单位摄氏度。
-/// 真实实现走 `GET /furball_home/devices/items/{license}/temperature`。
+/// 真实实现走 `GET /coalballpet/devices/items/{license}/temperature`。
 const double previewCollarTemperatureCelsius = 38.6;
 
 /// 演示模式项圈体表温度：固定一条「已上报 / 正常」的读数，不请求真实环境。

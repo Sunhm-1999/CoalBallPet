@@ -9,7 +9,7 @@
 // 的视频的列表，列表一行放2个，按时间倒序排放即可」——「更多」不再直接进竖屏
 // 播放页，改为进「每日精彩」视频列表页（见
 // `devices_feeder_daily_highlights_list_page.dart`）。
-// 视频来源与「今日吃播」同一份云回看事件（`GET /furball_home/devices/events`，
+// 视频来源与「今日吃播」同一份云回看事件（`GET /coalballpet/devices/events`，
 // 平台事件存储版），不新增后端接口。
 
 import 'package:flutter/material.dart';

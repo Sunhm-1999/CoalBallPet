@@ -426,13 +426,39 @@ func requireSignalingMqttCredentials(
 
 // MARK: - 设备 AccessToken（直播 / 回看共用）
 
-/// `POST /auth/device-access-token`：按 UserID/CompanyID/ProductID/License
+private let coalballpetApiPathPrefix = "/coalballpet"
+
+/// 给设备网关 HTTP 接口补上 `/coalballpet` 前缀。
+///
+/// `baseUrl` 只含网关域名（与 Dart `gatewayBaseUrl` 同源），不要在这里写死 host；
+/// 已带前缀时保持幂等，避免拼出 `/coalballpet/coalballpet/...`。
+func coalballpetApiURL(baseUrl: String, path: String) -> URL? {
+  let normalizedBase =
+    baseUrl.hasSuffix("/") ? String(baseUrl.dropLast()) : baseUrl
+  let normalizedPath = path.hasPrefix("/") ? path : "/" + path
+  let prefixedPath: String
+  if normalizedPath == coalballpetApiPathPrefix {
+    prefixedPath = normalizedPath
+  } else if normalizedPath.hasPrefix(coalballpetApiPathPrefix + "/") {
+    prefixedPath = normalizedPath
+  } else {
+    prefixedPath = coalballpetApiPathPrefix + normalizedPath
+  }
+  return URL(string: normalizedBase + prefixedPath)
+}
+
+/// `POST /coalballpet/auth/device-access-token`：按 UserID/CompanyID/ProductID/License
 /// 换取设备侧 Bearer token（不是 StartWebRTC/StartRecord 响应里的信令 token）。
 func fetchDeviceAccessTokenHttp(
   baseUrl: String,
   request: [String: Any]
 ) throws -> String {
-  guard let url = URL(string: "\(baseUrl)/auth/device-access-token") else {
+  guard
+    let url = coalballpetApiURL(
+      baseUrl: baseUrl,
+      path: "/auth/device-access-token"
+    )
+  else {
     throw LiveSessionError.message("Device access token URL is invalid.")
   }
   var urlRequest = URLRequest(url: url)
@@ -1170,7 +1196,12 @@ final class NativeLiveSession {
 
   private func startWebRtcSession() throws -> NativeLiveSessionInfo {
     let accessToken = try fetchDeviceAccessTokenHttp(baseUrl: baseUrl, request: request)
-    guard let url = URL(string: "\(baseUrl)/device/media/webrtc/start") else {
+    guard
+      let url = coalballpetApiURL(
+        baseUrl: baseUrl,
+        path: "/device/media/webrtc/start"
+      )
+    else {
       throw LiveSessionError.message("StartWebRTC URL is invalid.")
     }
     var urlRequest = URLRequest(url: url)
@@ -1494,7 +1525,7 @@ final class NativeLiveSession {
   }
 }
 
-/// 直播退出时通知服务端立即回收 WebRTC 会话（`POST /device/media/webrtc/stop`）。
+/// 直播退出时通知服务端立即回收 WebRTC 会话（`POST /coalballpet/device/media/webrtc/stop`）。
 ///
 /// 鉴权与建链一致：Bearer 设备 AccessToken；best-effort，失败只打日志。
 func postWebRtcLiveStop(
@@ -1503,7 +1534,12 @@ func postWebRtcLiveStop(
   sessionId: String,
   connectTimeoutMs: Int
 ) {
-  guard let url = URL(string: "\(baseUrl)/device/media/webrtc/stop") else { return }
+  guard
+    let url = coalballpetApiURL(
+      baseUrl: baseUrl,
+      path: "/device/media/webrtc/stop"
+    )
+  else { return }
   let accessToken: String
   do {
     accessToken = try fetchDeviceAccessTokenHttp(baseUrl: baseUrl, request: request)

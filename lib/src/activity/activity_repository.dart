@@ -92,7 +92,7 @@ abstract interface class ActivityRepository {
 
   /// 查询有 GPS 轨迹/运动数据的 UTC 自然日（日历标记；近一年窗口）。
   ///
-  /// 契约：`GET /furball_home/devices/pets/{petId}/activity/days`，后端待实现；
+  /// 契约：`GET /coalballpet/devices/pets/{petId}/activity/days`，后端待实现；
   /// 不可用/失败时返回失败，调用方静默不打点。
   Future<ActivityResult<ActivityDays>> getActivityDays({
     required String petId,

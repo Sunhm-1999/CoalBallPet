@@ -40,7 +40,7 @@ final class NetworkReachabilityState {
 /// 可达性的读写入口。
 ///
 /// 谁来恢复：断网期间整页由 `widgets/network_offline_gate.dart` 接管，页面自己不会
-/// 再发请求，所以恢复靠接管层按固定节律打公开连通性接口（`POST /furball_home/public/ping`）
+/// 再发请求，所以恢复靠接管层按固定节律打公开连通性接口（`POST /coalballpet/public/ping`）
 /// 或用户点卡上的「重试」；探通后 [reportReachable] 立即把页面还回去，并把
 /// [NetworkReachabilityState.reconnectSerial] 加一。
 final class NetworkReachabilityNotifier

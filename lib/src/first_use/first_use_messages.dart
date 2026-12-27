@@ -125,7 +125,7 @@ final class FirstUseMessageCatalog {
   // —— 体重（用户口径 2026-10-23）——
   //
   // 用户口径：「需要在创建宠物档案页面增加一个体重的选项，点击体重底部弹出弹窗里面是
-  // 上下滑动选择体重」。2026-10-27 起体重是服务端字段：建档请求 `POST /furball_home/users/pets`
+  // 上下滑动选择体重」。2026-10-27 起体重是服务端字段：建档请求 `POST /coalballpet/users/pets`
   // 新增可选 `weightKg`，选了就随建档一次提交（服务端落 `pet.weight_kg`），
   // 不再只做页面展示。
   String get petWeightField => _english ? 'Weight' : '体重';

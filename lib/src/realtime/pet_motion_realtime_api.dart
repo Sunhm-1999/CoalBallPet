@@ -15,9 +15,9 @@ abstract interface class PetMotionRealtimeConfigSource {
 final class PetMotionRealtimeApi implements PetMotionRealtimeConfigSource {
   const PetMotionRealtimeApi(this._client);
 
-  /// `GET /furball_home/users/realtime/pet_motion/mqtt_config`
+  /// `GET /coalballpet/users/realtime/pet_motion/mqtt_config`
   static const mqttConfigPath =
-      '/furball_home/users/realtime/pet_motion/mqtt_config';
+      '/coalballpet/users/realtime/pet_motion/mqtt_config';
 
   /// 部署未启用实时通道时服务端返回的稳定机器码（契约见
   /// `codex/api/service_gateway_api.md` §12）。

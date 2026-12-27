@@ -170,12 +170,12 @@ final class DeviceServicePackageApi {
   const DeviceServicePackageApi(this._client);
 
   static const servicePackagesPath =
-      '/furball_home/orders/devices/service_packages';
+      '/coalballpet/orders/devices/service_packages';
 
   /// 单个设备的云服务目录与开通状态路径：
-  /// `GET /furball_home/orders/devices/{deviceId}/service_packages`。
+  /// `GET /coalballpet/orders/devices/{deviceId}/service_packages`。
   static String deviceServicePackagesPath(String deviceId) =>
-      '/furball_home/orders/devices/${Uri.encodeComponent(deviceId.trim())}'
+      '/coalballpet/orders/devices/${Uri.encodeComponent(deviceId.trim())}'
       '/service_packages';
 
   final AuthenticatedApiClient _client;
@@ -219,7 +219,7 @@ final class DeviceServicePackageApi {
   }
 
   /// 查询单个设备的法币云服务目录与开通状态
-  /// （`GET /furball_home/orders/devices/{deviceId}/service_packages`）。
+  /// （`GET /coalballpet/orders/devices/{deviceId}/service_packages`）。
   ///
   /// `deviceId` 是**用户设备关系 ID**（不是 license）；调用方若手上只有 license，
   /// 需先用 `getServicePackages(license:)` 换出 `deviceId`。

@@ -6,16 +6,16 @@ final class AuthApi {
   const AuthApi(this._client);
 
   static const phoneVerificationCodesPath =
-      '/furball_home/public/phone_verification_codes';
+      '/coalballpet/public/phone_verification_codes';
   static const emailVerificationCodesPath =
-      '/furball_home/public/email_verification_codes';
+      '/coalballpet/public/email_verification_codes';
   static const authConfigPath = '/furball_home/public/auth_config';
   static const loginOrRegisterPath =
-      '/furball_home/public/login/code_or_register';
-  static const refreshPath = '/furball_home/public/token/refresh';
+      '/coalballpet/public/login/code_or_register';
+  static const refreshPath = '/coalballpet/public/token/refresh';
 
-  /// 登录前连通性探测（`POST /furball_home/public/ping`，无鉴权、无副作用）。
-  static const pingPath = '/furball_home/public/ping';
+  /// 登录前连通性探测（`POST /coalballpet/public/ping`，无鉴权、无副作用）。
+  static const pingPath = '/coalballpet/public/ping';
 
   final ApiClient _client;
 

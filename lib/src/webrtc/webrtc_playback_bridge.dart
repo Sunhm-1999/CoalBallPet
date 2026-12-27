@@ -56,7 +56,7 @@ final class WebRtcPlaybackBridge {
   }
 
   /// 启动录像点播（StartRecord）：原生侧调
-  /// `POST /device/media/webrtc/playback/start` 建链，随后连接 MQTT over
+  /// `POST /coalballpet/device/media/webrtc/playback/start` 建链，随后连接 MQTT over
   /// WebSocket、完成 join/offer/answer/ICE，等待回放命令。
   Future<void> startRecordPlayback({
     required int playerId,

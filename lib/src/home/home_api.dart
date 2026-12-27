@@ -9,8 +9,8 @@ import 'pet_age_stage.dart';
 final class HomeApi {
   const HomeApi(this._client);
 
-  static const petsPath = '/furball_home/users/home/pets';
-  static const careSummaryPath = '/furball_home/devices/home/care_summary';
+  static const petsPath = '/coalballpet/users/home/pets';
+  static const careSummaryPath = '/coalballpet/devices/home/care_summary';
 
   /// 宠物清单的单页大小：沿用首页原有口径（该值已在真机验证可用），
   /// 20 只以内的账号仍然只请求一次。
@@ -34,7 +34,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/capabilities',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/capabilities',
       cancellation: cancellation,
     );
     final reader = _jsonReader(response);
@@ -44,7 +44,7 @@ final class HomeApi {
     );
   }
 
-  /// 宠物清单的**单页**请求（`GET /furball_home/users/home/pets`）。
+  /// 宠物清单的**单页**请求（`GET /coalballpet/users/home/pets`）。
   ///
   /// 应用层要的是「账号下全部宠物」，逐页拉完由 `RemoteHomeRepository.getPets`
   /// 负责（与设备清单同一范式）；本方法只取指定页，并把 `total` / 实际 `pageSize`
@@ -83,7 +83,7 @@ final class HomeApi {
     );
   }
 
-  /// 删除一只**自有**宠物（`POST /furball_home/users/pets/{petId}/delete`）。
+  /// 删除一只**自有**宠物（`POST /coalballpet/users/pets/{petId}/delete`）。
   ///
   /// 契约要点（2026-12-02 后端已上线）：
   /// * 固定 POST，**不是 HTTP DELETE**；body 是空对象，`petId` 只走 path；
@@ -97,7 +97,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId.trim())}/delete',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId.trim())}/delete',
       const <String, Object?>{},
       cancellation: cancellation,
     );
@@ -109,7 +109,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}',
       request.toJson(),
       cancellation: cancellation,
     );
@@ -120,7 +120,7 @@ final class HomeApi {
     );
   }
 
-  /// 保存宠物**当前体重**（`POST /furball_home/users/pets/{petId}/weight`）。
+  /// 保存宠物**当前体重**（`POST /coalballpet/users/pets/{petId}/weight`）。
   ///
   /// 2026-10-27 新增：体重已是服务端字段，不再写本机 SharedPreferences。
   /// 只带 `weightKg`，不用回传昵称 / 性别 / 生日——避免「只改体重」把别的设备刚改过的
@@ -131,7 +131,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/weight',
+      '/coalballpet/users/pets/${Uri.encodeComponent(petId)}/weight',
       <String, Object?>{'weightKg': weightKg},
       cancellation: cancellation,
     );
@@ -162,7 +162,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/home/pets/${Uri.encodeComponent(petId)}/voice_bubble',
+      '/coalballpet/devices/home/pets/${Uri.encodeComponent(petId)}/voice_bubble',
       cancellation: cancellation,
     );
     final reader = _jsonReader(response);
@@ -199,7 +199,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.postJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/voice_capability/resolve_next_action',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/voice_capability/resolve_next_action',
       const <String, Object?>{},
       cancellation: cancellation,
     );
@@ -223,7 +223,7 @@ final class HomeApi {
   }) async {
     final kindValue = kind == HomeMetricKind.water ? 'water' : 'food';
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/metrics/$kindValue',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/metrics/$kindValue',
       query: <String, String>{
         'date': date,
         'range': range.wireValue,
@@ -257,7 +257,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/movement_health/overview',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/movement_health/overview',
       query: <String, String>{'range': range},
       cancellation: cancellation,
     );
@@ -276,7 +276,7 @@ final class HomeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/activity/routes/${Uri.encodeComponent(routeId)}',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/activity/routes/${Uri.encodeComponent(routeId)}',
       query: <String, String>{'detail': thumbnail ? 'thumbnail' : 'full'},
       cancellation: cancellation,
     );
@@ -309,7 +309,7 @@ final class HomeApi {
   }) async {
     final normalizedLicense = license.trim();
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/activity/gps_track',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/activity/gps_track',
       query: <String, String>{
         'date': date,
         'page': '$page',
@@ -334,7 +334,7 @@ final class HomeApi {
   }) async {
     final normalizedLicense = license.trim();
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/activity/stats',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/activity/stats',
       query: <String, String>{
         'date': date,
         if (normalizedLicense.isNotEmpty) 'license': normalizedLicense,
@@ -372,7 +372,7 @@ final class HomeApi {
   }) async {
     final normalizedLicense = license.trim();
     final response = await _client.getJson(
-      '/furball_home/devices/pets/${Uri.encodeComponent(petId)}/activity/gps_distance_trend',
+      '/coalballpet/devices/pets/${Uri.encodeComponent(petId)}/activity/gps_distance_trend',
       query: <String, String>{
         if (normalizedLicense.isNotEmpty) 'license': normalizedLicense,
         'days': '$days',

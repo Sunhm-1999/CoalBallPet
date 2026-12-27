@@ -1,8 +1,8 @@
 // 智能喂食接口（DTO 层）。
 //
 // 只做 HTTP path 与 JSON -> DTO 解析，不含业务语义。契约：
-// `GET  /furball_home/devices/items/{license}/smart_feeding`
-// `POST /furball_home/devices/items/{license}/smart_feeding/enabled`
+// `GET  /coalballpet/devices/items/{license}/smart_feeding`
+// `POST /coalballpet/devices/items/{license}/smart_feeding/enabled`
 // 注意：`expiresAt` / `scheduledAt` 是 protobuf int64 的十进制毫秒字符串；
 // `lastExecution` 可能整块缺省，`weightGrams` 也可能缺省，缺失一律按「没有」
 // 处理，不能因为可选字段缺失让整页失败。
@@ -136,11 +136,11 @@ final class SmartFeedingToggleResultDto {
 final class SmartFeedingApi {
   const SmartFeedingApi(this._client);
 
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
 
   final AuthenticatedApiClient _client;
 
-  /// `GET /furball_home/devices/items/{license}/smart_feeding`
+  /// `GET /coalballpet/devices/items/{license}/smart_feeding`
   ///
   /// 只读、无副作用；`deviceSupported=false` 是正常响应（不是错误）。
   Future<SmartFeedingStatusDto> getStatus({
@@ -154,7 +154,7 @@ final class SmartFeedingApi {
     return _parseStatus(response, license);
   }
 
-  /// `POST /furball_home/devices/items/{license}/smart_feeding/enabled`
+  /// `POST /coalballpet/devices/items/{license}/smart_feeding/enabled`
   ///
   /// 只改用户开关；真正下发到设备由服务端在设备联网后完成（`configSynced`）。
   Future<SmartFeedingToggleResultDto> setEnabled({

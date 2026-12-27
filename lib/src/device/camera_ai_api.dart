@@ -250,20 +250,19 @@ final class AiDeviceStateDto {
 final class CameraAiApi {
   const CameraAiApi(this._client);
 
-  static const queryEventDaysPath = '/furball_home/devices/ai/events/days';
-  static const queryEventsPath = '/furball_home/devices/ai/events';
-  static const searchMessagesPath = '/furball_home/devices/ai/search';
-  static const summariesPath = '/furball_home/devices/ai/summaries';
-  static const summaryReportDaysPath =
-      '/furball_home/devices/ai/summaries/days';
-  static const summaryQuotaPath = '/furball_home/devices/ai/summaries/quota';
+  static const queryEventDaysPath = '/coalballpet/devices/ai/events/days';
+  static const queryEventsPath = '/coalballpet/devices/ai/events';
+  static const searchMessagesPath = '/coalballpet/devices/ai/search';
+  static const summariesPath = '/coalballpet/devices/ai/summaries';
+  static const summaryReportDaysPath = '/coalballpet/devices/ai/summaries/days';
+  static const summaryQuotaPath = '/coalballpet/devices/ai/summaries/quota';
   static const summarySchedulePath =
-      '/furball_home/devices/ai/summaries/schedule';
+      '/coalballpet/devices/ai/summaries/schedule';
   static const summaryGeneratePath =
-      '/furball_home/devices/ai/summaries/generate';
-  static const focusPath = '/furball_home/devices/ai/focus';
-  static const deviceStatePath = '/furball_home/devices/ai/state';
-  static const feedbackPath = '/furball_home/devices/ai/feedback';
+      '/coalballpet/devices/ai/summaries/generate';
+  static const focusPath = '/coalballpet/devices/ai/focus';
+  static const deviceStatePath = '/coalballpet/devices/ai/state';
+  static const feedbackPath = '/coalballpet/devices/ai/feedback';
   static const _maxPageSize = 30;
 
   final AuthenticatedApiClient _client;

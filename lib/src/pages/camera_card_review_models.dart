@@ -21,7 +21,7 @@ abstract interface class PlaybackEventRow {
 ///
 /// 云回看列表此前用本地伪随机演示数据（时间/标题/条数都是算出来的），点一下
 /// 只改内存里的高亮、没有任何真实视频可播，表现为「点了没反应」。现在统一走
-/// `GET /furball_home/devices/events`（`withCover=true`）：封面用事件抓图，
+/// `GET /coalballpet/devices/events`（`withCover=true`）：封面用事件抓图，
 /// 播放用云存视频短期签名地址。
 final class CloudPlaybackEvent implements PlaybackEventRow {
   const CloudPlaybackEvent({required this.event, required this.title});

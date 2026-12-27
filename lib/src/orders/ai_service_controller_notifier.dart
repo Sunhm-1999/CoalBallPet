@@ -1,7 +1,7 @@
 // 法币「全能 AI」开通控制器。
 //
 // 服务支付化改造（§C4）后本页与云回看落地页同构：目录来自法币设备套餐目录
-// （`GET /furball_home/orders/devices/{deviceId}/service_packages` 的
+// （`GET /coalballpet/orders/devices/{deviceId}/service_packages` 的
 // `availablePackages` 中 `packageType=6` 的档位），下单走
 // `POST .../service_packages/purchase` 创建待支付订单；支付渠道拉起、等待窗口与
 // 待确认轮询交给 `ServicePurchaseControllerNotifier`。

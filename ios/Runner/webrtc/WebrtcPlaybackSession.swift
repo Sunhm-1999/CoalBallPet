@@ -1759,7 +1759,12 @@ final class NativeRecordPlaybackSession {
 
   private func startRecordSession() throws -> NativeRecordSessionInfo {
     let accessToken = try fetchDeviceAccessToken()
-    guard let url = URL(string: "\(baseUrl)/device/media/webrtc/playback/start") else {
+    guard
+      let url = coalballpetApiURL(
+        baseUrl: baseUrl,
+        path: "/device/media/webrtc/playback/start"
+      )
+    else {
       throw MqttError.message("Playback start URL is invalid.")
     }
     var urlRequest = URLRequest(url: url)
@@ -1864,15 +1869,20 @@ final class NativeRecordPlaybackSession {
   }
 
   /// 设备 AccessToken：与直播共用 `fetchDeviceAccessTokenHttp`
-  /// （`POST /auth/device-access-token`，Bearer 类型）。
+  /// （`POST /coalballpet/auth/device-access-token`，Bearer 类型）。
   private func fetchDeviceAccessToken() throws -> String {
     try fetchDeviceAccessTokenHttp(baseUrl: baseUrl, request: request)
   }
 
-  /// 请求平台回收 Session：`POST /device/media/webrtc/playback/stop`，
+  /// 请求平台回收 Session：`POST /coalballpet/device/media/webrtc/playback/stop`，
   /// 请求体仅 SessionID。
   private func stopSessionHttp(_ session: NativeRecordSessionInfo) throws {
-    guard let url = URL(string: "\(baseUrl)/device/media/webrtc/playback/stop") else {
+    guard
+      let url = coalballpetApiURL(
+        baseUrl: baseUrl,
+        path: "/device/media/webrtc/playback/stop"
+      )
+    else {
       return
     }
     var urlRequest = URLRequest(url: url)

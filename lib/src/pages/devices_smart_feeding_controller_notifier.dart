@@ -1,6 +1,6 @@
 // 智能喂食状态控制器。
 //
-// 数据来源：`GET /furball_home/devices/items/{license}/smart_feeding`（只读）
+// 数据来源：`GET /coalballpet/devices/items/{license}/smart_feeding`（只读）
 // 与 `POST .../smart_feeding/enabled`（用户开关）。按 license 分 family：
 // 同一台设备的详情卡与购买浮层共用一份状态。
 //

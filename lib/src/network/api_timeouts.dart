@@ -36,7 +36,7 @@
 //     （默认 5s，可用 `--dart-define=FURBALL_REQUEST_TIMEOUT_MS` 覆盖），
 //     只适合秒回的普通查询。
 abstract final class ApiTimeouts {
-  /// 「开始升级」：`POST /furball_home/devices/firmware/upgrade`。
+  /// 「开始升级」：`POST /coalballpet/devices/firmware/upgrade`。
   ///
   /// **契约下界（不允许低于）**：服务端 2026-11-10 确认——该接口同步等待设备
   /// `set_thing_reply` 后才返回，**服务端等待上限 30000ms**；契约要求客户端
@@ -54,7 +54,7 @@ abstract final class ApiTimeouts {
   /// `DeadlineExceeded`），随后把任务标记为已放弃(6)。
   static const Duration firmwareUpgrade = Duration(minutes: 1);
 
-  /// 宠物清单的**单页**查询：`GET /furball_home/users/home/pets`。
+  /// 宠物清单的**单页**查询：`GET /coalballpet/users/home/pets`。
   ///
   /// **出处**：2026-11-11 真机日志（专属形象切换卡顿 / 超时那一单）。同一账号 31 只
   /// 宠物、`pageSize=20`，客户端逐页拉完：
@@ -67,7 +67,7 @@ abstract final class ApiTimeouts {
   /// ⚠ 这是**单页**的等待上限，不是整次刷新的上限；客户端仍逐页拉（`_fetchAllPets`）。
   static const Duration homePetList = Duration(seconds: 15);
 
-  /// 设备清单的分页查询：`GET /furball_home/devices`（含后续分页）。
+  /// 设备清单的分页查询：`GET /coalballpet/devices`（含后续分页）。
   ///
   /// **出处**：2026-12-03 真机日志（debug，dev 档 `maoqiu1`）。冷启动同一批并发
   /// 请求里，这条在客户端 `TimeoutException after 0:00:05` 被掐断（5036ms），同批

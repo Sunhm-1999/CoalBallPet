@@ -73,7 +73,7 @@ final class ActivityStats {
 
 /// 有 GPS 轨迹/运动数据的 UTC 自然日集合（日历标记）。
 ///
-/// 契约：`GET /furball_home/devices/pets/{petId}/activity/days`（后端待实现，
+/// 契约：`GET /coalballpet/devices/pets/{petId}/activity/days`（后端待实现，
 /// 结构对齐事件/总结日历标记接口）；某天有点 ⇔ 用该天调用 `gps_track`/`stats`
 /// 能查到轨迹点或运动数据。
 final class ActivityDays {

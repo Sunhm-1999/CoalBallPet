@@ -549,7 +549,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   /// 首屏设备清单失败后的**自动补拉**：指数退避 2s → 4s → 8s → 16s → 30s
   /// （封顶、不设次数上限），拿到清单结论或改走不可重试失败后停表并归零。
   ///
-  /// 为什么需要（2026-12-03 真机复现）：冷启动首页预取的 `GET /furball_home/devices`
+  /// 为什么需要（2026-12-03 真机复现）：冷启动首页预取的 `GET /coalballpet/devices`
   /// 撞上客户端超时，共享清单落成 `blockingError` + 空清单；用户随后进设备页看到
   /// 的是「还没有设备 + 添加设备」的空态。2026-11-25 按用户口径删掉了首屏错误模块
   /// 与重试按钮，空态那条分支又没有下拉刷新，[_ensureDeviceListInitializedIfNeeded]

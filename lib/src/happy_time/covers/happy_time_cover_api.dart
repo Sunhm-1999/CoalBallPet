@@ -24,7 +24,7 @@ final class HappyTimeCoverApi {
   Uri manifestUri(String species) {
     final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
     return Uri.parse(
-      '$base/furball_home/happy_time_covers/manifest',
+      '$base/coalballpet/happy_time_covers/manifest',
     ).replace(queryParameters: <String, String>{'species': species});
   }
 

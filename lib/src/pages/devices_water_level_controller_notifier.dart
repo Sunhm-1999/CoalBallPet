@@ -1,6 +1,6 @@
 // 饮水机水位控制器。
 //
-// 数据来源：`GET /furball_home/devices/items/{license}/water_level`
+// 数据来源：`GET /coalballpet/devices/items/{license}/water_level`
 // （device-shadow → Kafka → event_rpc → TDengine `device_telemetry`
 // 的 `WaterLevel` 上报，只在设备上报时更新，不是实时值）。
 //

@@ -8,14 +8,14 @@ final class ActivityApi {
   const ActivityApi(this._client);
 
   static const gpsTrackPath =
-      '/furball_home/devices/pets/{petId}/activity/gps_track';
-  static const statsPath = '/furball_home/devices/pets/{petId}/activity/stats';
-  static const daysPath = '/furball_home/devices/pets/{petId}/activity/days';
+      '/coalballpet/devices/pets/{petId}/activity/gps_track';
+  static const statsPath = '/coalballpet/devices/pets/{petId}/activity/stats';
+  static const daysPath = '/coalballpet/devices/pets/{petId}/activity/days';
 
   /// 贴路几何（契约见 `codex/api/service_gateway_api.md`）：把稀疏原始点补成
   /// 「沿道路走」的折线；`paths` 为空表示当天暂时给不出，客户端回退本地几何。
   static const trackPathPath =
-      '/furball_home/devices/pets/{petId}/activity/track_path';
+      '/coalballpet/devices/pets/{petId}/activity/track_path';
 
   final AuthenticatedApiClient _client;
 
@@ -101,7 +101,7 @@ final class ActivityApi {
 
   /// 查询有 GPS 轨迹/运动数据的 UTC 自然日（日历标记）。
   ///
-  /// 契约：`GET /furball_home/devices/pets/{petId}/activity/days`（后端待实现，
+  /// 契约：`GET /coalballpet/devices/pets/{petId}/activity/days`（后端待实现，
   /// 结构对齐事件/总结日历标记接口）；`days` 为有数据自然日标签的 UTC 零点
   /// Unix 毫秒（int64 十进制字符串，升序去重）。
   Future<ActivityDays> getActivityDays({

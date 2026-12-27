@@ -3,7 +3,7 @@
 // 契约见 `codex/api/service_gateway_api.md` 8.25.4 与
 // `codex_log/喂食记录统计接口需求提示词.md`：
 //
-//   GET /furball_home/devices/items/{license}/feeding_records/stats?range=7d|30d
+//   GET /coalballpet/devices/items/{license}/feeding_records/stats?range=7d|30d
 //
 // 服务端口径：自然日按服务端统一业务时区切分（与 `/feeding_records/summary`
 // 同一套）；`days` 正好是窗口天数（7 / 30，没有数据的那天补 0）；聚合字段由

@@ -4,7 +4,7 @@
 /// TDengine `device_telemetry`（项圈体表温度上报）。
 /// 只在设备上报时更新，不是实时值；进入页面 / 失败重试时重新拉取即可。
 ///
-/// 接口约定（`GET /furball_home/devices/items/{license}/temperature`，见
+/// 接口约定（`GET /coalballpet/devices/items/{license}/temperature`，见
 /// `codex/api/service_gateway_api.md` 8.24.1）：
 /// - `hasData=false`（设备从未上报）时 `celsius=0`、`alarmState=normal`、
 ///   `reportedAtMilliseconds=0`，UI 必须展示「暂无数据」，不得展示 0 ℃；

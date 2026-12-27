@@ -5,8 +5,8 @@ import 'first_use_models.dart';
 final class FirstUseApi {
   const FirstUseApi(this._client);
 
-  static const createPetPath = '/furball_home/users/pets';
-  static const photoUploadPath = '/furball_home/users/pets/photo_upload';
+  static const createPetPath = '/coalballpet/users/pets';
+  static const photoUploadPath = '/coalballpet/users/pets/photo_upload';
   static const photoRecognitionPath =
       '/furball_home/users/pets/photo_recognition';
 
@@ -25,9 +25,9 @@ final class FirstUseApi {
   static const Duration photoRecognitionTimeout = Duration(seconds: 30);
 
   static const previewPetSharePath =
-      '/furball_home/users/pet_share_invitations/preview';
+      '/coalballpet/users/pet_share_invitations/preview';
   static const acceptPetSharePath =
-      '/furball_home/users/pet_share_invitations/accept';
+      '/coalballpet/users/pet_share_invitations/accept';
 
   final AuthenticatedApiClient _client;
 

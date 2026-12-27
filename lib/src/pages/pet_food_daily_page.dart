@@ -138,7 +138,7 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
   /// 打开体重滚轮，把结果**保存到服务端**并让页面按新体重重算份量。
   ///
   /// 2026-10-27 起体重是宠物档案字段（`pet.weight_kg`）：这里调专用接口
-  /// `POST /furball_home/users/pets/{petId}/weight`，成功回包是整只宠物；
+  /// `POST /coalballpet/users/pets/{petId}/weight`，成功回包是整只宠物；
   /// 写回 `homePageStateProvider` 后，本页与首页宠物卡都按同一个值重算，不再写本机。
   Future<void> _pickWeight(
     PetFoodAudience audience,

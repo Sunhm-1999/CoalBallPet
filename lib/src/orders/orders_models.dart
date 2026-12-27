@@ -282,7 +282,7 @@ enum OrdersDevicePackagePurchaseResultCode {
 }
 
 /// 设备云服务套餐法币下单结果
-/// （`POST /furball_home/orders/devices/{deviceId}/service_packages/purchase`）。
+/// （`POST /coalballpet/orders/devices/{deviceId}/service_packages/purchase`）。
 ///
 /// **支付渠道确认成功前不建立任何权益**：`paymentPending` 只代表订单已创建，
 /// 客户端必须拉起支付；权益以 `device_service_packages` 台账为准。
@@ -1093,7 +1093,7 @@ enum OrdersAppleVerifyResultCode {
   unknown,
 }
 
-/// App Store 交易校验结果（`POST /furball_home/orders/apple/verify`）。
+/// App Store 交易校验结果（`POST /coalballpet/orders/apple/verify`）。
 ///
 /// 请求体为 `{"signedTransaction":"<JWS>"}`（需登录）；`creditedPoints`/
 /// `balance`/`paidAt` 为十进制字符串 int64，客户端解析为整数（`"0"` 视为

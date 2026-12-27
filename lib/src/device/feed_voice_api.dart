@@ -16,7 +16,7 @@ import 'feed_voice_models.dart';
 final class FeedVoiceApi {
   const FeedVoiceApi(this._client);
 
-  static const deviceItemsPathPrefix = '/furball_home/devices/items';
+  static const deviceItemsPathPrefix = '/coalballpet/devices/items';
 
   final AuthenticatedApiClient _client;
 

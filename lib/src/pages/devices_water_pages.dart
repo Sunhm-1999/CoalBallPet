@@ -22,7 +22,7 @@ import '../theme/pet_typography.dart';
 /// 饮水机相关的 UI 统一放在本文件。
 ///
 /// 水箱余量（ml）/ 水温（℃）/ 水质（%）来自真实上报接口
-/// `GET /furball_home/devices/items/{license}/water_level`，
+/// `GET /coalballpet/devices/items/{license}/water_level`，
 /// 状态由 [waterLevelStateProvider] 统一持有；接口不返回水箱总容量，
 /// 卡片按产品口径以 [WaterLevel.nominalCapacityMilliliters]（1500 ml）为满箱基准
 /// 折算百分比展示，同时保留真实毫升数，（不折算「剩余天数」）。

@@ -335,7 +335,7 @@ final authenticatedApiClientProvider = Provider<AuthenticatedApiClient>((ref) {
 
 /// 宠物头像缩略图仓储（地图 / 卡片大头针内嵌头像）。
 ///
-/// 只凭 `petId` 取 `GET /furball_home/pets/{petId}/avatar/thumb?size=192`，
+/// 只凭 `petId` 取 `GET /coalballpet/pets/{petId}/avatar/thumb?size=192`，
 /// 按 `(petId, version, size)` 落盘缓存——与宠物列表是否已返回、与签名地址轮换
 /// 都解耦。详见 `network/pet_avatar_thumb_repository.dart`。
 final petAvatarThumbRepositoryProvider = Provider<PetAvatarThumbRepository>((
@@ -381,7 +381,7 @@ final productionDeviceRepositoryProvider = Provider<DeviceRepository>((ref) {
 
 /// 项圈体表温度生产数据源（设备真实上报值，只读）。
 ///
-/// 走 `GET /furball_home/devices/items/{license}/temperature`，
+/// 走 `GET /coalballpet/devices/items/{license}/temperature`，
 /// 契约见 `codex/api/service_gateway_api.md` 8.24.1；与 [WaterLevelRepository]
 /// 一样是独立的只读接口，不挂在 [DeviceRepository] 上。
 final productionCollarTemperatureRepositoryProvider =
@@ -419,7 +419,7 @@ final productionCameraPtzRepositoryProvider = Provider<CameraPtzRepository>(
 
 /// 设备控制与计划生产数据源。
 ///
-/// 走 `service_gateway` 的 `/furball_home/devices/items/...` 控制类接口
+/// 走 `service_gateway` 的 `/coalballpet/devices/items/...` 控制类接口
 /// （契约见 `codex/api/device_control_app_integration.md`，2026-09-10）：
 /// 通用命令、项圈报警开关、设备计划列表 / 保存 / 删除。
 final productionDeviceControlRepositoryProvider =
@@ -431,9 +431,9 @@ final productionDeviceControlRepositoryProvider =
 
 /// 立即喂食下行生产数据源（App 直连 device-gateway）。
 ///
-/// 链路：`POST /auth/device-access-token` 换取设备 accessToken →
-/// `POST /device/publish/setThing` 下发 `ManualFeed` 并等待设备回复。
-/// 与 `/furball_home/devices/items/{deviceId}/commands` 的命令队列不同，
+/// 链路：`POST /coalballpet/auth/device-access-token` 换取设备 accessToken →
+/// `POST /coalballpet/device/publish/setThing` 下发 `ManualFeed` 并等待设备回复。
+/// 与 `/coalballpet/devices/items/{deviceId}/commands` 的命令队列不同，
 /// 这条链路不经过 `device_rpc`，也没有幂等键：一次点击即一次真实下行。
 /// 契约见 `docs/voice-talk-ptt.md` 第 4 节。
 final productionDeviceGatewayRepositoryProvider =
@@ -456,7 +456,7 @@ final productionFeedingRecordRepositoryProvider =
 
 /// 喂养统计生产数据源（近 7 天 / 近 30 天聚合，只读）。
 ///
-/// 契约：`GET /furball_home/devices/items/{license}/feeding_records/stats`，
+/// 契约：`GET /coalballpet/devices/items/{license}/feeding_records/stats`，
 /// 见 `codex/api/service_gateway_api.md` 8.25.4；后端已实现并发布，服务端一次
 /// 聚合每日出粮 / 计划执行 / 余粮与时段分布，客户端不二次累加。
 final productionFeedingStatsRepositoryProvider =
@@ -468,7 +468,7 @@ final productionFeedingStatsRepositoryProvider =
 
 /// 智能喂食生产数据源（状态查询 + 用户开关）。
 ///
-/// 契约：`GET/POST /furball_home/devices/items/{license}/smart_feeding`，
+/// 契约：`GET/POST /coalballpet/devices/items/{license}/smart_feeding`，
 /// 后端已实现并发布。只认设备物理标识 `license`。
 final productionSmartFeedingRepositoryProvider =
     Provider<SmartFeedingRepository>(
@@ -479,7 +479,7 @@ final productionSmartFeedingRepositoryProvider =
 
 /// 出粮语音生产数据源（查询/上传/删除/重试）。
 ///
-/// 契约：`GET/POST /furball_home/devices/items/{license}/feed_voice`；
+/// 契约：`GET/POST /coalballpet/devices/items/{license}/feed_voice`；
 /// 上传是 multipart，由 Gateway 转 JSON。单语音，保存即替换。
 final productionFeedVoiceRepositoryProvider = Provider<FeedVoiceRepository>(
   (ref) => RemoteFeedVoiceRepository(
@@ -537,7 +537,7 @@ final productionCameraAiSummaryRepositoryProvider =
 
 /// 全能 AI 开通（毛球余额）生产数据源。
 ///
-/// 后端已实现 `GET/POST /furball_home/orders/ai_service`（真实逻辑，
+/// 后端已实现 `GET/POST /coalballpet/orders/ai_service`（真实逻辑，
 /// 契约见 `docs/全能AI链路接口契约.md`），生产直接使用真实仓储；
 /// 开通幂等键由 [SecureUuidV7Generator] 生成。
 final productionAiServiceRepositoryProvider = Provider<AiServiceRepository>(
@@ -549,7 +549,7 @@ final productionAiServiceRepositoryProvider = Provider<AiServiceRepository>(
 
 /// 设备套餐台账（按 license 查询）生产数据源。
 ///
-/// 后端已实现 `GET /furball_home/orders/devices/service_packages`（真实逻辑，
+/// 后端已实现 `GET /coalballpet/orders/devices/service_packages`（真实逻辑，
 /// 见 `codex/api/service_gateway_api.md`），生产直接使用真实仓储。
 final productionDeviceServicePackageRepositoryProvider =
     Provider<DeviceServicePackageRepository>(

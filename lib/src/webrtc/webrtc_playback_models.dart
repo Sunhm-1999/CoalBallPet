@@ -1,7 +1,7 @@
 /// 原生 WebRTC 录像点播（卡回看）的独立通道与数据模型。
 ///
 /// 协议见《录像点播建连协议与三端任务》V1.3：
-/// 建链走 `POST /device/media/webrtc/playback/start`（StartRecord，不带起播
+/// 建链走 `POST /coalballpet/device/media/webrtc/playback/start`（StartRecord，不带起播
 /// 时间戳）；控制面走 MQTT `ControlWebRTCPlayback`（command）；状态面走
 /// `WebRTCPlaybackState`（playing / paused / buffering / gap / ended / failed）。
 /// 点播链路与实时直播完全独立：使用独立的 MethodChannel / EventChannel /

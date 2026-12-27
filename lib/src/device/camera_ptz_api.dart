@@ -84,7 +84,7 @@ final class CameraPtzApi {
     if (trimmed.isEmpty) {
       throw ArgumentError.value(deviceId, 'deviceId', 'Must not be empty.');
     }
-    return '/furball_home/devices/items/$trimmed/ptz/$action';
+    return '/coalballpet/devices/items/$trimmed/ptz/$action';
   }
 
   CameraPtzCommandDto _parseCommand(

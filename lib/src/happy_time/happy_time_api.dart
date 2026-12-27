@@ -6,8 +6,8 @@ import 'happy_time_models.dart';
 
 /// 快乐时光接口层：只读云回看素材与旧版成片，不再上传或生成视频。
 ///
-/// - `GET /furball_home/devices/cloud_record_materials` -> `items,pageSize`
-/// - `GET /furball_home/devices/memory_videos` -> `videos,pageSize`
+/// - `GET /coalballpet/devices/cloud_record_materials` -> `items,pageSize`
+/// - `GET /coalballpet/devices/memory_videos` -> `videos,pageSize`
 ///
 /// 列表项逐条宽松解析：一个异常项不拖垮整页。新的私人回忆保存在本机
 /// `HappyTimeMemoryStore`，没有伪造尚不存在的后端接口。
@@ -32,7 +32,7 @@ final class HappyTimeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/cloud_record_materials',
+      '/coalballpet/devices/cloud_record_materials',
       query: <String, String>{
         if (date != null) 'date': _localDateParam(date),
         'page': '$page',
@@ -55,7 +55,7 @@ final class HappyTimeApi {
     RequestCancellation? cancellation,
   }) async {
     final response = await _client.getJson(
-      '/furball_home/devices/memory_videos',
+      '/coalballpet/devices/memory_videos',
       query: <String, String>{'page': '$page', 'pageSize': '$pageSize'},
       cancellation: cancellation,
     );

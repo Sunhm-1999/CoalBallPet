@@ -177,7 +177,7 @@ List<DateTime> mockAiEventDays(DateTime nowLocal) {
 /// 近 3 天有 AI 总结报告的 UTC 自然日。
 ///
 /// Mock 中总结报告由当天 AI 事件生成，演示数据与事件日历一致（近 3 天）；
-/// 真实后端落地后由 `GET /furball_home/devices/ai/summaries/days` 返回。
+/// 真实后端落地后由 `GET /coalballpet/devices/ai/summaries/days` 返回。
 List<DateTime> mockAiSummaryDays(DateTime nowLocal) {
   final today = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
   return List<DateTime>.unmodifiable(<DateTime>[

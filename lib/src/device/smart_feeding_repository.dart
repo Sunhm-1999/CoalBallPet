@@ -2,7 +2,7 @@
 //
 // 与 `feeding_record_repository.dart` 同一套范式：接口返回 [DeviceResult]，
 // 异常在这里收敛成 [DeviceFailure]，页面/控制器不直接拼 HTTP。
-// 契约：`GET/POST /furball_home/devices/items/{license}/smart_feeding`。
+// 契约：`GET/POST /coalballpet/devices/items/{license}/smart_feeding`。
 
 import '../network/api_transport_types.dart';
 import 'device_failure_mapper.dart';

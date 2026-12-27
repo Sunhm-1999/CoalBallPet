@@ -1,6 +1,6 @@
 // 喂食记录控制器：按 license 分页拉取 + 全部/计划/手动筛选。
 //
-// 数据来源：`GET/POST /furball_home/devices/items/{license}/feeding_records`
+// 数据来源：`GET/POST /coalballpet/devices/items/{license}/feeding_records`
 // （契约见 `docs/喂食记录后端接口需求提示词.md`）。页面只消费状态，
 // 不直接调用 API；未装配真实数据源（演示/预览）时走本地 Mock。
 

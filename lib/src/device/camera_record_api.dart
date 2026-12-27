@@ -156,12 +156,12 @@ final class DeviceEventPageDto {
 final class CameraRecordApi {
   const CameraRecordApi(this._client);
 
-  static const queryRecordDaysPath = '/furball_home/devices/records/calendar';
+  static const queryRecordDaysPath = '/coalballpet/devices/records/calendar';
   static const queryRecordSegmentsPath =
-      '/furball_home/devices/records/segments';
+      '/coalballpet/devices/records/segments';
   static const queryDeviceEventDaysPath =
-      '/furball_home/devices/device_events/calendar';
-  static const queryDeviceEventsPath = '/furball_home/devices/device_events';
+      '/coalballpet/devices/device_events/calendar';
+  static const queryDeviceEventsPath = '/coalballpet/devices/device_events';
 
   /// 设备直查为同步下发，设备处理 + 网络往返最长约 8 秒，
   /// 客户端 HTTP 超时固定 ≥15 秒（不走全局 5 秒默认值）。

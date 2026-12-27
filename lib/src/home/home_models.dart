@@ -3,8 +3,8 @@ import 'pet_age_stage.dart';
 
 enum HomePetSpecies { dog, cat, unknown }
 
-/// 物种的**写接口机器码**（`POST /furball_home/users/pets` 与
-/// `POST /furball_home/users/pets/{petId}` 的 `species`）。
+/// 物种的**写接口机器码**（`POST /coalballpet/users/pets` 与
+/// `POST /coalballpet/users/pets/{petId}` 的 `species`）。
 ///
 /// 与 `home_api.dart` 的解析方向（机器码 → 枚举）是同一张表的两面；`unknown`
 /// **没有对应机器码**，返回 `null` 表示「不下发这个字段」——服务端对缺失字段保持
@@ -202,7 +202,7 @@ final class HomePet {
   );
 }
 
-/// `GET /furball_home/users/home/pets` 的单页结果（分页元数据随包返回）。
+/// `GET /coalballpet/users/home/pets` 的单页结果（分页元数据随包返回）。
 ///
 /// 应用层要的是「账号下全部宠物」，逐页拉完的逻辑在 `RemoteHomeRepository.getPets`
 /// （与设备清单 `_fetchAllDevices` 同一范式）；本类型只承载单页数据与翻页收口依据。

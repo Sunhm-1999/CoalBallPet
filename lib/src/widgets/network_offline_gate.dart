@@ -105,7 +105,7 @@ class _NetworkOfflineGateState extends ConsumerState<NetworkOfflineGate>
     unawaited(_probe());
   }
 
-  /// 打一枪公开连通性接口（`POST /furball_home/public/ping`，无鉴权、无副作用）：
+  /// 打一枪公开连通性接口（`POST /coalballpet/public/ping`，无鉴权、无副作用）：
   /// 成功即认定网络已恢复并把页面还回去；失败保持接管。取消/超时同样按「还没通」
   /// 处理——探测的唯一目的是把页面还回去，任何不确定都不该提前还。
   ///

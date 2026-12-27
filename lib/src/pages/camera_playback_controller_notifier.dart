@@ -590,7 +590,7 @@ final class CameraPlaybackControllerNotifier
   }
 
   /// 退出卡回看页时释放会话：原生侧先发 Action=stop，再调
-  /// `POST /device/media/webrtc/playback/stop` 回收会话，最后释放播放器。
+  /// `POST /coalballpet/device/media/webrtc/playback/stop` 回收会话，最后释放播放器。
   Future<void> disposePlayer() async {
     // 退出回看（04-A §24 `leave`）：从建链起算的停留时长与 seek 次数。
     _trackPlayback(

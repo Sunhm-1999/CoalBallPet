@@ -21,7 +21,7 @@ abstract interface class DeviceServicePackageRepository {
   });
 
   /// 查询单个设备的**法币**云服务目录与开通状态
-  /// （`GET /furball_home/orders/devices/{deviceId}/service_packages`）。
+  /// （`GET /coalballpet/orders/devices/{deviceId}/service_packages`）。
   ///
   /// [deviceId] 是用户设备关系 ID（**不是** license）：调用方手上只有 license 时，
   /// 先用 [getServicePackages] 换出 `deviceId` 再调用本方法。

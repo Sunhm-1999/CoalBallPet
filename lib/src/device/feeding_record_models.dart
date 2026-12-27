@@ -2,7 +2,7 @@
 ///
 /// 契约见 `docs/喂食记录后端接口需求提示词.md` 与
 /// `codex/api/service_gateway_api.md` 8.24 节：
-/// `POST/GET /furball_home/devices/items/{license}/feeding_records`。
+/// `POST/GET /coalballpet/devices/items/{license}/feeding_records`。
 library;
 
 /// 喂食记录类型：计划喂食（设备按计划执行）/ 手动喂食（App 或设备端手动触发）。
@@ -146,7 +146,7 @@ final class FeedingRecord {
 
 /// 当日喂食汇总（服务端统一自然日口径）。
 ///
-/// 数据来源：`GET /furball_home/devices/items/{license}/feeding_records/summary`
+/// 数据来源：`GET /coalballpet/devices/items/{license}/feeding_records/summary`
 /// （`device_rpc.GetFeedingRecordsSummary`）。自然日按服务端统一业务时区计算，
 /// 客户端不得用本地时区自行重算边界；设备当天没有喂食时服务端返回 0，
 /// 这是「真实 0 次」，不是缺数据，页面应展示 `0 次` 而不是占位符。

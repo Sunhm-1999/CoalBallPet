@@ -1219,7 +1219,12 @@ internal class NativeRecordPlaybackSession(
 
     private fun startRecordSession(): PlaybackSessionInfo {
         val accessToken = tokenProvider(config.baseUrl, request)
-        val url = URL("${config.baseUrl}/device/media/webrtc/playback/start")
+        val url = URL(
+            coalballpetGatewayUrl(
+                config.baseUrl,
+                "/device/media/webrtc/playback/start",
+            ),
+        )
         val readTimeoutMs = (request.timeoutMs + START_RECORD_READ_TIMEOUT_BUFFER_MS)
             .coerceAtLeast(config.signalingTimeoutMs + START_RECORD_READ_TIMEOUT_BUFFER_MS)
         val startMs = System.currentTimeMillis()
@@ -1322,14 +1327,19 @@ internal class NativeRecordPlaybackSession(
         )
     }
 
-    /// 请求平台回收 Session：`POST /device/media/webrtc/playback/stop`，
+    /// 请求平台回收 Session：`POST /coalballpet/device/media/webrtc/playback/stop`，
     /// 请求体仅 SessionID；鉴权与建链一致（Bearer 设备 AccessToken，
-    /// 来自 `/auth/device-access-token`，不是 StartRecord 响应里的信令 token）。
+    /// 来自 `/coalballpet/auth/device-access-token`，不是 StartRecord 响应里的信令 token）。
     private fun stopSessionHttp(session: PlaybackSessionInfo) {
         val accessToken = runCatching { tokenProvider(config.baseUrl, request) }
             .getOrNull()
             ?: return
-        val url = URL("${config.baseUrl}/device/media/webrtc/playback/stop")
+        val url = URL(
+            coalballpetGatewayUrl(
+                config.baseUrl,
+                "/device/media/webrtc/playback/stop",
+            ),
+        )
         val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = config.connectTimeoutMs
             readTimeout = 8000

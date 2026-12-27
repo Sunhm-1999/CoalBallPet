@@ -1,6 +1,6 @@
 // 喂食器「今日喂食」汇总控制器。
 //
-// 数据来源：`GET /furball_home/devices/items/{license}/feeding_records/summary`
+// 数据来源：`GET /coalballpet/devices/items/{license}/feeding_records/summary`
 // （`device_rpc.GetFeedingRecordsSummary`，只读）。自然日边界由服务端统一业务
 // 时区计算，客户端只展示 `todayCount`，不再按本地零点二次过滤。
 //

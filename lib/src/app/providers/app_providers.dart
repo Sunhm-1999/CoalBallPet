@@ -168,7 +168,7 @@ final deviceControlRepositoryProvider = Provider<DeviceControlRepository?>(
   (ref) => null,
 );
 
-/// 喂食记录数据源（`GET/POST /furball_home/devices/items/{license}/feeding_records`）。
+/// 喂食记录数据源（`GET/POST /coalballpet/devices/items/{license}/feeding_records`）。
 ///
 /// 默认 null：测试与显式 preview 通过 override 注入；生产默认链路由
 /// `main.dart` 装配 `productionFeedingRecordRepositoryProvider`。
@@ -200,7 +200,7 @@ final feedingStatsRepositoryProvider = Provider<FeedingStatsRepository?>(
   (ref) => null,
 );
 
-/// 智能喂食数据源（`GET/POST /furball_home/devices/items/{license}/smart_feeding`）。
+/// 智能喂食数据源（`GET/POST /coalballpet/devices/items/{license}/smart_feeding`）。
 ///
 /// 默认 null：生产默认链路由 `main.dart` 装配 `productionSmartFeedingRepositoryProvider`；
 /// 未装配时详情卡不发请求、也不展示（不伪造「已开通」状态）。
@@ -247,7 +247,7 @@ final cameraAiSummaryRepositoryProvider = Provider<CameraAiRepository?>(
 /// AI 搜索数据源（AI 搜索页：关键词搜索 + AI 事件日历打点）。
 ///
 /// 与 [cameraAiRepositoryProvider] 独立：搜索链路真实后端接口
-/// （`GET /furball_home/devices/ai/search`、`GET /furball_home/devices/ai/events/days`）
+/// （`GET /coalballpet/devices/ai/search`、`GET /coalballpet/devices/ai/events/days`）
 /// 已冻结契约（`codex/api/service_gateway_api.md` 第 8.21 节），接入代码保留在生产
 /// 装配链路上，但部署环境暂不具备时序/向量库，`productionCameraAiSearchRepositoryProvider`
 /// 当前先指向 [MockCameraAiRepository]；环境就绪后把该 provider 替换为

@@ -1,6 +1,6 @@
 /// 智能喂食领域模型。
 ///
-/// 契约（已实现）：`GET /furball_home/devices/items/{license}/smart_feeding`
+/// 契约（已实现）：`GET /coalballpet/devices/items/{license}/smart_feeding`
 /// 与 `POST .../smart_feeding/enabled`。注意 protobuf 编码：
 /// * `expiresAt` / `scheduledAt` 是 **int64 的十进制字符串**（毫秒）；
 /// * `precheckLeadSeconds` / `portion` 是 int32（JSON number）；

@@ -4832,7 +4832,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// 3. 清该宠物专属的本地缓存 / 文件；
   /// 4. 从首页宠物列表移除，返回下一次刷新优先选中的宠物；
   /// 5. 同步「我的宠物」展示态（空列表时首页监听会忽略，必须显式写空）；
-  /// 6. 后台重拉 `GET /furball_home/users/home/pets`（不做删除前乐观更新）。
+  /// 6. 后台重拉 `GET /coalballpet/users/home/pets`（不做删除前乐观更新）。
   Future<void> _applyDeletedPetLocally(HomePet pet) async {
     final petId = pet.petId;
     final selectedPetId = ref.read(profileSelectedPetProvider)?.petId;
