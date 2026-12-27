@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter_miuix/miuix.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -14,7 +17,6 @@ import 'pet_glass_surface.dart';
 import 'pet_nav_feedback.dart';
 import 'pet_sticker_icon.dart';
 import 'tab_selection_motion.dart';
-import 'dart:async';
 
 import '../theme/pet_typography.dart';
 
@@ -60,24 +62,18 @@ class PetPrimaryGlassControl extends StatelessWidget {
 
 class PetNavSolidSurface extends StatelessWidget {
   const PetNavSolidSurface({
-    required this.dockedExtraHeight,
     required this.child,
     this.docked = false,
     this.blurSigma = PetGlassSurface.defaultBlurSigma,
     super.key,
   });
 
-  /// 贴底档（[docked]）栏面顶部的圆角半径。
+  /// 悬浮底栏四角的圆角半径。
   ///
   /// 栏面形状和外面那层「引导期间压暗」的裁切必须**同一个值**（见
   /// `main_tab_page.dart` 里注册引导的压暗层），所以抽成常量，不再各写一份 24。
-  static const double dockedCornerRadius = 0;
-
-  /// 贴底时栏面在基础高 [PetSizes.dockedBottomNavigation] 之外额外增加的高度。
-  ///
-  /// 调用方只把底部安全区**折算一部分**传进来（见 `_PetBottomNavBarState.build`）：
-  /// 整段安全区都算进栏高会让 iOS 上这条栏比安卓整整高出一个安全区。
-  final double dockedExtraHeight;
+  static const double dockedCornerRadius =
+      PetSizes.bottomNavigationFloatingRadius;
 
   /// 玻璃面的背景模糊强度（透传给 [PetGlassSurface.blurSigma]）。
   ///
@@ -96,52 +92,20 @@ class PetNavSolidSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (docked) {
-      // HyperOS / Miuix 底栏：贴屏幕左右与底边，surface 色 + 顶部分隔线。
-      final miuix = MiuixTheme.of(context).colors;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: miuix.surfaceVariant,
-          border: Border(top: BorderSide(color: miuix.dividerLine)),
-        ),
-        child: SizedBox(
-          height: PetSizes.dockedBottomNavigation + dockedExtraHeight,
-          child: child,
-        ),
-      );
-    }
-    // 用户口径 2026-10-08（第二轮）：这条栏由**实色近白**改成**玻璃面**——
-    // 页面底（极光）与滚到栏后的内容被磨砂模糊透上来，边缘一条发丝白边 + 顶缘受光，
-    // 与参考图底部那条输入条同一语言。几何（高 [PetSizes.dockedBottomNavigation] /
-    // 圆角 24·30 / 落影）一行未动。
-    //
-    // 只有这一层 `BackdropFilter`（不是每个 Tab 一枚）：整条栏一次离屏模糊。
-    //
-    // `blurSigma == 0`（静态档）时，栏面底改成**不透明实色**：实时模糊一关，默认的
-    // `0xD9FFFFFF` 半透明白就让页面内容清晰地穿过来，观感比静止时更「透」——用户读到的
-    // 就是「切 Tab 时底栏忽然透明了一下，然后又变回来」（用户口径 2026-10-14：「在我的
-    // 切换到福利中心的时候，底部导航栏变了一下透明，然后又不透明了」）。实色面取
-    // [PetColors.surface]（`0xFFFFFFFF`），与静止档「85% 白 + 极光底模糊」的合成结果
-    // 只差 3/255 左右，动画期间与静止时几乎读不出差别，而每帧离屏模糊照样省掉。
+    final borderRadius = docked
+        ? BorderRadius.circular(PetSizes.bottomNavigationFloatingRadius)
+        : BorderRadius.circular(20);
+    // `blurSigma == 0`（静态档）时，栏面底用不透明实色 `PetColors.surface`；
+    // 清白主题下 `PetGlassSurface` 已统一为不透明白面，`blurSigma` 只保留兼容。
     final solidSurface = blurSigma <= 0;
-    return SizedBox(
-      height: docked ? PetSizes.dockedBottomNavigation + dockedExtraHeight : 82,
+    final surface = SizedBox(
+      height: docked ? PetSizes.dockedBottomNavigation : 82,
       child: PetGlassSurface(
         blurSigma: blurSigma,
         fill: solidSurface ? PetColors.surface : PetColors.glassSurfaceFill,
-        borderRadius: docked
-            ? const BorderRadius.vertical(
-                top: Radius.circular(PetNavSolidSurface.dockedCornerRadius),
-              )
-            : BorderRadius.circular(20),
+        borderRadius: borderRadius,
         shadows: docked
-            ? const [
-                BoxShadow(
-                  color: Color(0x0F0F172A),
-                  offset: Offset(0, -7),
-                  blurRadius: 20,
-                ),
-              ]
+            ? PetShadows.bottomNavigationFloating
             : const [
                 BoxShadow(
                   color: Color(0x1A0F172A),
@@ -149,15 +113,24 @@ class PetNavSolidSurface extends StatelessWidget {
                   blurRadius: 32,
                 ),
               ],
-        child: ClipRRect(
-          borderRadius: docked
-              ? const BorderRadius.vertical(
-                  top: Radius.circular(PetNavSolidSurface.dockedCornerRadius),
-                )
-              : BorderRadius.circular(20),
-          child: child,
-        ),
+        // 底栏图标的轻跃峰值会越出栏面上沿 2dp；栏面自己的底与描边仍按圆角绘制，
+        // 只是不把子级裁进这个圆角。
+        clipChild: !docked,
+        child: child,
       ),
+    );
+    if (!docked) return surface;
+    // 2026-12-27 用户口径：底栏改为悬浮圆角。左右各让出 16dp，底部在系统
+    // 安全区之上再让 12dp；不再把安全区折半塞进栏高。
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        PetSizes.bottomNavigationFloatingHorizontalInset,
+        0,
+        PetSizes.bottomNavigationFloatingHorizontalInset,
+        MediaQuery.paddingOf(context).bottom +
+            PetSizes.bottomNavigationFloatingBottomInset,
+      ),
+      child: surface,
     );
   }
 }
@@ -424,8 +397,10 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
     with TickerProviderStateMixin {
   late final AnimationController _selectionController;
   late final AnimationController _shellController;
+  late final AnimationController _iconHopController;
   AnimationController? _avatarController;
   late int _previousIndex;
+  int? _hopIndex;
   bool _entryAnimationStarted = false;
 
   @override
@@ -445,6 +420,7 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
       duration: const Duration(milliseconds: 380),
       value: entryIndex == widget.selectedIndex ? 1 : 0,
     );
+    _iconHopController = AnimationController.unbounded(vsync: this);
     if (widget.showAvatar) {
       _avatarController = AnimationController(
         vsync: this,
@@ -476,12 +452,14 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
     unawaited(_selectionController.forward(from: 0));
     unawaited(_shellController.forward(from: 0));
     unawaited(_avatarController?.forward(from: 0));
+    _startIconHop(widget.selectedIndex);
   }
 
   @override
   void dispose() {
     _selectionController.dispose();
     _shellController.dispose();
+    _iconHopController.dispose();
     _avatarController?.dispose();
     super.dispose();
   }
@@ -489,29 +467,62 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
   void _handleItemSelected(int index) {
     if (index != widget.selectedIndex) {
       unawaited(PetNavFeedback.playSwitch());
+    } else {
+      // 点当前已选中的 Tab 不会触发 didUpdateWidget，但同样要再跳一次。
+      setState(() => _startIconHop(index));
     }
     widget.onSelected(index);
   }
 
+  /// 让 [index] 的图标在静止位附近做一次欠阻尼自由振动。
+  ///
+  /// 初速度按 [PetMotion.tabIconHopDistance] 反算，首峰正好上跃 16dp；随后
+  /// 越过静止位向下回弹约 2dp 再衰减归零。这里只动图标的绘制偏移，
+  /// 不参与布局，所以标签和 44dp 以上的触控区都不跟着移动。
+  void _startIconHop(int index) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _iconHopController.stop();
+      _iconHopController.value = 0;
+      return;
+    }
+    _hopIndex = index;
+    _iconHopController.value = 0;
+    unawaited(_iconHopController.animateWith(_tabIconHopSimulation()));
+  }
+
+  SpringSimulation _tabIconHopSimulation() {
+    final spring = SpringDescription.withDampingRatio(
+      mass: PetMotion.tabIconHopMass,
+      stiffness: PetMotion.tabIconHopStiffness,
+      ratio: PetMotion.tabIconHopDampingRatio,
+    );
+    final omega0 = math.sqrt(
+      PetMotion.tabIconHopStiffness / PetMotion.tabIconHopMass,
+    );
+    const dampingRatio = PetMotion.tabIconHopDampingRatio;
+    final omegaD = omega0 * math.sqrt(1 - dampingRatio * dampingRatio);
+    final peakTime = math.atan2(omegaD, dampingRatio * omega0) / omegaD;
+    final peakPerUnitVelocity =
+        math.exp(-dampingRatio * omega0 * peakTime) *
+        math.sin(omegaD * peakTime) /
+        omegaD;
+    final initialVelocity = -PetMotion.tabIconHopDistance / peakPerUnitVelocity;
+    return SpringSimulation(
+      spring,
+      0,
+      0,
+      initialVelocity,
+      tolerance: const Tolerance(distance: 0.05, velocity: 1),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
-    // 贴底（docked）实面会把系统底部安全区一起涂成栏面，但安全区**不能整段**都算作
-    // 栏体的额外高度：整段加进去会让 iOS 上的栏比安卓高出一个安全区，观感明显
-    // 「太高」。
-    //
-    // 这里只折算**一半**（栏高 `PetSizes.dockedBottomNavigation + safeBottom / 2`，
-    // 基础高 65 是按 QQ 实测对齐后的档）。四边统一使用原来的垂直内边距
-    // 6.5dp，保持原来的栏高和内容顶边基准；不把上下 padding 撑大，也不靠
-    // 垂直居中把整块内容往下压。图标与标签只收紧它们之间的间距和标签行高。
-    final dockedExtraHeight = widget.dockedStyle ? safeBottom / 2 : 0.0;
     const navigationPadding = PetSizes.bottomNavigationPadding;
-    // 贴底与非贴底共用同一份四边内边距，所有导航项也得到同一份内容约束。
-    // 贴底态保持原来的顶排基准，避免顶部空白变大造成整体变高的观感。
+    // 2026-12-27 起底部导航悬浮：栏高只含栏面本身（安全区与悬空由
+    // [PetNavSolidSurface] 在栏外让出），内容在栏内垂直居中，上下留白相等。
     final itemHeight =
-        (widget.dockedStyle
-            ? PetSizes.dockedBottomNavigation + dockedExtraHeight
-            : 82.0) -
+        (widget.dockedStyle ? PetSizes.dockedBottomNavigation : 82.0) -
         navigationPadding * 2;
     final labelLineHeight =
         widget.labelTextScaler.scale(widget.labelFontSize) *
@@ -519,8 +530,11 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
     return RepaintBoundary(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final floatingInset = widget.dockedStyle
+              ? PetSizes.bottomNavigationFloatingHorizontalInset * 2
+              : 0.0;
           final itemWidth =
-              (constraints.maxWidth - navigationPadding * 2) /
+              (constraints.maxWidth - floatingInset - navigationPadding * 2) /
               widget.items.length;
           return AnimatedBuilder(
             animation: _shellController,
@@ -541,7 +555,6 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
               key: widget.navKey != null
                   ? ValueKey<String>(widget.navKey!)
                   : null,
-              dockedExtraHeight: dockedExtraHeight,
               docked: widget.dockedStyle,
               blurSigma: widget.glassBlurSigma,
               child: Stack(
@@ -656,6 +669,70 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                         PetColors.navLabelActive,
                                         progress,
                                       )!;
+                                      final iconSlot = SizedBox(
+                                        // 主 Tab 的四枚线性图标统一 24dp，
+                                        // 不再套 36dp 的图标垫高层；历史位图 /
+                                        // 贴纸图标仍按各自素材规格放进同高槽位。
+                                        width: iconSlotWidth,
+                                        height: iconSlotHeight,
+                                        child: Center(
+                                          child: item.assetIcon != null
+                                              ? PetStickerIcon(
+                                                  item.assetIcon!,
+                                                  size: _NavAssetGlyph
+                                                      .standardSize,
+                                                )
+                                              : item.icon != null
+                                              ? Icon(
+                                                  selected
+                                                      ? (item.activeIcon ??
+                                                            item.icon)
+                                                      : item.icon,
+                                                  size: PetSizes
+                                                      .bottomNavigationIconSize,
+                                                  color: labelColor,
+                                                )
+                                              : item.painterIndex != null
+                                              ? _NavAssetGlyph(
+                                                  index: item.painterIndex!,
+                                                  size: _NavAssetGlyph.sizeFor(
+                                                    item.painterIndex!,
+                                                  ),
+                                                )
+                                              // 分签（自定义底栏 / 页签）里没有
+                                              // 登记的图片下标 / 贴纸时，退回
+                                              // `ComicIcon` 生成同一套图标（字形 + 底板）。
+                                              : ComicIcon(
+                                                  item.icon ??
+                                                      Icons.circle_rounded,
+                                                  color: labelColor,
+                                                  size: PetSizes
+                                                      .bottomNavigationIconSize,
+                                                  plate: true,
+                                                ),
+                                        ),
+                                      );
+                                      final animatedIcon = _hopIndex == index
+                                          ? AnimatedBuilder(
+                                              animation: _iconHopController,
+                                              builder: (context, child) {
+                                                return Transform.translate(
+                                                  offset: Offset(
+                                                    0,
+                                                    MediaQuery.disableAnimationsOf(
+                                                          context,
+                                                        )
+                                                        ? 0
+                                                        : _iconHopController
+                                                              .value,
+                                                  ),
+                                                  transformHitTests: false,
+                                                  child: child,
+                                                );
+                                              },
+                                              child: iconSlot,
+                                            )
+                                          : iconSlot;
                                       return Container(
                                         key: item.itemKey != null
                                             ? ValueKey<String>(item.itemKey!)
@@ -670,56 +747,10 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                           ),
                                         ),
                                         child: Column(
-                                          mainAxisAlignment: widget.dockedStyle
-                                              ? MainAxisAlignment.start
-                                              : MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
-                                            SizedBox(
-                                              // 主 Tab 的四枚线性图标统一 24dp，
-                                              // 不再套 36dp 的图标垫高层；历史位图 /
-                                              // 贴纸图标仍按各自素材规格放进同高槽位。
-                                              width: iconSlotWidth,
-                                              height: iconSlotHeight,
-                                              child: Center(
-                                                child: item.assetIcon != null
-                                                    ? PetStickerIcon(
-                                                        item.assetIcon!,
-                                                        size: _NavAssetGlyph
-                                                            .standardSize,
-                                                      )
-                                                    : item.icon != null
-                                                    ? Icon(
-                                                        selected
-                                                            ? (item.activeIcon ??
-                                                                  item.icon)
-                                                            : item.icon,
-                                                        size: PetSizes
-                                                            .bottomNavigationIconSize,
-                                                        color: labelColor,
-                                                      )
-                                                    : item.painterIndex != null
-                                                    ? _NavAssetGlyph(
-                                                        index:
-                                                            item.painterIndex!,
-                                                        size:
-                                                            _NavAssetGlyph.sizeFor(
-                                                              item.painterIndex!,
-                                                            ),
-                                                      )
-                                                    // 分签（自定义底栏 / 页签）里没有
-                                                    // 登记的图片下标 / 贴纸时，退回
-                                                    // `ComicIcon` 生成同一套图标（字形 + 底板）。
-                                                    : ComicIcon(
-                                                        item.icon ??
-                                                            Icons
-                                                                .circle_rounded,
-                                                        color: labelColor,
-                                                        size: PetSizes
-                                                            .bottomNavigationIconSize,
-                                                        plate: true,
-                                                      ),
-                                              ),
-                                            ),
+                                            animatedIcon,
                                             const SizedBox(
                                               height: PetSizes
                                                   .bottomNavigationIconLabelGap,

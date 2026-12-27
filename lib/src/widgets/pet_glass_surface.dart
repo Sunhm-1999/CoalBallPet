@@ -35,6 +35,7 @@ class PetGlassSurface extends StatelessWidget {
     this.showTopGlint = true,
     this.shadows = const [],
     this.child,
+    this.clipChild = true,
     super.key,
   });
 
@@ -81,25 +82,29 @@ class PetGlassSurface extends StatelessWidget {
 
   final Widget? child;
 
+  /// 是否把 [child] 裁进圆角。默认裁切；需要让子级动效短暂越出表面的场景
+  /// （例如底部导航图标的轻跃）传 false，底色与描边仍按圆角绘制。
+  final bool clipChild;
+
   @override
   Widget build(BuildContext context) {
     // 清白主题：统一成不透明白面 + 1dp 中性描边。`blurSigma` / `showTopGlint`
     // 仍保留在参数里兼容旧调用，但不再产生磨砂或高光层。
+    final content = DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        border: rimWidth > 0
+            ? Border.all(color: PetColors.glassSurfaceRim, width: rimWidth)
+            : null,
+        borderRadius: borderRadius,
+      ),
+      child: child,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: borderRadius, boxShadow: shadows),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: fill,
-            border: rimWidth > 0
-                ? Border.all(color: PetColors.glassSurfaceRim, width: rimWidth)
-                : null,
-            borderRadius: borderRadius,
-          ),
-          child: child,
-        ),
-      ),
+      child: clipChild
+          ? ClipRRect(borderRadius: borderRadius, child: content)
+          : content,
     );
   }
 }

@@ -110,9 +110,9 @@ class _CameraVirtualLivePageState extends ConsumerState<CameraVirtualLivePage> {
     final deviceMessages = ref.watch(deviceMessagesProvider);
     final title = ref.watch(homeMessagesProvider).cameraDeviceName;
     return CameraAiPageScaffold(
-      // 本页底部是 `CameraLivePage` 那条贴底的 `PetBottomNavBar(dockedStyle: true)`：
-      // 栏面自己铺到屏幕底（docked 栏高 + 安全区折算），所以骨架不再吃底部安全区，
-      // 否则栏面停在安全区上沿、下面漏一条极光底（2026-11-19 吸底条适配复核）。
+      // 本页底部是 `CameraLivePage` 那条悬浮的 `PetBottomNavBar(dockedStyle: true)`：
+      // 它自己已经吃下系统底部安全区与悬空间距，所以骨架不再吃底部安全区，
+      // 否则栏面会在安全区上沿再抬一次、下面多出一条空带。
       bodyOwnsBottomInset: true,
       // 与设备页摄像机的实时监控同口径：宽屏把内容限宽在 600 后居中，
       // 背景仍整屏铺开（见 `devices_page.dart` 的 `shellWidth`）。

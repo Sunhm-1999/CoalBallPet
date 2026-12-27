@@ -3669,7 +3669,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             // `Clip.none`，靠上面那条 `PetTopSolidSurface` 实面盖住 iOS 回弹时
             // 窜到状态栏里的卡片；那条实面已经并回页面底，改由视口自己裁掉——
             // 否则往上回弹时首屏卡片会跑到状态栏上。卡片四周留白（左右 20 / 顶 9 /
-            // 底 131）都大于落影半径，裁不到正常态的落影。
+            // 底部留出悬浮底栏与安全区）都大于落影半径，裁不到正常态的落影。
             clipBehavior: Clip.hardEdge,
             slivers: [
               SliverPadding(
@@ -3680,7 +3680,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                   20,
                   9,
                   20,
-                  PetSizes.dockedBottomNavigation +
+                  PetSizes.bottomNavigationFloatingExtent +
                       PetSizes.dockedBottomNavigationClearance +
                       safeBottom,
                 ),

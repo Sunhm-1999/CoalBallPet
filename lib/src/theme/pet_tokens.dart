@@ -4125,12 +4125,14 @@ abstract final class PetSizes {
   /// 现统一 76，标题中心固定 38。
   static const pageHeaderHeight = 76.0;
 
-  /// 贴底主 Tab 导航（docked）的基础高度（不含按一半折算的底部安全区）。
+  /// 主 Tab 悬浮导航栏的栏面高度（不含栏下的悬空与系统底部安全区）。
   ///
   /// 2026-12-25 用户附 QQ / 煤球宠物同屏截图，要求底部导航高度对齐 QQ：
   /// 按截图 375dp 逻辑宽换算，QQ 贴底栏约 70dp，而本工程 `82 + safeBottom / 2`
   /// 实测约 87dp（高出约 17dp）。基础高度由 82 收到 65，该机即 65 + 10 / 2 = 70。
-  /// 安全区仍沿用「只折算一半」的既有口径，不整段加进栏高。
+  ///
+  /// 2026-12-27 起底栏悬浮：系统底部安全区与附加悬空全部改由
+  /// [PetSizes.bottomNavigationFloatingBottomInset] 在栏外让出，不再折半计入栏高。
   static const dockedBottomNavigation = 65.0;
 
   /// 底部导航线性图标的标准绘制边长。
@@ -4157,7 +4159,20 @@ abstract final class PetSizes {
   /// 这样四条边共用一个值，栏高和内容顶边基准都保持不变。
   static const bottomNavigationPadding = 6.5;
 
-  /// 主 Tab 页面滚动内容在 [dockedBottomNavigation] 之外的尾部留白。
+  /// 悬浮底栏距屏幕左右边的缩进。
+  static const bottomNavigationFloatingHorizontalInset = 16.0;
+
+  /// 悬浮底栏在系统底部安全区之上再让出的悬空高度。
+  static const bottomNavigationFloatingBottomInset = 12.0;
+
+  /// 悬浮底栏四角的圆角半径。
+  static const bottomNavigationFloatingRadius = 24.0;
+
+  /// 悬浮底栏连同其下方悬空在系统安全区之上占用的总高度。
+  static const bottomNavigationFloatingExtent =
+      dockedBottomNavigation + bottomNavigationFloatingBottomInset;
+
+  /// 主 Tab 页面滚动内容在悬浮底栏（含 [bottomNavigationFloatingExtent]）之外的尾部留白。
   ///
   /// 改前列表底距是 `148 + bottomInset`，其中 `148 − 82 = 66` 是栏高之外的余量；
   /// 栏高收到 65 后保持同一余量：`65 + 66 = 131`。
@@ -4422,6 +4437,17 @@ abstract final class PetMotion {
   /// 3 秒的依据：一张手机端压好的 JPEG（1~3MB）在 4G/5G 上通常 1~5 秒传完；取中偏下，
   /// 慢网下最多让"上传"那一档多演一会儿——文案本身两边都成立，不会说假话。
   static const waitingUploadHold = Duration(seconds: 3);
+
+  /// 底部导航选中图标点击轻跃的峰值位移（向上）。
+  static const tabIconHopDistance = 16.0;
+
+  /// 底部导航选中图标轻跃的欠阻尼弹簧参数。
+  ///
+  /// 以质量 1、刚度 420、阻尼比 0.55 做欠阻尼回弹：约 58ms 到峰值 16dp，
+  /// 越过静止位后反向回落约 2dp 再衰减归零。
+  static const tabIconHopMass = 1.0;
+  static const tabIconHopStiffness = 420.0;
+  static const tabIconHopDampingRatio = 0.55;
 
   /// 欢迎页按钮：一次软糖跳跃与衰减回弹后，留出静止间隔。
   static const welcomeButtonBreath = Duration(milliseconds: 1700);
@@ -35313,6 +35339,12 @@ abstract final class PetShadows {
       offset: const Offset(0, 3),
       blurRadius: 8,
     ),
+  ];
+
+  /// 悬浮底部导航栏的落影：贴身一层交代它压住内容，环境一层把它托起来。
+  static const List<BoxShadow> bottomNavigationFloating = <BoxShadow>[
+    BoxShadow(color: Color(0x0F0F172A), offset: Offset(0, 3), blurRadius: 8),
+    BoxShadow(color: Color(0x140F172A), offset: Offset(0, 12), blurRadius: 28),
   ];
 }
 

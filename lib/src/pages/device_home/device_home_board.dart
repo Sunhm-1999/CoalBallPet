@@ -105,7 +105,7 @@ class _DeviceHomeBoardState extends ConsumerState<DeviceHomeBoard> {
           top: showRail ? 4 : 9,
           bottom:
               MediaQuery.paddingOf(context).bottom +
-              PetSizes.dockedBottomNavigation +
+              PetSizes.bottomNavigationFloatingExtent +
               PetSizes.dockedBottomNavigationClearance,
         ),
         children: <Widget>[

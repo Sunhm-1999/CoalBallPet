@@ -1421,7 +1421,7 @@ class _HomePageState extends ConsumerState<HomePage>
                                   // 行内垂直居中后整体下移 7dp，首项同步补 7。
                                   7,
                                   PetSizes.pageGutter,
-                                  PetSizes.dockedBottomNavigation +
+                                  PetSizes.bottomNavigationFloatingExtent +
                                       PetSizes.dockedBottomNavigationClearance +
                                       bottomInset,
                                 ),

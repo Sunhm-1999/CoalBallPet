@@ -393,6 +393,7 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
     // 由 [_syncRouteVisibility] 暂停 / 恢复当前 Tab 的停留计时。
     _syncRouteVisibility(ModalRoute.of(context)?.isCurrent ?? true);
     final selectedTab = ref.watch(selectedTabProvider);
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
     // 底部导航的宠物头像来源：与设备详情底栏共用同一份口径（`navPetProvider`）。
     final navPet = ref.watch(navPetProvider);
     // 三页复用 State 字段实例；`TickerMode` 在 PageView 里按当前 Tab 动态开关，
@@ -593,21 +594,31 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
                               : AbsorbPointer(
                                   key: const ValueKey('main-tab-nav-dimmed'),
                                   child: Stack(
-                                    // 底栏顶部那圈落影画在栏面矩形之外，不能被裁掉。
+                                    // 底栏那圈落影画在栏面矩形之外，不能被裁掉。
                                     clipBehavior: Clip.none,
                                     children: [
                                       nav,
-                                      const Positioned.fill(
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.vertical(
-                                            top: Radius.circular(
+                                      Positioned.fill(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(
+                                            left: PetSizes
+                                                .bottomNavigationFloatingHorizontalInset,
+                                            right: PetSizes
+                                                .bottomNavigationFloatingHorizontalInset,
+                                            bottom:
+                                                safeBottom +
+                                                PetSizes
+                                                    .bottomNavigationFloatingBottomInset,
+                                          ),
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
                                               PetNavSolidSurface
                                                   .dockedCornerRadius,
                                             ),
-                                          ),
-                                          child: ColoredBox(
-                                            color:
-                                                PetColors.coachSpotlightScrim,
+                                            child: const ColoredBox(
+                                              color:
+                                                  PetColors.coachSpotlightScrim,
+                                            ),
                                           ),
                                         ),
                                       ),

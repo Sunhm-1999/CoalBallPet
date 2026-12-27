@@ -42,3 +42,16 @@
 | 首页宠物舞台卡宽度 | 与首页列表内容区同宽；左右与同列卡片对齐，不设独立限宽 |
 | 首页宠物舞台卡高度 | `280dp`、`PetSizes.homePetStageCardHeight` |
 | 首页宠物舞台卡比例 | 不固定宽高比，宽度随首页列表内容区变化 |
+
+## 6. 底部导航
+
+| 名称 | 值 |
+| --- | --- |
+| 悬浮底栏圆角 | `24dp`、`PetSizes.bottomNavigationFloatingRadius` |
+| 悬浮底栏左右缩进 | `16dp`、`PetSizes.bottomNavigationFloatingHorizontalInset` |
+| 悬浮底栏底部悬空 | `12dp`、`PetSizes.bottomNavigationFloatingBottomInset` |
+| 悬浮底栏安全区以上总高 | `77dp`、`PetSizes.bottomNavigationFloatingExtent` |
+| 悬浮底栏落影 | `PetShadows.bottomNavigationFloating` |
+| 主 Tab 悬浮底栏内容区上下留白 | `14dp` |
+| 底部导航选中图标轻跃 | 峰值 `16dp`、`PetMotion.tabIconHopDistance` |
+| 底部导航选中图标轻跃弹簧 | `PetMotion.tabIconHopMass`、`PetMotion.tabIconHopStiffness`、`PetMotion.tabIconHopDampingRatio` |

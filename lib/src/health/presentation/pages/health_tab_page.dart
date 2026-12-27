@@ -218,7 +218,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                             PetSpacing.s3,
                             PetSizes.pageGutter,
                             MediaQuery.paddingOf(context).bottom +
-                                PetSizes.dockedBottomNavigation +
+                                PetSizes.bottomNavigationFloatingExtent +
                                 PetSizes.dockedBottomNavigationClearance,
                           ),
                           children: <Widget>[
