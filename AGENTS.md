@@ -79,3 +79,4 @@
 
 - 每次提交前加载或阅读 `.agents/skills/git-commit/SKILL.md`，按其中的工作流执行；提交信息遵循 Conventional Commits 1.0.0（`<type>(<scope>): <summary>`）。
 - 只暂存与本次改动相关的文件；不提交构建产物、本地配置、签名或密钥，不绕过 hooks，不改写已推送的历史。
+- 每修改完一个任务后，自动将本次任务的改动提交 commit 并推送到远程仓库的当前分支。
