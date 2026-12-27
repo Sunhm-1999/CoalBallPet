@@ -141,6 +141,10 @@ abstract final class PetArchiveCalendarStyle {
   static const int calendarPickerYearFlex = 5;
   static const int calendarPickerMonthFlex = 3;
   static const int calendarPickerDayFlex = 3;
+  static const double calendarHeaderHorizontalPadding = 14;
+  static const EdgeInsets calendarHeaderPadding = EdgeInsets.symmetric(
+    horizontal: calendarHeaderHorizontalPadding,
+  );
   static const double calendarFabSize = 56;
   static const double calendarFabIconSize = 30;
   static const double petContextAvatarSize = 28;

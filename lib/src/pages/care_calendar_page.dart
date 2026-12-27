@@ -24,6 +24,7 @@ import '../theme/pet_typography.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/profile_back_button.dart';
 import 'care_entry_detail_page.dart';
 
 /// 煤球小日子：默认收起为一周日期条，点日历下方的箭头展开成整个月历。
@@ -137,7 +138,6 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
         selectedDay: _selectedDay,
         expanded: _expanded,
         onSelectDay: _selectDay,
-        onPickDate: () => unawaited(_openDatePicker(messages)),
         onToggleExpanded: _toggleExpanded,
         onOpenEntry: _openDetail,
       );
@@ -145,9 +145,22 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
 
     final ready = archiveState.phase == CareArchivePhase.ready;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final monthTitle = messages.monthTitle(
+      _selectedDay.year,
+      _selectedDay.month,
+    );
     return HomeDetailFrame(
       title: messages.calendarTitle,
       messages: homeMessages,
+      header: _CalendarHeader(
+        backSemanticLabel: homeMessages.backToHouseSemantic,
+        monthTitle: monthTitle,
+        monthSemanticLabel: messages.fieldSemantic(
+          monthTitle,
+          messages.selectDate,
+        ),
+        onPickMonth: () => unawaited(_openDatePicker(messages)),
+      ),
       child: Stack(
         children: [
           Positioned.fill(child: body),
@@ -175,7 +188,6 @@ class _CalendarBody extends StatelessWidget {
     required this.selectedDay,
     required this.expanded,
     required this.onSelectDay,
-    required this.onPickDate,
     required this.onToggleExpanded,
     required this.onOpenEntry,
   });
@@ -187,7 +199,6 @@ class _CalendarBody extends StatelessWidget {
   final DateTime selectedDay;
   final bool expanded;
   final ValueChanged<DateTime> onSelectDay;
-  final VoidCallback onPickDate;
   final VoidCallback onToggleExpanded;
   final ValueChanged<CareEntry> onOpenEntry;
 
@@ -198,7 +209,6 @@ class _CalendarBody extends StatelessWidget {
     final weekStart = selectedDay.subtract(
       Duration(days: selectedDay.weekday % PetArchiveCalendarStyle.daysPerWeek),
     );
-    final monthTitle = messages.monthTitle(selectedDay.year, selectedDay.month);
     final motion = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : PetMotion.normal;
@@ -216,26 +226,10 @@ class _CalendarBody extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  PetArchiveCalendarStyle.smallGap,
+                  PetArchiveCalendarStyle.monthGridTopGap,
                   gutter,
                   0,
                 ),
-                child: _MonthHeading(
-                  title: monthTitle,
-                  semanticLabel: messages.fieldSemantic(
-                    monthTitle,
-                    messages.selectDate,
-                  ),
-                  onTap: onPickDate,
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: PetArchiveCalendarStyle.monthGridTopGap),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: gutter),
                 child: Column(
                   children: [
                     AnimatedSize(
@@ -341,6 +335,46 @@ class _CalendarBody extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _CalendarHeader extends StatelessWidget {
+  const _CalendarHeader({
+    required this.backSemanticLabel,
+    required this.monthTitle,
+    required this.monthSemanticLabel,
+    required this.onPickMonth,
+  });
+
+  final String backSemanticLabel;
+  final String monthTitle;
+  final String monthSemanticLabel;
+  final VoidCallback onPickMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: PetArchiveCalendarStyle.calendarHeaderPadding,
+      child: Row(
+        children: [
+          ProfileBackButton(
+            key: const ValueKey<String>('home-detail-back'),
+            semanticLabel: backSemanticLabel,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: Center(
+              child: _MonthHeading(
+                title: monthTitle,
+                semanticLabel: monthSemanticLabel,
+                onTap: onPickMonth,
+              ),
+            ),
+          ),
+          const SizedBox(width: 44, height: 44),
+        ],
+      ),
     );
   }
 }
