@@ -26035,24 +26035,6 @@ abstract final class PetAssets {
   static const authBritishBlueIdleC =
       'assets/pet_app/auth-british-blue-idle-c.webp';
 
-  /// 登录 / 注册页「请先同意用户协议和隐私协议」弹窗的**卡片素材**（用户口径 2026-10-16：
-  /// 「把登录注册页面里，需要同意协议的弹窗换一下，你看哪个合适，就用哪个」）。
-  ///
-  /// 用户一次给了四张同族模板（`萌宠探头奶油卡片模板.png` 940×1672、`pet_peek_medium_900x1200`、
-  /// `pet_peek_square_960x960`、`pet_peek_tall_960x1200`），四张都是**透明底**、猫狗从卡面上沿
-  /// 探头。**先选的是 4:5 的 `pet_peek_tall_960x1200`，随后按用户口径换成 1:1 的
-  /// `pet_peek_square_960x960`**——用户口径 2026-10-16：「里面文字和按钮排版太难受了，重新弄一下，
-  /// 是我的弹窗太高了吗？」：4:5 那张卡面高是宽的 1.36 倍（弹窗 329×411dp），内容只有标题 + 一行
-  /// 链接，中间空得难受；1:1 那张卡面高/宽 = **0.978**（弹窗 329×329dp，矮 82dp），留白立刻合理。
-  ///
-  /// 素材原样入包、未做任何裁剪或改色；卡片上是奶油白卡面，标题 / 正文 / 两个按钮摆进它的
-  /// 空白区（见 `widgets/agreement_prompt_dialog.dart` 的 `_artCard` 与那几个比例常量）。
-  ///
-  /// ⚠ 用 **PNG**（392KB）而不是 `.webp`：转成 WebP 后是 VP8X 单帧容器、`background` 字段为
-  /// 不透明白；虽然事后查明"纯灰"的真因是 `Container` 缺 `decoration`（与素材无关），PNG 更稳妥。
-  static const authTermsCardArt =
-      'assets/pet_app/auth-terms-card-art-square.png';
-
   /// 签到提醒弹窗的**卡片底**（用户口径 2026-10-15：「萌宠探头奶油卡片模板」）。
   ///
   /// 美术给的整卡模板：940×1672、**透明底**，上方是探头的小猫小狗（含两颗星星，

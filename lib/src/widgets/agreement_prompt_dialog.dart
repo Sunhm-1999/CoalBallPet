@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/pet_tokens.dart';
 import 'pet_action_button.dart';
-import 'pet_peek_card.dart';
 import '../theme/pet_typography.dart';
 
 /// 协议确认弹窗的统一视觉：与「请先同意用户协议和隐私协议」弹窗保持一致。
@@ -12,9 +11,6 @@ import '../theme/pet_typography.dart';
 /// （珊瑚色 + 下划线），点击回调带上书名号里的名字（如「用户协议」「隐私协议」）；
 /// 没给回调的既有调用点（余额不足、增购毛球等）渲染结果与改动前一致。
 ///
-/// [artAsset] 非空时，**整张卡的外观**改由那张「萌宠探头」奶油卡模板素材提供（登录 / 注册页
-/// 的协议提示走这一支）：上沿的猫狗探头与奶油卡面都来自素材，标题 / 正文 / 两个按钮摆进卡面
-/// 的空白区；为空时保持原来的暖白卡面（「我的」页协议入口、增购毛球等调用点不受影响）。
 /// 紧凑按钮排布时每枚按钮的宽度（登录引导弹窗用）。
 ///
 /// 2026-10-30 用户口径：「取消和去登录按钮有点太宽了」→「还有点宽按钮」→
@@ -38,19 +34,10 @@ class AgreementPromptDialog extends StatefulWidget {
     required this.confirmLabel,
     this.onTapDocument,
     this.linkUnderline = true,
-    this.artAsset,
-    this.artOpaqueBottom,
-    this.artMaxWidth = defaultArtMaxWidth,
-    this.artContentTop,
-    this.artFooterBottom,
-    this.artContentTopAligned = false,
-    this.artSplitHeader = false,
-    this.artHeaderTop = 0,
     this.titleFontSize = PetType.section,
     this.bodyFontSize = PetType.label,
     this.bodyColor,
     this.cancelInk,
-    this.artContentInsetX,
     this.compactActions = false,
     this.actionFontSize = PetType.body,
     this.actionFontWeight,
@@ -74,19 +61,7 @@ class AgreementPromptDialog extends StatefulWidget {
   /// 协议提示按用户口径 2026-10-12 传 false，只靠珊瑚色 + 更高字重区分链接。
   final bool linkUnderline;
 
-  /// 「萌宠探头」奶油卡模板素材（透明底，卡片区之外透明）。非空即走"素材当卡片"那一支，
-  /// 见类注释；为空 = 原暖白卡面。
-  final String? artAsset;
-
-  /// 素材的不透明下沿比例（同族模板的构图略有差异，见 [PetPeekCard.artOpaqueBottom]）；
-  /// 为空时用 `PetPeekCard.defaultOpaqueBottom`。
-  final double? artOpaqueBottom;
-
-  /// 素材卡的最大宽度 / 标题 / 正文 / 按钮字号。
-  ///
-  /// 2026-10-27 用户口径：「有点太小了，然后里面的文案尺寸太大」——会员协议那一支把卡
-  /// 放大一档、三处字号各降一档；其它调用点走默认值（360 / 20 / 14 / 16），逐像素不变。
-  final double artMaxWidth;
+  /// 标题 / 正文字号。
   final double titleFontSize;
   final double bodyFontSize;
 
@@ -98,29 +73,6 @@ class AgreementPromptDialog extends StatefulWidget {
 
   /// 取消按钮文字色覆盖；为 null 时走 [PetDialogActionButton] 的默认值。
   final Color? cancelInk;
-
-  /// 素材卡内容区上边距（占卡高比例）；为空时走 [PetPeekCard.defaultContentTop]。
-  final double? artContentTop;
-
-  /// 素材卡 footer（按钮行）距卡面下沿的比例；为空时走
-  /// [PetPeekCard.defaultFooterBottom]。
-  final double? artFooterBottom;
-
-  /// 素材卡内容是否贴内容区顶部排（默认垂直居中）。
-  final bool artContentTopAligned;
-
-  /// 素材卡是否走「标题贴顶 + 正文居中 + 按钮钉底」三段布局（2026-11-20 用户口径：
-  /// 「中间的文案要在标题和按钮之间居中」）。
-  final bool artSplitHeader;
-
-  /// 三段布局时标题上方额外留白（占卡高比例）。
-  final double artHeaderTop;
-
-  /// 素材卡内容左右内缩（相对卡宽）；为 null 时走 [PetPeekCard] 的 0.135。
-  ///
-  /// 2026-10-30 用户口径：「第二行文案不要换行」——登录引导卡的文字比协议卡短，
-  /// 收窄内缩一档、给正文多留几个字的宽度。
-  final double? artContentInsetX;
 
   /// 按钮行是否用**紧凑居中**排布（每枚固定宽、不铺满整行）。
   ///
@@ -136,9 +88,6 @@ class AgreementPromptDialog extends StatefulWidget {
   /// 个别弹窗传 w500。
   final FontWeight? actionFontWeight;
 
-  /// 素材卡默认最大宽度（登录页协议提示 / 断网接管卡沿用的原值）。
-  static const double defaultArtMaxWidth = 360;
-
   final Key? dialogKey;
   final Key? cancelKey;
   final Key? confirmKey;
@@ -152,15 +101,6 @@ class _AgreementPromptDialogState extends State<AgreementPromptDialog> {
   final List<TapGestureRecognizer> _documentRecognizers = [];
 
   static final RegExp _documentPattern = RegExp(r'《([^》]+)》');
-
-  /// 素材卡的比例、内容内缩与起点都在 [PetPeekCard] 里（2026-10-20 起由协议弹窗与
-  /// 断网接管卡共用一份几何；原先四个私有常量就放在这里）。
-  ///
-  /// ⚠ 用户口径 2026-10-16 两条仍适用于这里的用法：①「注册、忘记密码提醒需要同意协议的
-  /// 弹窗…里面的文字怎么都在弹窗上面的宠物脸上了」——内容起点必须放进卡面内，不能压在
-  /// 探头出来的猫狗脸上；②「里面文字和按钮排版太难受了」——容器比例按「图顶到卡面下沿」
-  /// 取，底图按宽铺满 + 顶部对齐。
-  double get _artMaxWidth => widget.artMaxWidth;
 
   /// 正文样式：与改动前**逐字相同**（含 decoration: none —— 它压在 Dialog 主题之上）。
   TextStyle get _bodyStyle => TextStyle(
@@ -244,7 +184,6 @@ class _AgreementPromptDialogState extends State<AgreementPromptDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final art = widget.artAsset;
     return Dialog(
       key: widget.dialogKey,
       backgroundColor: Colors.transparent,
@@ -252,11 +191,8 @@ class _AgreementPromptDialogState extends State<AgreementPromptDialog> {
       child: PetType.withFixedTextScaling(
         context: context,
         child: ConstrainedBox(
-          // 素材卡比原卡宽一档：卡面内的空白区要放得下并排两个按钮。
-          constraints: BoxConstraints(
-            maxWidth: art == null ? 340 : _artMaxWidth,
-          ),
-          child: art == null ? _plainCard() : _artCard(art),
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: _plainCard(),
         ),
       ),
     );
@@ -293,31 +229,6 @@ class _AgreementPromptDialogState extends State<AgreementPromptDialog> {
           _actions(),
         ],
       ),
-    );
-  }
-
-  /// 素材当卡片：整张图铺满（上沿猫狗探头 + 奶油卡面），内容摆进卡面空白区。
-  ///
-  /// 几何与裁切都在 [PetPeekCard]（断网接管卡共用同一份，2026-10-20 收敛）。
-  Widget _artCard(String art) {
-    final opaqueBottom = widget.artOpaqueBottom;
-    return PetPeekCard(
-      artAsset: art,
-      artOpaqueBottom: opaqueBottom ?? PetPeekCard.defaultOpaqueBottom,
-      contentTop: widget.artContentTop ?? PetPeekCard.defaultContentTop,
-      footerBottom: widget.artFooterBottom ?? PetPeekCard.defaultFooterBottom,
-      contentTopAligned: widget.artContentTopAligned,
-      contentInsetX:
-          widget.artContentInsetX ?? PetPeekCard.defaultContentInsetX,
-      header: widget.artSplitHeader ? _titleText() : null,
-      headerTop: widget.artHeaderTop,
-      content: widget.artSplitHeader
-          ? _bodyText()
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [_titleText(), const SizedBox(height: 8), _bodyText()],
-            ),
-      footer: _actions(),
     );
   }
 

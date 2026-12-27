@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
@@ -9,12 +10,11 @@ import '../network/network_reachability_controller_notifier.dart';
 import '../theme/pet_tokens.dart';
 import 'pet_action_button.dart';
 import 'pet_app_background.dart';
-import 'pet_peek_card.dart';
 
 import '../theme/pet_typography.dart';
 
 /// 整页断网接管（用户口径 2026-11-02）：**手机没有网络时，当前页面只显示这张失败卡**
-/// ——「萌宠探头」素材卡 + 「网络连接失败，请检查网络后重试」+ 珊瑚胶囊「重试」，
+/// ——提示卡 + 「网络连接失败，请检查网络后重试」+ 珊瑚胶囊「重试」，
 /// 页面自己的内容（货架失败卡、空态、占位读数……）一律不出现。
 ///
 /// 为什么放在 `MaterialApp.builder` 这一层：那里包着整个 `Navigator`，一处接线就能
@@ -167,16 +167,11 @@ class _NetworkOfflineGateState extends ConsumerState<NetworkOfflineGate>
   }
 }
 
-/// 断网接管页本体：整屏不透明的画布底 + 居中一张素材卡。
+/// 断网接管页本体：整屏不透明的画布底 + 居中一张提示卡。
 ///
-/// 卡面语言 2026-10-20 起与登录页「请先同意用户协议和隐私协议」那张提示卡统一：
-/// 「萌宠探头」奶油卡素材当整张卡（[PetPeekCard]），文案与珊瑚胶囊「重试」摆进
-/// 卡面空白区。用户口径 2026-11-02 第四轮：接管页原来只有一行裸文字，观感不对，
-/// 要按福利中心那张失败卡的样子给（重试按钮同时兼作手动出口：点一下转白圈重试一次，
-/// 没网就恢复原状、可以再点——见用户口径 2026-10-20「你点重试起码按钮转个圈然后继续重试」；
-/// 后台的定时探测不动按钮外观，所以不会一直闪）。
-///
-/// 原先那枚 46dp 的 wifi 断线图标已撤掉（素材卡本身就是画面）。
+/// 卡面沿用全 App 居中确认弹窗的 Miuix 面板语言：文案居中，下面是珊瑚胶囊「重试」。
+/// 重试按钮同时兼作手动出口：点一下转白圈重试一次，没网就恢复原状、可以再点；
+/// 后台的定时探测不动按钮外观，所以不会一直闪。
 class _NetworkOfflineStage extends ConsumerWidget {
   const _NetworkOfflineStage({
     required this.retryLoading,
@@ -214,43 +209,43 @@ class _NetworkOfflineStage extends ConsumerWidget {
                 padding.bottom + 24,
               ),
               child: ConstrainedBox(
-                // 与登录页「请先同意用户协议和隐私协议」那张卡同宽（同一个素材模板）。
                 constraints: const BoxConstraints(
                   maxWidth: _OfflineCardStyle.cardWidth,
                 ),
-                child: PetPeekCard(
-                  cardKey: const ValueKey('network-offline-card'),
-                  // 用户口径 2026-10-20：「网络连接失败的提示弹窗的样式不对，使用跟登录时的，
-                  // 未勾选弹窗的那个提醒卡片图片」——卡面换成「萌宠探头」奶油卡模板素材
-                  // （与 `AuthTermsPromptDialog` 同一张图，几何共用 `PetPeekCard`）；
-                  // 原先那枚 46dp 的 wifi 断线图标撤掉，卡面本身就是画面。
-                  artAsset: PetAssets.authTermsCardArt,
-                  // 用户口径 2026-10-20：「文案太靠卡片的左右边缘了」——左右内缩从共享默认的
-                  // 0.135 加到 0.175，文案两侧离卡面边多出约 14dp。
-                  contentInsetX: 0.175,
-                  content: Text(
-                    common.networkUnavailableMessage,
-                    textAlign: TextAlign.center,
-                    textScaler: PetType.fixedTextScaler,
-                    style: _OfflineCardStyle.message,
+                child: Container(
+                  key: const ValueKey('network-offline-card'),
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                  decoration: ShapeDecoration(
+                    color: MiuixTheme.of(context).colors.surfaceVariant,
+                    shape: const MiuixSquircleBorder(
+                      cornerRadius: MiuixDialogDefaults.cornerRadius,
+                    ),
                   ),
-                  // 外面这层 `Row`（min）给按钮**无界主轴**：玻璃面片里是 `Center`，
-                  // 有界宽度下它会撑满可用宽度（与同族失败卡同一处理）。
-                  footer: Row(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PetPrimaryActionButton(
-                        key: const ValueKey('network-offline-retry'),
-                        label: common.retryLabel,
-                        // 点完到探测结束之间转白圈；`loading` 期间按钮自己会挡住点击，
-                        // 所以不会叠请求（与 [_probe] 的在飞守卫是同一件事的两道保险）。
-                        loading: retryLoading,
-                        onTap: onRetry,
-                        height: _OfflineCardStyle.actionHeight,
-                        radius: PetRadius.control,
-                        fontSize: _OfflineCardStyle.actionFontSize,
-                        contentPadding: _OfflineCardStyle.actionPadding,
-                        semanticLabel: common.retryLabel,
+                      Text(
+                        common.networkUnavailableMessage,
+                        textAlign: TextAlign.center,
+                        textScaler: PetType.fixedTextScaler,
+                        style: _OfflineCardStyle.message,
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: PetPrimaryActionButton(
+                          key: const ValueKey('network-offline-retry'),
+                          label: common.retryLabel,
+                          // 点完到探测结束之间转白圈；`loading` 期间按钮自己会挡住点击，
+                          // 所以不会叠请求（与 [_probe] 的在飞守卫是同一件事的两道保险）。
+                          loading: retryLoading,
+                          onTap: onRetry,
+                          height: _OfflineCardStyle.actionHeight,
+                          radius: PetRadius.control,
+                          fontSize: _OfflineCardStyle.actionFontSize,
+                          contentPadding: _OfflineCardStyle.actionPadding,
+                          semanticLabel: common.retryLabel,
+                        ),
                       ),
                     ],
                   ),
@@ -265,12 +260,8 @@ class _NetworkOfflineStage extends ConsumerWidget {
 }
 
 /// 断网接管卡的字面与行动按钮（只服务这张整屏接管卡）。
-///
-/// 2026-10-20 起卡面不再是自绘的暖白卡，而是与登录页「请先同意用户协议和隐私协议」
-/// 共用的「萌宠探头」素材卡（见 [PetPeekCard]）——图标、卡内留白、图标 / 按钮间距
-/// 都交给素材与共享几何，这里只留文案样式、卡片宽度与那颗胶囊。
 abstract final class _OfflineCardStyle {
-  /// 卡片宽度：与 `AuthTermsPromptDialog` 的素材卡同档（同一个模板，宽度一致才像同一张卡）。
+  /// 卡片宽度：与其它居中确认弹窗同档。
   static const cardWidth = 360.0;
 
   /// 失败原因：正文档 + 加粗居中。

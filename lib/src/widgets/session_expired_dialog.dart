@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../app/providers/app_providers.dart';
 import '../auth/auth_messages.dart';
 import 'pet_action_button.dart';
-import 'pet_peek_card.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -134,8 +134,7 @@ class _SessionExpiredDialogState extends State<SessionExpiredDialog>
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: ConstrainedBox(
-                      // 与协议提示卡同一档（`AgreementPromptDialog` 的素材卡宽 360）：
-                      // 同一种图片卡，两处宽度一致才不会一大一小。
+                      // 与其它居中确认弹窗同档的卡片宽度。
                       constraints: const BoxConstraints(maxWidth: 360),
                       child: AnimatedBuilder(
                         animation: _controller,
@@ -194,14 +193,16 @@ class _SessionExpiredCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 用户口径 2026-10-22：「登录已过期的弹窗也要换成那种未同意协议的那种图片卡片」
-    // ——卡片本体换成「萌宠探头」奶油卡模板：与登录页的协议提示（`AuthTermsPromptDialog`）
-    // 用同一张素材、同一套几何（`PetPeekCard`），标题 / 正文摆进卡面空白区，底部一枚整宽的
-    // 「重新登录」。原来的自绘图标、暖白卡面与投影一并下线。
-    return PetPeekCard(
-      cardKey: const ValueKey('session-expired-dialog'),
-      artAsset: PetAssets.authTermsCardArt,
-      content: Column(
+    return Container(
+      key: const ValueKey('session-expired-dialog'),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+      decoration: ShapeDecoration(
+        color: MiuixTheme.of(context).colors.surfaceVariant,
+        shape: const MiuixSquircleBorder(
+          cornerRadius: MiuixDialogDefaults.cornerRadius,
+        ),
+      ),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
@@ -229,18 +230,19 @@ class _SessionExpiredCard extends StatelessWidget {
               letterSpacing: 0,
             ),
           ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: PetDialogActionButton(
+              key: const ValueKey('session-expired-relogin'),
+              label: messages.reloginLabel,
+              primary: true,
+              onTap: onRelogin,
+              fontSize: PetTextSize.body,
+              semanticLabel: messages.reloginLabel,
+            ),
+          ),
         ],
-      ),
-      footer: SizedBox(
-        width: double.infinity,
-        child: PetDialogActionButton(
-          key: const ValueKey('session-expired-relogin'),
-          label: messages.reloginLabel,
-          primary: true,
-          onTap: onRelogin,
-          fontSize: PetTextSize.body,
-          semanticLabel: messages.reloginLabel,
-        ),
       ),
     );
   }
