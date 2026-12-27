@@ -128,6 +128,13 @@ abstract final class PetArchiveCalendarStyle {
   static const double calendarDateFontSize = PetTextSize.body;
   static const double calendarLunarFontSize = 9;
   static const double calendarWeekdayFontSize = 11;
+  static const double calendarRestBadgeSize = 14;
+  static const double calendarRestBadgeFontSize = 9;
+  static const double calendarRestBadgeTop = -1;
+  static const double calendarRestBadgeRight = -6;
+  static const Color calendarMetaAccent = Color(0xFFB45309);
+  static const Color calendarRestDaySoft = Color(0xFFDCFCE7);
+  static const Color calendarRestDayInk = PetColors.success;
   static const double calendarTodayBorderWidth = 1.5;
   static const double calendarEmptyIconSize = 96;
   static const double calendarPickerChevronSize = 16;
@@ -220,6 +227,13 @@ abstract final class PetArchiveCalendarStyle {
     fontSize: calendarWeekdayFontSize,
     fontWeight: PetTextWeight.medium,
     color: PetColors.textTertiary,
+    height: PetTextHeight.single,
+  );
+
+  static const TextStyle calendarRestBadgeStyle = TextStyle(
+    fontSize: calendarRestBadgeFontSize,
+    fontWeight: PetTextWeight.bold,
+    color: calendarRestDayInk,
     height: PetTextHeight.single,
   );
 

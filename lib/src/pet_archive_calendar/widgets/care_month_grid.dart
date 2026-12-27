@@ -10,6 +10,7 @@ import '../care_archive_messages.dart';
 import '../care_archive_models.dart';
 import '../care_archive_queries.dart';
 import '../care_calendar_day_meta.dart';
+import 'care_rest_day_badge.dart';
 
 /// 煤球小日子的月历：周日开头，按当月实际周数铺满整周，前后月补位日期灰显。
 ///
@@ -172,11 +173,12 @@ class _MonthDayCell extends StatelessWidget {
         ? PetColors.text
         : PetColors.textTertiary;
     final semanticDate = isToday
-        ? '${messages.dayLabel(date, today)}，${messages.calendarDaySemantic(date, hasPlan: marks.planned, hasRecord: marks.completed)}'
+        ? '${messages.dayLabel(date, today)}，${messages.calendarDaySemantic(date, hasPlan: marks.planned, hasRecord: marks.completed, isRestDay: meta.isRestDay)}'
         : messages.calendarDaySemantic(
             date,
             hasPlan: marks.planned,
             hasRecord: marks.completed,
+            isRestDay: meta.isRestDay,
           );
     return Semantics(
       button: true,
@@ -194,40 +196,51 @@ class _MonthDayCell extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: Container(
-                    width: PetArchiveCalendarStyle.monthDateBadgeSize,
-                    height: PetArchiveCalendarStyle.monthDateBadgeSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selectedFill
-                          ? PetColors.coral
-                          : isToday
-                          ? PetColors.coralSoft
-                          : Colors.transparent,
-                      shape: BoxShape.circle,
-                      border: isToday
-                          ? Border.all(
-                              color: PetColors.coralLine,
-                              width: PetArchiveCalendarStyle
-                                  .calendarTodayBorderWidth,
-                            )
-                          : null,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        isToday ? messages.todayMark : '${date.day}',
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: PetArchiveCalendarStyle.calendarDateStyle
-                            .copyWith(
-                              color: foreground,
-                              fontWeight: isToday || selected
-                                  ? PetTextWeight.heavy
-                                  : PetTextWeight.medium,
-                            ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: PetArchiveCalendarStyle.monthDateBadgeSize,
+                        height: PetArchiveCalendarStyle.monthDateBadgeSize,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selectedFill
+                              ? PetColors.coral
+                              : isToday
+                              ? PetColors.coralSoft
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                          border: isToday
+                              ? Border.all(
+                                  color: PetColors.coralLine,
+                                  width: PetArchiveCalendarStyle
+                                      .calendarTodayBorderWidth,
+                                )
+                              : null,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isToday ? messages.todayMark : '${date.day}',
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: PetArchiveCalendarStyle.calendarDateStyle
+                                .copyWith(
+                                  color: foreground,
+                                  fontWeight: isToday || selected
+                                      ? PetTextWeight.heavy
+                                      : PetTextWeight.medium,
+                                ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (meta.isRestDay)
+                        Positioned(
+                          top: PetArchiveCalendarStyle.calendarRestBadgeTop,
+                          right: PetArchiveCalendarStyle.calendarRestBadgeRight,
+                          child: CareRestDayBadge(mark: messages.restDayMark),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: PetArchiveCalendarStyle.tinyGap),
@@ -241,7 +254,7 @@ class _MonthDayCell extends StatelessWidget {
                       style: PetArchiveCalendarStyle.calendarLunarStyle
                           .copyWith(
                             color: meta.emphasized && inDisplayedMonth
-                                ? PetColors.text
+                                ? PetArchiveCalendarStyle.calendarMetaAccent
                                 : PetColors.textTertiary,
                           ),
                     ),

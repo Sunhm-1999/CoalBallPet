@@ -194,6 +194,9 @@ final class PetArchiveCalendarMessages {
   String ageYearsLabel(int years) =>
       _en ? '$years ${years == 1 ? 'year' : 'years'}' : '$years 岁';
 
+  String ageMonthsLabel(int months) =>
+      _en ? '$months ${months == 1 ? 'month' : 'months'}' : '$months个月';
+
   String get birthdayNotFilled => _t('生日未填', 'Birthday not filled');
   String get birthdayLabelText => _t('生日', 'Birthday');
 
@@ -415,6 +418,8 @@ final class PetArchiveCalendarMessages {
   String get noDayPlans => _t('这一天没有任务呦～', 'No plans for this day');
   String get noTasksHint => _t('点击 + 号创建任务', 'Tap + to create a task');
   String get todayMark => _t('今', 'T');
+  String get restDayMark => _t('休', 'Off');
+  String get restDaySemantic => _t('法定节假日休息', 'Public holiday');
   String calendarPickerYearLabel(int year) => _en ? '$year' : '$year年';
   String calendarPickerMonthLabel(int month) =>
       _en ? _enMonthsShort[month - 1] : '$month月';
@@ -431,8 +436,10 @@ final class PetArchiveCalendarMessages {
     DateTime date, {
     required bool hasPlan,
     required bool hasRecord,
+    bool isRestDay = false,
   }) {
     final parts = <String>[dateWithWeekday(date)];
+    if (isRestDay) parts.add(restDaySemantic);
     if (hasPlan) parts.add(plansFilter);
     if (hasRecord) parts.add(recordsFilter);
     return parts.join(_en ? ', ' : '，');
