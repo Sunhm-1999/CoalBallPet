@@ -74,6 +74,8 @@ abstract final class PetArchiveCalendarStyle {
     vertical: PetSpacing.s3,
   );
   static const double pickerFieldMinHeight = 48;
+  static const double scheduleRowMinHeight = 56;
+  static const double scheduleRowIconBox = 32;
   static const EdgeInsets sheetPadding = EdgeInsets.fromLTRB(
     PetSpacing.s5,
     PetSpacing.s4,

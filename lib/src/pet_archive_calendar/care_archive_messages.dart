@@ -660,23 +660,18 @@ final class PetArchiveCalendarMessages {
   }
 
   // ---------------------------------------------------------------- 提醒
-  String get remindersEnabledLabel => _t('开启提醒', 'Enable reminders');
   String get reminderOff => _t('未开启提醒', 'Reminders off');
-  String get reminderAtTime => _t('到点', 'At the time');
-  String get reminderOneHour => _t('提前 1 小时', '1 hour before');
-  String get reminderOneDay => _t('提前 1 天', '1 day before');
-  String get reminderThreeDays => _t('提前 3 天', '3 days before');
-  String get reminderCustom => _t('自定义', 'Custom');
-  String reminderCustomDays(int days) => _t('提前 $days 天', '$days days before');
-  String get reminderCustomDaysField =>
-      _t('自定义提前天数（1–30）', 'Days before (1–30)');
-  String get reminderSelectOne =>
-      _t('至少选择一个提醒时间', 'Choose at least one reminder time');
+  String get reminderAtTime => _t('准时提醒', 'On time');
+  String get reminderFiveMinutes => _t('提前5分钟', '5 minutes before');
+  String get reminderThirtyMinutes => _t('提前30分钟', '30 minutes before');
+  String get reminderOneHour => _t('提前1小时', '1 hour before');
+  String get reminderOneDay => _t('提前1天', '1 day before');
+  String get reminderThreeDays => _t('提前3天', '3 days before');
+  String reminderCustomDays(int days) => _t('提前$days天', '$days days before');
   String get reminderTimePassedError => _t(
-    '所选的提醒时间都已过去，请调整预约时间或关闭提醒',
-    'All selected reminder times have passed. Adjust the appointment time or turn reminders off.',
+    '所选的提醒时间已经过去，请调整日程时间或选择更短的提前提醒',
+    'That reminder time has passed. Adjust the schedule time or choose a shorter lead time.',
   );
-  String get reminderCustomRange => _t('请输入 1–30 天', 'Enter 1–30 days');
   String get reminderNoTimeNote =>
       _t('未填具体时间，当天 09:00 提醒', 'No time set: remind at 09:00 that day');
   String get reminderPermissionTitle => _t('开启照护提醒', 'Turn on care reminders');
@@ -720,6 +715,8 @@ final class PetArchiveCalendarMessages {
 
   String reminderOffsetLabel(int minutes) {
     if (minutes == 0) return reminderAtTime;
+    if (minutes == 5) return reminderFiveMinutes;
+    if (minutes == 30) return reminderThirtyMinutes;
     if (minutes == 60) return reminderOneHour;
     if (minutes == 24 * 60) return reminderOneDay;
     if (minutes == 3 * 24 * 60) return reminderThreeDays;
@@ -727,18 +724,20 @@ final class PetArchiveCalendarMessages {
       return reminderCustomDays(minutes ~/ (24 * 60));
     }
     if (minutes % 60 == 0) {
-      return _t('提前 ${minutes ~/ 60} 小时', '${minutes ~/ 60} hours before');
+      return _t('提前${minutes ~/ 60}小时', '${minutes ~/ 60} hours before');
     }
-    return _t('提前 $minutes 分钟', '$minutes minutes before');
+    return _t('提前$minutes分钟', '$minutes minutes before');
   }
 
   // ---------------------------------------------------------------- 重复
   String recurrenceLabel(CareRecurrenceKind kind, int intervalDays) =>
       switch (kind) {
-        CareRecurrenceKind.none => _t('不重复', 'Does not repeat'),
-        CareRecurrenceKind.daily => _t('每天', 'Daily'),
+        CareRecurrenceKind.none => _t('无', 'None'),
+        CareRecurrenceKind.daily => _t('每天', 'Every day'),
+        CareRecurrenceKind.weekdays => _t('每个工作日（周一到周五）', 'Weekdays (Mon–Fri)'),
+        CareRecurrenceKind.weeklySunday => _t('每个周末（周日）', 'Every Sunday'),
+        CareRecurrenceKind.monthly => _t('每月（当前天）', 'Monthly (same day)'),
         CareRecurrenceKind.weekly => _t('每周', 'Weekly'),
-        CareRecurrenceKind.monthly => _t('每月', 'Monthly'),
         CareRecurrenceKind.yearly => _t('每年', 'Yearly'),
         CareRecurrenceKind.everyNDays => _t(
           '每 $intervalDays 天',
@@ -746,15 +745,12 @@ final class PetArchiveCalendarMessages {
         ),
       };
   String recurrenceChoiceLabel(CareRecurrenceKind kind) =>
-      kind == CareRecurrenceKind.everyNDays
-      ? _t('每 N 天', 'Every N days')
-      : recurrenceLabel(kind, 1);
+      recurrenceLabel(kind, 1);
+  String legacyRepeatLabel(String label) =>
+      _t('当前重复：$label（旧规则）', 'Current repeat: $label (legacy)');
   String get repeatEndDateField => _t('结束日期（选填）', 'End date (optional)');
   String get repeatEndDateHint =>
       _t('不设置就持续到手动结束', 'Leave empty to keep repeating until stopped');
-  String get repeatEveryNDaysField =>
-      _t('间隔天数（1–365）', 'Interval in days (1–365)');
-  String get repeatEveryNDaysRange => _t('请输入 1–365 天', 'Enter 1–365 days');
   String get repeatEndBeforeStart =>
       _t('结束日期不能早于开始日期', 'The end date cannot be before the first date.');
   String get repeatUntil => _t('至', 'until');

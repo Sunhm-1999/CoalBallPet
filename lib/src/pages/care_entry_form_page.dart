@@ -150,16 +150,12 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
   late final TextEditingController _noteController;
   late final TextEditingController _locationController;
   late final TextEditingController _customTitleController;
-  late final TextEditingController _everyNController;
-  late final TextEditingController _customDaysController;
 
   CareDewormingKind? _dewormingKind;
   CareGroomingKind? _groomingKind;
   DateTime? _medicationEndDate;
 
-  bool _remindersEnabled = false;
-  final Set<int> _standardReminderOffsets = <int>{};
-  bool _customReminderEnabled = false;
+  int _reminderMinutes = 0;
   CareRecurrenceKind _recurrence = CareRecurrenceKind.none;
   DateTime? _repeatEndDate;
 
@@ -206,12 +202,9 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
     _noteController = _textController('');
     _locationController = _textController('');
     _customTitleController = _textController('');
-    _everyNController = _textController('');
-    _customDaysController = _textController('');
 
     if (_planMode) {
-      _remindersEnabled = true;
-      _standardReminderOffsets.add(0);
+      _reminderMinutes = 0;
       _recurrence = CareRecurrenceKind.none;
       _repeatEndDate = null;
     }
@@ -239,8 +232,6 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
       _noteController,
       _locationController,
       _customTitleController,
-      _everyNController,
-      _customDaysController,
     ]) {
       controller.dispose();
     }
@@ -312,50 +303,28 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
               const SizedBox(height: PetArchiveCalendarStyle.blockGap),
               CareFormSection(
                 title: messages.reminderTitle,
+                icon: LucideIcons.bell,
                 children: [
                   CareReminderEditor(
                     messages: messages,
-                    enabled: _remindersEnabled,
-                    standardOffsets: _standardReminderOffsets,
-                    customEnabled: _customReminderEnabled,
-                    customDaysController: _customDaysController,
-                    hasSelection: _currentReminderOffsets().isNotEmpty,
+                    selectedMinutes: _reminderMinutes,
+                    onChanged: (minutes) => setState(() {
+                      _reminderMinutes = minutes;
+                      _reminderError = null;
+                    }),
                     errorText: _reminderError,
                     showNoTimeNote: _minutes == null,
-                    onToggleEnabled: () => setState(() {
-                      _remindersEnabled = !_remindersEnabled;
-                      if (_remindersEnabled &&
-                          _standardReminderOffsets.isEmpty &&
-                          !_customReminderEnabled) {
-                        _standardReminderOffsets.add(0);
-                      }
-                      _reminderError = null;
-                    }),
-                    onToggleStandard: (offset) => setState(() {
-                      if (!_standardReminderOffsets.remove(offset)) {
-                        _standardReminderOffsets.add(offset);
-                      }
-                      _reminderError = null;
-                    }),
-                    onToggleCustom: () => setState(() {
-                      _customReminderEnabled = !_customReminderEnabled;
-                      if (_customReminderEnabled &&
-                          _customDaysController.text.trim().isEmpty) {
-                        _customDaysController.text = '1';
-                      }
-                      _reminderError = null;
-                    }),
                   ),
                 ],
               ),
               const SizedBox(height: PetArchiveCalendarStyle.blockGap),
               CareFormSection(
                 title: messages.repeatTitle,
+                icon: LucideIcons.repeat,
                 children: [
                   CareRecurrenceEditor(
                     messages: messages,
                     recurrence: _recurrence,
-                    everyNController: _everyNController,
                     repeatEndDate: _repeatEndDate,
                     repeatEndError: _repeatEndError,
                     onRecurrenceChanged: (kind) => setState(() {
@@ -798,18 +767,6 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
     });
   }
 
-  List<int> _currentReminderOffsets() {
-    if (!_remindersEnabled) return const <int>[];
-    final values = <int>{..._standardReminderOffsets};
-    if (_customReminderEnabled) {
-      final days = int.tryParse(_customDaysController.text.trim());
-      if (days != null && days >= 1 && days <= 30) {
-        values.add(days * 24 * 60);
-      }
-    }
-    return values.toList()..sort();
-  }
-
   Future<void> _save(PetArchiveCalendarMessages messages) async {
     if (_saving) return;
     final formValid = _formKey.currentState?.validate() ?? true;
@@ -844,17 +801,9 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
             _repeatEndDate!.isBefore(enteredDate)
         ? messages.repeatEndBeforeStart
         : null;
-    final offsets = _currentReminderOffsets();
-    final selectionError =
-        _planMode &&
-            _remindersEnabled &&
-            offsets.isEmpty &&
-            (!_customReminderEnabled ||
-                _customDaysController.text.trim().isEmpty)
-        ? messages.reminderSelectOne
-        : null;
+    final offsets = <int>[_reminderMinutes];
     String? reminderTimeError;
-    if (_planMode && _remindersEnabled && offsets.isNotEmpty) {
+    if (_planMode) {
       final now = ref.read(appClockProvider)().toLocal();
       final baseMinutes = _minutes ?? 9 * 60;
       final baseAt = DateTime(
@@ -871,7 +820,7 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
         reminderTimeError = messages.reminderTimePassedError;
       }
     }
-    final reminderError = selectionError ?? reminderTimeError;
+    final reminderError = reminderTimeError;
     setState(() {
       _dateError = dateError;
       _dewormingKindError = dewormingError;
@@ -893,7 +842,7 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
     }
     setState(() => _saving = true);
 
-    if (_planMode && _remindersEnabled) {
+    if (_planMode) {
       await ensureCareNotificationPermission(context, ref);
       if (!mounted) return;
     }
@@ -930,7 +879,6 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
     if (!mounted) return;
 
     final details = _buildDetails(photoPath: photoPath);
-    final intervalDays = int.tryParse(_everyNController.text.trim()) ?? 1;
     bool saved;
     if (_planMode) {
       saved = await ref
@@ -941,10 +889,10 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
             plannedDate: enteredDate,
             plannedMinutes: _minutes,
             details: details,
-            remindersEnabled: _remindersEnabled,
+            remindersEnabled: true,
             reminderMinutesBefore: offsets,
             recurrence: _recurrence,
-            intervalDays: intervalDays,
+            intervalDays: 1,
             recurrenceEndDate: _recurrence.repeats ? _repeatEndDate : null,
           );
     } else {

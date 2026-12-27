@@ -463,6 +463,14 @@ class CarePetNoneChoice extends StatelessWidget {
                   ),
                 ),
               ),
+              if (selected) ...[
+                const SizedBox(width: PetArchiveCalendarStyle.tinyGap),
+                const Icon(
+                  LucideIcons.circleCheck,
+                  size: PetArchiveCalendarStyle.iconSmall,
+                  color: PetColors.coralDeep,
+                ),
+              ],
             ],
           ),
         ),

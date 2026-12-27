@@ -80,8 +80,11 @@ enum CareGroomingKind {
 enum CareRecurrenceKind {
   none('none'),
   daily('daily'),
-  weekly('weekly'),
+  weekdays('weekdays'),
+  weeklySunday('weekly_sunday'),
   monthly('monthly'),
+  // 以下为旧版本已经写入本机的重复方式，只用于兼容读取，不再出现在编辑选项里。
+  weekly('weekly'),
   yearly('yearly'),
   everyNDays('every_n_days');
 
@@ -91,6 +94,11 @@ enum CareRecurrenceKind {
 
   bool get repeats => this != CareRecurrenceKind.none;
 
+  bool get isLegacy =>
+      this == CareRecurrenceKind.weekly ||
+      this == CareRecurrenceKind.yearly ||
+      this == CareRecurrenceKind.everyNDays;
+
   static CareRecurrenceKind fromWireName(String? value) {
     for (final kind in CareRecurrenceKind.values) {
       if (kind.wireName == value) return kind;
@@ -98,6 +106,16 @@ enum CareRecurrenceKind {
     return CareRecurrenceKind.none;
   }
 }
+
+/// 编辑日程里可选的重复方式：无、每天、工作日、每周日、每月。
+const List<CareRecurrenceKind> careScheduleRecurrenceOptions =
+    <CareRecurrenceKind>[
+      CareRecurrenceKind.none,
+      CareRecurrenceKind.daily,
+      CareRecurrenceKind.weekdays,
+      CareRecurrenceKind.weeklySunday,
+      CareRecurrenceKind.monthly,
+    ];
 
 enum CareNeuterStatus {
   unknown('unknown'),
@@ -484,6 +502,44 @@ final class CareSeries {
         return anchor;
       case CareRecurrenceKind.daily:
         return DateTime(anchor.year, anchor.month, anchor.day + step);
+      case CareRecurrenceKind.weekdays:
+        if (step == 0) return anchor;
+        var start = anchor;
+        var remaining = step;
+        if (anchor.weekday == DateTime.saturday ||
+            anchor.weekday == DateTime.sunday) {
+          // 起始日仍保留为第一场，之后的场次从下一个工作日起算。
+          start = _nextWeekday(anchor);
+          remaining -= 1;
+          if (remaining == 0) return start;
+        }
+        final weeks = remaining ~/ 5;
+        final extraDays = remaining % 5;
+        var date = DateTime(start.year, start.month, start.day + weeks * 7);
+        var added = 0;
+        while (added < extraDays) {
+          date = DateTime(date.year, date.month, date.day + 1);
+          if (date.weekday != DateTime.saturday &&
+              date.weekday != DateTime.sunday) {
+            added += 1;
+          }
+        }
+        return date;
+      case CareRecurrenceKind.weeklySunday:
+        if (step == 0) return anchor;
+        if (anchor.weekday == DateTime.sunday) {
+          return DateTime(anchor.year, anchor.month, anchor.day + step * 7);
+        }
+        final firstSunday = DateTime(
+          anchor.year,
+          anchor.month,
+          anchor.day + (7 - anchor.weekday),
+        );
+        return DateTime(
+          firstSunday.year,
+          firstSunday.month,
+          firstSunday.day + (step - 1) * 7,
+        );
       case CareRecurrenceKind.weekly:
         return DateTime(anchor.year, anchor.month, anchor.day + step * 7);
       case CareRecurrenceKind.everyNDays:
@@ -557,6 +613,14 @@ final class CareSeries {
           : endedAtIndex as int?,
     );
   }
+}
+
+DateTime _nextWeekday(DateTime date) {
+  var next = DateTime(date.year, date.month, date.day + 1);
+  while (next.weekday == DateTime.saturday || next.weekday == DateTime.sunday) {
+    next = DateTime(next.year, next.month, next.day + 1);
+  }
+  return next;
 }
 
 final class PetNeuterInfo {

@@ -371,7 +371,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
 
   /// 煤球小日子的快捷记录：内容 + 类型 + 日期时间 + 零到多只宠物。
   ///
-  /// 过去日期写入实际发生日期；今天或以后写入计划日期。不创建提醒或重复系列。
+  /// 过去日期写入实际发生日期；今天或以后写入计划日期。默认准时提醒，不创建重复系列。
   Future<bool> createCalendarEntry({
     required String title,
     required CareEntryType type,
@@ -404,6 +404,8 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         actualDate: isPast ? day : null,
         actualMinutes: isPast ? normalizedMinutes : null,
         details: CareEntryDetails(customTitle: text),
+        remindersEnabled: true,
+        reminderMinutesBefore: const <int>[0],
         quickTypeId: quickTypeId,
         quickTypeLabel: quickTypeLabel,
         createdAt: now,

@@ -313,17 +313,12 @@ class _ScheduleEditor extends ConsumerStatefulWidget {
 }
 
 class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _contentController;
-  late final TextEditingController _everyNController;
-  late final TextEditingController _customDaysController;
 
   late DateTime _date;
   int? _startMinutes;
   int? _endMinutes;
-  bool _remindersEnabled = false;
-  final Set<int> _standardReminderOffsets = <int>{};
-  bool _customReminderEnabled = false;
+  int _reminderMinutes = 0;
   CareRecurrenceKind _recurrence = CareRecurrenceKind.none;
   DateTime? _repeatEndDate;
   final Set<String> _selectedPetIds = <String>{};
@@ -350,48 +345,36 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
         selection: TextSelection.collapsed(offset: initialContent.length),
       ),
     );
-    _everyNController = TextEditingController(
-      text: widget.series == null ? '' : '${widget.series!.intervalDays}',
-    );
-    _customDaysController = TextEditingController();
     _date = dateOnly(entry.displayDate ?? ref.read(careTodayProvider));
     _startMinutes = entry.displayMinutes;
     _endMinutes = entry.endMinutes;
     _selectedPetIds.addAll(entry.petIds);
-    _remindersEnabled = entry.remindersEnabled;
-    for (final offset in entry.reminderMinutesBefore) {
-      if (careStandardReminderOptionList.contains(offset)) {
-        _standardReminderOffsets.add(offset);
-      } else if (offset > 0 && offset % (24 * 60) == 0) {
-        _customReminderEnabled = true;
-        _customDaysController.text = '${offset ~/ (24 * 60)}';
-      }
-    }
-    if (_remindersEnabled && entry.reminderMinutesBefore.isEmpty) {
-      _standardReminderOffsets.add(0);
-    }
+    _reminderMinutes = _initialReminderMinutes(entry);
     _recurrence = widget.series?.recurrence ?? CareRecurrenceKind.none;
     _repeatEndDate = widget.series?.endDate;
+  }
+
+  int _initialReminderMinutes(CareEntry entry) {
+    if (!entry.remindersEnabled || entry.reminderMinutesBefore.isEmpty) {
+      return 0;
+    }
+    final first = entry.reminderMinutesBefore.first;
+    var best = careReminderChoiceMinutes.first;
+    var bestDistance = (best - first).abs();
+    for (final option in careReminderChoiceMinutes.skip(1)) {
+      final distance = (option - first).abs();
+      if (distance < bestDistance) {
+        best = option;
+        bestDistance = distance;
+      }
+    }
+    return best;
   }
 
   @override
   void dispose() {
     _contentController.dispose();
-    _everyNController.dispose();
-    _customDaysController.dispose();
     super.dispose();
-  }
-
-  List<int> _currentReminderOffsets() {
-    if (!_remindersEnabled) return const <int>[];
-    final values = <int>{..._standardReminderOffsets};
-    if (_customReminderEnabled) {
-      final days = int.tryParse(_customDaysController.text.trim());
-      if (days != null && days >= 1 && days <= 30) {
-        values.add(days * 24 * 60);
-      }
-    }
-    return values.toList()..sort();
   }
 
   Future<void> _pickDate(PetArchiveCalendarMessages messages) async {
@@ -497,7 +480,6 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
 
   Future<void> _save(PetArchiveCalendarMessages messages) async {
     if (_saving) return;
-    final formValid = _formKey.currentState?.validate() ?? true;
     final content = _contentController.text.trim();
     final date = dateOnly(_date);
     final start = normalizeMinuteOfDay(_startMinutes);
@@ -505,34 +487,25 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
     final endError = start != null && end != null && end < start
         ? messages.endTimeBeforeStart
         : null;
-    final offsets = _currentReminderOffsets();
-    final selectionError =
-        _remindersEnabled &&
-            offsets.isEmpty &&
-            (!_customReminderEnabled ||
-                _customDaysController.text.trim().isEmpty)
-        ? messages.reminderSelectOne
-        : null;
-    String? reminderTimeError;
-    if (_remindersEnabled && offsets.isNotEmpty) {
-      final now = ref.read(appClockProvider)().toLocal();
-      final baseMinutes = start ?? 9 * 60;
-      final baseAt = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        baseMinutes ~/ 60,
-        baseMinutes % 60,
+    final offsets = <int>[_reminderMinutes];
+    final now = ref.read(appClockProvider)().toLocal();
+    final baseMinutes = start ?? 9 * 60;
+    final baseAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      baseMinutes ~/ 60,
+      baseMinutes % 60,
+    );
+    var hasFutureReminder = false;
+    if (baseAt.isAfter(now)) {
+      hasFutureReminder = offsets.any(
+        (minutes) => baseAt.subtract(Duration(minutes: minutes)).isAfter(now),
       );
-      if (baseAt.isAfter(now)) {
-        final hasFutureReminder = offsets.any(
-          (minutes) => baseAt.subtract(Duration(minutes: minutes)).isAfter(now),
-        );
-        if (!hasFutureReminder) {
-          reminderTimeError = messages.reminderTimePassedError;
-        }
-      }
     }
+    final reminderTimeError = baseAt.isAfter(now) && !hasFutureReminder
+        ? messages.reminderTimePassedError
+        : null;
     final repeatEndError =
         _recurrence.repeats &&
             _repeatEndDate != null &&
@@ -542,23 +515,21 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
     setState(() {
       _contentError = content.isEmpty ? messages.quickAddContentRequired : null;
       _endTimeError = endError;
-      _reminderError = selectionError ?? reminderTimeError;
+      _reminderError = reminderTimeError;
       _repeatEndError = repeatEndError;
       _saveError = null;
     });
-    if (!formValid ||
-        content.isEmpty ||
+    if (content.isEmpty ||
         endError != null ||
-        _reminderError != null ||
+        reminderTimeError != null ||
         repeatEndError != null) {
       return;
     }
     setState(() => _saving = true);
-    if (_remindersEnabled) {
+    if (hasFutureReminder) {
       await ensureCareNotificationPermission(context, ref);
       if (!mounted) return;
     }
-    final intervalDays = int.tryParse(_everyNController.text.trim()) ?? 1;
     final saved = await ref
         .read(careArchiveProvider.notifier)
         .updateSchedule(
@@ -568,10 +539,10 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
           startMinutes: start,
           endMinutes: end,
           petIds: _selectedPetIds.toList(growable: false),
-          remindersEnabled: _remindersEnabled,
+          remindersEnabled: true,
           reminderMinutesBefore: offsets,
           recurrence: _recurrence,
-          intervalDays: intervalDays,
+          intervalDays: widget.series?.intervalDays ?? 1,
           recurrenceEndDate: _recurrence.repeats ? _repeatEndDate : null,
         );
     if (!mounted) return;
@@ -591,188 +562,334 @@ class _ScheduleEditorState extends ConsumerState<_ScheduleEditor> {
     final pets = ref.watch(homePetsProvider);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final hasSeries = widget.series != null;
-    return Form(
-      key: _formKey,
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                PetArchiveCalendarStyle.pageGutter,
-                PetArchiveCalendarStyle.smallGap,
-                PetArchiveCalendarStyle.pageGutter,
-                PetArchiveCalendarStyle.blockGap,
+    final legacyLabel = _recurrence.isLegacy
+        ? messages.recurrenceLabel(
+            _recurrence,
+            widget.series?.intervalDays ?? 1,
+          )
+        : null;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              PetArchiveCalendarStyle.pageGutter,
+              PetArchiveCalendarStyle.blockGap,
+              PetArchiveCalendarStyle.pageGutter,
+              PetArchiveCalendarStyle.sectionGap,
+            ),
+            children: [
+              _ContentEditor(
+                controller: _contentController,
+                messages: messages,
+                errorText: _contentError,
+                onChanged: (_) {
+                  if (_contentError != null) {
+                    setState(() => _contentError = null);
+                  }
+                },
               ),
-              children: [
-                _ContentEditor(
-                  controller: _contentController,
-                  messages: messages,
-                  errorText: _contentError,
-                  onChanged: (_) {
-                    if (_contentError != null) {
-                      setState(() => _contentError = null);
-                    }
-                  },
-                ),
-                const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-                CareFormSection(
-                  title: messages.scheduleSettingsTitle,
-                  children: [
-                    CarePickerField(
-                      label: messages.scheduleDateLabel,
-                      value: messages.dateFull(_date),
-                      icon: LucideIcons.calendar,
-                      onTap: () => unawaited(_pickDate(messages)),
-                      semanticLabel: messages.selectDateSemantic,
-                    ),
-                    CarePickerField(
-                      label: messages.startTimeLabel,
-                      value: _startMinutes == null
-                          ? messages.allDay
-                          : messages.timeLabel(_startMinutes!),
-                      icon: LucideIcons.clock,
-                      onTap: () => unawaited(_pickStartTime(messages)),
-                      onClear: _startMinutes == null ? null : _clearStartTime,
-                      clearLabel: messages.clearTime,
-                      semanticLabel: messages.selectTimeSemantic,
-                    ),
-                    CarePickerField(
-                      label: messages.endTimeLabel,
-                      value: _endMinutes == null
-                          ? messages.notFilled
-                          : messages.timeLabel(_endMinutes!),
-                      icon: LucideIcons.clock,
-                      onTap: () => unawaited(_pickEndTime(messages)),
-                      onClear: _endMinutes == null
-                          ? null
-                          : () => setState(() {
-                              _endMinutes = null;
-                              _endTimeError = null;
-                            }),
-                      clearLabel: messages.clearTime,
-                      errorText: _endTimeError,
-                      semanticLabel: messages.selectTimeSemantic,
-                    ),
-                    CareReminderEditor(
-                      messages: messages,
-                      title: messages.reminderMethodLabel,
-                      enabled: _remindersEnabled,
-                      standardOffsets: _standardReminderOffsets,
-                      customEnabled: _customReminderEnabled,
-                      customDaysController: _customDaysController,
-                      hasSelection: _currentReminderOffsets().isNotEmpty,
-                      errorText: _reminderError,
-                      showNoTimeNote: _startMinutes == null,
-                      onToggleEnabled: () => setState(() {
-                        _remindersEnabled = !_remindersEnabled;
-                        if (_remindersEnabled &&
-                            _standardReminderOffsets.isEmpty &&
-                            !_customReminderEnabled) {
-                          _standardReminderOffsets.add(0);
-                        }
-                        _reminderError = null;
-                      }),
-                      onToggleStandard: (offset) => setState(() {
-                        if (!_standardReminderOffsets.remove(offset)) {
-                          _standardReminderOffsets.add(offset);
-                        }
-                        _reminderError = null;
-                      }),
-                      onToggleCustom: () => setState(() {
-                        _customReminderEnabled = !_customReminderEnabled;
-                        if (_customReminderEnabled &&
-                            _customDaysController.text.trim().isEmpty) {
-                          _customDaysController.text = '1';
-                        }
-                        _reminderError = null;
-                      }),
-                    ),
-                    const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-                    CareRecurrenceEditor(
-                      messages: messages,
-                      title: messages.repeatMethodLabel,
-                      recurrence: _recurrence,
-                      everyNController: _everyNController,
-                      repeatEndDate: _repeatEndDate,
-                      repeatEndError: _repeatEndError,
-                      showScopeHint: hasSeries,
-                      onRecurrenceChanged: (kind) => setState(() {
-                        _recurrence = kind;
-                        _repeatEndError = null;
-                      }),
-                      onPickRepeatEndDate: () =>
-                          unawaited(_pickRepeatEndDate(messages)),
-                      onClearRepeatEndDate: () => setState(() {
-                        _repeatEndDate = null;
-                        _repeatEndError = null;
-                      }),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-                CareFormSection(
-                  title: messages.affectedPetsLabel,
-                  children: [
-                    Wrap(
-                      spacing: PetArchiveCalendarStyle.smallGap,
-                      runSpacing: PetArchiveCalendarStyle.smallGap,
-                      children: [
-                        CarePetNoneChoice(
-                          label: messages.unassignedPetLabel,
-                          selected: _selectedPetIds.isEmpty,
-                          onTap: () => setState(_selectedPetIds.clear),
-                        ),
-                        for (final pet in pets)
-                          CarePetChoiceChip(
-                            pet: pet,
-                            selected: _selectedPetIds.contains(pet.petId),
-                            onTap: () => setState(() {
-                              if (!_selectedPetIds.remove(pet.petId)) {
-                                _selectedPetIds.add(pet.petId);
-                              }
-                            }),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-                if (_saveError != null) ...[
+              const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+              CareFormSection(
+                title: messages.scheduleSettingsTitle,
+                icon: LucideIcons.slidersHorizontal,
+                children: [
+                  _SchedulePickerRow(
+                    icon: LucideIcons.calendarDays,
+                    label: messages.scheduleDateLabel,
+                    value: messages.dateFull(_date),
+                    onTap: () => unawaited(_pickDate(messages)),
+                  ),
+                  const _ScheduleDivider(),
+                  _SchedulePickerRow(
+                    icon: LucideIcons.clock,
+                    label: messages.startTimeLabel,
+                    value: _startMinutes == null
+                        ? messages.allDay
+                        : messages.timeLabel(_startMinutes!),
+                    onTap: () => unawaited(_pickStartTime(messages)),
+                    onClear: _startMinutes == null ? null : _clearStartTime,
+                    clearLabel: messages.clearTime,
+                  ),
+                  const _ScheduleDivider(),
+                  _SchedulePickerRow(
+                    icon: LucideIcons.clock,
+                    label: messages.endTimeLabel,
+                    value: _endMinutes == null
+                        ? messages.notFilled
+                        : messages.timeLabel(_endMinutes!),
+                    onTap: () => unawaited(_pickEndTime(messages)),
+                    onClear: _endMinutes == null
+                        ? null
+                        : () => setState(() {
+                            _endMinutes = null;
+                            _endTimeError = null;
+                          }),
+                    clearLabel: messages.clearTime,
+                    errorText: _endTimeError,
+                  ),
                   const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-                  Text(
-                    _saveError!,
-                    textAlign: TextAlign.center,
-                    style: PetArchiveCalendarStyle.errorStyle,
+                  const _ScheduleDivider(),
+                  const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+                  CareReminderEditor(
+                    messages: messages,
+                    title: messages.reminderMethodLabel,
+                    icon: LucideIcons.bell,
+                    selectedMinutes: _reminderMinutes,
+                    errorText: _reminderError,
+                    showNoTimeNote: _startMinutes == null,
+                    onChanged: (minutes) => setState(() {
+                      _reminderMinutes = minutes;
+                      _reminderError = null;
+                    }),
+                  ),
+                  const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+                  const _ScheduleDivider(),
+                  const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+                  CareRecurrenceEditor(
+                    messages: messages,
+                    title: messages.repeatMethodLabel,
+                    icon: LucideIcons.repeat,
+                    recurrence: _recurrence,
+                    legacyLabel: legacyLabel,
+                    repeatEndDate: _repeatEndDate,
+                    repeatEndError: _repeatEndError,
+                    showScopeHint: hasSeries,
+                    onRecurrenceChanged: (kind) => setState(() {
+                      _recurrence = kind;
+                      _repeatEndError = null;
+                    }),
+                    onPickRepeatEndDate: () =>
+                        unawaited(_pickRepeatEndDate(messages)),
+                    onClearRepeatEndDate: () => setState(() {
+                      _repeatEndDate = null;
+                      _repeatEndError = null;
+                    }),
                   ),
                 ],
+              ),
+              const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+              CareFormSection(
+                title: messages.affectedPetsLabel,
+                icon: LucideIcons.pawPrint,
+                children: [
+                  Text(messages.quickAddPetsHint, style: PetTypography.caption),
+                  const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+                  Wrap(
+                    spacing: PetArchiveCalendarStyle.smallGap,
+                    runSpacing: PetArchiveCalendarStyle.smallGap,
+                    children: [
+                      CarePetNoneChoice(
+                        label: messages.unassignedPetLabel,
+                        selected: _selectedPetIds.isEmpty,
+                        onTap: () => setState(_selectedPetIds.clear),
+                      ),
+                      for (final pet in pets)
+                        CarePetChoiceChip(
+                          pet: pet,
+                          selected: _selectedPetIds.contains(pet.petId),
+                          onTap: () => setState(() {
+                            if (!_selectedPetIds.remove(pet.petId)) {
+                              _selectedPetIds.add(pet.petId);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              if (_saveError != null) ...[
+                const SizedBox(height: PetArchiveCalendarStyle.blockGap),
+                Text(
+                  _saveError!,
+                  textAlign: TextAlign.center,
+                  style: PetArchiveCalendarStyle.errorStyle,
+                ),
               ],
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+            PetArchiveCalendarStyle.pageGutter,
+            PetArchiveCalendarStyle.smallGap,
+            PetArchiveCalendarStyle.pageGutter,
+            PetArchiveCalendarStyle.smallGap + bottom,
+          ),
+          decoration: const BoxDecoration(
+            color: PetColors.surface,
+            border: Border(
+              top: BorderSide(
+                color: PetColors.surfaceBorder,
+                width: PetArchiveCalendarStyle.borderWidth,
+              ),
             ),
           ),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-              PetArchiveCalendarStyle.pageGutter,
-              PetArchiveCalendarStyle.smallGap,
-              PetArchiveCalendarStyle.pageGutter,
-              PetArchiveCalendarStyle.smallGap + bottom,
-            ),
-            decoration: const BoxDecoration(
-              color: PetColors.surface,
-              border: Border(
-                top: BorderSide(
-                  color: PetColors.surfaceBorder,
-                  width: PetArchiveCalendarStyle.borderWidth,
+          child: PetFlatButton(
+            label: messages.save,
+            onTap: _saving ? null : () => unawaited(_save(messages)),
+            loading: _saving,
+            expand: true,
+            height: PetSizes.controlLarge,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScheduleDivider extends StatelessWidget {
+  const _ScheduleDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Divider(
+      height: PetArchiveCalendarStyle.borderWidth,
+      thickness: PetArchiveCalendarStyle.borderWidth,
+      color: PetColors.surfaceBorder,
+    );
+  }
+}
+
+class _SchedulePickerRow extends StatelessWidget {
+  const _SchedulePickerRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.onClear,
+    this.clearLabel,
+    this.errorText,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+  final String? clearLabel;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: '$label，$value',
+                child: PetPressable(
+                  onTap: onTap,
+                  borderRadius: PetRadius.control,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: PetArchiveCalendarStyle.scheduleRowMinHeight,
+                    ),
+                    child: Row(
+                      children: [
+                        _ScheduleSettingIcon(icon: icon),
+                        const SizedBox(width: PetSpacing.s3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                label,
+                                style: PetTypography.caption.copyWith(
+                                  color: PetColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(
+                                height: PetArchiveCalendarStyle.tinyGap,
+                              ),
+                              Text(
+                                value,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: PetTypography.body.copyWith(
+                                  color: PetColors.text,
+                                  fontWeight: PetTextWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (onClear == null) ...[
+                          const SizedBox(
+                            width: PetArchiveCalendarStyle.smallGap,
+                          ),
+                          const Icon(
+                            LucideIcons.chevronRight,
+                            size: PetArchiveCalendarStyle.iconSmall,
+                            color: PetColors.textTertiary,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-            child: PetFlatButton(
-              label: messages.save,
-              onTap: _saving ? null : () => unawaited(_save(messages)),
-              loading: _saving,
-              expand: true,
-              height: PetSizes.controlLarge,
+            if (onClear != null) ...[
+              const SizedBox(width: PetArchiveCalendarStyle.tightGap),
+              Semantics(
+                button: true,
+                label: clearLabel ?? '',
+                child: PetPressable(
+                  onTap: onClear,
+                  borderRadius: PetRadius.control,
+                  child: const SizedBox.square(
+                    dimension: PetArchiveCalendarStyle.touchTarget,
+                    child: Icon(
+                      LucideIcons.x,
+                      size: PetArchiveCalendarStyle.icon,
+                      color: PetColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(
+              top: PetArchiveCalendarStyle.tightGap,
+              left: PetArchiveCalendarStyle.scheduleRowIconBox + PetSpacing.s3,
             ),
+            child: Text(errorText!, style: PetArchiveCalendarStyle.errorStyle),
           ),
-        ],
+      ],
+    );
+  }
+}
+
+class _ScheduleSettingIcon extends StatelessWidget {
+  const _ScheduleSettingIcon({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: PetArchiveCalendarStyle.scheduleRowIconBox,
+        height: PetArchiveCalendarStyle.scheduleRowIconBox,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: PetColors.peach,
+          borderRadius: BorderRadius.circular(PetRadius.sm),
+        ),
+        child: Icon(
+          icon,
+          size: PetArchiveCalendarStyle.iconSmall,
+          color: PetColors.coralDeep,
+        ),
       ),
     );
   }
@@ -793,44 +910,32 @@ class _ContentEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: PetArchiveCalendarStyle.cardPadding,
-      decoration: PetArchiveCalendarStyle.cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(messages.quickAddContentLabel, style: PetTypography.label),
-          const SizedBox(height: PetArchiveCalendarStyle.smallGap),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            minLines: 4,
-            maxLines: null,
-            textAlignVertical: TextAlignVertical.top,
-            onChanged: onChanged,
-            style: PetTypography.bodyLarge.copyWith(
-              color: PetColors.text,
-              fontWeight: PetTextWeight.medium,
-              height: PetTextHeight.body,
-            ),
-            decoration: InputDecoration(
-              hintText: messages.quickAddContentHint,
-              hintStyle: PetTypography.bodyLarge.copyWith(
-                color: PetColors.textTertiary,
-                fontWeight: PetTextWeight.regular,
-              ),
-              border: InputBorder.none,
-              isCollapsed: true,
-              contentPadding: EdgeInsets.zero,
-            ),
+    return CareFormSection(
+      title: messages.quickAddContentLabel,
+      icon: LucideIcons.notebookPen,
+      children: [
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          minLines: 4,
+          maxLines: null,
+          textAlignVertical: TextAlignVertical.top,
+          onChanged: onChanged,
+          style: PetTypography.bodyLarge.copyWith(
+            color: PetColors.text,
+            fontWeight: PetTextWeight.medium,
+            height: PetTextHeight.body,
           ),
-          if (errorText != null) ...[
-            const SizedBox(height: PetArchiveCalendarStyle.tightGap),
-            Text(errorText!, style: PetArchiveCalendarStyle.errorStyle),
-          ],
-        ],
-      ),
+          decoration:
+              careInputDecoration(
+                hintText: messages.quickAddContentHint,
+              ).copyWith(
+                contentPadding: PetArchiveCalendarStyle.fieldTextPadding,
+                errorText: errorText,
+              ),
+        ),
+      ],
     );
   }
 }
