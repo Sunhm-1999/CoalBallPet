@@ -110,11 +110,12 @@ class PetBreedPickerPage extends StatefulWidget {
     required this.onBack,
     required this.onSelected,
     this.species,
-    this.ageStage,
     this.messages = const FirstUseMessageCatalog.chinese(),
     this.creationWizard = false,
     this.onNext,
-    this.onCameraRecognize,
+    this.backSemanticLabel,
+    this.subtitle,
+    this.belowHeader,
     super.key,
   });
 
@@ -138,13 +139,6 @@ class PetBreedPickerPage extends StatefulWidget {
   /// （建档页不传 = 默认选中 [petType]，两张都可点）。
   final PetBreedSpecies? species;
 
-  /// 当前的**年龄阶段**（服务端文案：`年幼` / `成年`；`null` / `无法判断` = 没判断出年龄）。
-  ///
-  /// ⚠ 2026-11-02 起**这一页完全不用它**（用户口径：品种里不带年龄——页内的「幼年 / 成年」
-  /// 筛选已删，年龄档条目也不再进选项，见 `_visibleOptions`）。字段暂时保留，只是为了让调用点
-  /// 语义不变、避免同一轮改动里连带改调用方；等调用点一并清理时再删。
-  final String? ageStage;
-
   /// 页面文案与展示语言；默认中文，保持既有调用点与测试的中文口径。
   final FirstUseMessageCatalog messages;
 
@@ -157,8 +151,14 @@ class PetBreedPickerPage extends StatefulWidget {
   /// 向导模式底部的「下一步」；是否允许空选由调用方校验并提示。
   final VoidCallback? onNext;
 
-  /// 向导模式底部的「拍照识别」。
-  final VoidCallback? onCameraRecognize;
+  /// 返回键语义覆盖。继续完善流程里用通用的「返回」，不再沿用建档向导的说法。
+  final String? backSemanticLabel;
+
+  /// 可选的页头副标题（继续完善流程显示「第 N 步 / 共 5 步」）。
+  final String? subtitle;
+
+  /// 页头与搜索框之间的可选内容（继续完善流程放步骤条）。
+  final Widget? belowHeader;
 
   final VoidCallback onBack;
   final void Function(PetBreedSpecies species, String breed) onSelected;
@@ -319,12 +319,25 @@ class _PetBreedPickerPageState extends State<PetBreedPickerPage> {
                   height: _pickerHeaderHeight,
                   child: _PickerHeader(
                     title: widget.messages.chooseBreedTitle,
-                    backLabel: widget.creationWizard
-                        ? widget.messages.backToPetTypeSemantic
-                        : widget.messages.backToPetProfileSemantic,
+                    backLabel:
+                        widget.backSemanticLabel ??
+                        (widget.creationWizard
+                            ? widget.messages.backToPetTypeSemantic
+                            : widget.messages.backToPetProfileSemantic),
+                    subtitle: widget.subtitle,
                     onBack: widget.onBack,
                   ),
                 ),
+                if (widget.belowHeader != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _sideInset,
+                      PetSpacing.s1,
+                      _sideInset,
+                      PetSpacing.s2,
+                    ),
+                    child: widget.belowHeader,
+                  ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     _sideInset,
@@ -419,23 +432,6 @@ class _PetBreedPickerPageState extends State<PetBreedPickerPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         PetPrimaryActionButton(
-                          key: const ValueKey(
-                            'pet-breed-picker-camera-recognize',
-                          ),
-                          label: widget.messages.photoRecognitionAction,
-                          onTap: widget.onCameraRecognize,
-                          height: PetSizes.controlMedium,
-                          fontSize: PetTextSize.cardTitle,
-                          fontWeight: PetTextWeight.heavy,
-                          quiet: true,
-                          leading: const ComicIcon(
-                            LucideIcons.camera,
-                            size: 18,
-                            color: PetColors.coralDeep,
-                          ),
-                        ),
-                        const SizedBox(height: PetSpacing.s2),
-                        PetPrimaryActionButton(
                           key: const ValueKey('pet-breed-picker-next'),
                           label: widget.messages.nextStepAction,
                           onTap: widget.onNext,
@@ -462,11 +458,13 @@ class _PickerHeader extends StatelessWidget {
     required this.title,
     required this.backLabel,
     required this.onBack,
+    this.subtitle,
   });
 
   final String title;
   final String backLabel;
   final VoidCallback onBack;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -474,15 +472,28 @@ class _PickerHeader extends StatelessWidget {
       children: [
         Positioned.fill(
           child: Center(
-            child: Text(
-              title,
-              textScaler: PetType.fixedTextScaler,
-              style: const TextStyle(
-                color: PetColors.text,
-                fontSize: PetTextSize.pageTitle,
-                height: PetTextHeight.body,
-                fontWeight: PetTextWeight.bold,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  textScaler: PetType.fixedTextScaler,
+                  style: const TextStyle(
+                    color: PetColors.text,
+                    fontSize: PetTextSize.pageTitle,
+                    height: PetTextHeight.body,
+                    fontWeight: PetTextWeight.bold,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    textScaler: PetType.fixedTextScaler,
+                    style: PetTypography.micro.copyWith(
+                      color: PetColors.textSecondary,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
