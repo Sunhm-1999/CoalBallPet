@@ -82,8 +82,8 @@ class PetGlassSurface extends StatelessWidget {
 
   final Widget? child;
 
-  /// 是否把 [child] 裁进圆角。默认裁切；需要让子级动效短暂越出表面的场景
-  /// （例如底部导航图标的轻跃）传 false，底色与描边仍按圆角绘制。
+  /// 是否把 [child] 裁进圆角。默认裁切；需要让子级动效或选中态越出表面的
+  /// 场景（例如底部导航的选中图标）传 false，底色与描边仍按圆角绘制。
   final bool clipChild;
 
   @override

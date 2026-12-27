@@ -4159,6 +4159,12 @@ abstract final class PetSizes {
   /// 这样四条边共用一个值，栏高和内容顶边基准都保持不变。
   static const bottomNavigationPadding = 6.5;
 
+  /// 悬浮底栏选中图标背后圆底的直径。
+  static const bottomNavigationSelectedBadgeSize = 44.0;
+
+  /// 悬浮底栏选中图标圆底外圈白边的宽度。
+  static const bottomNavigationSelectedBadgeRingWidth = 2.5;
+
   /// 悬浮底栏距屏幕左右边的缩进。
   static const bottomNavigationFloatingHorizontalInset = 16.0;
 
@@ -4438,13 +4444,13 @@ abstract final class PetMotion {
   /// 慢网下最多让"上传"那一档多演一会儿——文案本身两边都成立，不会说假话。
   static const waitingUploadHold = Duration(seconds: 3);
 
-  /// 底部导航选中图标点击轻跃的峰值位移（向上）。
+  /// 底部导航选中图标固定的上跃距离（向上）。
   static const tabIconHopDistance = 16.0;
 
-  /// 底部导航选中图标轻跃的欠阻尼弹簧参数。
+  /// 底部导航选中图标上跃 / 落回的欠阻尼弹簧参数。
   ///
-  /// 以质量 1、刚度 420、阻尼比 0.55 做欠阻尼回弹：约 58ms 到峰值 16dp，
-  /// 越过静止位后反向回落约 2dp 再衰减归零。
+  /// 以质量 1、刚度 420、阻尼比 0.55 做欠阻尼回弹：从原位弹到上跃位并略微
+  /// 越过，再回弹落定；取消选中时沿同一弹簧落回原位。
   static const tabIconHopMass = 1.0;
   static const tabIconHopStiffness = 420.0;
   static const tabIconHopDampingRatio = 0.55;

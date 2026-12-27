@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -113,7 +112,7 @@ class PetNavSolidSurface extends StatelessWidget {
                   blurRadius: 32,
                 ),
               ],
-        // 底栏图标的轻跃峰值会越出栏面上沿 2dp；栏面自己的底与描边仍按圆角绘制，
+        // 选中图标的圆底会越出栏面上沿；栏面自己的底与描边仍按圆角绘制，
         // 只是不把子级裁进这个圆角。
         clipChild: !docked,
         child: child,
@@ -351,7 +350,8 @@ class PetNavBarItem {
 
 /// 首页毛球小屋底部导航同款切换效果：胶囊指示器（docked 态为隐形）在项之间
 /// 滑动并带液体过冲回弹，图标与文案始终可见并随选中灰↔珊瑚渐变、轻微缩放
-/// 回弹，按压 0.97 缩放；非首页场景通过 [showAvatar] 关闭宠物头像。
+/// 回弹，按压 0.97 缩放；选中图标固定上跃 16dp 并带品牌蓝圆底，切换时沿
+/// 欠阻尼弹簧弹入；非首页场景通过 [showAvatar] 关闭宠物头像。
 class PetBottomNavBar extends StatefulWidget {
   const PetBottomNavBar({
     super.key,
@@ -397,10 +397,9 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
     with TickerProviderStateMixin {
   late final AnimationController _selectionController;
   late final AnimationController _shellController;
-  late final AnimationController _iconHopController;
+  late List<AnimationController> _iconLiftControllers;
   AnimationController? _avatarController;
   late int _previousIndex;
-  int? _hopIndex;
   bool _entryAnimationStarted = false;
 
   @override
@@ -420,7 +419,7 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
       duration: const Duration(milliseconds: 380),
       value: entryIndex == widget.selectedIndex ? 1 : 0,
     );
-    _iconHopController = AnimationController.unbounded(vsync: this);
+    _iconLiftControllers = _createIconLiftControllers();
     if (widget.showAvatar) {
       _avatarController = AnimationController(
         vsync: this,
@@ -447,19 +446,27 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
     _selectionController.duration = widget.dockedStyle
         ? PetMotion.tabSwitchBounce
         : PetMotion.tabSelection;
+    if (oldWidget.items.length != widget.items.length) {
+      for (final controller in _iconLiftControllers) {
+        controller.dispose();
+      }
+      _iconLiftControllers = _createIconLiftControllers();
+    }
     if (oldWidget.selectedIndex == widget.selectedIndex) return;
     _previousIndex = oldWidget.selectedIndex;
     unawaited(_selectionController.forward(from: 0));
     unawaited(_shellController.forward(from: 0));
     unawaited(_avatarController?.forward(from: 0));
-    _startIconHop(widget.selectedIndex);
+    _animateIconLiftToSelection();
   }
 
   @override
   void dispose() {
     _selectionController.dispose();
     _shellController.dispose();
-    _iconHopController.dispose();
+    for (final controller in _iconLiftControllers) {
+      controller.dispose();
+    }
     _avatarController?.dispose();
     super.dispose();
   }
@@ -467,53 +474,57 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
   void _handleItemSelected(int index) {
     if (index != widget.selectedIndex) {
       unawaited(PetNavFeedback.playSwitch());
-    } else {
-      // 点当前已选中的 Tab 不会触发 didUpdateWidget，但同样要再跳一次。
-      setState(() => _startIconHop(index));
     }
     widget.onSelected(index);
   }
 
-  /// 让 [index] 的图标在静止位附近做一次欠阻尼自由振动。
-  ///
-  /// 初速度按 [PetMotion.tabIconHopDistance] 反算，首峰正好上跃 16dp；随后
-  /// 越过静止位向下回弹约 2dp 再衰减归零。这里只动图标的绘制偏移，
-  /// 不参与布局，所以标签和 44dp 以上的触控区都不跟着移动。
-  void _startIconHop(int index) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _iconHopController.stop();
-      _iconHopController.value = 0;
-      return;
-    }
-    _hopIndex = index;
-    _iconHopController.value = 0;
-    unawaited(_iconHopController.animateWith(_tabIconHopSimulation()));
+  List<AnimationController> _createIconLiftControllers() {
+    return List<AnimationController>.generate(
+      widget.items.length,
+      (index) => AnimationController.unbounded(
+        vsync: this,
+        value: index == widget.selectedIndex
+            ? -PetMotion.tabIconHopDistance
+            : 0,
+      ),
+    );
   }
 
-  SpringSimulation _tabIconHopSimulation() {
+  /// 选中图标沿欠阻尼弹簧弹到固定上跃位并停住；旧选中项沿同一弹簧落回原位。
+  ///
+  /// 每个图标各用一条独立弹簧，快速连续切换时从当前位移续接，不会先跳回
+  /// 原位。这里只动图标的绘制偏移，不参与布局，所以标签和 44dp 以上的触控区
+  /// 都不跟着移动。
+  void _animateIconLiftToSelection() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final spring = SpringDescription.withDampingRatio(
       mass: PetMotion.tabIconHopMass,
       stiffness: PetMotion.tabIconHopStiffness,
       ratio: PetMotion.tabIconHopDampingRatio,
     );
-    final omega0 = math.sqrt(
-      PetMotion.tabIconHopStiffness / PetMotion.tabIconHopMass,
-    );
-    const dampingRatio = PetMotion.tabIconHopDampingRatio;
-    final omegaD = omega0 * math.sqrt(1 - dampingRatio * dampingRatio);
-    final peakTime = math.atan2(omegaD, dampingRatio * omega0) / omegaD;
-    final peakPerUnitVelocity =
-        math.exp(-dampingRatio * omega0 * peakTime) *
-        math.sin(omegaD * peakTime) /
-        omegaD;
-    final initialVelocity = -PetMotion.tabIconHopDistance / peakPerUnitVelocity;
-    return SpringSimulation(
-      spring,
-      0,
-      0,
-      initialVelocity,
-      tolerance: const Tolerance(distance: 0.05, velocity: 1),
-    );
+    for (var index = 0; index < _iconLiftControllers.length; index++) {
+      final controller = _iconLiftControllers[index];
+      final target = index == widget.selectedIndex
+          ? -PetMotion.tabIconHopDistance
+          : 0.0;
+      if (reduceMotion || (controller.value - target).abs() < 0.01) {
+        controller.stop();
+        controller.value = target;
+        continue;
+      }
+      unawaited(
+        controller.animateWith(
+          SpringSimulation(
+            spring,
+            controller.value,
+            target,
+            0,
+            tolerance: const Tolerance(distance: 0.05, velocity: 1),
+            snapToEnd: true,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -559,6 +570,8 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
               blurSigma: widget.glassBlurSigma,
               child: Stack(
                 fit: StackFit.expand,
+                // 选中图标的圆底会越出栏面上沿，栏面自身不裁子级。
+                clipBehavior: Clip.none,
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(
@@ -669,70 +682,97 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                         PetColors.navLabelActive,
                                         progress,
                                       )!;
+                                      final iconColor = selected
+                                          ? PetColors.onCoral
+                                          : labelColor;
+                                      final iconGlyph = item.assetIcon != null
+                                          ? PetStickerIcon(
+                                              item.assetIcon!,
+                                              size: _NavAssetGlyph.standardSize,
+                                            )
+                                          : item.icon != null
+                                          ? Icon(
+                                              selected
+                                                  ? (item.activeIcon ??
+                                                        item.icon)
+                                                  : item.icon,
+                                              size: PetSizes
+                                                  .bottomNavigationIconSize,
+                                              color: iconColor,
+                                            )
+                                          : item.painterIndex != null
+                                          ? _NavAssetGlyph(
+                                              index: item.painterIndex!,
+                                              size: _NavAssetGlyph.sizeFor(
+                                                item.painterIndex!,
+                                              ),
+                                            )
+                                          // 分签（自定义底栏 / 页签）里没有
+                                          // 登记的图片下标 / 贴纸时，退回
+                                          // `ComicIcon` 生成同一套图标（字形 + 底板）。
+                                          : ComicIcon(
+                                              item.icon ?? Icons.circle_rounded,
+                                              color: iconColor,
+                                              size: PetSizes
+                                                  .bottomNavigationIconSize,
+                                              plate: true,
+                                            );
                                       final iconSlot = SizedBox(
                                         // 主 Tab 的四枚线性图标统一 24dp，
                                         // 不再套 36dp 的图标垫高层；历史位图 /
                                         // 贴纸图标仍按各自素材规格放进同高槽位。
                                         width: iconSlotWidth,
                                         height: iconSlotHeight,
-                                        child: Center(
-                                          child: item.assetIcon != null
-                                              ? PetStickerIcon(
-                                                  item.assetIcon!,
-                                                  size: _NavAssetGlyph
-                                                      .standardSize,
-                                                )
-                                              : item.icon != null
-                                              ? Icon(
-                                                  selected
-                                                      ? (item.activeIcon ??
-                                                            item.icon)
-                                                      : item.icon,
-                                                  size: PetSizes
-                                                      .bottomNavigationIconSize,
-                                                  color: labelColor,
-                                                )
-                                              : item.painterIndex != null
-                                              ? _NavAssetGlyph(
-                                                  index: item.painterIndex!,
-                                                  size: _NavAssetGlyph.sizeFor(
-                                                    item.painterIndex!,
-                                                  ),
-                                                )
-                                              // 分签（自定义底栏 / 页签）里没有
-                                              // 登记的图片下标 / 贴纸时，退回
-                                              // `ComicIcon` 生成同一套图标（字形 + 底板）。
-                                              : ComicIcon(
-                                                  item.icon ??
-                                                      Icons.circle_rounded,
-                                                  color: labelColor,
-                                                  size: PetSizes
-                                                      .bottomNavigationIconSize,
-                                                  plate: true,
-                                                ),
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          alignment: Alignment.center,
+                                          children: [
+                                            if (selected)
+                                              Positioned(
+                                                left:
+                                                    (iconSlotWidth -
+                                                        PetSizes
+                                                            .bottomNavigationSelectedBadgeSize) /
+                                                    2,
+                                                top:
+                                                    (iconSlotHeight -
+                                                        PetSizes
+                                                            .bottomNavigationSelectedBadgeSize) /
+                                                    2,
+                                                width: PetSizes
+                                                    .bottomNavigationSelectedBadgeSize,
+                                                height: PetSizes
+                                                    .bottomNavigationSelectedBadgeSize,
+                                                child:
+                                                    const _NavSelectedIconBadge(),
+                                              ),
+                                            iconGlyph,
+                                          ],
                                         ),
                                       );
-                                      final animatedIcon = _hopIndex == index
-                                          ? AnimatedBuilder(
-                                              animation: _iconHopController,
-                                              builder: (context, child) {
-                                                return Transform.translate(
-                                                  offset: Offset(
-                                                    0,
-                                                    MediaQuery.disableAnimationsOf(
-                                                          context,
-                                                        )
-                                                        ? 0
-                                                        : _iconHopController
-                                                              .value,
-                                                  ),
-                                                  transformHitTests: false,
-                                                  child: child,
-                                                );
-                                              },
-                                              child: iconSlot,
-                                            )
-                                          : iconSlot;
+                                      final iconLiftController =
+                                          _iconLiftControllers[index];
+                                      final animatedIcon = AnimatedBuilder(
+                                        animation: iconLiftController,
+                                        child: iconSlot,
+                                        builder: (context, child) {
+                                          final disableAnimations =
+                                              MediaQuery.disableAnimationsOf(
+                                                context,
+                                              );
+                                          final lift = disableAnimations
+                                              ? (selected
+                                                    ? -PetMotion
+                                                          .tabIconHopDistance
+                                                    : 0.0)
+                                              : iconLiftController.value;
+                                          return Transform.translate(
+                                            offset: Offset(0, lift),
+                                            transformHitTests: false,
+                                            child: child,
+                                          );
+                                        },
+                                      );
                                       return Container(
                                         key: item.itemKey != null
                                             ? ValueKey<String>(item.itemKey!)
@@ -1161,6 +1201,32 @@ class _NavAssetGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _navGlyphImage(index, size: size);
+  }
+}
+
+/// 悬浮底栏选中图标背后的圆底：品牌蓝填满、白色圆环、轻落影。
+///
+/// 圆底由 `Stack` 的 `Positioned` 放在图标槽位后方并允许越界，跟随图标一起
+/// 上跃；选中图标本身同时改用 [PetColors.onCoral]，避免蓝底蓝字。
+class _NavSelectedIconBadge extends StatelessWidget {
+  const _NavSelectedIconBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: PetColors.navLabelActive,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: PetColors.surface,
+          width: PetSizes.bottomNavigationSelectedBadgeRingWidth,
+        ),
+        boxShadow: PetShadows.xs,
+      ),
+      child: const SizedBox.square(
+        dimension: PetSizes.bottomNavigationSelectedBadgeSize,
+      ),
+    );
   }
 }
 

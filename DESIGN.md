@@ -53,5 +53,10 @@
 | 悬浮底栏安全区以上总高 | `77dp`、`PetSizes.bottomNavigationFloatingExtent` |
 | 悬浮底栏落影 | `PetShadows.bottomNavigationFloating` |
 | 主 Tab 悬浮底栏内容区上下留白 | `14dp` |
-| 底部导航选中图标轻跃 | 峰值 `16dp`、`PetMotion.tabIconHopDistance` |
-| 底部导航选中图标轻跃弹簧 | `PetMotion.tabIconHopMass`、`PetMotion.tabIconHopStiffness`、`PetMotion.tabIconHopDampingRatio` |
+| 悬浮底栏选中图标圆底 | `44dp`、`PetSizes.bottomNavigationSelectedBadgeSize` |
+| 悬浮底栏选中图标圆底描边 | `2.5dp`、`PetSizes.bottomNavigationSelectedBadgeRingWidth`、`PetColors.surface` |
+| 悬浮底栏选中图标圆底填色 | `PetColors.navLabelActive` |
+| 悬浮底栏选中图标前景 | `PetColors.onCoral` |
+| 悬浮底栏选中图标圆底落影 | `PetShadows.xs` |
+| 悬浮底栏选中图标上跃位移 | `16dp`、`PetMotion.tabIconHopDistance` |
+| 悬浮底栏选中图标上跃弹簧 | `PetMotion.tabIconHopMass`、`PetMotion.tabIconHopStiffness`、`PetMotion.tabIconHopDampingRatio` |
