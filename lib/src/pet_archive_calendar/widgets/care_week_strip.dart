@@ -112,6 +112,7 @@ class _WeekDayCell extends StatelessWidget {
                         ? PetColors.coralDeep
                         : PetColors.textTertiary,
                     fontWeight: PetTextWeight.medium,
+                    height: PetTextHeight.single,
                   ),
                 ),
               ),

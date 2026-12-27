@@ -228,7 +228,8 @@ class _CareQuickAddSheetState extends ConsumerState<CareQuickAddSheet> {
           child: Row(
             children: [
               Expanded(
-                child: ExcludeSemantics(
+                child: Semantics(
+                  header: true,
                   child: Text(
                     messages.quickAddTitle,
                     maxLines: 1,

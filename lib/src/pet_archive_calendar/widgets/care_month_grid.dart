@@ -76,6 +76,7 @@ class CareMonthGrid extends StatelessWidget {
                           style: PetTypography.caption.copyWith(
                             color: PetColors.textTertiary,
                             fontWeight: PetTextWeight.medium,
+                            height: PetTextHeight.single,
                           ),
                         ),
                       ),
