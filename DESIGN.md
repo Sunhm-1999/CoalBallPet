@@ -70,3 +70,19 @@
 | 黑色主要文字 | `#1D1D1F` |
 | 按钮未选中状态颜色 | `#BFD9FF` |
 | 样板底色 | `#F5F5F7` |
+
+## 8. 按钮点击动画
+
+| 名称 | 值 |
+| --- | --- |
+| 适用按钮 | 完成、提交、确定等主操作按钮 |
+| 反馈档位 | `PetPressFeedback.pressBounce` |
+| 按下缩放 | `0.95`、`PetPressFeedbackSpec.scale` |
+| 按下时长与缓动 | `90ms`、`ease-out` |
+| 松手时长 | `320ms`、`PetPressFeedbackSpec.releaseDuration` |
+| 松手缓动 | `cubic-bezier(0.34, 1.56, 0.64, 1)`、`PetPressFeedbackSpec.releaseCurve` |
+| 触控响应 | 指针按下即时触发 |
+| 减少动态 | 不缩放，按下亮度 `0.92`、`PetPressFeedbackSpec.dimBrightness` |
+| 实现组件 | `PetPressable`、`PetPrimaryActionButton` |
+| 内容与布局 | 保持原内容与布局，默认态直接可见 |
+| loading 态 | 保留按压根节点，回弹播完，禁止新点击 |
