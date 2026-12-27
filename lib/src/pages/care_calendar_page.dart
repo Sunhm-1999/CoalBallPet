@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,9 +24,7 @@ import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_pressable.dart';
 import 'care_entry_detail_page.dart';
 
-enum _CalendarViewMode { week, month }
-
-/// 煤球小日子：默认一周日期条 + 当天事项，右上角切换完整月历。
+/// 煤球小日子：默认收起为一周日期条，点日历下方的箭头展开成整个月历。
 ///
 /// 日期和事项不再按当前宠物过滤：所有宠物的记录都在同一份日历里，快捷记录
 /// 可以关联零只、一只或多只宠物。
@@ -42,7 +39,7 @@ class CareCalendarPage extends ConsumerStatefulWidget {
 
 class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
   late DateTime _selectedDay;
-  _CalendarViewMode _view = _CalendarViewMode.week;
+  bool _expanded = false;
   bool _initialEnsureScheduled = false;
 
   @override
@@ -62,31 +59,8 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
     _ensureMonthLoaded();
   }
 
-  void _goToday(DateTime today) {
-    if (isSameLocalDay(_selectedDay, today)) return;
-    _selectDay(today);
-  }
-
-  void _movePeriod(int delta) {
-    final selected = _selectedDay;
-    if (_view == _CalendarViewMode.month) {
-      final total = selected.year * 12 + selected.month - 1 + delta;
-      final year = total ~/ 12;
-      final month = total % 12 + 1;
-      _selectDay(
-        DateTime(year, month, math.min(selected.day, daysInMonth(year, month))),
-      );
-      return;
-    }
-    _selectDay(selected.add(Duration(days: 7 * delta)));
-  }
-
-  void _toggleView() {
-    setState(() {
-      _view = _view == _CalendarViewMode.week
-          ? _CalendarViewMode.month
-          : _CalendarViewMode.week;
-    });
+  void _toggleExpanded() {
+    setState(() => _expanded = !_expanded);
   }
 
   Future<void> _openQuickAdd(PetArchiveCalendarMessages messages) async {
@@ -148,11 +122,9 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
         today: today,
         pets: pets,
         selectedDay: _selectedDay,
-        viewMode: _view,
+        expanded: _expanded,
         onSelectDay: _selectDay,
-        onPrevious: () => _movePeriod(-1),
-        onNext: () => _movePeriod(1),
-        onToday: () => _goToday(today),
+        onToggleExpanded: _toggleExpanded,
         onOpenEntry: _openDetail,
       );
     }
@@ -162,14 +134,6 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
     return HomeDetailFrame(
       title: messages.calendarTitle,
       messages: homeMessages,
-      trailingWidth: PetArchiveCalendarStyle.touchTarget,
-      trailing: _ViewSwitchButton(
-        view: _view,
-        label: _view == _CalendarViewMode.week
-            ? messages.switchToMonthView
-            : messages.switchToWeekView,
-        onTap: _toggleView,
-      ),
       child: Stack(
         children: [
           Positioned.fill(child: body),
@@ -195,11 +159,9 @@ class _CalendarBody extends StatelessWidget {
     required this.today,
     required this.pets,
     required this.selectedDay,
-    required this.viewMode,
+    required this.expanded,
     required this.onSelectDay,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onToday,
+    required this.onToggleExpanded,
     required this.onOpenEntry,
   });
 
@@ -208,11 +170,9 @@ class _CalendarBody extends StatelessWidget {
   final DateTime today;
   final List<HomePet> pets;
   final DateTime selectedDay;
-  final _CalendarViewMode viewMode;
+  final bool expanded;
   final ValueChanged<DateTime> onSelectDay;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onToday;
+  final VoidCallback onToggleExpanded;
   final ValueChanged<CareEntry> onOpenEntry;
 
   @override
@@ -222,6 +182,9 @@ class _CalendarBody extends StatelessWidget {
     final weekStart = selectedDay.subtract(
       Duration(days: selectedDay.weekday - DateTime.monday),
     );
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : PetMotion.normal;
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow =
@@ -231,7 +194,6 @@ class _CalendarBody extends StatelessWidget {
             ? PetArchiveCalendarStyle.monthNarrowGutter
             : PetArchiveCalendarStyle.pageGutter;
         return CustomScrollView(
-          key: ValueKey<_CalendarViewMode>(viewMode),
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -241,16 +203,11 @@ class _CalendarBody extends StatelessWidget {
                   gutter,
                   0,
                 ),
-                child: _PeriodNavRow(
-                  messages: messages,
-                  viewMode: viewMode,
-                  monthTitle: messages.monthTitle(
+                child: _MonthHeading(
+                  title: messages.monthTitle(
                     selectedDay.year,
                     selectedDay.month,
                   ),
-                  onPrevious: onPrevious,
-                  onNext: onNext,
-                  onToday: onToday,
                 ),
               ),
             ),
@@ -267,26 +224,54 @@ class _CalendarBody extends StatelessWidget {
                   ),
                   padding: const EdgeInsets.only(
                     top: PetArchiveCalendarStyle.smallGap,
-                    bottom: PetArchiveCalendarStyle.blockGap,
                   ),
-                  child: viewMode == _CalendarViewMode.week
-                      ? CareWeekStrip(
-                          weekStart: weekStart,
-                          selectedDay: selectedDay,
-                          today: today,
-                          entries: data.entries,
-                          messages: messages,
-                          onSelected: onSelectDay,
-                        )
-                      : CareMonthGrid(
-                          year: selectedDay.year,
-                          month: selectedDay.month,
-                          selectedDay: selectedDay,
-                          today: today,
-                          entries: data.entries,
-                          messages: messages,
-                          onSelected: onSelectDay,
+                  child: Column(
+                    children: [
+                      AnimatedSize(
+                        duration: motion,
+                        curve: Curves.easeOut,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedSwitcher(
+                          duration: motion,
+                          switchInCurve: Curves.easeOut,
+                          switchOutCurve: Curves.easeIn,
+                          layoutBuilder: (currentChild, previousChildren) =>
+                              currentChild ?? const SizedBox.shrink(),
+                          child: expanded
+                              ? CareMonthGrid(
+                                  key: const ValueKey<String>(
+                                    'care-calendar-expanded',
+                                  ),
+                                  year: selectedDay.year,
+                                  month: selectedDay.month,
+                                  selectedDay: selectedDay,
+                                  today: today,
+                                  entries: data.entries,
+                                  messages: messages,
+                                  onSelected: onSelectDay,
+                                )
+                              : CareWeekStrip(
+                                  key: const ValueKey<String>(
+                                    'care-calendar-collapsed',
+                                  ),
+                                  weekStart: weekStart,
+                                  selectedDay: selectedDay,
+                                  today: today,
+                                  entries: data.entries,
+                                  messages: messages,
+                                  onSelected: onSelectDay,
+                                ),
                         ),
+                      ),
+                      _CalendarExpandToggle(
+                        expanded: expanded,
+                        label: expanded
+                            ? messages.collapseCalendar
+                            : messages.expandCalendar,
+                        onTap: onToggleExpanded,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -365,109 +350,60 @@ class _CalendarBody extends StatelessWidget {
   }
 }
 
-class _PeriodNavRow extends StatelessWidget {
-  const _PeriodNavRow({
-    required this.messages,
-    required this.viewMode,
-    required this.monthTitle,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onToday,
-  });
+class _MonthHeading extends StatelessWidget {
+  const _MonthHeading({required this.title});
 
-  final PetArchiveCalendarMessages messages;
-  final _CalendarViewMode viewMode;
-  final String monthTitle;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onToday;
-
-  @override
-  Widget build(BuildContext context) {
-    final monthMode = viewMode == _CalendarViewMode.month;
-    return Row(
-      children: [
-        _CalendarNavButton(
-          icon: LucideIcons.chevronLeft,
-          label: monthMode ? messages.previousMonth : messages.previousWeek,
-          onTap: onPrevious,
-        ),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(monthTitle, style: PetTypography.section),
-              ),
-            ),
-          ),
-        ),
-        _CalendarNavButton(
-          icon: LucideIcons.chevronRight,
-          label: monthMode ? messages.nextMonth : messages.nextWeek,
-          onTap: onNext,
-        ),
-        _TodayShortcut(label: messages.backToToday, onTap: onToday),
-      ],
-    );
-  }
-}
-
-class _CalendarNavButton extends StatelessWidget {
-  const _CalendarNavButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      button: true,
-      label: label,
-      child: PetPressable(
-        onTap: onTap,
-        borderRadius: PetRadius.round,
-        child: SizedBox.square(
-          dimension: PetArchiveCalendarStyle.monthNavSize,
-          child: Icon(
-            icon,
-            size: PetArchiveCalendarStyle.iconLarge,
-            color: PetColors.textSecondary,
-          ),
+      header: true,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(title, style: PetTypography.section),
         ),
       ),
     );
   }
 }
 
-class _TodayShortcut extends StatelessWidget {
-  const _TodayShortcut({required this.label, required this.onTap});
+class _CalendarExpandToggle extends StatelessWidget {
+  const _CalendarExpandToggle({
+    required this.expanded,
+    required this.label,
+    required this.onTap,
+  });
 
+  final bool expanded;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: PetPressable(
-        onTap: onTap,
-        borderRadius: PetRadius.round,
-        child: SizedBox.square(
-          dimension: PetArchiveCalendarStyle.touchTarget,
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: PetTypography.label.copyWith(color: PetColors.coralDeep),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        label: label,
+        child: PetPressable(
+          onTap: onTap,
+          borderRadius: PetRadius.round,
+          child: SizedBox.square(
+            dimension: PetArchiveCalendarStyle.touchTarget,
+            child: Center(
+              child: AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
+                duration: reduceMotion ? Duration.zero : PetMotion.fast,
+                child: const Icon(
+                  LucideIcons.chevronDown,
+                  size: PetArchiveCalendarStyle.icon,
+                  color: PetColors.textSecondary,
+                ),
               ),
             ),
           ),
@@ -627,52 +563,6 @@ class _CalendarEmptyArt extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ViewSwitchButton extends StatelessWidget {
-  const _ViewSwitchButton({
-    required this.view,
-    required this.label,
-    required this.onTap,
-  });
-
-  final _CalendarViewMode view;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final icon = view == _CalendarViewMode.week
-        ? LucideIcons.calendarDays
-        : LucideIcons.calendarRange;
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: PetPressable(
-          onTap: onTap,
-          borderRadius: PetRadius.round,
-          child: SizedBox.square(
-            dimension: PetArchiveCalendarStyle.touchTarget,
-            child: AnimatedSwitcher(
-              duration: reduceMotion ? Duration.zero : PetMotion.fast,
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              child: Icon(
-                icon,
-                key: ValueKey<_CalendarViewMode>(view),
-                size: PetArchiveCalendarStyle.iconLarge,
-                color: PetColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

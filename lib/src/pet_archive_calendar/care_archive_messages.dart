@@ -408,13 +408,8 @@ final class PetArchiveCalendarMessages {
   );
 
   // ---------------------------------------------------------------- 日历
-  String get previousMonth => _t('上个月', 'Previous month');
-  String get nextMonth => _t('下个月', 'Next month');
-  String get previousWeek => _t('上一周', 'Previous week');
-  String get nextWeek => _t('下一周', 'Next week');
-  String get backToToday => _t('今天', 'Today');
-  String get switchToMonthView => _t('查看整月', 'Show month');
-  String get switchToWeekView => _t('回到周视图', 'Show week');
+  String get expandCalendar => _t('展开日历', 'Expand calendar');
+  String get collapseCalendar => _t('收起日历', 'Collapse calendar');
   String get allFilter => _t('全部', 'All');
   String get plansFilter => _t('预约', 'Appointments');
   String get recordsFilter => _t('记录', 'Records');
