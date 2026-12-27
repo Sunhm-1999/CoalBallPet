@@ -1,7 +1,8 @@
 /// 「煤球下拉刷新」的几何、节奏与插画素材。
 ///
-/// 所有素材共用 320 × 378 透明画布、同一落地点；下拉阶段用静态关键帧跟手，松手后
-/// 只播放一段起跳、一段完成收势，落地等待时停在同一张静止帧上。
+/// 素材是逐帧透明 WebP：下拉按进度选帧，松手扑出和完成收势由 `PetSeqFrameLayer`
+/// 配合 `AnimationController` 从头播放。这里不依赖动画 WebP 的有限循环自动播放，
+/// 因此每次刷新都能完整重播，也不会因 ImageCache 复用终态而退化成静帧。
 abstract final class PetPullRefreshStyle {
   /// 下拉到位阈值（逻辑像素）。
   static const threshold = 76.0;
@@ -15,44 +16,58 @@ abstract final class PetPullRefreshStyle {
   /// 刷新进行时保持的窗口高度。
   static const refreshHeight = 76.0;
 
-  /// 插画高度与宽度；画布比例来自素材 320 × 378。
+  /// 插画高度与宽度；画布比例来自逐帧素材 320 × 378。
   static const illustrationHeight = 72.0;
   static const illustrationWidth = illustrationHeight * 320 / 378;
 
-  /// 起跳帧段：源片 24fps，24 帧 × 36ms = 864ms。留出首帧解码余量后切换为落地静止帧。
-  static const pounceSettleDelay = Duration(milliseconds: 1000);
+  /// 插画与文案的间距。
+  static const labelGap = 9.0;
+
+  /// 文案相对素材画布中心的垂直下移量：蹲伏姿势的猫身视觉中心在画布中心下方约 10dp。
+  static const labelVerticalOffset = 10.0;
+
+  /// 左右对称留白的单侧宽度。右侧放等宽空白，使文案本身而不是「猫 + 文案」整组居中。
+  static const labelSideExtent = illustrationWidth + labelGap;
+
+  /// 逐帧解码宽度。72dp 插画在 3x 屏约需 216px 高，192px 宽解码后约 227px 高。
+  static const frameCacheWidth = 192;
+
+  /// 下拉阶段：源片 1.75s → 3.71s 的完整 48 帧，按手指进度逐帧跟手。
+  static const pullFrameCount = 48;
+
+  /// 松手阶段：源片 3.75s → 4.71s 的 24 帧（约 864ms），落地后停在最后一帧。
+  static const pounceFrameCount = 24;
+  static const pouncePlaybackDuration = Duration(milliseconds: 864);
+
+  /// 完成阶段：源片 6.38s → 7.63s 的 31 帧（约 868ms），坐好闭眼后停在最后一帧。
+  static const completeFrameCount = 31;
+  static const completionPlaybackDuration = Duration(milliseconds: 868);
 
   /// 刷新最短展示时间；网络先回来也会让煤球先完整落地。
   static const minimumRefreshDuration = Duration(milliseconds: 1050);
 
-  /// 完成帧段（爬起、坐好、闭眼）实际内容约 868ms，之后还有尾帧停留；
-  /// 界面计时结束时换成同一张静止帧再收起。
+  /// 完成状态的总展览时长：动画约 868ms，末帧再停一会儿后收起。
   static const completionDuration = Duration(milliseconds: 1150);
+
+  /// 「减少动态效果」时跳过扑出 / 完成动画，只保留落地与完成静帧。
   static const reducedMotionCompletionDuration = Duration(milliseconds: 650);
 
-  static const pullFrames = <String>[
-    'assets/pet_app/meiqiu-refresh-pull-01.webp',
-    'assets/pet_app/meiqiu-refresh-pull-02.webp',
-    'assets/pet_app/meiqiu-refresh-pull-03.webp',
-    'assets/pet_app/meiqiu-refresh-pull-04.webp',
-    'assets/pet_app/meiqiu-refresh-pull-05.webp',
-    'assets/pet_app/meiqiu-refresh-pull-06.webp',
-    'assets/pet_app/meiqiu-refresh-pull-07.webp',
-    'assets/pet_app/meiqiu-refresh-pull-08.webp',
-    'assets/pet_app/meiqiu-refresh-pull-09.webp',
-    'assets/pet_app/meiqiu-refresh-pull-10.webp',
-  ];
+  static final pullFrames = _framePaths(
+    'assets/pet_app/meiqiu-refresh-pull-',
+    pullFrameCount,
+  );
+  static final pounceFrames = _framePaths(
+    'assets/pet_app/meiqiu-refresh-pounce-',
+    pounceFrameCount,
+  );
+  static final completeFrames = _framePaths(
+    'assets/pet_app/meiqiu-refresh-complete-',
+    completeFrameCount,
+  );
 
-  /// 松手后一次性播放：起身 → 腾空 → 落地 → 趴低。
-  static const pounce = 'assets/pet_app/meiqiu-refresh-pounce.webp';
-
-  /// 落地后等待网络返回，以及刷新失败收起时使用。
-  static const waiting = 'assets/pet_app/meiqiu-refresh-waiting.webp';
-
-  /// 刷新成功后一次性播放：爬起 → 坐好 → 闭眼笑。
-  static const complete = 'assets/pet_app/meiqiu-refresh-complete.webp';
-
-  /// 「减少动态效果」时替代 [complete]，也给收起阶段做静止底图。
-  static const completeStill =
-      'assets/pet_app/meiqiu-refresh-complete-still.webp';
+  static List<String> _framePaths(String prefix, int count) =>
+      List<String>.unmodifiable(<String>[
+        for (var index = 1; index <= count; index++)
+          '$prefix${index.toString().padLeft(2, '0')}.webp',
+      ]);
 }

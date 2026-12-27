@@ -7,6 +7,7 @@ import '../theme/pet_pull_refresh_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import 'common_messages.dart';
+import 'pet_seq_frame_layer.dart';
 
 class PrototypeRefreshCopy {
   const PrototypeRefreshCopy({
@@ -92,27 +93,30 @@ enum _PrototypeRefreshPhase {
   collapsing,
 }
 
-class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
+/// 收起时必须停在某一阶段最后一帧的两种来源。
+enum _PrototypeRefreshArt { pounce, complete }
+
+class _PrototypePullToRefreshState extends State<PrototypePullToRefresh>
+    with TickerProviderStateMixin {
   _PrototypeRefreshPhase _phase = _PrototypeRefreshPhase.idle;
   double _height = 0;
   double _opacity = 0;
   double _rawPullDistance = 0;
   Future<void>? _pendingRefresh;
-  Timer? _pounceTimer;
+  late final AnimationController _pounceController;
+  late final AnimationController _completeController;
   Timer? _completeTimer;
   Timer? _collapseTimer;
   bool _tracking = false;
   bool _collapseKeepsCompleteLabel = false;
   bool _animationsDisabled = false;
-  bool _pounceSettled = false;
+  bool _pullWarmUpScheduled = false;
 
   /// 未到位就松手 / 拉回去时，窗口会收起，但插画不能在收起动画里突然换回第一帧。
   double _frozenPullProgress = 0;
 
-  /// 收起时固定住的插画：完成态用闭眼静止帧，刷新失败用落地等待帧。
-  String? _collapseIllustration;
-
-  bool _pullFramesPrecached = false;
+  /// 收起时固定住的插画来源；null 表示继续停在下拉中的姿势。
+  _PrototypeRefreshArt? _collapseArt;
 
   bool get _isDragging =>
       _phase == _PrototypeRefreshPhase.dragging ||
@@ -132,32 +136,6 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
         .clamp(0.0, 1.0);
   }
 
-  String get _illustrationAsset {
-    if (_phase == _PrototypeRefreshPhase.refreshing) {
-      return _animationsDisabled || _pounceSettled
-          ? PetPullRefreshStyle.waiting
-          : PetPullRefreshStyle.pounce;
-    }
-    if (_phase == _PrototypeRefreshPhase.complete) {
-      return _animationsDisabled
-          ? PetPullRefreshStyle.completeStill
-          : PetPullRefreshStyle.complete;
-    }
-    if (_phase == _PrototypeRefreshPhase.collapsing) {
-      final fixed = _collapseIllustration;
-      if (fixed != null) return fixed;
-      return _pullFrameFor(_frozenPullProgress);
-    }
-    return _pullFrameFor(_pullProgress);
-  }
-
-  String _pullFrameFor(double progress) {
-    final index =
-        (progress.clamp(0.0, 1.0) * (PetPullRefreshStyle.pullFrames.length - 1))
-            .round();
-    return PetPullRefreshStyle.pullFrames[index];
-  }
-
   String get _label => switch (_phase) {
     _PrototypeRefreshPhase.ready => widget.effectiveCopy.ready,
     _PrototypeRefreshPhase.refreshing => widget.effectiveCopy.refreshing,
@@ -171,29 +149,58 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    _pounceController = AnimationController(
+      vsync: this,
+      duration: PetPullRefreshStyle.pouncePlaybackDuration,
+    );
+    _completeController = AnimationController(
+      vsync: this,
+      duration: PetPullRefreshStyle.completionPlaybackDuration,
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _animationsDisabled = MediaQuery.disableAnimationsOf(context);
+    if (!_pullWarmUpScheduled) {
+      _pullWarmUpScheduled = true;
+      // 空闲时先把 48 张下拉帧解出来；不能等第一次拖动才解码，否则第一遍会追帧。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_cacheFrames(PetPullRefreshStyle.pullFrames));
+      });
+    }
   }
 
   @override
   void dispose() {
-    _pounceTimer?.cancel();
     _completeTimer?.cancel();
     _collapseTimer?.cancel();
+    _pounceController.dispose();
+    _completeController.dispose();
     super.dispose();
   }
 
-  void _precachePullFrames() {
-    if (_pullFramesPrecached || !mounted) return;
-    _pullFramesPrecached = true;
-    for (final asset in <String>[
-      ...PetPullRefreshStyle.pullFrames,
-      PetPullRefreshStyle.waiting,
-      PetPullRefreshStyle.completeStill,
-    ]) {
-      unawaited(precacheImage(AssetImage(asset), context));
-    }
+  /// 逐帧解码缓存。缓存 key 必须与 [PetSeqFrameLayer] 里 `Image.asset(cacheWidth:)`
+  /// 生成的 `ResizeImage` 一致，预加载才会命中；单帧失败不阻断刷新生命周期。
+  Future<void> _cacheFrames(List<String> frames) {
+    if (!mounted) return Future<void>.value();
+    final precacheContext = context;
+    return Future.wait<void>(
+      frames.map((asset) {
+        final provider = ResizeImage(
+          AssetImage(asset),
+          width: PetPullRefreshStyle.frameCacheWidth,
+        );
+        return precacheImage(
+          provider,
+          precacheContext,
+        ).then<void>((_) {}, onError: (Object error, StackTrace stackTrace) {});
+      }),
+    );
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
@@ -210,11 +217,15 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
       _rawPullDistance = 0;
       _completeTimer?.cancel();
       _collapseTimer?.cancel();
-      _pounceTimer?.cancel();
-      _pounceSettled = false;
+      _pounceController.reset();
+      _completeController.reset();
       _frozenPullProgress = 0;
-      _collapseIllustration = null;
-      _precachePullFrames();
+      _collapseArt = null;
+      unawaited(_cacheFrames(PetPullRefreshStyle.pullFrames));
+      if (!_animationsDisabled) {
+        // 松手可能紧跟在到位之后；拖动期间就开始解码扑出帧，避免第一遍少帧。
+        unawaited(_cacheFrames(PetPullRefreshStyle.pounceFrames));
+      }
       setState(() => _phase = _PrototypeRefreshPhase.dragging);
     } else if (notification is OverscrollNotification &&
         notification.dragDetails != null &&
@@ -269,19 +280,18 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
 
   void _beginRefresh() {
     if (_pendingRefresh != null) return;
-    _pounceTimer?.cancel();
     _completeTimer?.cancel();
+    _pounceController.reset();
+    _completeController.reset();
     setState(() {
       _phase = _PrototypeRefreshPhase.refreshing;
       _height = PetPullRefreshStyle.refreshHeight;
       _opacity = 1;
-      _pounceSettled = false;
-      _collapseIllustration = null;
+      _collapseArt = null;
     });
-    _pounceTimer = Timer(PetPullRefreshStyle.pounceSettleDelay, () {
-      if (!mounted || _phase != _PrototypeRefreshPhase.refreshing) return;
-      setState(() => _pounceSettled = true);
-    });
+    if (!_animationsDisabled) {
+      unawaited(_cacheFrames(PetPullRefreshStyle.completeFrames));
+    }
     _pendingRefresh = _runRefresh();
     unawaited(_pendingRefresh);
   }
@@ -291,8 +301,9 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
       PetPullRefreshStyle.minimumRefreshDuration,
     );
     final refresh = widget.onRefresh?.call() ?? Future<void>.value();
+    final pounce = _playPounce();
     try {
-      await Future.wait<void>([minimumDelay, refresh]);
+      await Future.wait<void>([minimumDelay, refresh, pounce]);
     } on PrototypeRefreshFailure {
       _pendingRefresh = null;
       _collapse();
@@ -302,26 +313,56 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
     _showComplete();
   }
 
-  void _showComplete() {
+  Future<void> _playPounce() async {
+    if (_animationsDisabled) return;
+    // 每次播放前都重新确认缓存：ImageCache 是 LRU，可能已淘汰之前的帧。
+    await _cacheFrames(PetPullRefreshStyle.pounceFrames);
     if (!mounted ||
-        (_phase == _PrototypeRefreshPhase.complete &&
-            (_completeTimer?.isActive ?? false))) {
+        _animationsDisabled ||
+        _phase != _PrototypeRefreshPhase.refreshing) {
       return;
     }
-    _pounceTimer?.cancel();
+    unawaited(_pounceController.forward(from: 0));
+    // 用计时而不是 TickerFuture 决定刷新状态：切 Tab / 被浮层盖住时帧会被
+    // TickerMode 暂停，不能让刷新请求一直等动画。页面可见时控制器同步完整播放，
+    // 多留一档 [PetMotion.instant] 给末尾几帧收尾。
+    await Future<void>.delayed(
+      PetPullRefreshStyle.pouncePlaybackDuration + PetMotion.instant,
+    );
+  }
+
+  void _showComplete() {
+    if (!mounted || _phase == _PrototypeRefreshPhase.complete) return;
+    _completeTimer?.cancel();
+    _completeController.reset();
     setState(() {
       _phase = _PrototypeRefreshPhase.complete;
       _height = PetPullRefreshStyle.refreshHeight;
       _opacity = 1;
-      _pounceSettled = true;
     });
+    unawaited(_playComplete());
+  }
+
+  Future<void> _playComplete() async {
+    if (_animationsDisabled) {
+      _completeTimer = Timer(
+        PetPullRefreshStyle.reducedMotionCompletionDuration,
+        _collapse,
+      );
+      return;
+    }
+    await _cacheFrames(PetPullRefreshStyle.completeFrames);
+    if (!mounted || _phase != _PrototypeRefreshPhase.complete) return;
+    if (_animationsDisabled) {
+      _completeTimer = Timer(
+        PetPullRefreshStyle.reducedMotionCompletionDuration,
+        _collapse,
+      );
+      return;
+    }
+    unawaited(_completeController.forward(from: 0));
     _completeTimer?.cancel();
-    _completeTimer = Timer(
-      _animationsDisabled
-          ? PetPullRefreshStyle.reducedMotionCompletionDuration
-          : PetPullRefreshStyle.completionDuration,
-      _collapse,
-    );
+    _completeTimer = Timer(PetPullRefreshStyle.completionDuration, _collapse);
   }
 
   void _collapse() {
@@ -331,12 +372,14 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
         (_phase == _PrototypeRefreshPhase.collapsing &&
             _collapseKeepsCompleteLabel);
     final frozenProgress = _pullProgress;
-    final collapseIllustration = switch (_phase) {
-      _PrototypeRefreshPhase.complete => PetPullRefreshStyle.completeStill,
-      _PrototypeRefreshPhase.refreshing => PetPullRefreshStyle.waiting,
+    final collapseArt = switch (_phase) {
+      _PrototypeRefreshPhase.complete => _PrototypeRefreshArt.complete,
+      _PrototypeRefreshPhase.refreshing => _PrototypeRefreshArt.pounce,
       _ => null,
     };
-    _pounceTimer?.cancel();
+    _completeTimer?.cancel();
+    _pounceController.stop();
+    _completeController.stop();
     setState(() {
       _phase = _PrototypeRefreshPhase.collapsing;
       _collapseKeepsCompleteLabel = keepCompleteLabel;
@@ -346,7 +389,7 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
       _opacity = keepCompleteLabel ? 1 : 0;
       _rawPullDistance = 0;
       _frozenPullProgress = frozenProgress;
-      _collapseIllustration = collapseIllustration;
+      _collapseArt = collapseArt;
     });
     _collapseTimer?.cancel();
     _collapseTimer = Timer(PetMotion.slow, () {
@@ -354,12 +397,60 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
       setState(() {
         _phase = _PrototypeRefreshPhase.idle;
         _collapseKeepsCompleteLabel = false;
-        _collapseIllustration = null;
-        _pounceSettled = false;
+        _collapseArt = null;
         // 高度已经收干净（看不见了）之后才把不透明度归零，下一次下拉从 0 起算。
         _opacity = 0;
       });
     });
+  }
+
+  int _pullFrameIndex(double progress) {
+    final lastIndex = PetPullRefreshStyle.pullFrames.length - 1;
+    final index = (progress.clamp(0.0, 1.0) * lastIndex).floor();
+    return index.clamp(0, lastIndex).toInt();
+  }
+
+  Widget _buildIllustration(double reveal) {
+    var frames = PetPullRefreshStyle.pullFrames;
+    int? frameIndex = _pullFrameIndex(_pullProgress);
+    Animation<double>? progress;
+
+    if (_phase == _PrototypeRefreshPhase.refreshing) {
+      frames = PetPullRefreshStyle.pounceFrames;
+      frameIndex = null;
+      if (_animationsDisabled) {
+        frameIndex = frames.length - 1;
+      } else {
+        progress = _pounceController;
+      }
+    } else if (_phase == _PrototypeRefreshPhase.complete) {
+      frames = PetPullRefreshStyle.completeFrames;
+      frameIndex = null;
+      if (_animationsDisabled) {
+        frameIndex = frames.length - 1;
+      } else {
+        progress = _completeController;
+      }
+    } else if (_phase == _PrototypeRefreshPhase.collapsing) {
+      if (_collapseArt == _PrototypeRefreshArt.complete) {
+        frames = PetPullRefreshStyle.completeFrames;
+        frameIndex = frames.length - 1;
+      } else if (_collapseArt == _PrototypeRefreshArt.pounce) {
+        frames = PetPullRefreshStyle.pounceFrames;
+        frameIndex = frames.length - 1;
+      } else {
+        frameIndex = _pullFrameIndex(_frozenPullProgress);
+      }
+    }
+
+    return _MeiqiuRefreshIllustration(
+      key: ValueKey('${widget.keyPrefix}-mascot'),
+      frames: frames,
+      progress: progress,
+      frameIndex: frameIndex,
+      reveal: reveal,
+      keyPrefix: widget.keyPrefix,
+    );
   }
 
   @override
@@ -420,27 +511,39 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
                         child: Semantics(
                           liveRegion: true,
                           label: _label,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _MeiqiuRefreshIllustration(
-                                key: ValueKey('${widget.keyPrefix}-mascot'),
-                                asset: _illustrationAsset,
-                                reveal: reveal,
-                              ),
-                              const SizedBox(width: 9),
-                              Text(
-                                _label,
-                                key: ValueKey('${widget.keyPrefix}-label'),
-                                textScaler: widget.labelTextScaler,
-                                style: const TextStyle(
-                                  color: Color(0xFF976857),
-                                  fontSize: PetTextSize.caption,
-                                  fontWeight: PetTextWeight.heavy,
-                                  height: PetTextHeight.fixed,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildIllustration(reveal),
+                                const SizedBox(
+                                  width: PetPullRefreshStyle.labelGap,
                                 ),
-                              ),
-                            ],
+                                Transform.translate(
+                                  offset: const Offset(
+                                    0,
+                                    PetPullRefreshStyle.labelVerticalOffset,
+                                  ),
+                                  child: Text(
+                                    _label,
+                                    key: ValueKey('${widget.keyPrefix}-label'),
+                                    textScaler: widget.labelTextScaler,
+                                    style: const TextStyle(
+                                      color: Color(0xFF976857),
+                                      fontSize: PetTextSize.caption,
+                                      fontWeight: PetTextWeight.heavy,
+                                      height: PetTextHeight.fixed,
+                                    ),
+                                  ),
+                                ),
+                                // 右侧等宽空白：把「猫 + 文案」的居中线变成文案自己的居中线，
+                                // 文案长短变化时，文案中心始终落在屏幕中轴线上。
+                                const SizedBox(
+                                  width: PetPullRefreshStyle.labelSideExtent,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -458,13 +561,19 @@ class _PrototypePullToRefreshState extends State<PrototypePullToRefresh> {
 
 class _MeiqiuRefreshIllustration extends StatelessWidget {
   const _MeiqiuRefreshIllustration({
-    required this.asset,
+    required this.frames,
+    required this.progress,
+    required this.frameIndex,
     required this.reveal,
+    required this.keyPrefix,
     super.key,
   });
 
-  final String asset;
+  final List<String> frames;
+  final Animation<double>? progress;
+  final int? frameIndex;
   final double reveal;
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -476,12 +585,13 @@ class _MeiqiuRefreshIllustration extends StatelessWidget {
         child: SizedBox(
           width: PetPullRefreshStyle.illustrationWidth,
           height: PetPullRefreshStyle.illustrationHeight,
-          child: Image.asset(
-            asset,
+          child: PetSeqFrameLayer(
+            frames: frames,
+            progress: progress,
+            frameIndex: frameIndex,
+            cacheWidth: PetPullRefreshStyle.frameCacheWidth,
             fit: BoxFit.contain,
-            gaplessPlayback: true,
-            excludeFromSemantics: true,
-            filterQuality: FilterQuality.medium,
+            keyPrefix: keyPrefix,
           ),
         ),
       ),
