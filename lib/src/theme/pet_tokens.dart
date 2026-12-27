@@ -5611,10 +5611,8 @@ abstract final class PetAssets {
   /// 用户口径：「注册页面，怎么已注册的手机号的弹窗没有使用这个弹窗，里面的内容和
   /// 按钮要对应适配一下」）。
   ///
-  /// 源图 960×960、透明底（奶油留言牌 + 从牌子上沿探头的橘猫 / 白狗 + 星星）。整图作为
-  /// 弹窗底，标题 / 正文 / 两枚按钮压在牌子的空白区（`AgreementPromptDialog` 的素材卡
-  /// 分支 + `PetPeekCard` 几何）；存 WebP q92（82KB），3x 屏 360dp 弹窗按原尺寸显示，
-  /// 不放大。
+  /// 源图 960×960、透明底（奶油留言牌 + 从牌子上沿探头的橘猫 / 白狗 + 星星）；存 WebP
+  /// q92（82KB），3x 屏 360dp 弹窗按原尺寸显示，不放大。
   static const authGuidanceCard = 'assets/pet_app/auth-guidance-card.webp';
 
   /// 进入 App 的欢迎 / 登录注册页背景（用户提供的图 3，淡紫渐变，1280×2772）。
@@ -30882,9 +30880,7 @@ abstract final class PetAssets {
   /// 「取消预约的弹窗改为使用统一的这个卡片样式」）。
   ///
   /// 源图 1254×1254、透明底（白色圆角告示牌 + 探头哭泣的布偶猫 / 柯基 + 星星）。
-  /// 缩到 **1080×1080** 存 WebP q90（≈100KB）；卡片不透明下沿实测 y≈0.961，
-  /// 由 `AgreementPromptDialog` 的 `artAsset` + `PetPeekCard` 承载（与登录引导弹窗
-  /// 同一套版式：标题 / 正文在牌面里居中、按钮钉底）。
+  /// 缩到 **1080×1080** 存 WebP q90（≈100KB）；卡片不透明下沿实测 y≈0.961。
   static const careCancelCard = 'assets/pet_app/care-cancel-card.webp';
 
   /// 「我的预约」/「我的订单」里**年度体检**护理项目卡的图标（2026-10-30 用户口径，
