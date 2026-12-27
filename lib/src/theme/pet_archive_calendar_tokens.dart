@@ -127,7 +127,6 @@ abstract final class PetArchiveCalendarStyle {
   static const double monthEventMinHeight = 18;
   static const double monthEventRadius = PetRadius.xs2;
   static const double monthViewHeaderHeight = 28;
-  static const double calendarDayHeadingMinHeight = touchTarget;
   static const double calendarEmptyArtSize = 104;
   static const double calendarEmptyCardSize = 64;
   static const double calendarEmptyIconSize = 32;

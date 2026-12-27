@@ -212,81 +212,57 @@ class _CalendarBody extends StatelessWidget {
               ),
             ),
             const SliverToBoxAdapter(
-              child: SizedBox(height: PetArchiveCalendarStyle.smallGap),
+              child: SizedBox(height: PetArchiveCalendarStyle.blockGap),
             ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: gutter),
-                child: Container(
-                  decoration: PetArchiveCalendarStyle.cardDecoration(
-                    radius: PetRadius.cardLarge,
-                    shadow: true,
-                  ),
-                  padding: const EdgeInsets.only(
-                    top: PetArchiveCalendarStyle.smallGap,
-                  ),
-                  child: Column(
-                    children: [
-                      AnimatedSize(
+                child: Column(
+                  children: [
+                    AnimatedSize(
+                      duration: motion,
+                      curve: Curves.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: AnimatedSwitcher(
                         duration: motion,
-                        curve: Curves.easeOut,
-                        alignment: Alignment.topCenter,
-                        child: AnimatedSwitcher(
-                          duration: motion,
-                          switchInCurve: Curves.easeOut,
-                          switchOutCurve: Curves.easeIn,
-                          layoutBuilder: (currentChild, previousChildren) =>
-                              currentChild ?? const SizedBox.shrink(),
-                          child: expanded
-                              ? CareMonthGrid(
-                                  key: const ValueKey<String>(
-                                    'care-calendar-expanded',
-                                  ),
-                                  year: selectedDay.year,
-                                  month: selectedDay.month,
-                                  selectedDay: selectedDay,
-                                  today: today,
-                                  entries: data.entries,
-                                  messages: messages,
-                                  onSelected: onSelectDay,
-                                )
-                              : CareWeekStrip(
-                                  key: const ValueKey<String>(
-                                    'care-calendar-collapsed',
-                                  ),
-                                  weekStart: weekStart,
-                                  selectedDay: selectedDay,
-                                  today: today,
-                                  entries: data.entries,
-                                  messages: messages,
-                                  onSelected: onSelectDay,
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        layoutBuilder: (currentChild, previousChildren) =>
+                            currentChild ?? const SizedBox.shrink(),
+                        child: expanded
+                            ? CareMonthGrid(
+                                key: const ValueKey<String>(
+                                  'care-calendar-expanded',
                                 ),
-                        ),
+                                year: selectedDay.year,
+                                month: selectedDay.month,
+                                selectedDay: selectedDay,
+                                today: today,
+                                entries: data.entries,
+                                messages: messages,
+                                onSelected: onSelectDay,
+                              )
+                            : CareWeekStrip(
+                                key: const ValueKey<String>(
+                                  'care-calendar-collapsed',
+                                ),
+                                weekStart: weekStart,
+                                selectedDay: selectedDay,
+                                today: today,
+                                entries: data.entries,
+                                messages: messages,
+                                onSelected: onSelectDay,
+                              ),
                       ),
-                      _CalendarExpandToggle(
-                        expanded: expanded,
-                        label: expanded
-                            ? messages.collapseCalendar
-                            : messages.expandCalendar,
-                        onTap: onToggleExpanded,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  gutter,
-                  PetArchiveCalendarStyle.blockGap,
-                  gutter,
-                  0,
-                ),
-                child: _DayHeading(
-                  selectedDay: selectedDay,
-                  today: today,
-                  messages: messages,
+                    ),
+                    _CalendarExpandToggle(
+                      expanded: expanded,
+                      label: expanded
+                          ? messages.collapseCalendar
+                          : messages.expandCalendar,
+                      onTap: onToggleExpanded,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -297,7 +273,7 @@ class _CalendarBody extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       gutter,
-                      PetArchiveCalendarStyle.smallGap,
+                      PetArchiveCalendarStyle.blockGap,
                       gutter,
                       bottom + PetArchiveCalendarStyle.calendarListBottomGap,
                     ),
@@ -311,7 +287,7 @@ class _CalendarBody extends StatelessWidget {
               )
             else ...[
               const SliverToBoxAdapter(
-                child: SizedBox(height: PetArchiveCalendarStyle.smallGap),
+                child: SizedBox(height: PetArchiveCalendarStyle.blockGap),
               ),
               SliverList.builder(
                 itemCount: dayEntries.length,
@@ -408,59 +384,6 @@ class _CalendarExpandToggle extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DayHeading extends StatelessWidget {
-  const _DayHeading({
-    required this.selectedDay,
-    required this.today,
-    required this.messages,
-  });
-
-  final DateTime selectedDay;
-  final DateTime today;
-  final PetArchiveCalendarMessages messages;
-
-  @override
-  Widget build(BuildContext context) {
-    final isToday = isSameLocalDay(selectedDay, today);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: PetArchiveCalendarStyle.calendarDayHeadingMinHeight,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              messages.monthDayWithWeekday(selectedDay),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: PetTypography.section,
-            ),
-          ),
-          if (isToday) ...[
-            const SizedBox(width: PetArchiveCalendarStyle.smallGap),
-            Container(
-              padding: PetArchiveCalendarStyle.subtlePadding,
-              decoration: BoxDecoration(
-                color: PetColors.peach,
-                borderRadius: BorderRadius.circular(
-                  PetArchiveCalendarStyle.chipRadius,
-                ),
-              ),
-              child: Text(
-                messages.dayLabel(selectedDay, today),
-                style: PetTypography.caption.copyWith(
-                  color: PetColors.coralDeep,
-                  fontWeight: PetTextWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

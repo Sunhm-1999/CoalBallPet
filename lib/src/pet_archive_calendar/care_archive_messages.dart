@@ -136,10 +136,6 @@ final class PetArchiveCalendarMessages {
   String dateWithWeekday(DateTime date) =>
       '${dateFull(date)} · ${weekdayShort(date.weekday - 1)}';
 
-  String monthDayWithWeekday(DateTime date) => _en
-      ? '${_enMonthsShort[date.month - 1]} ${date.day} · ${weekdayShort(date.weekday - 1)}'
-      : '${date.month}月${date.day}日 · ${weekdayShort(date.weekday - 1)}';
-
   String dateShortWithWeekday(DateTime date) => _en
       ? '${_enMonthsShort[date.month - 1]} ${date.day} · ${weekdayShort(date.weekday - 1)}'
       : '${date.month}/${date.day} · ${weekdayShort(date.weekday - 1)}';
