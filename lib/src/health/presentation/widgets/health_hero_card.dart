@@ -529,26 +529,29 @@ final class _RingsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width * 0.5, size.height * 0.54);
     final outerRadius = math.min(size.width * 0.34, size.height * 0.39);
-    const stroke = 11.0;
-    const ringStep = 11.0 * 1.58;
+    const stroke = 14.0;
+    const ringStep = stroke + 4.5;
     final rings = <_RingPaintData>[
       _RingPaintData(
         radius: outerRadius,
         color: HealthDashboardColors.calories,
         progress: _ratio(calories, caloriesGoal),
         icon: LucideIcons.flame,
+        trackAlpha: 0.18,
       ),
       _RingPaintData(
         radius: outerRadius - ringStep,
         color: HealthDashboardColors.distance,
         progress: _ratio(distanceKm, distanceGoal),
         icon: LucideIcons.route,
+        trackAlpha: 0.38,
       ),
       _RingPaintData(
         radius: outerRadius - ringStep * 2,
         color: HealthDashboardColors.activeHours,
         progress: _ratio(activeMinutes / 60, activeHoursGoal),
         icon: LucideIcons.clock,
+        trackAlpha: 0.18,
       ),
     ];
 
@@ -565,15 +568,39 @@ final class _RingsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
-          ..color = ring.color.withValues(alpha: 0.16),
+          ..color = ring.color.withValues(alpha: ring.trackAlpha),
       );
     }
+
+    // 进度弧的轻落影：参考图里三环是浮在底面之上的圆润色带。
+    canvas.save();
+    canvas.translate(0, 2);
+    final shadowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = PetColors.text.withValues(alpha: 0.14)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+    for (var i = 0; i < rings.length; i++) {
+      final ring = rings[i];
+      final visibleProgress = (ring.progress * reveal).clamp(0.0, 1.0);
+      if (visibleProgress <= 0) continue;
+      canvas.drawArc(
+        rects[i],
+        _startAngle,
+        _sweepAngle * visibleProgress,
+        false,
+        shadowPaint,
+      );
+    }
+    canvas.restore();
 
     for (var i = 0; i < rings.length; i++) {
       final ring = rings[i];
       final visibleProgress = (ring.progress * reveal).clamp(0.0, 1.0);
+      final rect = rects[i];
       canvas.drawArc(
-        rects[i],
+        rect,
         _startAngle,
         _sweepAngle * visibleProgress,
         false,
@@ -581,7 +608,16 @@ final class _RingsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
-          ..color = ring.color,
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              _ringHighlight(ring.color),
+              ring.color,
+              _ringShade(ring.color),
+            ],
+            stops: const <double>[0, 0.55, 1],
+          ).createShader(rect),
       );
     }
 
@@ -591,20 +627,27 @@ final class _RingsPainter extends CustomPainter {
       final angle = _startAngle + _sweepAngle * visibleProgress;
       final markerCenter =
           center + Offset(math.cos(angle), math.sin(angle)) * ring.radius;
-      final markerRadius = i == 0 ? stroke * 0.88 : stroke * 0.76;
-      canvas.drawCircle(
-        markerCenter,
-        markerRadius,
-        Paint()..color = ring.color,
-      );
       _paintIcon(
         canvas,
         ring.icon,
         markerCenter,
-        i == 0 ? 15 : 13,
+        stroke * 0.62,
         PetColors.onCoral,
       );
     }
+  }
+
+  Color _ringHighlight(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withLightness((hsl.lightness + 0.035).clamp(0.0, 1.0))
+        .withSaturation((hsl.saturation - 0.06).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  Color _ringShade(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl.withLightness((hsl.lightness - 0.04).clamp(0.0, 1.0)).toColor();
   }
 
   double _ratio(num value, num goal) {
@@ -631,12 +674,14 @@ final class _RingPaintData {
     required this.color,
     required this.progress,
     required this.icon,
+    required this.trackAlpha,
   });
 
   final double radius;
   final Color color;
   final double progress;
   final IconData icon;
+  final double trackAlpha;
 }
 
 final class _PetalLegend extends StatelessWidget {
@@ -791,7 +836,6 @@ final class _RingLegend extends StatelessWidget {
             label: messages.calories,
             color: HealthDashboardColors.calories,
             value: messages.formatFood(metrics.calories),
-            unit: messages.kcalUnit,
             target:
                 '/ ${messages.formatInt(goals.calories)} ${messages.kcalUnit}',
           ),
@@ -801,7 +845,6 @@ final class _RingLegend extends StatelessWidget {
             label: messages.distance,
             color: HealthDashboardColors.distance,
             value: messages.formatDistance(metrics.distanceKm),
-            unit: messages.kmUnit,
             target:
                 '/ ${messages.formatDistance(goals.distanceKm)} ${messages.kmUnit}',
           ),
@@ -811,7 +854,6 @@ final class _RingLegend extends StatelessWidget {
             label: messages.activeHours,
             color: HealthDashboardColors.activeHours,
             value: messages.formatHours(metrics.activeMinutes),
-            unit: messages.hourUnit,
             target:
                 '/ ${messages.formatGoalHours(goals.activeHours)} ${messages.hourUnit}',
           ),
@@ -826,14 +868,12 @@ final class _RingLegendColumn extends StatelessWidget {
     required this.label,
     required this.color,
     required this.value,
-    required this.unit,
     required this.target,
   });
 
   final String label;
   final Color color;
   final String value;
-  final String unit;
   final String target;
 
   @override
@@ -863,7 +903,7 @@ final class _RingLegendColumn extends StatelessWidget {
         const SizedBox(height: 4),
         HealthUnitValue(
           value: value,
-          unit: unit,
+          unit: '',
           valueStyle: PetTypography.number,
           alignment: Alignment.center,
         ),

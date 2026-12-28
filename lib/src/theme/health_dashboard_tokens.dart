@@ -22,9 +22,9 @@ abstract final class HealthDashboardColors {
 
   /// 健康指标分类色：只用于区分领域，不代表正常 / 关注 / 异常。
   static const move = PetColors.coral;
-  static const calories = PetColors.coral;
-  static const distance = PetColors.iconFaceAmber;
-  static const activeHours = PetColors.iconFaceSky;
+  static const calories = Color(0xFFE14F36);
+  static const distance = Color(0xFFF6D04B);
+  static const activeHours = Color(0xFF487CF3);
   static const feeding = PetColors.iconFaceAmber;
   static const water = PetColors.iconFaceSky;
   static const sleep = PetColors.iconFaceViolet;

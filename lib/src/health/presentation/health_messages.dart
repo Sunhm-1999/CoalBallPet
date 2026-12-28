@@ -99,6 +99,7 @@ final class HealthMessages {
   String get ringsLens => _en ? 'Goal rings' : '目标三环';
   String get addDevice => _en ? 'Add device' : '去添加';
   String get close => _en ? 'Close' : '关闭';
+  String get moreActions => _en ? 'More actions' : '更多操作';
 
   String get goalsTitle => _en ? 'Three-ring goals' : '三环目标';
   String get goalsSubtitle => _en

@@ -244,9 +244,19 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (pet != null)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
-                child: PetHeaderSwitcher(keyPrefix: 'health-header-pet'),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PetSizes.pageGutter,
+                ),
+                child: _HealthActionBar(
+                  leading: const PetHeaderSwitcher(
+                    keyPrefix: 'health-header-pet',
+                  ),
+                  title: messages.todayShort,
+                  moreLabel: messages.moreActions,
+                  // 更多操作面板内容待定，先保留可点击入口。
+                  onMore: () {},
+                ),
               )
             else
               const SizedBox(height: 12),
@@ -362,6 +372,70 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
           ),
         ),
       ],
+    );
+  }
+}
+
+final class _HealthActionBar extends StatelessWidget {
+  const _HealthActionBar({
+    required this.leading,
+    required this.title,
+    required this.moreLabel,
+    required this.onMore,
+  });
+
+  final Widget leading;
+  final String title;
+  final String moreLabel;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: PetHeaderSwitcher.height,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Align(alignment: Alignment.centerLeft, child: leading),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 56),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: PetTypography.page,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Semantics(
+              button: true,
+              label: moreLabel,
+              child: Tooltip(
+                message: moreLabel,
+                child: SizedBox.square(
+                  dimension: PetSizes.touchTarget,
+                  child: Material(
+                    color: PetColors.surface.withValues(alpha: 0),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: onMore,
+                      customBorder: const CircleBorder(),
+                      child: const Icon(
+                        LucideIcons.ellipsis,
+                        size: 24,
+                        color: PetColors.text,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
