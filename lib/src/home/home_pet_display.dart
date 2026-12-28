@@ -17,10 +17,14 @@ String homePetMetaLabel(HomePet pet, HomeMessageCatalog messages) {
               HomePetSpecies.cat => messages.catLabel,
               HomePetSpecies.unknown => messages.petLabel,
             });
-  final String ageLabel = switch ((pet.ageMonths, pet.ageYears)) {
+  return '$breedLabel · ${homePetAgeLabel(pet, messages)}';
+}
+
+/// 宠物年龄文案（顶栏身份区 / 切换弹层 / 宠物卡共用同一份口径）。
+String homePetAgeLabel(HomePet pet, HomeMessageCatalog messages) {
+  return switch ((pet.ageMonths, pet.ageYears)) {
     (final months?, _) => messages.ageMonthsLabel(months),
     (null, final years?) => messages.ageYearsLabel(years),
     (null, null) => messages.ageUnknownLabel,
   };
-  return '$breedLabel · $ageLabel';
 }

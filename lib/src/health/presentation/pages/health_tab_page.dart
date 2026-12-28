@@ -14,6 +14,7 @@ import '../../../home/home_controller_notifier.dart';
 import '../../../home/home_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/health_dashboard_tokens.dart';
+import '../../../theme/pet_header_identity_tokens.dart';
 import '../../../theme/pet_tokens.dart';
 import '../../../theme/pet_typography.dart';
 import '../../../widgets/pet_header_switcher.dart';
@@ -488,49 +489,65 @@ final class _HealthActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: PetHeaderSwitcher.height,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          Align(alignment: Alignment.centerLeft, child: leading),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 56),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: PetTypography.page,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              button: true,
-              label: moreLabel,
-              child: Tooltip(
-                message: moreLabel,
-                child: SizedBox.square(
-                  dimension: PetSizes.touchTarget,
-                  child: Material(
-                    color: PetColors.surface.withValues(alpha: 0),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onMore,
-                      customBorder: const CircleBorder(),
-                      child: const Icon(
-                        LucideIcons.ellipsis,
-                        size: 24,
-                        color: PetColors.text,
+      height: PetHeaderSwitcher.heightFor(context),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool showTitle =
+              constraints.maxWidth >=
+                  PetHeaderIdentityStyle.healthTitleMinWidth &&
+              MediaQuery.textScalerOf(context).scale(PetTextSize.cardTitle) <=
+                  PetTextSize.page;
+          return Row(
+            children: <Widget>[
+              Expanded(child: leading),
+              if (showTitle) ...<Widget>[
+                const SizedBox(width: PetSpacing.s2),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: PetHeaderIdentityStyle.healthTitleMaxWidth,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: PetTypography.cardTitle.copyWith(
+                        color: PetColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: PetSpacing.s2),
+              Semantics(
+                button: true,
+                label: moreLabel,
+                child: Tooltip(
+                  message: moreLabel,
+                  child: SizedBox.square(
+                    dimension: PetSizes.touchTarget,
+                    child: Material(
+                      color: PetColors.surface.withValues(alpha: 0),
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: onMore,
+                        customBorder: const CircleBorder(),
+                        child: const Icon(
+                          LucideIcons.ellipsis,
+                          size: 24,
+                          color: PetColors.text,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

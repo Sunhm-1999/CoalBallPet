@@ -1173,7 +1173,7 @@ class _HomePageState extends ConsumerState<HomePage>
                     Positioned(
                       left: 0,
                       right: 0,
-                      top: systemTop + HomeHeader.height,
+                      top: systemTop + HomeHeader.heightFor(context),
                       bottom: 0,
                       child: NotificationListener<OverscrollIndicatorNotification>(
                         onNotification:
@@ -1222,8 +1222,8 @@ class _HomePageState extends ConsumerState<HomePage>
                               SliverPadding(
                                 padding: EdgeInsets.fromLTRB(
                                   PetSizes.pageGutter,
-                                  // 列表顶距：页头内容在 `HomeHeader.height`（60dp）
-                                  // 行内垂直居中后整体下移 7dp，首项同步补 7。
+                                  // 列表顶距：页头按 `HomeHeader.heightFor` 撑高后，
+                                  // 首项继续保留 7dp 的顶部呼吸位。
                                   7,
                                   PetSizes.pageGutter,
                                   PetSizes.bottomNavigationFloatingExtent +
@@ -1386,7 +1386,7 @@ class _HomePageState extends ConsumerState<HomePage>
                     // 状态栏那一条不再单独挂一层 `PetTopSolidSurface`（2026-11-17）：
                     // 它铺的是「按视口对齐的同一张底」，而这层页面底（上面那个
                     // `Positioned.fill` 的 [HomeBackdrop]）本来就画在同一视口顶端，
-                    // 两者逐像素重合。正文区从 `systemTop + HomeHeader.height` 起排、
+                    // 两者逐像素重合。正文区从 `systemTop + HomeHeader.heightFor` 起排、
                     // 滚动内容进不到
                     // 这条带子里，所以它纯粹是第二张整屏模糊——删掉后主 Tab 每页只剩
                     // 一张模糊底，顶栏那条的观感不变。

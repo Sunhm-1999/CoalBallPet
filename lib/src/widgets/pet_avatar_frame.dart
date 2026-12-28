@@ -33,6 +33,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/pet_header_identity_tokens.dart';
 import '../theme/pet_tokens.dart';
 import 'home_liquid_glass_rim.dart';
 import 'pet_directed_edge_light.dart';
@@ -78,6 +79,11 @@ enum PetAvatarFrameStyle {
   /// 顶栏 56dp 与底栏 36dp 两个真实调用点走这一档（[enamel] 保留为上一轮口径，
   /// 候选对照出图与聚焦用例仍在用）。
   polished,
+
+  /// **主页 / 健康页顶栏头像的炫彩档**：品牌蓝 → 青蓝 → 鸢尾紫 → 玫粉的闭环扫掠环，
+  /// 外沿一圈白金受光线、内侧收深色接缝，并沿用贴地柔影 + 品牌色环境光。
+  /// 颜色全部取现有主题 token，几何仍由调用方给。
+  aurora,
 }
 
 class PetAvatarFrame extends StatelessWidget {
@@ -658,6 +664,15 @@ class _RingSpec {
           topLight: PetColors.avatarFramePolishTopLight,
           leftLight: PetColors.avatarFramePolishLeftLight,
           shade: PetColors.avatarFramePolishShade,
+        );
+      case PetAvatarFrameStyle.aurora:
+        return const _RingSpec(
+          overflow: PetAvatarAuroraStyle.overflow,
+          outerLine: PetAvatarAuroraStyle.outerLineWidth,
+          seam: PetAvatarAuroraStyle.seamWidth,
+          gradient: PetAvatarAuroraStyle.ringGradient,
+          glow: PetAvatarAuroraStyle.glow,
+          photoGlass: true,
         );
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -10,6 +12,7 @@ import '../home/home_controller_notifier.dart';
 import '../home/home_messages.dart';
 import '../home/home_models.dart';
 import '../home/home_pet_display.dart';
+import '../theme/pet_header_identity_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import 'comic_icon.dart';
@@ -24,10 +27,11 @@ import 'pet_row_avatar.dart';
 import 'prototype_dialog_close_button.dart';
 import 'shared_pet_owner_tag.dart';
 
-/// 顶部 Action Bar 的宠物切换入口：当前宠物头像 + 右下角下拉角标。
+/// 主页与健康页顶部 Action Bar 的宠物身份入口。
 ///
-/// 点击后打开共享的「切换宠物」底部弹层。弹层内选择宠物后关闭，沿用既有切换
-/// 流程：写入交接态 → 刷新首页快照 → 失败回滚。
+/// 头像右侧展示名字、性别与下拉箭头，下一行展示年龄；整块可点，点击后打开共享的
+/// 「切换宠物」底部弹层。弹层内选择宠物后关闭，沿用既有切换流程：写入交接态 →
+/// 刷新首页快照 → 失败回滚。
 class PetHeaderSwitcher extends ConsumerStatefulWidget {
   const PetHeaderSwitcher({required this.keyPrefix, super.key});
 
@@ -35,19 +39,25 @@ class PetHeaderSwitcher extends ConsumerStatefulWidget {
   final String keyPrefix;
 
   /// 顶栏内容行高（不含状态栏）。
-  static const double height = 60;
+  static const double height = PetHeaderIdentityStyle.height;
+
+  /// 实际行高：默认 [height]，系统字号放大到文案装不下时随文案撑高。
+  static double heightFor(BuildContext context) {
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final double textExtent =
+        scaler.scale(PetTextSize.page) * PetTextHeight.single +
+        PetHeaderIdentityStyle.nameAgeGap +
+        scaler.scale(PetTextSize.bodyLarge) * PetTextHeight.body;
+    return math
+        .max(height, textExtent + PetHeaderIdentityStyle.verticalPadding * 2)
+        .toDouble();
+  }
 
   @override
   ConsumerState<PetHeaderSwitcher> createState() => _PetHeaderSwitcherState();
 }
 
 class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
-  static const double _avatarSize = 44;
-  static const double _avatarInset = 3;
-  static const double _chevronBadgeSize = 18;
-  static const double _chevronBadgeRing = 2;
-  static const double _chevronIconSize = 14;
-
   /// 连续点击时只允许最后一次切换写回失败回滚。
   int _switchAttempt = 0;
 
@@ -146,6 +156,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
     final CommonMessageCatalog commonMessages = ref.watch(
       commonMessagesProvider,
     );
+    final HomeMessageCatalog homeMessages = ref.watch(homeMessagesProvider);
 
     // 刚创建 / 刚加入的宠物可能还没进列表，先补到最前。
     final List<HomePet> pets = <HomePet>[
@@ -176,41 +187,113 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
       }
     }
     if (selectedPet == null) {
-      return const SizedBox(height: PetHeaderSwitcher.height);
+      return SizedBox(height: PetHeaderSwitcher.heightFor(context));
     }
 
     final HomePet currentPet = selectedPet;
+    final String ageLabel = homePetAgeLabel(currentPet, homeMessages);
     return SizedBox(
-      height: PetHeaderSwitcher.height,
+      height: PetHeaderSwitcher.heightFor(context),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: PetHeaderPressFeedback(
-          key: ValueKey<String>('${widget.keyPrefix}-trigger'),
-          semanticLabel: commonMessages.switchPetSemantic,
-          onTap: () => _openSwitcher(pets, currentPet),
-          child: SizedBox.square(
-            dimension: PetSizes.controlMedium,
-            child: Stack(
-              children: <Widget>[
-                Align(
-                  alignment: Alignment.center,
-                  child: _PetHeaderAvatar(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool compact =
+                constraints.maxWidth <
+                PetHeaderIdentityStyle.compactWidthThreshold;
+            final double avatarSize = compact
+                ? PetHeaderIdentityStyle.compactAvatarSize
+                : PetHeaderIdentityStyle.avatarSize;
+            final double avatarRadius = compact
+                ? PetHeaderIdentityStyle.compactAvatarRadius
+                : PetHeaderIdentityStyle.avatarRadius;
+            final double avatarInset = compact
+                ? PetHeaderIdentityStyle.compactAvatarInset
+                : PetHeaderIdentityStyle.avatarInset;
+            final double imageRadius = compact
+                ? PetHeaderIdentityStyle.compactAvatarImageRadius
+                : PetHeaderIdentityStyle.avatarImageRadius;
+            final double avatarGap = compact
+                ? PetHeaderIdentityStyle.compactAvatarGap
+                : PetHeaderIdentityStyle.avatarGap;
+            return PetHeaderPressFeedback(
+              key: ValueKey<String>('${widget.keyPrefix}-trigger'),
+              semanticLabel: commonMessages.switchPetSemantic,
+              onTap: () => _openSwitcher(pets, currentPet),
+              child: Row(
+                children: <Widget>[
+                  _PetHeaderAvatar(
                     pet: currentPet,
                     keyPrefix: widget.keyPrefix,
+                    size: avatarSize,
+                    radius: avatarRadius,
+                    inset: avatarInset,
+                    imageRadius: imageRadius,
                   ),
-                ),
-                const Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: _PetSwitchChevronBadge(
-                    size: _chevronBadgeSize,
-                    ringWidth: _chevronBadgeRing,
-                    iconSize: _chevronIconSize,
+                  SizedBox(width: avatarGap),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                currentPet.name,
+                                key: ValueKey<String>(
+                                  '${widget.keyPrefix}-name-${currentPet.petId}',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PetTypography.page,
+                              ),
+                            ),
+                            if (currentPet.sex.isKnown) ...<Widget>[
+                              const SizedBox(
+                                width: PetHeaderIdentityStyle.nameSexGap,
+                              ),
+                              PetSexBadge(
+                                key: ValueKey<String>(
+                                  '${widget.keyPrefix}-sex-${currentPet.petId}',
+                                ),
+                                sex: currentPet.sex,
+                                size: PetHeaderIdentityStyle.sexIconSize,
+                                language: homeMessages.language,
+                              ),
+                            ],
+                            const SizedBox(
+                              width: PetHeaderIdentityStyle.sexChevronGap,
+                            ),
+                            const ComicIcon(
+                              LucideIcons.chevronDown,
+                              size: PetHeaderIdentityStyle.chevronSize,
+                              color: PetColors.textSecondary,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(
+                          height: PetHeaderIdentityStyle.nameAgeGap,
+                        ),
+                        Text(
+                          ageLabel,
+                          key: ValueKey<String>(
+                            '${widget.keyPrefix}-age-${currentPet.petId}',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PetTypography.bodyLarge.copyWith(
+                            color: PetColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -218,81 +301,40 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
 }
 
 class _PetHeaderAvatar extends StatelessWidget {
-  const _PetHeaderAvatar({required this.pet, required this.keyPrefix});
+  const _PetHeaderAvatar({
+    required this.pet,
+    required this.keyPrefix,
+    required this.size,
+    required this.radius,
+    required this.inset,
+    required this.imageRadius,
+  });
 
   final HomePet pet;
   final String keyPrefix;
+  final double size;
+  final double radius;
+  final double inset;
+  final double imageRadius;
 
   @override
   Widget build(BuildContext context) {
     final bool cat = pet.species == HomePetSpecies.cat;
-    const double size = _PetHeaderSwitcherState._avatarSize;
-    const double inset = _PetHeaderSwitcherState._avatarInset;
     return SizedBox.square(
       dimension: size,
-      // 与顶栏右侧按钮同一套「白面 + 发丝边」语言；瓷白环给头像一条真正的边，
-      // 避免浅色宠物图直接贴在浅色页面上读成一张没有轮廓的薄片。
       child: PetAvatarFrame(
-        style: PetAvatarFrameStyle.porcelain,
+        style: PetAvatarFrameStyle.aurora,
         size: size,
-        radius: PetRadius.control,
+        radius: radius,
         inset: inset,
-        imageRadius: PetRadius.control - inset,
+        imageRadius: imageRadius,
         child: PetAvatarImage(
           asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
           networkUrl: pet.avatarUrl,
           imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
           fit: BoxFit.cover,
           alignment: Alignment.center,
-          decodeWidth: (size * 2).round(),
-        ),
-      ),
-    );
-  }
-}
-
-class _PetSwitchChevronBadge extends StatelessWidget {
-  const _PetSwitchChevronBadge({
-    required this.size,
-    required this.ringWidth,
-    required this.iconSize,
-  });
-
-  final double size;
-  final double ringWidth;
-  final double iconSize;
-
-  @override
-  Widget build(BuildContext context) {
-    // 角标与头像共用「白面 + 发丝边 + 同族落影」：外圈 surface 白环让圆标从头像图里
-    // 干净地让出来（压在头像圆角上也不脏），内圈继承头像框的瓷白质感与发丝描边，
-    // 两层并在一起读成同一枚控件，而不是贴在头像上的独立按钮。
-    return Container(
-      width: size + ringWidth * 2,
-      height: size + ringWidth * 2,
-      padding: EdgeInsets.all(ringWidth),
-      decoration: const BoxDecoration(
-        color: PetColors.surface,
-        shape: BoxShape.circle,
-        boxShadow: PetShadows.avatarFrameCompact,
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PetColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: PetColors.avatarFrameHairline,
-            width: PetFlatButtons.borderWidth,
-          ),
-        ),
-        child: Center(
-          // Miuix 的 `expandMore` 实际是「四角 + 圆点」的扩展符号，且图标库没有下拉
-          // 用的向下 chevron；这里改用与全站下拉指示一致的 Lucide `chevronDown`。
-          child: ComicIcon(
-            LucideIcons.chevronDown,
-            size: iconSize,
-            color: PetColors.textSecondary,
-          ),
+          decodeWidth: (size * 3).round(),
         ),
       ),
     );

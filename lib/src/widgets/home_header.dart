@@ -57,14 +57,14 @@ class HomeHeader extends StatelessWidget {
 
   /// 顶栏内容行高（不含状态栏）。
   ///
-  /// 2026-12-25 用户附 QQ / 煤球宠物同屏截图，要求顶部高度对齐 QQ：
-  /// 按截图 375dp 逻辑宽换算，QQ TopActionBar（头像 / 昵称 / 在线状态这一行，
-  /// 不含其下方的搜索框）约 60dp；本顶栏原为 [PetSizes.pageHeaderHeight]（76dp）。
-  /// 收到 60 后，与状态栏、首卡顶距 7dp 一起，正好对齐 QQ 的顶部区。
-  ///
-  /// 顶栏左侧是共用的当前宠物入口（`PetHeaderSwitcher`），点击打开切换弹层；
-  /// 高度仍为 60dp，与健康页顶栏一致。
+  /// 顶栏左侧是共用的当前宠物入口（`PetHeaderSwitcher`）：大头像 + 名字 / 性别 /
+  /// 下拉 / 年龄。行高与健康页顶栏共用同一份 token，系统字号放大时由 [heightFor]
+  /// 一起撑高，避免文案被裁切。
   static const double height = PetHeaderSwitcher.height;
+
+  /// 当前系统字号下的实际顶栏高度。
+  static double heightFor(BuildContext context) =>
+      PetHeaderSwitcher.heightFor(context);
 
   final VoidCallback onAddTap;
   final VoidCallback onCareCalendarTap;
@@ -80,7 +80,7 @@ class HomeHeader extends StatelessWidget {
     return RepaintBoundary(
       key: const ValueKey('home-header-paint'),
       child: Container(
-        height: height,
+        height: heightFor(context),
         padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
         child: Row(
           children: [
