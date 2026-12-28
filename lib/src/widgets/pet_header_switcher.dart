@@ -14,6 +14,7 @@ import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import 'comic_icon.dart';
 import 'common_messages.dart';
+import 'pet_avatar_frame.dart';
 import 'pet_avatar_image.dart';
 import 'pet_bottom_sheet_surface.dart';
 import 'pet_gender.dart';
@@ -42,7 +43,9 @@ class PetHeaderSwitcher extends ConsumerStatefulWidget {
 
 class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
   static const double _avatarSize = 44;
+  static const double _avatarInset = 3;
   static const double _chevronBadgeSize = 18;
+  static const double _chevronBadgeRing = 2;
   static const double _chevronIconSize = 14;
 
   /// 连续点击时只允许最后一次切换写回失败回滚。
@@ -201,6 +204,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
                   bottom: 0,
                   child: _PetSwitchChevronBadge(
                     size: _chevronBadgeSize,
+                    ringWidth: _chevronBadgeRing,
                     iconSize: _chevronIconSize,
                   ),
                 ),
@@ -223,24 +227,24 @@ class _PetHeaderAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool cat = pet.species == HomePetSpecies.cat;
     const double size = _PetHeaderSwitcherState._avatarSize;
+    const double inset = _PetHeaderSwitcherState._avatarInset;
     return SizedBox.square(
       dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PetColors.surface,
-          borderRadius: BorderRadius.circular(PetRadius.control),
-          boxShadow: PetShadows.xs,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(PetRadius.control),
-          child: PetAvatarImage(
-            asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
-            networkUrl: pet.avatarUrl,
-            imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-            decodeWidth: (size * 2).round(),
-          ),
+      // 与顶栏右侧按钮同一套「白面 + 发丝边」语言；瓷白环给头像一条真正的边，
+      // 避免浅色宠物图直接贴在浅色页面上读成一张没有轮廓的薄片。
+      child: PetAvatarFrame(
+        style: PetAvatarFrameStyle.porcelain,
+        size: size,
+        radius: PetRadius.control,
+        inset: inset,
+        imageRadius: PetRadius.control - inset,
+        child: PetAvatarImage(
+          asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
+          networkUrl: pet.avatarUrl,
+          imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          decodeWidth: (size * 2).round(),
         ),
       ),
     );
@@ -248,31 +252,48 @@ class _PetHeaderAvatar extends StatelessWidget {
 }
 
 class _PetSwitchChevronBadge extends StatelessWidget {
-  const _PetSwitchChevronBadge({required this.size, required this.iconSize});
+  const _PetSwitchChevronBadge({
+    required this.size,
+    required this.ringWidth,
+    required this.iconSize,
+  });
 
   final double size;
+  final double ringWidth;
   final double iconSize;
 
   @override
   Widget build(BuildContext context) {
+    // 角标与头像共用「白面 + 发丝边 + 同族落影」：外圈 surface 白环让圆标从头像图里
+    // 干净地让出来（压在头像圆角上也不脏），内圈继承头像框的瓷白质感与发丝描边，
+    // 两层并在一起读成同一枚控件，而不是贴在头像上的独立按钮。
     return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
+      width: size + ringWidth * 2,
+      height: size + ringWidth * 2,
+      padding: EdgeInsets.all(ringWidth),
+      decoration: const BoxDecoration(
         color: PetColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: PetColors.surfaceBorder,
-          width: PetFlatButtons.borderWidth,
-        ),
+        boxShadow: PetShadows.avatarFrameCompact,
       ),
-      // Miuix 的 `expandMore` 实际是「四角 + 圆点」的扩展符号，且图标库没有下拉
-      // 用的向下 chevron；这里改用与全站下拉指示一致的 Lucide `chevronDown`。
-      child: ComicIcon(
-        LucideIcons.chevronDown,
-        size: iconSize,
-        color: PetColors.textSecondary,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: PetColors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: PetColors.avatarFrameHairline,
+            width: PetFlatButtons.borderWidth,
+          ),
+        ),
+        child: Center(
+          // Miuix 的 `expandMore` 实际是「四角 + 圆点」的扩展符号，且图标库没有下拉
+          // 用的向下 chevron；这里改用与全站下拉指示一致的 Lucide `chevronDown`。
+          child: ComicIcon(
+            LucideIcons.chevronDown,
+            size: iconSize,
+            color: PetColors.textSecondary,
+          ),
+        ),
       ),
     );
   }
