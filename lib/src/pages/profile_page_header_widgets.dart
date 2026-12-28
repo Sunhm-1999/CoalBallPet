@@ -62,7 +62,7 @@ class ProfileHeaderBar extends ConsumerWidget {
                         borderRadius: PetRadius.round,
                         child: Center(
                           child: MiuixIcon(
-                            vector: MiuixIcons.os4.notifications,
+                            vector: MiuixIcons.os4.messages,
                             size: ProfileHeaderStyle.iconSize,
                             tint: ProfileHeaderStyle.iconColor,
                           ),

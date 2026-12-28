@@ -2382,7 +2382,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             clipBehavior: Clip.hardEdge,
             slivers: [
               SliverPadding(
-                // 顶部页头左侧为「我的」标题、右侧为消息铃铛；用户入口卡片紧接其下。
+                // 顶部页头左侧为「我的」标题、右侧为消息入口；用户入口卡片紧接其下。
                 padding: EdgeInsets.fromLTRB(
                   20,
                   0,
@@ -2396,11 +2396,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                   // 换成同值的尾随 `Padding`，版式数值一字未改。
                   children: [
                     // 2026-11-19 用户口径（逐字）：「注意我的页面的每个大卡片之间的间距大小
-                    // 都一样」——整列大卡片的尾随间距统一到 **14dp**（原先混着 14 / 22 / 20：
-                    // 宠物卡后是 22、邀请卡后 22、订单宫格后 20，读起来一段松一段紧）。
-                    // 14 是列表里最常见的一档，也与首卡到下一张卡的间距一致。
+                    // 都一样」——整列大卡片统一用 [ProfileCenterStyle.cardStackGap]；页头到
+                    // 首卡的间距也取同一档，整页竖直节奏一致。
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.only(
+                        bottom: ProfileCenterStyle.cardStackGap,
+                      ),
                       child: ProfileUserHeader(
                         userId: _userProfile?.userId ?? '',
                         nickname: _nickname,
@@ -2410,7 +2411,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.only(
+                        bottom: ProfileCenterStyle.cardStackGap,
+                      ),
                       child: Row(
                         children: [
                           Expanded(
@@ -2440,7 +2443,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.only(
+                        bottom: ProfileCenterStyle.cardStackGap,
+                      ),
                       child: ProfileMenuCard(
                         key: const ValueKey('profile-orders-card'),
                         rows: [
@@ -2483,7 +2488,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         ),
         // 状态栏那一条不再单独挂一层 `PetTopSolidSurface`（2026-11-17）：它铺的是
         // 「按视口对齐的同一张底」，与上面那张 `PetIllustrationBackground`
-        // （`Positioned.fill`）逐像素重合；列表从 `safeTop + 76` 起排，滚动内容进不到
+        // （`Positioned.fill`）逐像素重合；列表从 [ProfileHeaderStyle.contentTopOffset]
+        // 起排，滚动内容进不到
         // 这条带子里。删掉后本页从两张整屏模糊降到一张。
         Positioned(
           left: 0,

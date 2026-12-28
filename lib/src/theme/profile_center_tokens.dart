@@ -35,6 +35,9 @@ abstract final class ProfileCenterStyle {
 
   // ---------------------------------------------------------------- 分组卡
   static const groupGap = 16.0;
+
+  /// 主页页头与首卡、各张大卡片之间的统一竖直间距。
+  static const cardStackGap = 14.0;
   static const groupRadius = PetRadius.card;
   static const groupFill = PetColors.surface;
   static const rowMinHeight = 56.0;
@@ -174,15 +177,16 @@ abstract final class ProfileCenterStyle {
 /// 「我的」页顶部固定操作区（当前仅保留右上角消息通知入口）。
 abstract final class ProfileHeaderStyle {
   static const touchSize = 44.0;
-  static const iconSize = 26.0;
+  static const iconSize = PetIconSize.base;
   static const iconColor = PetColors.text;
   static const unreadDotSize = 12.0;
   static const unreadDotTop = 7.0;
   static const unreadDotRight = 7.0;
-  static const contentTopOffset = 56.0;
+  static const contentTopOffset =
+      PetSizes.pageHeaderHeight + ProfileCenterStyle.cardStackGap;
   static const titleStyle = TextStyle(
     color: PetColors.text,
-    fontSize: PetTextSize.pageTitle,
+    fontSize: PetTextSize.page,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.bold,
   );
