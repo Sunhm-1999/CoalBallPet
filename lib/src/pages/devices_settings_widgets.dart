@@ -1138,8 +1138,7 @@ class _UnbindLoadingOverlay extends StatelessWidget {
   }
 }
 
-/// 「解绑 / 退出共享」确认弹窗的**告示牌卡**：猫狗探头 + 白色告示牌，
-/// 标题 / 提示 / 按钮都落在白色牌面内。
+/// 「解绑 / 退出共享」确认弹窗的卡片：标题 / 提示 / 按钮统一落在白色圆角卡面内。
 ///
 /// 2026-11-25 用户口径（逐字）：「使用这个的页面中间的弹窗，然后文案和按钮
 /// 你要适配一下位置」——项圈 / 喂食器 / 猫砂盆 / 饮水机 / 摄像机五类设备的
@@ -1166,94 +1165,67 @@ class DeviceUnbindBoardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        // 2026-11-25 用户口径（逐字）：「弹窗有点大了，然后里面的标题稍微
-        // 单独往下移，取消和确认解绑按钮稍微往上移，然后中间的小文案要在
-        // 上下居中」——卡片 320 → 290，文字区上沿下移（标题不再贴猫爪）、
-        // 按钮上沿抬高；标题与按钮之间用 `Expanded + Center` 让提示文本
-        // 在剩余空档里上下居中。
         constraints: const BoxConstraints(maxWidth: 290),
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final height = constraints.maxHeight;
-              return Stack(
-                fit: StackFit.expand,
+        child: Container(
+          padding: const EdgeInsets.all(PetSpacing.s5),
+          decoration: BoxDecoration(
+            color: PetColors.surface,
+            borderRadius: BorderRadius.circular(PetRadius.card),
+            boxShadow: PetShadows.xs,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                leave
+                    ? messages.leaveDialogTitle(deviceName)
+                    : messages.confirmUnbindTitle,
+                textAlign: TextAlign.center,
+                textScaler: deviceTextScaler,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: deviceSettingsTextColor,
+                  fontSize: PetTextSize.section,
+                  fontWeight: PetTextWeight.bold,
+                ),
+              ),
+              const SizedBox(height: PetSpacing.s3),
+              Text(
+                leave ? messages.leaveDialogHint : messages.unbindDialogHint,
+                textAlign: TextAlign.center,
+                textScaler: deviceTextScaler,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: deviceSettingsMutedColor,
+                  fontSize: PetTextSize.caption,
+                  height: PetTextHeight.body,
+                ),
+              ),
+              const SizedBox(height: PetSpacing.s5),
+              Row(
                 children: [
-                  Image.asset(
-                    PetAssets.deviceUnbindPetsBoard,
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.medium,
-                    cacheWidth: (width * 3).round(),
-                    excludeFromSemantics: true,
+                  Expanded(
+                    child: DeviceSettingsDialogButton(
+                      label: messages.cancelLabel,
+                      onTap: busy ? null : onCancel,
+                    ),
                   ),
-                  Positioned(
-                    left: width * 0.145,
-                    right: width * 0.145,
-                    top: height * 0.43,
-                    bottom: height * 0.105,
-                    child: Column(
-                      children: [
-                        Text(
-                          leave
-                              ? messages.leaveDialogTitle(deviceName)
-                              : messages.confirmUnbindTitle,
-                          textAlign: TextAlign.center,
-                          textScaler: deviceTextScaler,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: deviceSettingsTextColor,
-                            fontSize: PetTextSize.section,
-                            fontWeight: PetTextWeight.bold,
-                          ),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: Text(
-                              leave
-                                  ? messages.leaveDialogHint
-                                  : messages.unbindDialogHint,
-                              textAlign: TextAlign.center,
-                              textScaler: deviceTextScaler,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: deviceSettingsMutedColor,
-                                fontSize: PetTextSize.caption,
-                                height: PetTextHeight.body,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DeviceSettingsDialogButton(
-                                label: messages.cancelLabel,
-                                onTap: busy ? null : onCancel,
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: DeviceSettingsDialogButton(
-                                label: leave
-                                    ? messages.confirmLeaveLabel
-                                    : messages.confirmUnbindLabel,
-                                danger: true,
-                                loading: busy,
-                                onTap: busy ? null : onConfirm,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: DeviceSettingsDialogButton(
+                      label: leave
+                          ? messages.confirmLeaveLabel
+                          : messages.confirmUnbindLabel,
+                      danger: true,
+                      loading: busy,
+                      onTap: busy ? null : onConfirm,
                     ),
                   ),
                 ],
-              );
-            },
+              ),
+            ],
           ),
         ),
       ),

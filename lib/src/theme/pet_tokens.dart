@@ -5042,12 +5042,6 @@ abstract final class PetAssets {
   static const happyTimeMadeCompletePets =
       'assets/pet_app/happy-time-made-complete-pets.png';
 
-  /// 设备设置页「解绑设备」确认弹窗的告示牌（2026-11-25 用户口径，附
-  /// `哭泣萌宠探头白色告示牌_透明.png`）：顶部猫狗探头 + 白色圆角告示牌，
-  /// 弹窗的标题 / 提示 / 按钮都落在白色牌面里。
-  static const deviceUnbindPetsBoard =
-      'assets/pet_app/device-unbind-pets-board.png';
-
   /// 无摄像头喂食器详情底栏「设备」格的图标（2026-11-12 用户口径，附
   /// `喂食器设备.png`：「底部导航栏设备的图标换为这个」）——奶油色喂食器 + 蓝色粮仓
   /// 的 3D 成品图，256×256。
