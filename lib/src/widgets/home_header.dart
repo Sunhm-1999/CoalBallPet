@@ -57,7 +57,7 @@ class HomeHeader extends StatelessWidget {
 
   /// 顶栏内容行高（不含状态栏）。
   ///
-  /// 顶栏左侧是共用的当前宠物入口（`PetHeaderSwitcher`）：大头像 + 名字 / 性别 /
+  /// 顶栏左侧是共用的当前宠物入口（`PetHeaderSwitcher`）：紧凑头像 + 名字 / 性别 /
   /// 下拉 / 年龄。行高与健康页顶栏共用同一份 token，系统字号放大时由 [heightFor]
   /// 一起撑高，避免文案被裁切。
   static const double height = PetHeaderSwitcher.height;

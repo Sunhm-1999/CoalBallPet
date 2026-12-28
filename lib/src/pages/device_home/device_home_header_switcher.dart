@@ -145,7 +145,7 @@ class _DeviceHomeHeaderSwitcherState
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: PetTypography.page,
+                            style: PetTypography.section,
                           ),
                         ),
                         const SizedBox(
@@ -189,7 +189,7 @@ class _DeviceHeaderAvatar extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: PetAvatarFrame(
-        style: PetAvatarFrameStyle.aurora,
+        style: PetAvatarFrameStyle.whiteRim,
         size: size,
         radius: radius,
         inset: inset,
@@ -201,7 +201,7 @@ class _DeviceHeaderAvatar extends StatelessWidget {
             child: Image.asset(
               device.heroAsset,
               fit: BoxFit.contain,
-              cacheWidth: (size * 3).round(),
+              cacheWidth: PetHeaderIdentityStyle.avatarDecodeWidth,
               errorBuilder: (_, _, _) => const Center(
                 child: Icon(
                   LucideIcons.monitorSmartphone,

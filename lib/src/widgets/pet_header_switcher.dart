@@ -45,9 +45,9 @@ class PetHeaderSwitcher extends ConsumerStatefulWidget {
   static double heightFor(BuildContext context) {
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final double textExtent =
-        scaler.scale(PetTextSize.page) * PetTextHeight.single +
+        scaler.scale(PetTextSize.section) * PetTextHeight.title +
         PetHeaderIdentityStyle.nameAgeGap +
-        scaler.scale(PetTextSize.bodyLarge) * PetTextHeight.body;
+        scaler.scale(PetTextSize.label) * PetTextHeight.single;
     return math
         .max(height, textExtent + PetHeaderIdentityStyle.verticalPadding * 2)
         .toDouble();
@@ -247,7 +247,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: PetTypography.page,
+                                style: PetTypography.section,
                               ),
                             ),
                             if (currentPet.sex.isKnown) ...<Widget>[
@@ -283,7 +283,7 @@ class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: PetTypography.bodyLarge.copyWith(
+                          style: PetTypography.label.copyWith(
                             color: PetColors.textSecondary,
                           ),
                         ),
@@ -323,7 +323,7 @@ class _PetHeaderAvatar extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: PetAvatarFrame(
-        style: PetAvatarFrameStyle.aurora,
+        style: PetAvatarFrameStyle.whiteRim,
         size: size,
         radius: radius,
         inset: inset,
@@ -334,7 +334,7 @@ class _PetHeaderAvatar extends StatelessWidget {
           imageKey: ValueKey<String>('$keyPrefix-avatar-${pet.petId}'),
           fit: BoxFit.cover,
           alignment: Alignment.center,
-          decodeWidth: (size * 3).round(),
+          decodeWidth: PetHeaderIdentityStyle.avatarDecodeWidth,
         ),
       ),
     );

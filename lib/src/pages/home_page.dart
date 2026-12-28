@@ -35,6 +35,7 @@ import '../orders/device_service_package_controller_notifier.dart';
 import '../pet_archive_calendar/care_archive_actions.dart';
 import '../pet_guide/pet_guide_models.dart';
 import '../theme/pet_home_liquid_glass_tokens.dart';
+import '../theme/pet_header_identity_tokens.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/home_card_frame.dart';
@@ -446,9 +447,15 @@ class _HomePageState extends ConsumerState<HomePage>
       // 切换弹层里的宠物行（`PetRowAvatar` 48dp，按尺寸 ×2 解码）。
       (asset: PetAssets.petSamoyed, width: 96),
       (asset: PetAssets.petCat, width: 96),
-      // 顶部当前宠物入口（`PetHeaderSwitcher` 头像 44dp，按尺寸 ×2 解码）。
-      (asset: PetAssets.petSamoyed, width: 88),
-      (asset: PetAssets.petCat, width: 88),
+      // 顶部当前宠物入口（`PetHeaderSwitcher` 头像 48dp，按 3 倍屏解码）。
+      (
+        asset: PetAssets.petSamoyed,
+        width: PetHeaderIdentityStyle.avatarDecodeWidth,
+      ),
+      (
+        asset: PetAssets.petCat,
+        width: PetHeaderIdentityStyle.avatarDecodeWidth,
+      ),
       // 新用户宠物立绘（`pet_create_hero.dart` 的 `cacheWidth: 144`）。
       (asset: PetAssets.newUserNavPets, width: 144),
     ]) {

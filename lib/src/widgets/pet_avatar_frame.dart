@@ -33,7 +33,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/pet_header_identity_tokens.dart';
 import '../theme/pet_tokens.dart';
 import 'home_liquid_glass_rim.dart';
 import 'pet_directed_edge_light.dart';
@@ -80,10 +79,9 @@ enum PetAvatarFrameStyle {
   /// 候选对照出图与聚焦用例仍在用）。
   polished,
 
-  /// **主页 / 健康页顶栏头像的炫彩档**：品牌蓝 → 青蓝 → 鸢尾紫 → 玫粉的闭环扫掠环，
-  /// 外沿一圈白金受光线、内侧收深色接缝，并沿用贴地柔影 + 品牌色环境光。
-  /// 颜色全部取现有主题 token，几何仍由调用方给。
-  aurora,
+  /// **紧凑白边档**：只保留一圈细白边 + 发丝轮廓 + 两级柔和落影，不叠彩色环、
+  /// 扫光或玻璃边。主页 / 健康页与设备页顶栏头像走这一档。
+  whiteRim,
 }
 
 class PetAvatarFrame extends StatelessWidget {
@@ -280,8 +278,46 @@ class PetAvatarFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (style == PetAvatarFrameStyle.whiteRim) return _buildWhiteRim();
     if (style != PetAvatarFrameStyle.porcelain) return _buildRing(context);
     return _buildPorcelain(context);
+  }
+
+  /// 紧凑白边档：白面外框 + 1dp 发丝轮廓 + 落影，照片按 [inset] 内缩裁切。
+  Widget _buildWhiteRim() {
+    final standard = tierFor(size) == PetAvatarFrameTier.standard;
+    final shadows = standard
+        ? PetShadows.avatarFrame
+        : PetShadows.avatarFrameCompact;
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: PetColors.surface,
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(
+                  color: PetColors.avatarFrameHairline,
+                  width: PetFlatButtons.borderWidth,
+                ),
+                boxShadow: shadows,
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(inset),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(imageRadius),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+          ?badge,
+        ],
+      ),
+    );
   }
 
   /// 现状档：瓷白环 + 发丝边 + 边光（标准档液态玻璃三件套 / 紧凑档受光弧）。
@@ -665,13 +701,14 @@ class _RingSpec {
           leftLight: PetColors.avatarFramePolishLeftLight,
           shade: PetColors.avatarFramePolishShade,
         );
-      case PetAvatarFrameStyle.aurora:
+      case PetAvatarFrameStyle.whiteRim:
+        // 白边档不走环绘制（见 [PetAvatarFrame.build]），这里给个等价兜底。
         return const _RingSpec(
-          overflow: PetAvatarAuroraStyle.overflow,
-          outerLine: PetAvatarAuroraStyle.outerLineWidth,
-          seam: PetAvatarAuroraStyle.seamWidth,
-          gradient: PetAvatarAuroraStyle.ringGradient,
-          glow: PetAvatarAuroraStyle.glow,
+          overflow: 0,
+          outerLine: 0,
+          seam: 0,
+          gradient: PetColors.avatarFrameRingGradientCoral,
+          glow: PetShadows.avatarFrame,
           photoGlass: true,
         );
     }
