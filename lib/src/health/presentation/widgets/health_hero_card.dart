@@ -713,8 +713,10 @@ final class _RingsPainter extends CustomPainter {
   final double reveal;
   final String semanticsLabel;
 
-  static const double _startAngle = math.pi * 0.78;
-  static const double _sweepAngle = math.pi * 1.56;
+  /// 缺口正对底部，以竖直中线左右对称；与参考图三环的开口一致。
+  static const double _gapAngle = math.pi * 4 / 9;
+  static const double _startAngle = math.pi / 2 + _gapAngle / 2;
+  static const double _sweepAngle = math.pi * 2 - _gapAngle;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -726,24 +728,27 @@ final class _RingsPainter extends CustomPainter {
       _RingPaintData(
         radius: outerRadius,
         color: HealthDashboardColors.calories,
-        progress: _ratio(calories, caloriesGoal),
+        ratio: _ratio(calories, caloriesGoal),
         icon: LucideIcons.flame,
         trackAlpha: 0.18,
       ),
       _RingPaintData(
         radius: outerRadius - ringStep,
         color: HealthDashboardColors.distance,
-        progress: _ratio(distanceKm, distanceGoal),
+        ratio: _ratio(distanceKm, distanceGoal),
         icon: LucideIcons.route,
         trackAlpha: 0.38,
       ),
       _RingPaintData(
         radius: outerRadius - ringStep * 2,
         color: HealthDashboardColors.activeHours,
-        progress: _ratio(activeMinutes / 60, activeHoursGoal),
+        ratio: _ratio(activeMinutes / 60, activeHoursGoal),
         icon: LucideIcons.clock,
         trackAlpha: 0.18,
       ),
+    ];
+    final visible = <({double base, double overlay})>[
+      for (final ring in rings) _visibleProgress(ring.ratio, reveal),
     ];
 
     final rects = <Rect>[];
@@ -773,8 +778,7 @@ final class _RingsPainter extends CustomPainter {
       ..color = PetColors.text.withValues(alpha: 0.14)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
     for (var i = 0; i < rings.length; i++) {
-      final ring = rings[i];
-      final visibleProgress = (ring.progress * reveal).clamp(0.0, 1.0);
+      final visibleProgress = visible[i].base;
       if (visibleProgress <= 0) continue;
       canvas.drawArc(
         rects[i],
@@ -788,7 +792,7 @@ final class _RingsPainter extends CustomPainter {
 
     for (var i = 0; i < rings.length; i++) {
       final ring = rings[i];
-      final visibleProgress = (ring.progress * reveal).clamp(0.0, 1.0);
+      final visibleProgress = visible[i].base;
       final rect = rects[i];
       canvas.drawArc(
         rect,
@@ -812,9 +816,56 @@ final class _RingsPainter extends CustomPainter {
       );
     }
 
+    // 达标叠加：整环填满后，超出目标的部分从起点再叠一层更亮的弧段，
+    // 与参考图相同：叠加层的柔和落影在底色之上，末端带圆头。
     for (var i = 0; i < rings.length; i++) {
       final ring = rings[i];
-      final visibleProgress = (ring.progress * reveal).clamp(0.0, 1.0);
+      final overlayProgress = visible[i].overlay;
+      if (overlayProgress <= 0) continue;
+      final rect = rects[i];
+      canvas.save();
+      canvas.translate(0, -1.4);
+      canvas.drawArc(
+        rect,
+        _startAngle,
+        _sweepAngle * overlayProgress,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..color = PetColors.text.withValues(alpha: 0.2)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.6),
+      );
+      canvas.restore();
+      final overlayColor = _ringOverlay(ring.color);
+      canvas.drawArc(
+        rect,
+        _startAngle,
+        _sweepAngle * overlayProgress,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              _ringHighlight(overlayColor),
+              overlayColor,
+              _ringShade(overlayColor),
+            ],
+            stops: const <double>[0, 0.55, 1],
+          ).createShader(rect),
+      );
+    }
+
+    for (var i = 0; i < rings.length; i++) {
+      final ring = rings[i];
+      final visibleProgress = visible[i].overlay > 0
+          ? visible[i].overlay
+          : visible[i].base;
       final angle = _startAngle + _sweepAngle * visibleProgress;
       final markerCenter =
           center + Offset(math.cos(angle), math.sin(angle)) * ring.radius;
@@ -841,9 +892,36 @@ final class _RingsPainter extends CustomPainter {
     return hsl.withLightness((hsl.lightness - 0.04).clamp(0.0, 1.0)).toColor();
   }
 
+  Color _ringOverlay(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withLightness((hsl.lightness + 0.1).clamp(0.0, 1.0))
+        .withSaturation((hsl.saturation - 0.04).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  /// 可见进度：未达标时只画实际比例；超过 100% 后先填满整环，
+  /// 再把超出的余量作为叠加弧（例如 105 / 25 分钟只叠加 0.2 圈）。
+  ({double base, double overlay}) _visibleProgress(
+    double ratio,
+    double reveal,
+  ) {
+    if (ratio <= 0) return (base: 0, overlay: 0);
+    final base = math.min(ratio * reveal, 1.0);
+    if (ratio <= 1) return (base: base, overlay: 0);
+    final overlayRatio = ratio - ratio.floorToDouble();
+    if (overlayRatio <= 0) return (base: base, overlay: 0);
+    final growStart = 1 / ratio;
+    final overlayReveal = growStart >= 1
+        ? 1.0
+        : ((reveal - growStart) / (1 - growStart)).clamp(0.0, 1.0);
+    return (base: base, overlay: overlayRatio * overlayReveal);
+  }
+
   double _ratio(num value, num goal) {
     if (goal <= 0) return 0;
-    return (value / goal).clamp(0.0, 1.0).toDouble();
+    if (value <= 0) return 0;
+    return value / goal;
   }
 
   @override
@@ -863,14 +941,14 @@ final class _RingPaintData {
   const _RingPaintData({
     required this.radius,
     required this.color,
-    required this.progress,
+    required this.ratio,
     required this.icon,
     required this.trackAlpha,
   });
 
   final double radius;
   final Color color;
-  final double progress;
+  final double ratio;
   final IconData icon;
   final double trackAlpha;
 }
