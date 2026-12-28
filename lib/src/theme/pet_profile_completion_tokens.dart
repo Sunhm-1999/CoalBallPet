@@ -2,10 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import 'pet_tokens.dart';
 
-/// 「继续完善」第 5 步「选择头像」与领取身份证结果页的专属几何、色彩 token。
+/// 「继续完善」头像内容区与领取身份证结果页的专属几何、色彩 token。
 ///
 /// 两个界面共用同一枚胶囊按钮（[buttonHeight] / [buttonBorderWidth] 等），
-/// 头像步骤的进度条、头像舞台与结果页的头像舞台各自只在这里定义一次。
+/// 头像舞台各自只在这里定义一次。
 abstract final class PetProfileCompletionVisuals {
   static const double contentMaxWidth = 420;
 
@@ -28,15 +28,8 @@ abstract final class PetProfileCompletionVisuals {
     ),
   ];
 
-  // ——— 分段进度条 ———
-  static const double progressTrackHeight = 6;
-  static const double progressSegmentGap = 6;
-  static const Color progressActive = PetColors.text;
-  static const Color progressInactive = PetColors.surfaceBorder;
-
   // ——— 胶囊按钮 ———
   static const double sourceButtonMaxWidth = 220;
-  static const double actionButtonMaxWidth = 340;
   static const double buttonHeight = PetSizes.controlLarge;
   static const double buttonBorderWidth = 1.2;
   static const double buttonIconSize = 22;

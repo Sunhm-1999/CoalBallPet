@@ -38,7 +38,7 @@ import '../widgets/task_page_header.dart';
 import 'new_user_pet_creation_types.dart';
 import 'pet_breed_picker_page.dart';
 import 'pet_identity_claim_page.dart';
-import 'pet_profile_completion_avatar_step.dart';
+import 'pet_profile_completion_avatar_picker.dart';
 import 'pet_photo_capture_page.dart';
 
 /// 极速建档后需要补的五项资料：品种 → 性别 → 生日 → 体重 → 头像。
@@ -464,23 +464,6 @@ class _PetProfileCompletionPageState
         },
         onNext: _advance,
       );
-    } else if (_step == PetProfileCompletionStep.avatar) {
-      page = PetProfileCompletionAvatarStep(
-        safeTop: safe.top,
-        safeBottom: safe.bottom,
-        messages: messages,
-        currentStep: _step.index,
-        stepCount: petProfileCompletionStepCount,
-        species: widget.pet.species,
-        avatarPreview: _avatarPreview,
-        avatarUrl: widget.pet.avatarUrl,
-        submitting: _submitting,
-        pickingPhoto: _pickingPhoto,
-        onBack: _handleBack,
-        onPickFromAlbum: () => unawaited(_pickAvatarFromAlbum()),
-        onTakePhoto: () => unawaited(_takeAvatarPhoto()),
-        onDone: _advance,
-      );
     } else {
       page = _buildFormStep(context, messages);
     }
@@ -522,11 +505,12 @@ class _PetProfileCompletionPageState
   Widget _buildFormStep(BuildContext context, FirstUseMessageCatalog messages) {
     final safe = MediaQuery.paddingOf(context);
     final step = _step;
+    final isLast = step == PetProfileCompletionStep.avatar;
     final canContinue = switch (step) {
       PetProfileCompletionStep.gender => _sex != null,
       PetProfileCompletionStep.birthday => _birthMonth != null,
       PetProfileCompletionStep.weight => _weightKg != null,
-      PetProfileCompletionStep.avatar => false,
+      PetProfileCompletionStep.avatar => _hasAvatar,
       PetProfileCompletionStep.breed => true,
     };
 
@@ -589,7 +573,9 @@ class _PetProfileCompletionPageState
                           ),
                           child: PetPrimaryActionButton(
                             key: const ValueKey('pet-completion-next'),
-                            label: messages.nextStepAction,
+                            label: isLast
+                                ? messages.petProfileCompletionFinishAction
+                                : messages.nextStepAction,
                             onTap: canContinue && !_submitting
                                 ? _advance
                                 : null,
@@ -671,6 +657,15 @@ class _PetProfileCompletionPageState
           ],
         );
       case PetProfileCompletionStep.avatar:
+        return PetProfileCompletionAvatarPicker(
+          messages: messages,
+          species: widget.pet.species,
+          avatarPreview: _avatarPreview,
+          avatarUrl: widget.pet.avatarUrl,
+          enabled: !_submitting && !_pickingPhoto,
+          onPickFromAlbum: () => unawaited(_pickAvatarFromAlbum()),
+          onTakePhoto: () => unawaited(_takeAvatarPhoto()),
+        );
       case PetProfileCompletionStep.breed:
         return const SizedBox.shrink();
     }

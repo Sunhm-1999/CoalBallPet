@@ -1,13 +1,11 @@
 import '../config/app_config.dart';
 import 'first_use_messages.dart';
 
-/// 「继续完善」头像选择与证件领取结果的补充文案。
+/// 「继续完善」头像来源与证件领取结果的补充文案。
 ///
 /// 复用 [FirstUseMessageCatalog] 的语言口径，文案与现有 first-use 目录同源，
 /// 不改动其它流程已经在用的消息定义。
 extension PetProfileCompletionMessages on FirstUseMessageCatalog {
-  String get petAvatarPickerTitle =>
-      language == AppLanguage.english ? 'Choose avatar' : '选择头像';
   String get petAvatarTakePhotoAction =>
       language == AppLanguage.english ? 'Take a photo' : '拍一张照';
   String get petIdentityClaimedTitle =>
