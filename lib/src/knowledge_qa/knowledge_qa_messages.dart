@@ -27,14 +27,23 @@ final class KnowledgeQaMessageCatalog {
   /// 与问答页自己的标题 [cardTitle] 解耦，改这里不影响页面标题）。
   String get entryPillLabel => _english ? 'Pet Q&A' : '养宠问答';
 
-  /// 首页问问卡：胶囊标签下的一行高亮描述。
+  /// 首页问答入口的 AI 标识。
+  String get entryAiBadge => 'AI';
+
+  /// 首页问答入口里的助手思考提示。
+  String get entryThinkingLabel => _english ? 'Meiqiu is thinking…' : '煤球正在想…';
+
+  String get entrySemanticLabel =>
+      _english ? 'Open Pet Q&A AI assistant' : '打开养宠问答 AI 助手';
+
+  /// 首页问问卡的历史副标题（当前卡片改为 AI 对话预览，不再渲染）。
   ///
   /// 语气对齐 App 的宠物 IP 口吻（毛球/毛孩子），不用「专业/权威」这类
   /// 商务措辞——养宠人想听的是「有人懂我家毛孩子」。
   String get entryPillCaption =>
       _english ? 'Meiqiu knows your furball' : '宠物的小疑问，煤球都懂';
 
-  /// 首页问问卡：输入框里自动打字的示例问题（「输入 → 删除 → 换下一句」循环）。
+  /// 首页问问卡：对话气泡里自动打字的示例问题（「输入 → 删除 → 换下一句」循环）。
   List<String> get entryTypingQuestions => _english
       ? const <String>[
           'My dog has soft stool, what should I do?',
@@ -43,7 +52,7 @@ final class KnowledgeQaMessageCatalog {
         ]
       : const <String>['狗狗最近软便，怎么调理？', '狗窝多久洗一次？', '夏天睡什么材质？'];
 
-  /// 首页问问卡：输入框下方的建议问题（点击直接带着问题进问答页）。
+  /// 首页问问卡：对话预览下方的建议问题（点击直接带着问题进问答页）。
   List<String> get entrySuggestionChips => _english
       ? const <String>['First cat checklist', 'Shedding too much?']
       : const <String>['第一次养猫买什么', '狗狗掉毛严重怎么办'];

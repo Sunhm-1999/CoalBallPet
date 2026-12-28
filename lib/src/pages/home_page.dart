@@ -46,6 +46,7 @@ import '../widgets/home_backdrop.dart';
 import '../widgets/pet_bottom_nav.dart';
 import '../widgets/prototype_pull_to_refresh.dart';
 import '../widgets/home_feature_grid.dart';
+import '../widgets/home_fingertip_moments_card.dart';
 import '../widgets/home_quick_entries.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/tab_shell_bridge.dart';
@@ -1096,21 +1097,17 @@ class _HomePageState extends ConsumerState<HomePage>
       builder: (context, ref, _) {
         final askMessages = ref.watch(knowledgeQaMessagesProvider);
         return HomePetFeatureGrid(
-          frosted: kHomeCardFrosted,
-          // 与宠物卡、饮水/进食卡一致：宫格内的浅色卡也用
-          // flutter_glass_ui_kit 毛玻璃。
-          edgeStyle: HomeCardEdgeStyle.glassUiKit,
-          messages: _homeMessages,
           ask: knowledgeQaRepository == null
               ? null
               : HomeAskEntry(
                   id: 'ask',
                   pillLabel: askMessages.entryPillLabel,
-                  pillCaption: askMessages.entryPillCaption,
+                  aiBadgeLabel: askMessages.entryAiBadge,
+                  thinkingLabel: askMessages.entryThinkingLabel,
                   questions: askMessages.entryTypingQuestions,
                   suggestions: askMessages.entrySuggestionChips,
-                  semanticLabel: askMessages.pageTitle,
-                  // 点整卡、发送按钮、建议问题都进问答页，并把问句带过去预填。
+                  semanticLabel: askMessages.entrySemanticLabel,
+                  // 点整卡或建议问题进问答页，建议问题会把问句带过去预填。
                   onAsk: _openKnowledgeQa,
                 ),
         );
@@ -1356,9 +1353,15 @@ class _HomePageState extends ConsumerState<HomePage>
                                     ),
                                     // 首页所有整宽卡共用同一个竖直间距
                                     // `PetSpacing.homeCardStack`（15dp）：宠物卡 /
-                                    // 宫格 / 快乐时光 / 饮水进食之间处处一致。
-                                    // 这道间距贴在各自模块底部；快乐时光不出时，
-                                    // 宫格就是最后一项，不再留尾随间距。
+                                    // 快捷入口 / 养宠问答 / 指尖时光 / 快乐时光之间一致。
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: PetSpacing.homeCardStack,
+                                      ),
+                                      child: RepaintBoundary(
+                                        child: featureGrid,
+                                      ),
+                                    ),
                                     Padding(
                                       padding: EdgeInsets.only(
                                         bottom: showsHappyTimeCard
@@ -1366,7 +1369,11 @@ class _HomePageState extends ConsumerState<HomePage>
                                             : 0,
                                       ),
                                       child: RepaintBoundary(
-                                        child: featureGrid,
+                                        child: HomeFingertipMomentsCard(
+                                          messages: _homeMessages,
+                                          onTap: () =>
+                                              unawaited(_openCareCalendar()),
+                                        ),
                                       ),
                                     ),
                                     // 快乐时光入口始终可见：私人回忆不依赖设备
@@ -1404,7 +1411,6 @@ class _HomePageState extends ConsumerState<HomePage>
                       child: HomeHeader(
                         key: const ValueKey('home-header'),
                         onAddTap: _showPetEntryChoice,
-                        onCareCalendarTap: () => unawaited(_openCareCalendar()),
                         messages: _homeMessages,
                       ),
                     ),

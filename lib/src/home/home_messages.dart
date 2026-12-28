@@ -476,6 +476,15 @@ final class HomeMessageCatalog {
 
   String get happyTimeTitle => _english ? 'Happy Time' : '快乐时光';
 
+  String get fingertipMomentsTitle => _english ? 'Fingertip Moments' : '指尖时光';
+
+  String get fingertipMomentsSubtitle => _english
+      ? 'Tuck every little care moment into one calendar'
+      : '把毛球一家的小日子，都收在这里';
+
+  String get fingertipMomentsSemantic =>
+      _english ? 'Open Fingertip Moments care calendar' : '打开指尖时光照护日历';
+
   String get happyTimeOpenTodaySemantic => _english
       ? 'Open Happy Time — your private pet memories'
       : '打开快乐时光，查看私人的宠物回忆';

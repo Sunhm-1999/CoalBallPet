@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../home/home_messages.dart';
 import '../theme/pet_tokens.dart';
-import 'pet_glass_icon_button.dart';
 import 'pet_header_add_button.dart';
 import 'pet_header_switcher.dart';
 
@@ -49,7 +47,6 @@ class HomeBackdropPainter extends CustomPainter {
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     required this.onAddTap,
-    required this.onCareCalendarTap,
     required this.messages,
     this.showAdd = true,
     super.key,
@@ -62,10 +59,10 @@ class HomeHeader extends StatelessWidget {
   /// 一起撑高，避免文案被裁切。
   static const double height = PetHeaderSwitcher.height;
 
-  /// 顶栏右侧两枚操作图标的本体尺寸。
+  /// 顶栏右侧操作图标的本体尺寸。
   ///
   /// 按钮面片与触控区保持原尺寸，只把 20dp 的图形收到 16dp 档，让图标在
-  /// 42dp / 40dp 面片里更轻、更克制。
+  /// 40dp 面片里更轻、更克制。
   static const double _actionIconSize = PetIconSize.inline;
 
   /// 当前系统字号下的实际顶栏高度。
@@ -73,7 +70,6 @@ class HomeHeader extends StatelessWidget {
       PetHeaderSwitcher.heightFor(context);
 
   final VoidCallback onAddTap;
-  final VoidCallback onCareCalendarTap;
 
   /// 是否渲染顶栏「+」（添加 / 分享宠物）。
   ///
@@ -94,19 +90,6 @@ class HomeHeader extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.only(right: 7),
                 child: PetHeaderSwitcher(keyPrefix: 'home-header-pet'),
-              ),
-            ),
-            // 顶栏照护日历入口：在宠物入口右侧，与切换弹层互不遮挡。
-            PetGlassIconButton(
-              key: const ValueKey('home-header-care-calendar'),
-              semanticLabel: messages.careCalendarSemantic,
-              tooltip: messages.careCalendarSemantic,
-              onPressed: onCareCalendarTap,
-              contentSize: _actionIconSize,
-              child: const Icon(
-                LucideIcons.calendarClock,
-                size: _actionIconSize,
-                color: PetColors.text,
               ),
             ),
             if (showAdd) ...[
