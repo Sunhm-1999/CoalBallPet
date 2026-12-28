@@ -4499,6 +4499,11 @@ abstract final class PetMotion {
   /// 欢迎页按钮：一次软糖跳跃与衰减回弹后，留出静止间隔。
   static const welcomeButtonBreath = Duration(milliseconds: 1700);
 
+  /// 卡片悬停上浮（Hover lift）：上浮距离、过渡时长与缓动。
+  static const hoverLiftDistance = 4.0;
+  static const hoverLiftDuration = Duration(milliseconds: 200);
+  static const hoverLiftCurve = Cubic(0.33, 1, 0.68, 1);
+
   /// 铲屎官**等级徽章**（铲屎官中心 Hero 与「我的」页入口卡共用同一支
   /// `ProfileMembershipLevelBadge`）"活起来"一个循环的时长。
   ///
@@ -34831,6 +34836,22 @@ abstract final class PetShadows {
       color: const Color(0xFF0F172A).withValues(alpha: 0.06),
       offset: const Offset(0, 4),
       blurRadius: 12,
+    ),
+  ];
+
+  /// 卡片悬停上浮时的浮起阴影：比 [xs] 更大、更深，形成离开桌面浮起的感觉。
+  static List<BoxShadow> get hoverLift => [
+    BoxShadow(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.15),
+      offset: const Offset(0, 12),
+      blurRadius: 20,
+      spreadRadius: -8,
+    ),
+    BoxShadow(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+      offset: const Offset(0, 4),
+      blurRadius: 6,
+      spreadRadius: -4,
     ),
   ];
 

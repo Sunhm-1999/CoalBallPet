@@ -86,7 +86,7 @@ final class _DomainDataCard extends StatelessWidget {
       container: true,
       excludeSemantics: true,
       label: semantic,
-      child: Container(
+      child: _HoverLift(
         decoration: BoxDecoration(
           color: HealthDashboardColors.surface,
           borderRadius: BorderRadius.circular(
@@ -97,53 +97,57 @@ final class _DomainDataCard extends StatelessWidget {
           ),
           boxShadow: HealthDashboardColors.homeCardShadowSoft,
         ),
-        padding: const EdgeInsets.all(HealthDashboardSpacing.domainCardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                HealthDomainBadge(domain: domain),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: PetTypography.cardTitle,
+        child: Container(
+          padding: const EdgeInsets.all(
+            HealthDashboardSpacing.domainCardPadding,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  HealthDomainBadge(domain: domain),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PetTypography.cardTitle,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HealthUnitValue(
-                value: main.value,
-                unit: main.unit,
-                valueStyle: PetTypography.number,
+                ],
               ),
-            ),
-            const SizedBox(height: 3),
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: HealthDashboardSpacing.domainCardVisualWidth,
-                    height: HealthDashboardSpacing.domainCardVisualHeight,
-                    child: Center(
-                      child: _DomainVisual(
-                        domain: domain,
-                        overview: overview,
-                        color: accent,
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: HealthUnitValue(
+                  value: main.value,
+                  unit: main.unit,
+                  valueStyle: PetTypography.number,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: HealthDashboardSpacing.domainCardVisualWidth,
+                      height: HealthDashboardSpacing.domainCardVisualHeight,
+                      child: Center(
+                        child: _DomainVisual(
+                          domain: domain,
+                          overview: overview,
+                          color: accent,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -342,7 +346,7 @@ final class _DevicePromoCard extends StatelessWidget {
         : healthDomainIcon(domain);
     final title = messages.promoTitleFor(domain);
     final body = messages.promoBodyFor(domain);
-    return DecoratedBox(
+    return _HoverLift(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(
           HealthDashboardSpacing.domainCardRadius,
@@ -441,6 +445,96 @@ final class _DevicePromoCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 卡片悬停上浮：外层命中区域固定，内层卡片上浮并换用更大的浮起阴影。
+///
+/// 过渡全部交给隐式动画（等价于 CSS transition），内容不依赖动画初始化，任何
+/// 时刻都直接可见。系统开启「减少动态」时照样上浮、影子加深，但不做过渡。
+/// 悬停只响应能产生 hover 的指针设备；键盘焦点落在内部可聚焦控件（如推荐卡片
+/// 的 InkWell）时也上浮，数据卡本身不可聚焦，不会新增焦点停靠点。
+final class _HoverLift extends StatefulWidget {
+  const _HoverLift({required this.decoration, required this.child});
+
+  final BoxDecoration decoration;
+  final Widget child;
+
+  @override
+  State<_HoverLift> createState() => _HoverLiftState();
+}
+
+final class _HoverLiftState extends State<_HoverLift> {
+  final FocusNode _subtreeFocus = FocusNode(
+    debugLabel: 'health-domain-card-hover-lift',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _subtreeFocus.addListener(_handleFocusChanged);
+    FocusManager.instance.addHighlightModeListener(_handleHighlightModeChanged);
+  }
+
+  @override
+  void dispose() {
+    _subtreeFocus.removeListener(_handleFocusChanged);
+    FocusManager.instance.removeHighlightModeListener(
+      _handleHighlightModeChanged,
+    );
+    _subtreeFocus.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _handleHighlightModeChanged(FocusHighlightMode mode) {
+    if (!mounted || !_subtreeFocus.hasFocus) return;
+    setState(() {});
+  }
+
+  void _setHovered(bool value) {
+    if (_hovered == value) return;
+    setState(() => _hovered = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final keyboardFocused =
+        _subtreeFocus.hasFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final lifted = _hovered || keyboardFocused;
+    return MouseRegion(
+      onEnter: (_) => _setHovered(true),
+      onExit: (_) => _setHovered(false),
+      child: Focus(
+        focusNode: _subtreeFocus,
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : PetMotion.hoverLiftDuration,
+          curve: PetMotion.hoverLiftCurve,
+          transform: Matrix4.translationValues(
+            0,
+            lifted ? -PetMotion.hoverLiftDistance : 0,
+            0,
+          ),
+          decoration: lifted
+              ? widget.decoration.copyWith(boxShadow: PetShadows.hoverLift)
+              : widget.decoration,
+          child: widget.child,
         ),
       ),
     );

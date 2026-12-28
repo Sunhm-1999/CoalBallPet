@@ -34,6 +34,10 @@
 | 四角高光晕 | `4dp`、`PetColors.homePetCardRimCornerBloom` |
 | 标准预设 | `PetHomeLiquidGlass.standard` |
 | 绘制实现 | `HomeLiquidGlassEdge` |
+| 卡片悬停上浮距离 | `PetMotion.hoverLiftDistance`（4dp） |
+| 卡片悬停上浮时长 | `PetMotion.hoverLiftDuration`（200ms） |
+| 卡片悬停上浮缓动 | `PetMotion.hoverLiftCurve`（`cubic-bezier(0.33, 1, 0.68, 1)`） |
+| 卡片悬停浮起阴影 | `PetShadows.hoverLift`（`#0F172A` 15%、`Offset(0, 12)`、`blurRadius: 20`、`spreadRadius: -8`；`#0F172A` 10%、`Offset(0, 4)`、`blurRadius: 6`、`spreadRadius: -4`） |
 
 ## 5. 首页宠物舞台
 
