@@ -1,7 +1,6 @@
 // 「我的」主页头部组件。
 
 import 'package:flutter/material.dart';
-import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/profile_center_notifier.dart';
@@ -61,10 +60,12 @@ class ProfileHeaderBar extends ConsumerWidget {
                         ),
                         borderRadius: PetRadius.round,
                         child: Center(
-                          child: MiuixIcon(
-                            vector: MiuixIcons.os4.messages,
-                            size: ProfileHeaderStyle.iconSize,
-                            tint: ProfileHeaderStyle.iconColor,
+                          child: Image.asset(
+                            ProfileHeaderStyle.iconAsset,
+                            width: ProfileHeaderStyle.iconSize,
+                            height: ProfileHeaderStyle.iconSize,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
                           ),
                         ),
                       ),

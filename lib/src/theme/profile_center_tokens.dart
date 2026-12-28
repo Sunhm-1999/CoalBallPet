@@ -178,12 +178,20 @@ abstract final class ProfileCenterStyle {
 abstract final class ProfileHeaderStyle {
   static const touchSize = 44.0;
   static const iconSize = PetIconSize.base;
-  static const iconColor = PetColors.text;
+
+  /// 2026-12-28 用户提供的 `消息.svg`：线性铃铛，按 `PetColors.text` 渲染为
+  /// 256×256 透明 PNG，顶栏按 [iconSize] 显示。
+  static const iconAsset = 'assets/pet_app/profile-header-message.png';
   static const unreadDotSize = 12.0;
   static const unreadDotTop = 7.0;
   static const unreadDotRight = 7.0;
+
+  /// 22sp 标题在 76dp 页头内垂直居中时的字形视觉底边（从页头顶部起算）。
+  static const titleVisualBottom = 48.0;
+
+  /// 首卡顶部从标题视觉底边再留出与卡片相同的竖直间距，视觉节奏一致。
   static const contentTopOffset =
-      PetSizes.pageHeaderHeight + ProfileCenterStyle.cardStackGap;
+      titleVisualBottom + ProfileCenterStyle.cardStackGap;
   static const titleStyle = TextStyle(
     color: PetColors.text,
     fontSize: PetTextSize.page,
