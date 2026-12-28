@@ -1,12 +1,14 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
+import '../app/providers/camera_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/navigation_providers.dart';
+import '../app/providers/pet_archive_calendar_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_sex.dart';
@@ -23,7 +25,6 @@ import '../theme/pet_typography.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
-import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_centered_content.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/pet_gender.dart';
@@ -36,6 +37,8 @@ import '../widgets/profile_weight_picker_widgets.dart';
 import '../widgets/task_page_header.dart';
 import 'new_user_pet_creation_types.dart';
 import 'pet_breed_picker_page.dart';
+import 'pet_identity_claim_page.dart';
+import 'pet_profile_completion_avatar_step.dart';
 import 'pet_photo_capture_page.dart';
 
 /// 极速建档后需要补的五项资料：品种 → 性别 → 生日 → 体重 → 头像。
@@ -67,7 +70,10 @@ class _PetProfileCompletionPageState
   double? _weightKg;
   Uint8List? _avatarPreview;
   String? _avatarObjectKey;
+  HomePet? _completedPet;
   bool _submitting = false;
+  bool _pickingPhoto = false;
+  bool _closing = false;
   RequestCancellation? _saveCancellation;
 
   FirstUseMessageCatalog get _messages => ref.read(firstUseMessagesProvider);
@@ -112,7 +118,11 @@ class _PetProfileCompletionPageState
   }
 
   void _handleBack() {
-    if (_submitting) return;
+    if (_completedPet != null) {
+      _finishClaim();
+      return;
+    }
+    if (_submitting || _pickingPhoto) return;
     if (_step == PetProfileCompletionStep.breed) {
       Navigator.of(context).pop();
       return;
@@ -123,7 +133,7 @@ class _PetProfileCompletionPageState
   }
 
   void _advance() {
-    if (_submitting) return;
+    if (_submitting || _pickingPhoto || _completedPet != null) return;
     final messages = _messages;
     switch (_step) {
       case PetProfileCompletionStep.breed:
@@ -160,7 +170,7 @@ class _PetProfileCompletionPageState
   }
 
   void _handleStepSelected(int index) {
-    if (_submitting) return;
+    if (_submitting || _completedPet != null) return;
     if (index < 0 || index >= PetProfileCompletionStep.values.length) return;
     final target = PetProfileCompletionStep.values[index];
     if (target.index < _step.index) {
@@ -191,27 +201,60 @@ class _PetProfileCompletionPageState
     );
   }
 
-  Future<void> _pickAvatarPhoto() async {
-    if (_submitting) return;
-    final messages = _messages;
-    final photo = await Navigator.of(context).push<Uint8List>(
-      petSlideRoute<Uint8List>(
-        pageBuilder: (_) => PetPhotoCapturePage(
-          hint: messages.petAvatarPhotoHint,
-          language: messages.language,
-          keyPrefix: 'pet-completion-avatar-camera',
-          confirmLabel: messages.useThisPhoto,
-          onConfirm: (captureContext, photo) async {
-            Navigator.of(captureContext).pop(photo);
-          },
-        ),
-      ),
-    );
-    if (!mounted || photo == null) return;
+  void _applyAvatarPreview(Uint8List photo) {
     setState(() {
       _avatarPreview = photo;
       _avatarObjectKey = null;
     });
+  }
+
+  Future<void> _pickAvatarFromAlbum() async {
+    if (_submitting || _pickingPhoto) return;
+    setState(() => _pickingPhoto = true);
+    final messages = _messages;
+    Uint8List? photo;
+    try {
+      photo = await ref.read(petPhotoPickerProvider).pickPhoto(context);
+    } on Object {
+      if (mounted) _toast(messages.photoSelectionFailed);
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+    if (!mounted || photo == null || photo.isEmpty) return;
+    _applyAvatarPreview(photo);
+  }
+
+  Future<void> _takeAvatarPhoto() async {
+    if (_submitting || _pickingPhoto) return;
+    setState(() => _pickingPhoto = true);
+    final messages = _messages;
+    try {
+      final photo = await Navigator.of(context).push<Uint8List>(
+        petSlideRoute<Uint8List>(
+          pageBuilder: (_) => PetPhotoCapturePage(
+            hint: messages.petAvatarPhotoHint,
+            language: messages.language,
+            keyPrefix: 'pet-completion-avatar-camera',
+            confirmLabel: messages.useThisPhoto,
+            onConfirm: (captureContext, photo) async {
+              Navigator.of(captureContext).pop(photo);
+            },
+          ),
+        ),
+      );
+      if (!mounted || photo == null || photo.isEmpty) return;
+      _applyAvatarPreview(photo);
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
+  void _finishClaim() {
+    if (_closing) return;
+    final pet = _completedPet;
+    if (pet == null) return;
+    _closing = true;
+    Navigator.of(context).pop(pet);
   }
 
   Future<void> _pickBirthMonth() async {
@@ -371,20 +414,34 @@ class _PetProfileCompletionPageState
           .set(petDemoProfileFromHomePet(withWeight));
     }
     _saveCancellation = null;
-    setState(() => _submitting = false);
-    _toast(messages.petProfileCompletionSaved);
-    Navigator.of(context).pop(withWeight);
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      _completedPet = withWeight;
+    });
+    unawaited(HapticFeedback.lightImpact());
   }
 
   @override
   Widget build(BuildContext context) {
     final messages = _messages;
+    final safe = MediaQuery.paddingOf(context);
+    final completedPet = _completedPet;
     final Widget page;
-    if (_step == PetProfileCompletionStep.breed) {
+    if (completedPet != null) {
+      page = PetIdentityClaimPage(
+        pet: completedPet,
+        messages: messages,
+        archiveMessages: ref.watch(petArchiveCalendarMessagesProvider),
+        today: ref.watch(appClockProvider)(),
+        avatarPreview: _avatarPreview,
+        onConfirm: _finishClaim,
+      );
+    } else if (_step == PetProfileCompletionStep.breed) {
       final isCat = widget.pet.species == HomePetSpecies.cat;
       page = PetBreedPickerPage(
-        safeTop: MediaQuery.paddingOf(context).top,
-        safeBottom: MediaQuery.paddingOf(context).bottom,
+        safeTop: safe.top,
+        safeBottom: safe.bottom,
         petType: isCat ? PetBreedSpecies.cat.label : PetBreedSpecies.dog.label,
         selectedBreed: _breed ?? '',
         species: widget.pet.species == HomePetSpecies.cat
@@ -407,27 +464,69 @@ class _PetProfileCompletionPageState
         },
         onNext: _advance,
       );
+    } else if (_step == PetProfileCompletionStep.avatar) {
+      page = PetProfileCompletionAvatarStep(
+        safeTop: safe.top,
+        safeBottom: safe.bottom,
+        messages: messages,
+        currentStep: _step.index,
+        stepCount: petProfileCompletionStepCount,
+        species: widget.pet.species,
+        avatarPreview: _avatarPreview,
+        avatarUrl: widget.pet.avatarUrl,
+        submitting: _submitting,
+        pickingPhoto: _pickingPhoto,
+        onBack: _handleBack,
+        onPickFromAlbum: () => unawaited(_pickAvatarFromAlbum()),
+        onTakePhoto: () => unawaited(_takeAvatarPhoto()),
+        onDone: _advance,
+      );
     } else {
       page = _buildFormStep(context, messages);
     }
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _handleBack();
       },
-      child: page,
+      child: AnimatedSwitcher(
+        duration: reduceMotion ? Duration.zero : PetMotion.normal,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          if (reduceMotion) return child;
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.97, end: 1).animate(curved),
+              child: child,
+            ),
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<String>(
+            completedPet != null ? 'pet-identity-claim' : 'pet-profile-form',
+          ),
+          child: page,
+        ),
+      ),
     );
   }
 
   Widget _buildFormStep(BuildContext context, FirstUseMessageCatalog messages) {
     final safe = MediaQuery.paddingOf(context);
     final step = _step;
-    final isLast = step == PetProfileCompletionStep.avatar;
     final canContinue = switch (step) {
       PetProfileCompletionStep.gender => _sex != null,
       PetProfileCompletionStep.birthday => _birthMonth != null,
       PetProfileCompletionStep.weight => _weightKg != null,
-      PetProfileCompletionStep.avatar => _hasAvatar,
+      PetProfileCompletionStep.avatar => false,
       PetProfileCompletionStep.breed => true,
     };
 
@@ -490,9 +589,7 @@ class _PetProfileCompletionPageState
                           ),
                           child: PetPrimaryActionButton(
                             key: const ValueKey('pet-completion-next'),
-                            label: isLast
-                                ? messages.petProfileCompletionFinishAction
-                                : messages.nextStepAction,
+                            label: messages.nextStepAction,
                             onTap: canContinue && !_submitting
                                 ? _advance
                                 : null,
@@ -574,57 +671,6 @@ class _PetProfileCompletionPageState
           ],
         );
       case PetProfileCompletionStep.avatar:
-        return Column(
-          children: [
-            Text(
-              messages.petAvatarPhotoHint,
-              textAlign: TextAlign.center,
-              style: PetTypography.section,
-            ),
-            const SizedBox(height: PetSpacing.s5),
-            ExcludeSemantics(
-              child: Container(
-                width: 128,
-                height: 128,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: PetColors.surfaceMuted,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: PetColors.surface, width: 4),
-                  boxShadow: PetShadows.xs,
-                ),
-                child: _avatarPreview != null
-                    ? Image.memory(
-                        _avatarPreview!,
-                        fit: BoxFit.cover,
-                        cacheWidth: 384,
-                      )
-                    : PetAvatarImage(
-                        imageKey: const ValueKey(
-                          'pet-completion-avatar-fallback',
-                        ),
-                        asset: widget.pet.species == HomePetSpecies.cat
-                            ? PetAssets.petTypeCatPortrait
-                            : PetAssets.petTypeDogPortrait,
-                        networkUrl: widget.pet.avatarUrl,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        decodeWidth: 384,
-                      ),
-              ),
-            ),
-            const SizedBox(height: PetSpacing.s4),
-            PetPrimaryActionButton(
-              key: const ValueKey('pet-completion-avatar-pick'),
-              label: messages.petAvatarAction,
-              onTap: _submitting ? null : _pickAvatarPhoto,
-              height: PetSizes.controlMedium,
-              fontSize: PetTextSize.cardTitle,
-              quiet: true,
-              feedback: PetPressFeedback.none,
-            ),
-          ],
-        );
       case PetProfileCompletionStep.breed:
         return const SizedBox.shrink();
     }
