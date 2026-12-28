@@ -7,7 +7,7 @@ import '../theme/pet_typography.dart';
 import 'pet_pressable.dart';
 
 enum PetCompletionPillTone {
-  /// 黑底白字主行动（「完成」「好的」）。
+  /// 品牌蓝底白字主行动（「好的」），与全 App 主按钮同色。
   primary,
 
   /// 白底描边次行动（「从相册选择」「拍一张照」）。

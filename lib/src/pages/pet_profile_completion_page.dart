@@ -28,13 +28,11 @@ import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_birth_date_picker.dart';
 import '../widgets/pet_centered_content.dart';
-import '../widgets/pet_chevron.dart';
 import '../widgets/pet_gender.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/pet_step_indicator.dart';
 import '../widgets/pet_weight_picker.dart';
-import '../widgets/profile_shared_widgets.dart';
-import '../widgets/profile_weight_picker_widgets.dart';
+import '../widgets/pet_weight_wheel.dart';
 import '../widgets/task_page_header.dart';
 import 'pet_breed_picker_page.dart';
 import 'pet_identity_claim_page.dart';
@@ -108,7 +106,11 @@ class _PetProfileCompletionPageState
     _birthDate = existingBirthDate == null
         ? _defaultBirthDate(today)
         : _normalizeBirthDate(existingBirthDate, today);
-    _weightKg = widget.pet.weightKg;
+    // 体重步骤现在是页内滚轮：滚轮上停着的档位就是当前值，因此首次进入时
+    // 取已有体重（旧数据按 0.5 kg 档位归整），没有则停在共享默认档 5.0 kg。
+    _weightKg = petWeightOptionValue(
+      petWeightOptionIndex(widget.pet.weightKg ?? petWeightDefaultKg),
+    );
     _avatarObjectKey = widget.pet.avatarObjectKey;
   }
 
@@ -273,27 +275,6 @@ class _PetProfileCompletionPageState
     if (pet == null) return;
     _closing = true;
     Navigator.of(context).pop(pet);
-  }
-
-  Future<void> _pickWeight() async {
-    if (_submitting) return;
-    final messages = ref.read(profileMessagesProvider);
-    final selected = await showModalBottomSheet<double>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: false,
-      backgroundColor: Colors.transparent,
-      barrierColor: PetColors.modalScrim,
-      builder: (sheetContext) => ProfileTextScaleScope(
-        child: PetWeightSheet(
-          initial: _weightKg,
-          safeBottom: MediaQuery.paddingOf(sheetContext).bottom,
-          messages: messages,
-        ),
-      ),
-    );
-    if (!mounted || selected == null) return;
-    setState(() => _weightKg = selected);
   }
 
   Future<void> _saveProfile() async {
@@ -633,19 +614,14 @@ class _PetProfileCompletionPageState
           },
         );
       case PetProfileCompletionStep.weight:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(messages.petWeightPickerTitle, style: PetTypography.section),
-            const SizedBox(height: PetSpacing.s4),
-            _PetCompletionPickField(
-              key: const ValueKey('pet-completion-weight'),
-              value: _weightKg == null ? null : petWeightLabel(_weightKg!),
-              placeholder: messages.petWeightUnset,
-              semanticLabel: messages.petWeightField,
-              onTap: _pickWeight,
-            ),
-          ],
+        return PetWeightPicker(
+          key: const ValueKey('pet-completion-weight'),
+          title: messages.petWeightPickerTitle,
+          initialKg: _weightKg,
+          enabled: !_submitting,
+          onChanged: (value) {
+            setState(() => _weightKg = value);
+          },
         );
       case PetProfileCompletionStep.avatar:
         return PetProfileCompletionAvatarPicker(
@@ -660,64 +636,5 @@ class _PetProfileCompletionPageState
       case PetProfileCompletionStep.breed:
         return const SizedBox.shrink();
     }
-  }
-}
-
-class _PetCompletionPickField extends StatelessWidget {
-  const _PetCompletionPickField({
-    required this.value,
-    required this.placeholder,
-    required this.semanticLabel,
-    required this.onTap,
-    super.key,
-  });
-
-  final String? value;
-  final String placeholder;
-  final String semanticLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasValue = value != null;
-    return PetPressable(
-      onTap: onTap,
-      semanticLabel: semanticLabel,
-      borderRadius: PetRadius.sm,
-      feedback: PetPressFeedback.none,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: PetSpacing.s4),
-          decoration: BoxDecoration(
-            color: PetColors.surface,
-            borderRadius: BorderRadius.circular(PetRadius.sm),
-            border: Border.all(color: PetColors.surfaceBorder),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  hasValue ? value! : placeholder,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: PetTypography.bodyLarge.copyWith(
-                    color: hasValue ? PetColors.text : PetColors.textSecondary,
-                  ),
-                ),
-              ),
-              const SizedBox(
-                width: PetSizes.touchTarget,
-                height: PetSizes.touchTarget,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: PetChevron(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

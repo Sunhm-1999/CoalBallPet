@@ -32,12 +32,14 @@ abstract final class PetProfileCompletionVisuals {
   static const double sourceButtonMaxWidth = 220;
   static const double buttonHeight = PetSizes.controlLarge;
   static const double buttonBorderWidth = 1.2;
-  static const double buttonIconSize = 22;
+  static const double buttonIconSize = PetIconSize.small;
   static const double buttonLoadingSize = 20;
   static const double buttonLoadingStroke = 2.2;
   static const double buttonDisabledOpacity = 0.5;
-  static const Color primaryButtonSurface = PetColors.text;
-  static const Color primaryButtonInk = PetColors.surface;
+
+  /// 主行动胶囊与全 App 主按钮同一枚品牌蓝（[PetColors.coral]）+ 白字。
+  static const Color primaryButtonSurface = PetColors.coral;
+  static const Color primaryButtonInk = PetColors.onCoral;
   static const Color outlinedButtonSurface = PetColors.surface;
   static const Color outlinedButtonBorder = PetColors.surfaceBorder;
   static const Color outlinedButtonInk = PetColors.text;
@@ -47,7 +49,7 @@ abstract final class PetProfileCompletionVisuals {
   static const double successActionMaxWidth = 300;
 }
 
-/// 「继续完善」生日步骤的页内年月日滚轮几何与色彩 token。
+/// 「继续完善」页内滚轮的几何与色彩 token（生日年月日滚轮与体重滚轮共用）。
 abstract final class PetBirthDatePickerVisuals {
   static const int yearColumnFlex = 6;
   static const int monthColumnFlex = 5;
