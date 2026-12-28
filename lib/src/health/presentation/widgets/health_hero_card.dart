@@ -18,6 +18,7 @@ final class HealthHeroCard extends StatelessWidget {
   const HealthHeroCard({
     required this.overview,
     required this.goals,
+    required this.dietGoals,
     required this.lens,
     required this.messages,
     required this.onLensChanged,
@@ -28,6 +29,7 @@ final class HealthHeroCard extends StatelessWidget {
 
   final HealthOverview overview;
   final HealthGoals goals;
+  final HealthDietGoals dietGoals;
   final HealthHeroLens lens;
   final HealthMessages messages;
   final ValueChanged<HealthHeroLens> onLensChanged;
@@ -39,6 +41,7 @@ final class HealthHeroCard extends StatelessWidget {
     return _ExpandedHero(
       overview: overview,
       goals: goals,
+      dietGoals: dietGoals,
       lens: lens,
       messages: messages,
       onLensChanged: onLensChanged,
@@ -52,6 +55,7 @@ final class _ExpandedHero extends StatelessWidget {
   const _ExpandedHero({
     required this.overview,
     required this.goals,
+    required this.dietGoals,
     required this.lens,
     required this.messages,
     required this.onLensChanged,
@@ -61,6 +65,7 @@ final class _ExpandedHero extends StatelessWidget {
 
   final HealthOverview overview;
   final HealthGoals goals;
+  final HealthDietGoals dietGoals;
   final HealthHeroLens lens;
   final HealthMessages messages;
   final ValueChanged<HealthHeroLens> onLensChanged;
@@ -100,6 +105,7 @@ final class _ExpandedHero extends StatelessWidget {
                         HealthHeroLens.petals => _PetalScene(
                           key: const ValueKey<String>('health-petal-scene'),
                           metrics: overview.today,
+                          goals: dietGoals,
                           messages: messages,
                           animate: !disableMotion,
                         ),
@@ -187,8 +193,12 @@ final class _HeroControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         HealthSoftIconButton(
-          icon: LucideIcons.target,
-          semanticsLabel: messages.setGoals,
+          icon: lens == HealthHeroLens.petals
+              ? LucideIcons.utensils
+              : LucideIcons.target,
+          semanticsLabel: lens == HealthHeroLens.petals
+              ? messages.setDietGoals
+              : messages.setGoals,
           onPressed: onEditGoals,
         ),
         const SizedBox(height: 8),
@@ -293,12 +303,14 @@ final class _LensButton extends StatelessWidget {
 final class _PetalScene extends StatefulWidget {
   const _PetalScene({
     required this.metrics,
+    required this.goals,
     required this.messages,
     required this.animate,
     super.key,
   });
 
   final HealthTodayMetrics metrics;
+  final HealthDietGoals goals;
   final HealthMessages messages;
   final bool animate;
 
@@ -308,10 +320,6 @@ final class _PetalScene extends StatefulWidget {
 
 final class _PetalSceneState extends State<_PetalScene>
     with SingleTickerProviderStateMixin {
-  static const _waterFillReferenceMl = 600;
-  static const _feedingFillReferenceGrams = 200;
-  static const _sleepFillReferenceMinutes = 720;
-
   late final AnimationController _controller;
   late final Animation<double> _baseScale;
   late final Animation<double> _baseOpacity;
@@ -378,15 +386,15 @@ final class _PetalSceneState extends State<_PetalScene>
   Widget build(BuildContext context) {
     final waterFill = _petalFillScale(
       widget.metrics.waterMl,
-      _waterFillReferenceMl,
+      widget.goals.waterMl,
     );
     final feedingFill = _petalFillScale(
       widget.metrics.foodGrams,
-      _feedingFillReferenceGrams,
+      widget.goals.foodGrams,
     );
     final sleepFill = _petalFillScale(
       widget.metrics.sleepMinutes,
-      _sleepFillReferenceMinutes,
+      widget.goals.sleepHours * 60,
     );
 
     return LayoutBuilder(
@@ -431,9 +439,8 @@ final class _PetalSceneState extends State<_PetalScene>
   }
 }
 
-/// 花瓣展示标尺：饮水 600ml、进食 200g、睡眠 720min 记作数值满标。
-///
-/// 这三个值只决定加深花瓣的视觉大小，不是健康目标，也不参与任何状态判断。
+/// 花瓣进度比例：今日数值 / 用户设置的目标，只决定加深花瓣的视觉大小，
+/// 不参与任何状态判断。
 double _petalFillScale(num value, num fullValue) {
   if (value <= 0 || fullValue <= 0) return 0;
   return (value / fullValue).clamp(0.0, 1.0).toDouble();

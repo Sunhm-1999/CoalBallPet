@@ -189,28 +189,31 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     ref.read(selectedTabProvider.notifier).select(MainTabIndex.devices);
   }
 
-  Future<void> _openGoalSheet(
-    HomePet pet,
-    HealthGoals current,
-    HealthMessages messages,
-  ) async {
-    final result = await showHealthGoalSheet(
+  Future<void> _openGoalSheet(HomePet pet, HealthMessages messages) async {
+    final key = (petId: pet.petId, species: pet.species);
+    if (_lens == HealthHeroLens.petals) {
+      final result = await showHealthDietGoalsSheet(
+        context: context,
+        initial: ref.read(healthDietGoalsProvider(key)),
+        defaults: HealthDietGoals.defaultsFor(pet.species),
+        messages: messages,
+      );
+      if (result == null || !mounted) return;
+      final currentPet = ref.read(healthPetProvider);
+      if (currentPet?.petId != pet.petId) return;
+      await ref.read(healthDietGoalsProvider(key).notifier).save(result);
+      return;
+    }
+    final result = await showHealthRingGoalsSheet(
       context: context,
-      initial: current,
+      initial: ref.read(healthGoalsProvider(key)),
       defaults: HealthGoals.defaultsFor(pet.species),
       messages: messages,
     );
     if (result == null || !mounted) return;
     final currentPet = ref.read(healthPetProvider);
     if (currentPet?.petId != pet.petId) return;
-    await ref
-        .read(
-          healthGoalsProvider((
-            petId: pet.petId,
-            species: pet.species,
-          )).notifier,
-        )
-        .save(result);
+    await ref.read(healthGoalsProvider(key).notifier).save(result);
   }
 
   void _scrollToDomain(HealthDomain domain) {
@@ -238,6 +241,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
         ? null
         : ref.watch(
             healthGoalsProvider((petId: pet.petId, species: pet.species)),
+          );
+    final dietGoals = pet == null
+        ? null
+        : ref.watch(
+            healthDietGoalsProvider((petId: pet.petId, species: pet.species)),
           );
 
     return DecoratedBox(
@@ -279,6 +287,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                         pet: pet,
                         overview: overview,
                         goals: goals!,
+                        dietGoals: dietGoals!,
                         messages: messages,
                       ),
                       loading: () => _HealthLoadingState(messages: messages),
@@ -299,6 +308,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     required HomePet pet,
     required HealthOverview overview,
     required HealthGoals goals,
+    required HealthDietGoals dietGoals,
     required HealthMessages messages,
   }) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -335,11 +345,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                 child: HealthHeroCard(
                   overview: overview,
                   goals: goals,
+                  dietGoals: dietGoals,
                   lens: _lens,
                   messages: messages,
                   onLensChanged: _selectLens,
-                  onEditGoals: () =>
-                      unawaited(_openGoalSheet(pet, goals, messages)),
+                  onEditGoals: () => unawaited(_openGoalSheet(pet, messages)),
                   onOpenDomain: _scrollToDomain,
                 ),
               ),

@@ -91,6 +91,7 @@ final class HealthMessages {
 
   String get view => _en ? 'View' : '查看';
   String get setGoals => _en ? 'Set goals' : '设置目标';
+  String get setDietGoals => _en ? 'Set diet goals' : '设置饮食目标';
   String get loading => _en ? 'Loading health data…' : '正在加载健康数据…';
   String get loadFailed =>
       _en ? 'Could not load health data. Please try again.' : '健康数据加载失败，请重试。';
@@ -105,9 +106,16 @@ final class HealthMessages {
   String get goalsSubtitle => _en
       ? 'Goals only set the ring scale. They never judge your pet\'s health.'
       : '目标只决定三环的进度比例，不判断宠物健康状态。';
+  String get dietGoalsTitle => _en ? 'Diet goals' : '饮食目标';
+  String get dietGoalsSubtitle => _en
+      ? 'Goals only set the petal scale. They never judge your pet\'s health.'
+      : '目标只决定花瓣的进度比例，不判断宠物健康状态。';
   String get caloriesGoal => _en ? 'Active-calorie goal' : '活动热量目标';
   String get distanceGoal => _en ? 'Distance goal' : '运动距离目标';
   String get activeHoursGoal => _en ? 'Active-hours goal' : '活动小时数目标';
+  String get waterGoal => _en ? 'Water-intake goal' : '饮水量目标';
+  String get foodGoal => _en ? 'Food-intake goal' : '进食量目标';
+  String get sleepGoal => _en ? 'Sleep goal' : '睡眠目标';
   String get resetDefaults => _en ? 'Use defaults' : '恢复默认';
   String get save => _en ? 'Save' : '保存';
   String get invalidCalories =>
@@ -116,6 +124,10 @@ final class HealthMessages {
       _en ? 'Enter a value from 0.1 to 1,000 km.' : '请输入 0.1–1,000 之间的距离。';
   String get invalidHours =>
       _en ? 'Enter a value from 0.1 to 24 hours.' : '请输入 0.1–24 之间的小时数。';
+  String get invalidWater =>
+      _en ? 'Enter a whole number from 1 to 10,000.' : '请输入 1–10,000 的整数。';
+  String get invalidFood =>
+      _en ? 'Enter a value from 0.1 to 2,000 g.' : '请输入 0.1–2,000 之间的克数。';
 
   String get promoCollarTitle => _en ? 'Add a smart collar' : '添加智能项圈';
   String get promoCollarBody =>
