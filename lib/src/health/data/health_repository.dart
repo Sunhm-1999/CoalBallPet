@@ -37,7 +37,7 @@ final class MockHealthRepository implements HealthRepository {
 
     final distanceKm = _round1((isDog ? 2.8 : 0.9) * activityScale);
     final activeMinutes = ((isDog ? 66 : 32) * activityScale).round();
-    final calories = _round1((isDog ? 286.5 : 96) * activityScale);
+    final calories = _round1((isDog ? 460 : 230) * activityScale);
     final steps = ((isDog ? 5230 : 1840) * activityScale).round();
     final foodGrams = _round1((isDog ? 186 : 92) * activityScale);
     final waterMl = ((isDog ? 540 : 320) * activityScale).round();
