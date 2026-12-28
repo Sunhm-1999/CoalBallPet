@@ -1,0 +1,242 @@
+import '../../config/app_config.dart';
+import '../domain/health_models.dart';
+
+/// 健康页专属文案目录。
+///
+/// 健康页是这次新做的独立模块，App 现有 l10n 没有覆盖这些新组件，所以把
+/// 本页文案集中在这里，按 App 语言给出中 / 英两份，不在 Widget 里散写三目。
+final class HealthMessages {
+  const HealthMessages(this.language);
+
+  final AppLanguage language;
+
+  bool get _en => language == AppLanguage.english;
+
+  String get today => _en ? 'Today' : '今日';
+  String get dailyUpdate => _en ? 'Daily data' : '每日更新';
+  String get healthSummary => _en ? 'Health summary' : '健康摘要';
+  String get viewDetails => _en ? 'View details' : '查看详情';
+  String get dataSummary => _en ? 'Data summary' : '数据汇总';
+  String get dataSummaryUnit => _en ? 'items' : '项';
+  String get dataUpdateNote =>
+      _en ? 'Daily data only. No health status is judged.' : '仅汇总每日数据，不判断健康状态。';
+
+  String summaryIntro(String petName) => _en
+      ? 'Today\'s recorded data for $petName is summarized below:'
+      : '${petName.isEmpty ? '宠物' : petName}的今日数据汇总如下：';
+
+  String get movement => _en ? 'Movement' : '运动';
+  String get feeding => _en ? 'Feeding' : '进食';
+  String get sleep => _en ? 'Sleep' : '睡眠';
+  String get weight => _en ? 'Weight' : '体重';
+  String get temperature => _en ? 'Temperature' : '体温';
+  String get toilet => _en ? 'Toilet' : '如厕';
+  String get camera => _en ? 'Camera' : '摄像头';
+  String get gait => _en ? 'Gait' : '步态';
+
+  String get exerciseRecord => _en ? 'Exercise record' : '运动记录';
+  String get feedingRecord => _en ? 'Feeding record' : '进食记录';
+  String get sleepRecord => _en ? 'Sleep' : '睡眠';
+  String get weightManagement => _en ? 'Weight' : '体重管理';
+  String get temperatureManagement => _en ? 'Temperature' : '体温管理';
+  String get toiletStatus => _en ? 'Toilet use' : '如厕情况';
+  String get cameraRecord => _en ? 'Camera' : '摄像头';
+  String get gaitSigns => _en ? 'Gait · lameness' : '体征（跛行）';
+
+  String get activeMinutes => _en ? 'Active time' : '活动时长';
+  String get steps => _en ? 'Steps' : '步数';
+  String get distance => _en ? 'Distance' : '运动距离';
+  String get foodIntake => _en ? 'Food intake' : '进食量';
+  String get waterIntake => _en ? 'Water intake' : '饮水量';
+  String get sleepDuration => _en ? 'Sleep duration' : '睡眠时长';
+  String get calories => _en ? 'Calories' : '活动消耗';
+  String get mealCount => _en ? 'Meals' : '喂食次数';
+  String get feedingSpeed => _en ? 'Eating speed' : '进食速度';
+  String get nightAwakenings => _en ? 'Night waking' : '夜醒次数';
+  String get bodyWeight => _en ? 'Weight' : '体重';
+  String get bodyTemperature => _en ? 'Temperature' : '体温';
+  String get boxUses => _en ? 'Litter box uses' : '猫砂盆使用';
+  String get dwellTime => _en ? 'Dwell time' : '停留时长';
+  String get urineClumps => _en ? 'Urine clumps' : '尿团数';
+  String get bowelMovements => _en ? 'Bowel movements' : '排便次数';
+  String get vocalizations => _en ? 'Vocalizations' : '叫声次数';
+  String get scratchingTime => _en ? 'Scratching' : '抓挠时长';
+  String get vomitingCount => _en ? 'Vomiting' : '呕吐次数';
+  String get softStoolCount => _en ? 'Soft stool' : '软便次数';
+  String get symmetry => _en ? 'Gait symmetry' : '步态对称性';
+  String get shortSteps => _en ? 'Steps' : '步数';
+  String get shortActive => _en ? 'Active' : '活动';
+  String get shortCalories => _en ? 'Used' : '消耗';
+  String get shortMeals => _en ? 'Meals' : '喂食';
+  String get shortSpeed => _en ? 'Speed' : '速度';
+  String get shortAwakenings => _en ? 'Night waking' : '夜醒';
+  String get shortDwell => _en ? 'Dwell' : '停留';
+  String get shortUrine => _en ? 'Urine' : '尿团';
+  String get shortBowel => _en ? 'Stool' : '排便';
+  String get shortScratch => _en ? 'Scratch' : '抓挠';
+  String get shortVomit => _en ? 'Vomit' : '呕吐';
+  String get shortSoftStool => _en ? 'Soft stool' : '软便';
+
+  String get minuteUnit => _en ? 'min' : '分钟';
+  String get shortMinuteUnit => _en ? 'm' : '分';
+  String get hourUnit => _en ? 'h' : '小时';
+  String get stepUnit => _en ? 'steps' : '步';
+  String get kmUnit => 'km';
+  String get gramUnit => _en ? 'g' : '克';
+  String get milliliterUnit => _en ? 'ml' : '毫升';
+  String get kcalUnit => _en ? 'kcal' : '千卡';
+  String get countUnit => _en ? 'times' : '次';
+  String get clumpUnit => _en ? 'clumps' : '团';
+  String get kgUnit => 'kg';
+  String get celsiusUnit => '℃';
+  String get percentUnit => '%';
+  String get speedUnit => _en ? 'g/min' : '克/分';
+
+  String get view => _en ? 'View' : '查看';
+  String get collapse => _en ? 'Collapse' : '收起';
+  String get expand => _en ? 'Expand' : '展开';
+  String get setGoals => _en ? 'Set goals' : '设置目标';
+  String get flowerLens => _en ? 'Daily overview' : '今日摘要';
+  String get ringsLens => _en ? 'Goal rings' : '目标三环';
+  String get addDevice => _en ? 'Add device' : '去添加';
+  String get close => _en ? 'Close' : '关闭';
+
+  String get goalsTitle => _en ? 'Three-ring goals' : '三环目标';
+  String get goalsSubtitle => _en
+      ? 'Goals only set the ring scale. They never judge your pet\'s health.'
+      : '目标只决定三环的进度比例，不判断宠物健康状态。';
+  String get stepsGoal => _en ? 'Step goal' : '步数目标';
+  String get distanceGoal => _en ? 'Distance goal' : '运动距离目标';
+  String get activeMinutesGoal => _en ? 'Active-time goal' : '活动时长目标';
+  String get resetDefaults => _en ? 'Use defaults' : '恢复默认';
+  String get save => _en ? 'Save' : '保存';
+  String get invalidSteps => _en
+      ? 'Enter a whole number from 1 to 1,000,000.'
+      : '请输入 1–1,000,000 的整数。';
+  String get invalidDistance =>
+      _en ? 'Enter a value from 0.1 to 1,000 km.' : '请输入 0.1–1,000 之间的距离。';
+  String get invalidMinutes =>
+      _en ? 'Enter a whole number from 1 to 1,440.' : '请输入 1–1,440 的整数。';
+
+  String get promoCollarTitle => _en ? 'Add a smart collar' : '添加智能项圈';
+  String get promoCollarBody =>
+      _en ? 'Track movement, sleep and temperature.' : '记录运动、睡眠与体温';
+  String get promoFeederTitle => _en ? 'Add a smart feeder' : '添加智能喂食器';
+  String get promoFeederBody =>
+      _en ? 'Keep feeding and water records together.' : '记录进食与饮水';
+  String get promoBedTitle => _en ? 'Add a cat / dog bed' : '添加猫窝 / 狗窝';
+  String get promoBedBody =>
+      _en ? 'Record weight from the pet\'s own bed.' : '记录宠物体重';
+  String get promoBoxTitle => _en ? 'Add a smart litter box' : '添加智能猫砂盆';
+  String get promoBoxBody =>
+      _en ? 'See toilet visits and dwell time.' : '记录如厕次数与时长';
+  String get promoCameraTitle => _en ? 'Add a smart camera' : '添加智能摄像头';
+  String get promoCameraBody =>
+      _en ? 'Record vocalizations and behavior events.' : '记录叫声与行为事件';
+
+  String promoTitleFor(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise ||
+    HealthDomain.sleep ||
+    HealthDomain.temperature ||
+    HealthDomain.gait => promoCollarTitle,
+    HealthDomain.feeding => promoFeederTitle,
+    HealthDomain.weight => promoBedTitle,
+    HealthDomain.toilet => promoBoxTitle,
+    HealthDomain.camera => promoCameraTitle,
+  };
+
+  String promoBodyFor(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise =>
+      _en ? 'Track steps, distance and active time.' : '记录步数、运动距离与活动时长',
+    HealthDomain.sleep =>
+      _en ? 'Track sleep duration and night waking.' : '记录睡眠时长与夜醒',
+    HealthDomain.temperature => _en ? 'Track collar temperature.' : '记录项圈体温',
+    HealthDomain.gait => _en ? 'Track gait symmetry.' : '记录步态对称性',
+    HealthDomain.feeding => promoFeederBody,
+    HealthDomain.weight => promoBedBody,
+    HealthDomain.toilet => promoBoxBody,
+    HealthDomain.camera => promoCameraBody,
+  };
+
+  String deviceNameFor(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise ||
+    HealthDomain.sleep ||
+    HealthDomain.temperature ||
+    HealthDomain.gait => _en ? 'collar' : '项圈',
+    HealthDomain.feeding => _en ? 'feeder' : '喂食器',
+    HealthDomain.weight => _en ? 'bed' : '猫窝 / 狗窝',
+    HealthDomain.toilet => _en ? 'litter box' : '猫砂盆',
+    HealthDomain.camera => _en ? 'camera' : '摄像头',
+  };
+
+  String get lastReported => _en ? 'Last report' : '最近上报';
+  String get todayShort => _en ? 'Today' : '今日';
+  String get summaryActivity => _en ? 'Activity and step records' : '活动与步数';
+  String get summaryFeeding => _en ? 'Feeding and water' : '进食与饮水';
+  String get summarySleep => _en ? 'Sleep record' : '睡眠记录';
+
+  String formatInt(int value) {
+    final text = value.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < text.length; i++) {
+      if (i > 0 && (text.length - i) % 3 == 0) buffer.write(',');
+      buffer.write(text[i]);
+    }
+    return value < 0 ? '-$buffer' : buffer.toString();
+  }
+
+  String formatDistance(double value) => value.toStringAsFixed(1);
+
+  String formatFood(double value) {
+    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
+    return value.toStringAsFixed(1);
+  }
+
+  String formatWeight(double value) => value.toStringAsFixed(1);
+  String formatTemperature(double value) => value.toStringAsFixed(1);
+  String formatSpeed(double value) => value.toStringAsFixed(1);
+
+  String formatDuration(int minutes) {
+    if (minutes <= 0) return '0$minuteUnit';
+    if (minutes < 60) return '$minutes$minuteUnit';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    return rest == 0 ? '$hours$hourUnit' : '$hours$hourUnit$rest$minuteUnit';
+  }
+
+  /// 目标编辑组件里显示数值时用；不附加单位，单位放在输入框尾缀。
+  String goalDistanceInput(double value) => value.toStringAsFixed(1);
+
+  String lastReportDate(DateTime? at, {DateTime? now}) {
+    if (at == null) return '';
+    final local = at.toLocal();
+    final current = (now ?? DateTime.now()).toLocal();
+    if (local.year == current.year &&
+        local.month == current.month &&
+        local.day == current.day) {
+      return todayShort;
+    }
+    if (local.year == current.year) return '${local.month}/${local.day}';
+    return '${local.year}/${local.month}/${local.day}';
+  }
+
+  String lastReportLabel(DateTime? at) {
+    if (at == null) return '';
+    final date = lastReportDate(at);
+    if (date.isEmpty) return '';
+    if (date == todayShort) return _en ? 'Reported today' : '今日上报';
+    return '$lastReported $date';
+  }
+
+  String summaryActivityLine(int activeMinutes, int steps) => _en
+      ? 'Today: ${formatDuration(activeMinutes)} active, ${formatInt(steps)} $stepUnit'
+      : '今日活动 ${formatDuration(activeMinutes)}，步数 ${formatInt(steps)}$stepUnit';
+
+  String summaryFeedingLine(double foodGrams, int waterMl) => _en
+      ? 'Today: ${formatFood(foodGrams)} $gramUnit food, $waterMl $milliliterUnit water'
+      : '今日进食 ${formatFood(foodGrams)}$gramUnit，饮水 $waterMl$milliliterUnit';
+
+  String summarySleepLine(int minutes) => _en
+      ? 'Today: sleep ${formatDuration(minutes)}'
+      : '今日睡眠 ${formatDuration(minutes)}';
+}

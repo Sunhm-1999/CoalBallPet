@@ -1,25 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/providers/app_providers.dart';
+import '../../../app/providers/app_foreground_provider.dart';
+import '../../../app/providers/infrastructure_providers.dart';
 import '../../../app/providers/navigation_providers.dart';
+import '../../../device/device_list_controller_notifier.dart';
+import '../../../home/home_controller_notifier.dart';
 import '../../../home/home_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../theme/health_dashboard_tokens.dart';
 import '../../../theme/pet_tokens.dart';
-import '../../../widgets/common_messages.dart';
-import '../../../widgets/pet_illustration_background.dart';
+import '../../../theme/pet_typography.dart';
 import '../../../widgets/pet_header_switcher.dart';
 import '../../../widgets/tab_shell_bridge.dart';
+import '../../domain/health_goals.dart';
+import '../../domain/health_models.dart';
+import '../health_messages.dart';
+import '../providers/health_goals_provider.dart';
+import '../providers/health_overview_provider.dart';
 import '../providers/health_pet_provider.dart';
+import '../widgets/health_domain_cards.dart';
+import '../widgets/health_goal_sheet.dart';
+import '../widgets/health_hero_card.dart';
+import '../widgets/health_summary_section.dart';
 
 /// 「健康」Tab。
 ///
-/// 当前只保留顶部宠物切换条与无宠物空态，中间内容区等待整体重做。
+/// 页面只展示记录下来的实际值：顶部三态是今日数据，下方领域卡按“最近一次
+/// 有数据的快照”位置展示；不判断正常 / 关注 / 异常。
 class HealthTabPage extends ConsumerStatefulWidget {
   const HealthTabPage({this.tabShellBridge, super.key});
 
-  /// 主 Tab 外壳桥：非空表示本页作为 [MainTabPage] 的健康 Tab 内嵌。
   final TabShellBridge? tabShellBridge;
 
   @override
@@ -28,6 +44,27 @@ class HealthTabPage extends ConsumerStatefulWidget {
 
 class _HealthTabPageState extends ConsumerState<HealthTabPage>
     with AutomaticKeepAliveClientMixin {
+  static const _domains = <HealthDomain>[
+    HealthDomain.exercise,
+    HealthDomain.feeding,
+    HealthDomain.sleep,
+    HealthDomain.weight,
+    HealthDomain.temperature,
+    HealthDomain.toilet,
+    HealthDomain.camera,
+    HealthDomain.gait,
+  ];
+
+  final ScrollController _scrollController = ScrollController();
+  final Map<HealthDomain, GlobalKey> _domainKeys = <HealthDomain, GlobalKey>{
+    for (final domain in _domains) domain: GlobalKey(),
+  };
+
+  bool _expanded = false;
+  HealthHeroLens _lens = HealthHeroLens.petals;
+  DateTime? _lastRefreshDay;
+  Timer? _midnightTimer;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -35,6 +72,41 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   void initState() {
     super.initState();
     _attachBridge();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final listState = ref.read(deviceListStateProvider);
+      if (listState.phase == DeviceListPhase.initialLoading &&
+          listState.devices.isEmpty) {
+        unawaited(ref.read(deviceListStateProvider.notifier).initialize());
+      }
+      if (ref.read(selectedTabProvider) == MainTabIndex.health) {
+        _refreshTodayIfNeeded();
+      }
+    });
+    _scheduleMidnightRefresh();
+    ref.listenManual<int>(selectedTabProvider, (previous, next) {
+      if (next != MainTabIndex.health) return;
+      _scheduleMidnightRefresh();
+      _refreshTodayIfNeeded();
+    });
+    ref.listenManual<bool>(appForegroundProvider, (previous, next) {
+      if (!next || ref.read(selectedTabProvider) != MainTabIndex.health) return;
+      _refreshTodayIfNeeded();
+      _scheduleMidnightRefresh();
+    });
+    ref.listenManual<HomePet?>(healthPetProvider, (previous, next) {
+      if (previous?.petId == next?.petId) return;
+      if (!mounted) return;
+      setState(() {
+        _expanded = false;
+        _lens = HealthHeroLens.petals;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
+    });
   }
 
   @override
@@ -47,7 +119,52 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   }
 
   void _attachBridge() {
-    widget.tabShellBridge?.attach(routePopAllowed: _allowsPop);
+    widget.tabShellBridge?.attach(
+      scrollToTop: _scrollToTop,
+      routePopAllowed: _allowsPop,
+    );
+  }
+
+  /// 顶部三态是“今日”数据：进入健康 Tab 或跨日后最多拉一次当前宠物的
+  /// dashboard。界面本身不轮询，符合“每日一刷新”的口径。
+  void _refreshTodayIfNeeded() {
+    if (!mounted) return;
+    final now = ref.read(appClockProvider)();
+    final day = DateTime(now.year, now.month, now.day);
+    if (_lastRefreshDay == day) return;
+    _lastRefreshDay = day;
+    unawaited(ref.read(homePageStateProvider.notifier).refreshDashboard());
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = ref.read(appClockProvider)();
+    final nextDay = DateTime(now.year, now.month, now.day + 1);
+    final wait = nextDay.difference(now) + const Duration(seconds: 1);
+    _midnightTimer = Timer(
+      wait.isNegative ? const Duration(seconds: 1) : wait,
+      () {
+        _lastRefreshDay = null;
+        if (!mounted) return;
+        if (ref.read(selectedTabProvider) == MainTabIndex.health) {
+          _refreshTodayIfNeeded();
+        }
+        _scheduleMidnightRefresh();
+      },
+    );
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    unawaited(
+      _scrollController.animateTo(
+        0,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : PetMotion.normal,
+        curve: Curves.easeOutCubic,
+      ),
+    );
   }
 
   bool _allowsPop() => true;
@@ -55,6 +172,8 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   @override
   void dispose() {
     widget.tabShellBridge?.detach();
+    _midnightTimer?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -62,42 +181,224 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     ref.read(selectedTabProvider.notifier).select(MainTabIndex.home);
   }
 
+  void _openDevices() {
+    ref.read(selectedTabProvider.notifier).select(MainTabIndex.devices);
+  }
+
+  Future<void> _openGoalSheet(
+    HomePet pet,
+    HealthGoals current,
+    HealthMessages messages,
+  ) async {
+    final result = await showHealthGoalSheet(
+      context: context,
+      initial: current,
+      defaults: HealthGoals.defaultsFor(pet.species),
+      messages: messages,
+    );
+    if (result == null || !mounted) return;
+    final currentPet = ref.read(healthPetProvider);
+    if (currentPet?.petId != pet.petId) return;
+    await ref
+        .read(
+          healthGoalsProvider((
+            petId: pet.petId,
+            species: pet.species,
+          )).notifier,
+        )
+        .save(result);
+  }
+
+  void _scrollToDomain(HealthDomain domain) {
+    final target = _domainKeys[domain]?.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : PetMotion.normal,
+      curve: Curves.easeOutCubic,
+      alignment: 0.06,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final HomePet? pet = ref.watch(healthPetProvider);
-    final CommonMessageCatalog commonMessages = ref.watch(
-      commonMessagesProvider,
-    );
+    final l10n = AppLocalizations.of(context);
+    final pet = ref.watch(healthPetProvider);
+    final commonMessages = ref.watch(commonMessagesProvider);
+    final messages = HealthMessages(ref.watch(appLanguageProvider));
+    final overview = ref.watch(healthOverviewProvider);
+    final goals = pet == null
+        ? null
+        : ref.watch(
+            healthGoalsProvider((petId: pet.petId, species: pet.species)),
+          );
 
-    return Stack(
-      children: <Widget>[
-        const Positioned.fill(child: PetIllustrationBackground()),
-        SafeArea(
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (pet != null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: PetSizes.pageGutter,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: HealthDashboardColors.pageBackground,
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (pet != null)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
+                child: PetHeaderSwitcher(keyPrefix: 'health-header-pet'),
+              )
+            else
+              const SizedBox(height: 12),
+            Expanded(
+              child: pet == null
+                  ? _NoPetState(
+                      l10n: l10n,
+                      homeLabel: commonMessages.navHome,
+                      onOpenHome: _openHomeTab,
+                    )
+                  : _buildDashboard(
+                      context,
+                      pet: pet,
+                      overview: overview,
+                      goals: goals!,
+                      messages: messages,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboard(
+    BuildContext context, {
+    required HomePet pet,
+    required HealthOverview overview,
+    required HealthGoals goals,
+    required HealthMessages messages,
+  }) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.5);
+    final cardExtent =
+        HealthDashboardSpacing.domainCardMinHeight +
+        HealthDashboardSpacing.domainCardTextGrowth * (textScale - 1);
+    return CustomScrollView(
+      controller: _scrollController,
+      key: ValueKey<String>('health-scroll-${pet.petId}'),
+      // 八张卡都是固定数量；给一点点预取区，顶部“查看”和底部“查看详情”
+      // 都能立即定位到已经挂载的目标卡，滚动路径不会因为 Sliver 回收而落空。
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: ClampingScrollPhysics(),
+      ),
+      slivers: <Widget>[
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PetSizes.pageGutter,
+              8,
+              PetSizes.pageGutter,
+              14,
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(messages.today, style: PetTypography.display),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-                  child: PetHeaderSwitcher(keyPrefix: 'health-header-pet'),
-                )
-              else
-                const SizedBox(height: 12),
-              Expanded(
-                child: pet == null
-                    ? _NoPetState(
-                        l10n: l10n,
-                        homeLabel: commonMessages.navHome,
-                        onOpenHome: _openHomeTab,
-                      )
-                    : const SizedBox.expand(),
-              ),
-            ],
+                  decoration: BoxDecoration(
+                    color: HealthDashboardColors.surface.withValues(
+                      alpha: 0.72,
+                    ),
+                    borderRadius: BorderRadius.circular(
+                      HealthDashboardSpacing.radiusFull,
+                    ),
+                    border: Border.all(
+                      color: HealthDashboardColors.border.withValues(
+                        alpha: 0.7,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    messages.dailyUpdate,
+                    style: PetTypography.caption.copyWith(
+                      color: PetColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
+          sliver: SliverToBoxAdapter(
+            child: HealthHeroCard(
+              overview: overview,
+              goals: goals,
+              expanded: _expanded,
+              lens: _lens,
+              messages: messages,
+              onExpand: () => setState(() => _expanded = true),
+              onCollapse: () => setState(() => _expanded = false),
+              onLensChanged: (lens) {
+                if (lens == _lens) return;
+                setState(() => _lens = lens);
+              },
+              onEditGoals: () =>
+                  unawaited(_openGoalSheet(pet, goals, messages)),
+              onOpenDomain: _scrollToDomain,
+            ),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 14)),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: HealthDashboardSpacing.domainCardGap,
+              mainAxisSpacing: HealthDashboardSpacing.domainCardGap,
+              mainAxisExtent: cardExtent,
+            ),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final domain = _domains[index];
+              return HealthDomainCard(
+                key: _domainKeys[domain],
+                domain: domain,
+                overview: overview,
+                messages: messages,
+                onAddDevice: _openDevices,
+              );
+            }, childCount: _domains.length),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
+          sliver: SliverToBoxAdapter(
+            child: HealthSummarySection(
+              overview: overview,
+              petName: pet.name,
+              messages: messages,
+              onViewDetails: () => _scrollToDomain(HealthDomain.exercise),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height:
+                PetSizes.bottomNavigationFloatingExtent +
+                PetSizes.dockedBottomNavigationClearance +
+                bottomInset +
+                PetSpacing.s4,
           ),
         ),
       ],
