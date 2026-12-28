@@ -9,12 +9,12 @@ import '../../../app/providers/app_providers.dart';
 import '../../../app/providers/app_foreground_provider.dart';
 import '../../../app/providers/infrastructure_providers.dart';
 import '../../../app/providers/navigation_providers.dart';
-import '../../../device/device_list_controller_notifier.dart';
 import '../../../home/home_controller_notifier.dart';
 import '../../../home/home_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/health_dashboard_tokens.dart';
 import '../../../theme/pet_tokens.dart';
+import '../../../theme/pet_typography.dart';
 import '../../../widgets/pet_header_switcher.dart';
 import '../../../widgets/tab_shell_bridge.dart';
 import '../../domain/health_goals.dart';
@@ -61,6 +61,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
 
   HealthHeroLens _lens = HealthHeroLens.rings;
   DateTime? _lastRefreshDay;
+  bool _healthOverviewLoadedOnce = false;
   Timer? _midnightTimer;
 
   @override
@@ -72,11 +73,6 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     _attachBridge();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final listState = ref.read(deviceListStateProvider);
-      if (listState.phase == DeviceListPhase.initialLoading &&
-          listState.devices.isEmpty) {
-        unawaited(ref.read(deviceListStateProvider.notifier).initialize());
-      }
       if (ref.read(selectedTabProvider) == MainTabIndex.health) {
         _refreshTodayIfNeeded();
       }
@@ -122,8 +118,8 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     );
   }
 
-  /// 顶部三态是“今日”数据：进入健康 Tab 或跨日后最多拉一次当前宠物的
-  /// dashboard。界面本身不轮询，符合“每日一刷新”的口径。
+  /// 今日数据每日刷新一次：进入健康 Tab 或跨日后刷新首页快照，并让 mock
+  /// 健康概览重新取数。界面本身不轮询，符合“每日一刷新”的口径。
   void _refreshTodayIfNeeded() {
     if (!mounted) return;
     final now = ref.read(appClockProvider)();
@@ -131,6 +127,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     if (_lastRefreshDay == day) return;
     _lastRefreshDay = day;
     unawaited(ref.read(homePageStateProvider.notifier).refreshDashboard());
+    if (_healthOverviewLoadedOnce) {
+      ref.invalidate(healthOverviewProvider);
+    } else {
+      _healthOverviewLoadedOnce = true;
+    }
   }
 
   void _scheduleMidnightRefresh() {
@@ -226,7 +227,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     final pet = ref.watch(healthPetProvider);
     final commonMessages = ref.watch(commonMessagesProvider);
     final messages = HealthMessages(ref.watch(appLanguageProvider));
-    final overview = ref.watch(healthOverviewProvider);
+    final overviewAsync = ref.watch(healthOverviewProvider);
     final goals = pet == null
         ? null
         : ref.watch(
@@ -256,12 +257,19 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                       homeLabel: commonMessages.navHome,
                       onOpenHome: _openHomeTab,
                     )
-                  : _buildDashboard(
-                      context,
-                      pet: pet,
-                      overview: overview,
-                      goals: goals!,
-                      messages: messages,
+                  : overviewAsync.when(
+                      data: (overview) => _buildDashboard(
+                        context,
+                        pet: pet,
+                        overview: overview,
+                        goals: goals!,
+                        messages: messages,
+                      ),
+                      loading: () => _HealthLoadingState(messages: messages),
+                      error: (error, stackTrace) => _HealthErrorState(
+                        messages: messages,
+                        onRetry: () => ref.invalidate(healthOverviewProvider),
+                      ),
                     ),
             ),
           ],
@@ -354,6 +362,65 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
           ),
         ),
       ],
+    );
+  }
+}
+
+final class _HealthLoadingState extends StatelessWidget {
+  const _HealthLoadingState({required this.messages});
+
+  final HealthMessages messages;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        label: messages.loading,
+        child: const SizedBox(
+          width: PetSpacing.s7,
+          height: PetSpacing.s7,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.6,
+            color: HealthDashboardColors.move,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _HealthErrorState extends StatelessWidget {
+  const _HealthErrorState({required this.messages, required this.onRetry});
+
+  final HealthMessages messages;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PetSpacing.s8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(
+              LucideIcons.cloudOff,
+              size: PetSizes.touchTarget,
+              color: PetColors.textSecondary,
+            ),
+            const SizedBox(height: PetSpacing.s4),
+            Text(
+              messages.loadFailed,
+              textAlign: TextAlign.center,
+              style: PetTypography.body.copyWith(
+                color: PetColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: PetSpacing.s5),
+            FilledButton(onPressed: onRetry, child: Text(messages.retry)),
+          ],
+        ),
+      ),
     );
   }
 }

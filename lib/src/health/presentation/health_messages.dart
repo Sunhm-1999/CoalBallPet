@@ -91,6 +91,10 @@ final class HealthMessages {
 
   String get view => _en ? 'View' : '查看';
   String get setGoals => _en ? 'Set goals' : '设置目标';
+  String get loading => _en ? 'Loading health data…' : '正在加载健康数据…';
+  String get loadFailed =>
+      _en ? 'Could not load health data. Please try again.' : '健康数据加载失败，请重试。';
+  String get retry => _en ? 'Retry' : '重试';
   String get flowerLens => _en ? 'Daily overview' : '今日摘要';
   String get ringsLens => _en ? 'Goal rings' : '目标三环';
   String get addDevice => _en ? 'Add device' : '去添加';
