@@ -12,7 +12,6 @@ import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 export 'home_image.dart';
 import 'home_card_frame.dart';
-import 'home_liquid_glass_rim.dart';
 import 'home_pet_identity_entry.dart';
 import 'pet_animated_frame_pause.dart';
 import 'pet_sticker_icon.dart';
@@ -221,15 +220,6 @@ class HomeFamilyMomentCard extends StatelessWidget {
             // 看得见的暖色晕。
             const Positioned.fill(
               child: SoftEdgeFeather(radius: 30, color: PetColors.homeCanvas),
-            ),
-            // 2026-11-11 用户口径（逐字）：「稍微偏玻璃效果」——照片卡重新挂回
-            // 首页共享的液态玻璃高光边（`HomeLiquidGlassRim`，与其它模块卡
-            // 同一条），照片本身仍保留减轻后的压图蒙版，不再叠磨砂面。
-            const Positioned.fill(
-              child: HomeLiquidGlassRim(
-                key: ValueKey('home-family-moment-rim'),
-                radius: 30,
-              ),
             ),
           ],
         ),
