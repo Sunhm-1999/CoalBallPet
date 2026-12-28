@@ -63,6 +63,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   DateTime? _lastRefreshDay;
   bool _healthOverviewLoadedOnce = false;
   Timer? _midnightTimer;
+  Timer? _lensAutoSwitchTimer;
 
   @override
   bool get wantKeepAlive => true;
@@ -79,14 +80,23 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     });
     _scheduleMidnightRefresh();
     ref.listenManual<int>(selectedTabProvider, (previous, next) {
-      if (next != MainTabIndex.health) return;
+      if (next != MainTabIndex.health) {
+        _cancelLensAutoSwitch();
+        return;
+      }
       _scheduleMidnightRefresh();
       _refreshTodayIfNeeded();
+      _scheduleLensAutoSwitch();
     });
     ref.listenManual<bool>(appForegroundProvider, (previous, next) {
-      if (!next || ref.read(selectedTabProvider) != MainTabIndex.health) return;
+      if (!next) {
+        _cancelLensAutoSwitch();
+        return;
+      }
+      if (ref.read(selectedTabProvider) != MainTabIndex.health) return;
       _refreshTodayIfNeeded();
       _scheduleMidnightRefresh();
+      _scheduleLensAutoSwitch();
     });
     ref.listenManual<HomePet?>(healthPetProvider, (previous, next) {
       if (previous?.petId == next?.petId) return;
@@ -94,12 +104,14 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
       setState(() {
         _lens = HealthHeroLens.rings;
       });
+      _scheduleLensAutoSwitch();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _scrollController.hasClients) {
           _scrollController.jumpTo(0);
         }
       });
     });
+    _scheduleLensAutoSwitch();
   }
 
   @override
@@ -152,6 +164,44 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     );
   }
 
+  void _scheduleLensAutoSwitch() {
+    _cancelLensAutoSwitch();
+    if (!mounted ||
+        ref.read(selectedTabProvider) != MainTabIndex.health ||
+        !ref.read(appForegroundProvider)) {
+      return;
+    }
+    _lensAutoSwitchTimer = Timer(
+      HealthDashboardMotion.lensAutoSwitchInterval,
+      () {
+        _lensAutoSwitchTimer = null;
+        if (!mounted ||
+            ref.read(selectedTabProvider) != MainTabIndex.health ||
+            !ref.read(appForegroundProvider)) {
+          return;
+        }
+        setState(() {
+          _lens = _lens == HealthHeroLens.rings
+              ? HealthHeroLens.petals
+              : HealthHeroLens.rings;
+        });
+        _scheduleLensAutoSwitch();
+      },
+    );
+  }
+
+  void _cancelLensAutoSwitch() {
+    _lensAutoSwitchTimer?.cancel();
+    _lensAutoSwitchTimer = null;
+  }
+
+  void _selectLens(HealthHeroLens lens) {
+    if (lens != _lens) {
+      setState(() => _lens = lens);
+    }
+    _scheduleLensAutoSwitch();
+  }
+
   void _scrollToTop() {
     if (!_scrollController.hasClients) return;
     unawaited(
@@ -171,6 +221,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   void dispose() {
     widget.tabShellBridge?.detach();
     _midnightTimer?.cancel();
+    _cancelLensAutoSwitch();
     _scrollController.dispose();
     super.dispose();
   }
@@ -188,13 +239,16 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     HealthGoals current,
     HealthMessages messages,
   ) async {
+    _cancelLensAutoSwitch();
     final result = await showHealthGoalSheet(
       context: context,
       initial: current,
       defaults: HealthGoals.defaultsFor(pet.species),
       messages: messages,
     );
-    if (result == null || !mounted) return;
+    if (!mounted) return;
+    _scheduleLensAutoSwitch();
+    if (result == null) return;
     final currentPet = ref.read(healthPetProvider);
     if (currentPet?.petId != pet.petId) return;
     await ref
@@ -318,10 +372,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
               goals: goals,
               lens: _lens,
               messages: messages,
-              onLensChanged: (lens) {
-                if (lens == _lens) return;
-                setState(() => _lens = lens);
-              },
+              onLensChanged: _selectLens,
               onEditGoals: () =>
                   unawaited(_openGoalSheet(pet, goals, messages)),
               onOpenDomain: _scrollToDomain,

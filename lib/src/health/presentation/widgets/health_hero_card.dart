@@ -70,7 +70,8 @@ final class _ExpandedHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disableMotion = MediaQuery.disableAnimationsOf(context);
-    final switchDuration = disableMotion ? Duration.zero : PetMotion.normal;
+    final legendDuration = disableMotion ? Duration.zero : PetMotion.normal;
+    final controlDuration = disableMotion ? Duration.zero : PetMotion.normal;
     final sceneHeight = MediaQuery.sizeOf(context).width < 360 ? 174.0 : 190.0;
 
     return Padding(
@@ -92,37 +93,24 @@ final class _ExpandedHero extends StatelessWidget {
                   children: <Widget>[
                     SizedBox(
                       width: visualWidth,
-                      child: AnimatedSwitcher(
-                        duration: switchDuration,
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) {
-                          final scale = Tween<double>(
-                            begin: 0.96,
-                            end: 1,
-                          ).animate(animation);
-                          return FadeTransition(
-                            opacity: animation,
-                            child: ScaleTransition(scale: scale, child: child),
-                          );
-                        },
-                        child: lens == HealthHeroLens.petals
-                            ? _PetalScene(
-                                key: const ValueKey<String>(
-                                  'health-petal-scene',
-                                ),
-                                messages: messages,
-                              )
-                            : _RingsScene(
-                                key: const ValueKey<String>(
-                                  'health-ring-scene',
-                                ),
-                                metrics: overview.today,
-                                goals: goals,
-                                messages: messages,
-                                animate: !disableMotion,
-                              ),
-                      ),
+                      // 旧镜头直接撤下，新镜头各自负责入场：花瓣整组放大后补花心，
+                      // 三环轨道立即出现、进度弧再从起点生长。共享淡入淡出会让两套
+                      // 镜头叠影，也会把参考视频里最有辨识度的两步节奏抹平。
+                      child: switch (lens) {
+                        HealthHeroLens.petals => _PetalScene(
+                          key: const ValueKey<String>('health-petal-scene'),
+                          metrics: overview.today,
+                          messages: messages,
+                          animate: !disableMotion,
+                        ),
+                        HealthHeroLens.rings => _RingsScene(
+                          key: const ValueKey<String>('health-ring-scene'),
+                          metrics: overview.today,
+                          goals: goals,
+                          messages: messages,
+                          animate: !disableMotion,
+                        ),
+                      },
                     ),
                     Positioned(
                       right: 0,
@@ -132,6 +120,7 @@ final class _ExpandedHero extends StatelessWidget {
                         messages: messages,
                         onLensChanged: onLensChanged,
                         onEditGoals: onEditGoals,
+                        duration: controlDuration,
                       ),
                     ),
                   ],
@@ -143,9 +132,9 @@ final class _ExpandedHero extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 84),
             child: AnimatedSwitcher(
-              duration: switchDuration,
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
+              duration: legendDuration,
+              switchInCurve: HealthDashboardMotion.entryCurve,
+              switchOutCurve: HealthDashboardMotion.exitCurve,
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
@@ -183,18 +172,17 @@ final class _HeroControls extends StatelessWidget {
     required this.messages,
     required this.onLensChanged,
     required this.onEditGoals,
+    required this.duration,
   });
 
   final HealthHeroLens lens;
   final HealthMessages messages;
   final ValueChanged<HealthHeroLens> onLensChanged;
   final VoidCallback onEditGoals;
+  final Duration duration;
 
   @override
   Widget build(BuildContext context) {
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : PetMotion.normal;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -302,13 +290,105 @@ final class _LensButton extends StatelessWidget {
   }
 }
 
-final class _PetalScene extends StatelessWidget {
-  const _PetalScene({required this.messages, super.key});
+final class _PetalScene extends StatefulWidget {
+  const _PetalScene({
+    required this.metrics,
+    required this.messages,
+    required this.animate,
+    super.key,
+  });
 
+  final HealthTodayMetrics metrics;
   final HealthMessages messages;
+  final bool animate;
+
+  @override
+  State<_PetalScene> createState() => _PetalSceneState();
+}
+
+final class _PetalSceneState extends State<_PetalScene>
+    with SingleTickerProviderStateMixin {
+  static const _waterFillReferenceMl = 600;
+  static const _feedingFillReferenceGrams = 200;
+  static const _sleepFillReferenceMinutes = 720;
+
+  late final AnimationController _controller;
+  late final Animation<double> _baseScale;
+  late final Animation<double> _baseOpacity;
+  late final Animation<double> _coreReveal;
+  late final Animation<double> _iconReveal;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: HealthDashboardMotion.petalReveal,
+    );
+    final entryCurve = CurvedAnimation(
+      parent: _controller,
+      curve: HealthDashboardMotion.entryCurve,
+    );
+    _baseScale = Tween<double>(
+      begin: HealthDashboardMotion.petalStartScale,
+      end: 1,
+    ).animate(entryCurve);
+    _baseOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0, 0.55, curve: HealthDashboardMotion.entryCurve),
+    );
+    _coreReveal = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        HealthDashboardMotion.petalCoreStart,
+        1,
+        curve: HealthDashboardMotion.entryCurve,
+      ),
+    );
+    _iconReveal = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        HealthDashboardMotion.petalIconStart,
+        HealthDashboardMotion.petalIconEnd,
+        curve: Curves.easeOut,
+      ),
+    );
+    if (widget.animate) {
+      _controller.forward();
+    } else {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _PetalScene oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate && !widget.animate) {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final waterFill = _petalFillScale(
+      widget.metrics.waterMl,
+      _waterFillReferenceMl,
+    );
+    final feedingFill = _petalFillScale(
+      widget.metrics.foodGrams,
+      _feedingFillReferenceGrams,
+    );
+    final sleepFill = _petalFillScale(
+      widget.metrics.sleepMinutes,
+      _sleepFillReferenceMinutes,
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.maxHeight;
@@ -321,15 +401,27 @@ final class _PetalScene extends StatelessWidget {
           height: height,
           child: Semantics(
             image: true,
-            label: messages.flowerLens,
+            label: widget.messages.flowerLens,
             child: ExcludeSemantics(
-              child: CustomPaint(
-                painter: _PetalPainter(
-                  feedIcon: LucideIcons.utensils,
-                  waterIcon: LucideIcons.droplet,
-                  sleepIcon: LucideIcons.moonStar,
-                  semanticsLabel: messages.flowerLens,
-                ),
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  return CustomPaint(
+                    painter: _PetalPainter(
+                      feedIcon: LucideIcons.utensils,
+                      waterIcon: LucideIcons.droplet,
+                      sleepIcon: LucideIcons.moonStar,
+                      semanticsLabel: widget.messages.flowerLens,
+                      waterFill: waterFill,
+                      feedingFill: feedingFill,
+                      sleepFill: sleepFill,
+                      baseReveal: _baseScale.value,
+                      baseOpacity: _baseOpacity.value,
+                      coreReveal: _coreReveal.value,
+                      iconReveal: _iconReveal.value,
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -339,18 +431,40 @@ final class _PetalScene extends StatelessWidget {
   }
 }
 
+/// 花瓣展示标尺：饮水 600ml、进食 200g、睡眠 720min 记作数值满标。
+///
+/// 这三个值只决定加深花瓣的视觉大小，不是健康目标，也不参与任何状态判断。
+double _petalFillScale(num value, num fullValue) {
+  if (value <= 0 || fullValue <= 0) return 0;
+  return (value / fullValue).clamp(0.0, 1.0).toDouble();
+}
+
 final class _PetalPainter extends CustomPainter {
   const _PetalPainter({
     required this.feedIcon,
     required this.waterIcon,
     required this.sleepIcon,
     required this.semanticsLabel,
+    required this.waterFill,
+    required this.feedingFill,
+    required this.sleepFill,
+    required this.baseReveal,
+    required this.baseOpacity,
+    required this.coreReveal,
+    required this.iconReveal,
   });
 
   final IconData feedIcon;
   final IconData waterIcon;
   final IconData sleepIcon;
   final String semanticsLabel;
+  final double waterFill;
+  final double feedingFill;
+  final double sleepFill;
+  final double baseReveal;
+  final double baseOpacity;
+  final double coreReveal;
+  final double iconReveal;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -361,60 +475,102 @@ final class _PetalPainter extends CustomPainter {
     final rightCenter = center + Offset(radius * 1.28, radius * 0.42);
 
     final shaderRect = Rect.fromCircle(center: center, radius: radius * 3.4);
-    final leftPaint = _petalPaint(
-      HealthDashboardColors.water,
-      shaderRect,
-      strong: false,
-    );
-    final rightPaint = _petalPaint(
-      HealthDashboardColors.sleep,
-      shaderRect,
-      strong: false,
-    );
-    final topPaint = _petalPaint(
-      HealthDashboardColors.feeding,
-      shaderRect,
-      strong: true,
-    );
+    final petals = <_PetalPaintData>[
+      _PetalPaintData(
+        color: HealthDashboardColors.water,
+        outerCenter: leftCenter,
+        fill: waterFill,
+      ),
+      _PetalPaintData(
+        color: HealthDashboardColors.sleep,
+        outerCenter: rightCenter,
+        fill: sleepFill,
+      ),
+      _PetalPaintData(
+        color: HealthDashboardColors.feeding,
+        outerCenter: topCenter,
+        fill: feedingFill,
+      ),
+    ];
 
-    canvas.drawPath(_petalPath(center, leftCenter, radius), leftPaint);
-    canvas.drawPath(_petalPath(center, rightCenter, radius), rightPaint);
-    canvas.drawPath(_petalPath(center, topCenter, radius), topPaint);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(baseReveal);
+    canvas.translate(-center.dx, -center.dy);
 
-    canvas.drawCircle(
-      center,
-      radius * 0.12,
-      Paint()..color = PetColors.onCoral.withValues(alpha: 0.65),
-    );
-    _paintIcon(
-      canvas,
-      waterIcon,
-      center + Offset(-radius * 0.26, radius * 0.1),
-      17,
-      PetColors.onCoral,
-    );
-    _paintIcon(
-      canvas,
-      sleepIcon,
-      center + Offset(radius * 0.26, radius * 0.1),
-      17,
-      PetColors.onCoral,
-    );
-    _paintIcon(
-      canvas,
-      feedIcon,
-      center + Offset(0, -radius * 0.35),
-      18,
-      PetColors.onCoral,
-    );
+    // 底层：三片连续的浅色花瓣，构成固定的整体轮廓。
+    for (final petal in petals) {
+      canvas.drawPath(
+        _petalPath(center, petal.outerCenter, radius),
+        _petalBasePaint(petal.color, shaderRect, baseOpacity),
+      );
+    }
+
+    // 加深层：围绕共同花心按数值比例缩放，浅色底从外圈露出来。
+    for (final petal in petals) {
+      final overlayScale =
+          HealthDashboardMotion.petalOverlayMaxScale * petal.fill * coreReveal;
+      if (overlayScale <= 0) continue;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(overlayScale);
+      canvas.translate(-center.dx, -center.dy);
+      canvas.drawPath(
+        _petalPath(center, petal.outerCenter, radius),
+        _petalOverlayPaint(petal.color, shaderRect, baseOpacity * coreReveal),
+      );
+      canvas.restore();
+    }
+
+    if (iconReveal > 0) {
+      canvas.drawCircle(
+        center,
+        radius * 0.12,
+        Paint()..color = PetColors.onCoral.withValues(alpha: 0.65 * iconReveal),
+      );
+      _paintIcon(
+        canvas,
+        waterIcon,
+        center + Offset(-radius * 0.26, radius * 0.1),
+        17,
+        PetColors.onCoral.withValues(alpha: iconReveal),
+      );
+      _paintIcon(
+        canvas,
+        sleepIcon,
+        center + Offset(radius * 0.26, radius * 0.1),
+        17,
+        PetColors.onCoral.withValues(alpha: iconReveal),
+      );
+      _paintIcon(
+        canvas,
+        feedIcon,
+        center + Offset(0, -radius * 0.35),
+        18,
+        PetColors.onCoral.withValues(alpha: iconReveal),
+      );
+    }
+
+    canvas.restore();
   }
 
-  Paint _petalPaint(Color color, Rect shaderRect, {required bool strong}) {
+  Paint _petalBasePaint(Color color, Rect shaderRect, double opacity) {
     return Paint()
       ..shader = RadialGradient(
         colors: <Color>[
-          color.withValues(alpha: strong ? 0.98 : 0.75),
-          color.withValues(alpha: strong ? 0.84 : 0.48),
+          color.withValues(alpha: 0.38 * opacity),
+          color.withValues(alpha: 0.22 * opacity),
+        ],
+        stops: const <double>[0.25, 1],
+      ).createShader(shaderRect);
+  }
+
+  Paint _petalOverlayPaint(Color color, Rect shaderRect, double opacity) {
+    return Paint()
+      ..shader = RadialGradient(
+        colors: <Color>[
+          color.withValues(alpha: (0.96 * opacity).clamp(0.0, 1.0)),
+          color.withValues(alpha: (0.72 * opacity).clamp(0.0, 1.0)),
         ],
         stops: const <double>[0.25, 1],
       ).createShader(shaderRect);
@@ -442,8 +598,27 @@ final class _PetalPainter extends CustomPainter {
     return oldDelegate.feedIcon != feedIcon ||
         oldDelegate.waterIcon != waterIcon ||
         oldDelegate.sleepIcon != sleepIcon ||
-        oldDelegate.semanticsLabel != semanticsLabel;
+        oldDelegate.semanticsLabel != semanticsLabel ||
+        oldDelegate.waterFill != waterFill ||
+        oldDelegate.feedingFill != feedingFill ||
+        oldDelegate.sleepFill != sleepFill ||
+        oldDelegate.baseReveal != baseReveal ||
+        oldDelegate.baseOpacity != baseOpacity ||
+        oldDelegate.coreReveal != coreReveal ||
+        oldDelegate.iconReveal != iconReveal;
   }
+}
+
+final class _PetalPaintData {
+  const _PetalPaintData({
+    required this.color,
+    required this.outerCenter,
+    required this.fill,
+  });
+
+  final Color color;
+  final Offset outerCenter;
+  final double fill;
 }
 
 final class _RingsScene extends StatelessWidget {
@@ -464,8 +639,8 @@ final class _RingsScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
-      duration: animate ? PetMotion.feedback : Duration.zero,
-      curve: Curves.easeOutCubic,
+      duration: animate ? HealthDashboardMotion.ringReveal : Duration.zero,
+      curve: HealthDashboardMotion.entryCurve,
       builder: (context, value, child) => CustomPaint(
         painter: _RingsPainter(
           calories: metrics.calories,

@@ -44,3 +44,32 @@ abstract final class HealthDashboardSpacing {
   static const domainCardTextGrowth = 320.0;
   static const domainCardPadding = 14.0;
 }
+
+/// 健康首屏「三环 / 花瓣」镜头的切换与入场节奏。
+///
+/// 参考视频的节奏是“旧镜头直接撤下，新镜头按自己的形态入场”：三环由进度弧
+/// 生长，花瓣由整组放大到花心补齐。自动交替间隔固定为一拍，手动切换后重新计时。
+abstract final class HealthDashboardMotion {
+  /// 三环进度弧从起点生长到实际比例的时长。
+  static const ringReveal = PetMotion.feedback;
+
+  /// 花瓣底层放大、花心补齐与图标出现的一次完整入场。
+  static const petalReveal = Duration(milliseconds: 620);
+
+  /// 花瓣整组入场的起始缩放。
+  static const petalStartScale = 0.30;
+
+  /// 数值百分比映射到的加深花瓣最大缩放，保留外圈浅色底。
+  static const petalOverlayMaxScale = 0.82;
+
+  /// 花心与图标相对整段花瓣入场的进度区间。
+  static const petalCoreStart = 0.32;
+  static const petalIconStart = 0.42;
+  static const petalIconEnd = 0.92;
+
+  /// 三环与花瓣自动交替的停留节拍。
+  static const lensAutoSwitchInterval = Duration(milliseconds: 1500);
+
+  static const entryCurve = Curves.easeOutCubic;
+  static const exitCurve = Curves.easeInCubic;
+}
