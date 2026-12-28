@@ -50,8 +50,10 @@ class DeviceHomeFunctionGrid extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          // 一项一列，2–5 项都排成完整的一行；不主动换行造 3+2 / 4+1。
-          final int columns = actions.length.clamp(2, 5);
+          // 2–5 项排成完整的一行；6 项（含独立解绑项）排成 3×2，避免 5+1。
+          final int columns = actions.length <= 5
+              ? actions.length.clamp(2, 5)
+              : 3;
           final double itemWidth = constraints.maxWidth / columns;
           return Wrap(
             alignment: WrapAlignment.center,

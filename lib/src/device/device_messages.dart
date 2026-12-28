@@ -1600,6 +1600,13 @@ final class DeviceMessageCatalog {
   /// 设备页页面标题。
   String get devicesPageTitle => _english ? 'My devices' : '我的设备';
 
+  /// 设备页顶部当前设备入口的读屏文案与设备切换弹层标题。
+  String get switchDeviceTitle => _english ? 'Switch device' : '切换设备';
+
+  /// 设备切换弹层右上角关闭按钮的读屏文案。
+  String get closeSwitchDeviceSemantics =>
+      _english ? 'Close device switcher' : '关闭设备切换';
+
   /// 添加设备入口（按钮读屏 / 空态卡片标题共用）。
   String get addDeviceLabel => _english ? 'Add a device' : '添加设备';
 

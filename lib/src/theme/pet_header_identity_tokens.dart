@@ -19,6 +19,10 @@ abstract final class PetHeaderIdentityStyle {
   /// 可用宽度低于该值时切到紧凑头像，给名字 / 年龄留出阅读宽度。
   static const double compactWidthThreshold = 216.0;
 
+  /// 设备页顶栏只有「+」一枚操作按钮，设备名通常比宠物名更长；可用宽度低于该值
+  /// 时同样切到紧凑头像，保证 320dp 宽度下设备名不被截断。
+  static const double deviceCompactWidthThreshold = 256.0;
+
   static const double avatarRadius = 28.0;
   static const double compactAvatarRadius = 22.0;
   static const double avatarInset = 5.0;

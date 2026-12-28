@@ -8,7 +8,8 @@ import '../devices_common_types.dart';
 import 'device_home_models.dart';
 import 'device_home_sections.dart';
 
-/// 设备主页「常用功能」：按设备类型给 2–4 个高频动作，末尾固定「设备设置」。
+/// 设备主页「常用功能」：按设备类型给 2–4 个高频动作，末尾是「设备设置」与
+/// 独立成项的「解绑设备 / 退出共享」。
 ///
 /// v2 的取舍是「少而深」：只留动词型高频入口，设置是功能盘最后一格（不再用整行
 /// 长条，也不再放同名不同页的「全部功能」）。点击全部复用当前设备页已有的功能
@@ -21,6 +22,7 @@ List<DeviceHomeAction> buildDeviceHomeActions({
   onOpenFeature,
   required void Function(DeviceKind type, DeviceSummary? device) onOpenDetail,
   required void Function(DeviceKind type, DeviceSummary? device) onOpenSettings,
+  required ValueChanged<DeviceHomeDevice> onUnbind,
 }) {
   final AppLocalizations l10n = AppLocalizations.of(context);
   final List<DeviceHomeAction> actions = <DeviceHomeAction>[];
@@ -98,6 +100,15 @@ List<DeviceHomeAction> buildDeviceHomeActions({
       icon: LucideIcons.slidersHorizontal,
       label: l10n.deviceHomeActionSettings,
       onTap: () => onOpenSettings(device.type, device.device),
+    ),
+  );
+  actions.add(
+    DeviceHomeAction(
+      icon: LucideIcons.unlink,
+      label: device.isOwner
+          ? messages.unbindDeviceAction
+          : messages.leaveShareAction,
+      onTap: () => onUnbind(device),
     ),
   );
   return actions;

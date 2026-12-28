@@ -31,6 +31,8 @@ import 'devices_feeding_summary_controller_notifier.dart';
 import 'devices_litter_pages.dart';
 import 'devices_water_level_controller_notifier.dart';
 import 'devices_water_pages.dart';
+import 'device_home/device_home_header_switcher.dart';
+import 'device_home/device_home_models.dart';
 import 'dart:async';
 
 export 'devices_collar_avatar.dart' show homePetByPetId;
@@ -40,18 +42,18 @@ class DevicePageHeader extends StatelessWidget {
     super.key,
     required this.onAdd,
     this.showAdd = true,
-    this.onManage,
-    this.manageLabel,
+    this.devices = const <DeviceHomeDevice>[],
+    this.onSelectDevice,
     this.messages = const DeviceMessageCatalog.chinese(),
   });
 
   final VoidCallback onAdd;
 
-  /// 打开「全部设备」管理面板；为空时不渲染（空态还没有设备可管）。
-  final VoidCallback? onManage;
+  /// 顶部当前设备切换入口展示的设备清单；为空时只保留右侧添加入口。
+  final List<DeviceHomeDevice> devices;
 
-  /// 「管理」按钮的本地化文案。
-  final String? manageLabel;
+  /// 设备切换弹层选中某台设备后的回调。
+  final ValueChanged<DeviceHomeDevice>? onSelectDevice;
 
   /// 是否渲染右上角（视觉上的左上角标题同行右侧）那枚「+」添加入口。
   ///
@@ -64,27 +66,25 @@ class DevicePageHeader extends StatelessWidget {
 
   final DeviceMessageCatalog messages;
 
+  /// 顶栏内容行高（不含状态栏），与今日 / 健康页顶栏宠物入口一致。
+  static const double height = DeviceHomeHeaderSwitcher.height;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       key: const ValueKey('devices-page-header'),
-      height: PetSizes.pageHeaderHeight,
+      height: height,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  messages.devicesPageTitle,
-                  key: const ValueKey('devices-page-title'),
-                  textScaler: deviceTextScaler,
-                  style: PetTypography.pageTitle,
-                ),
-              ],
+            Expanded(
+              child: devices.isEmpty
+                  ? const SizedBox.shrink()
+                  : DeviceHomeHeaderSwitcher(
+                      devices: devices,
+                      onSelect: onSelectDevice ?? (_) {},
+                    ),
             ),
             // 与毛球小屋顶栏「添加 / 分享宠物」入口共用同一份实现（AGENTS §56/§58）：
             // 40dp 珊瑚 3D 面片 + 白色「+」+ 同一套按压反馈。
@@ -94,32 +94,13 @@ class DevicePageHeader extends StatelessWidget {
             // 而小屋那枚早已改成「珊瑚面 + depth 4 底座 + 自绘白加号」；这里去掉
             // `imageAsset`、补 `depth: 4`，两处逐像素同一套。
             // 没有可见设备（空态）时整枚不渲染：见 [showAdd]。
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (onManage != null)
-                  TextButton(
-                    onPressed: onManage,
-                    style: TextButton.styleFrom(
-                      foregroundColor: PetColors.text,
-                      minimumSize: const Size(44, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      textStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    child: Text(manageLabel ?? '管理'),
-                  ),
-                if (showAdd)
-                  PetHeaderAddButton(
-                    key: const ValueKey('devices-add-button'),
-                    semanticLabel: messages.addDeviceLabel,
-                    depth: 4,
-                    onTap: onAdd,
-                  ),
-              ],
-            ),
+            if (showAdd)
+              PetHeaderAddButton(
+                key: const ValueKey('devices-add-button'),
+                semanticLabel: messages.addDeviceLabel,
+                depth: 4,
+                onTap: onAdd,
+              ),
           ],
         ),
       ),

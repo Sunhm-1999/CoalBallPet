@@ -80,8 +80,9 @@ import 'devices_main_widgets.dart';
 import 'devices_message_detail_layer.dart';
 import 'devices_page_layers.dart';
 import 'devices_page_state_provider.dart';
+import 'devices_settings_widgets.dart';
 import 'device_home/device_home_board.dart';
-import 'device_home/device_home_manager_sheet.dart';
+import 'device_home/device_home_copy.dart';
 import 'device_home/device_home_models.dart';
 import 'device_home/device_home_selection_provider.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -699,7 +700,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     }
   }
 
-  List<_DeviceCardData> _visibleDeviceCards({
+  List<DeviceHomeDevice> _visibleDeviceCards({
     required List<DeviceSummary> devices,
     required int inventoryDeviceCount,
     required String feederDeviceName,
@@ -711,8 +712,8 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           .map((device) {
             final type = _deviceTypeFromDomain(device.type);
             if (type == null) return null;
-            return (
-              cardKey: device.deviceId,
+            return DeviceHomeDevice(
+              id: device.deviceId,
               type: type,
               // 服务端 name 为空时的兜底设备名是值（保持中文），展示按语言映射。
               displayName: _deviceMessages.sharedDeviceNameLabel(device.name),
@@ -720,7 +721,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
               device: device,
             );
           })
-          .whereType<_DeviceCardData>()
+          .whereType<DeviceHomeDevice>()
           .where(
             (device) =>
                 device.type != DeviceKind.feeder || pageState.feederBound,
@@ -737,8 +738,8 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
         .where((type) => type != DeviceKind.feeder || pageState.feederBound)
         .where((type) => type != DeviceKind.litter || pageState.litterBound)
         .map(
-          (type) => (
-            cardKey: type.id,
+          (type) => DeviceHomeDevice(
+            id: type.id,
             type: type,
             displayName: type == DeviceKind.feeder
                 ? feederDeviceName
@@ -1184,45 +1185,36 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     _pageNotifier.openSettings(type, device: device, petId: _selectedPetId);
   }
 
-  /// 打开「全部设备」管理面板：一次看完产品线、代际、在线状态，点选原地切换。
-  void _openDeviceManager() {
-    final List<_DeviceCardData> cards = _visibleDeviceCards(
-      devices: _usesProviderDeviceList
-          ? ref.read(deviceListStateProvider).devices
-          : const <DeviceSummary>[],
-      inventoryDeviceCount: ref.read(deviceInventoryStateProvider).deviceCount,
-      feederDeviceName: ref.read(feederUiStateProvider).deviceName,
-      litterDeviceName: ref.read(litterUiStateProvider).deviceName,
-    );
-    final List<DeviceHomeDevice> devices = _deviceHomeDevices(cards);
-    if (devices.isEmpty) return;
-    String currentId = devices.first.id;
-    final String? selectedId = ref.read(deviceHomeSelectionProvider);
-    if (selectedId != null) {
-      for (final DeviceHomeDevice device in devices) {
-        if (device.id == selectedId) {
-          currentId = selectedId;
-          break;
-        }
-      }
-    }
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        constraints: const BoxConstraints(maxWidth: 600),
-        builder: (BuildContext sheetContext) => DeviceHomeManagerSheet(
-          devices: devices,
-          currentId: currentId,
-          onSelect: (DeviceHomeDevice device) {
-            ref.read(deviceHomeSelectionProvider.notifier).select(device.id);
-            Navigator.of(sheetContext).pop();
-          },
-          onAdd: () {
-            Navigator.of(sheetContext).pop();
-            unawaited(_openDeviceSetup());
-          },
+  /// 设备主页常用功能中的「解绑设备 / 退出共享」独立入口。
+  ///
+  /// 复用设置页统一的解绑告示牌确认弹窗与「点击即关弹窗、页面中转圈」交互；
+  /// 目标设备直接取当前主页设备，避免多设备时落到同类型的另一台设备。
+  Future<void> _unbindHomeDevice(DeviceHomeDevice device) async {
+    final DeviceType type = _domainTypeOf(device.type);
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String productName = deviceProductName(l10n, device.type);
+    final String rawName = device.displayName.trim();
+    final String name = rawName.isEmpty ? productName : rawName;
+    final bool leave = !device.isOwner;
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: leave
+          ? _deviceMessages.leaveDialogTitle(name)
+          : _deviceMessages.confirmUnbindTitle,
+      barrierColor: Colors.transparent,
+      transitionDuration: Duration.zero,
+      transitionBuilder: (_, _, _, child) => child,
+      pageBuilder: (BuildContext dialogContext, _, _) => Material(
+        type: MaterialType.transparency,
+        child: DeviceUnbindDialog(
+          keyPrefix: 'device-home',
+          deviceName: name,
+          safeBottom: MediaQuery.paddingOf(context).bottom,
+          leave: leave,
+          messages: _deviceMessages,
+          onCancel: () => Navigator.of(dialogContext).pop(),
+          onConfirm: () => _unbindDevice(type, name, target: device.device),
         ),
       ),
     );
@@ -1646,13 +1638,18 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     return _unbindDevice(DeviceType.collar, null);
   }
 
-  Future<bool> _unbindDevice(DeviceType type, String? name) async {
+  Future<bool> _unbindDevice(
+    DeviceType type,
+    String? name, {
+    DeviceSummary? target,
+  }) async {
     // 优先使用当前设置页对应设备自己的 license，避免多设备时误解绑其他设备。
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
-    final device = pageState.activeFeature?.device;
-    final license = device?.license ?? _licenseForDevice(type);
+    final device = target ?? pageState.activeFeature?.device;
+    final license =
+        device?.license ?? (target == null ? _licenseForDevice(type) : null);
     final isOwner = device?.isOwner ?? true;
-    if (license != null && isOwner) {
+    if (license != null && license.trim().isNotEmpty && isOwner) {
       final result = await _deviceRepository.unbindDevice(license: license);
       if (!mounted) return false;
       return _finishUnbind(result, name);
@@ -1671,16 +1668,17 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
       if (!mounted) return false;
       return _finishUnbind(result, name);
     }
-    if (license == null) {
+    if (device == null) {
       // 原型/预览模式没有真实 license，保持原有假成功行为。
       if (name != null) {
         _pageNotifier.markUnbound(type);
+        ref.read(deviceHomeSelectionProvider.notifier).select(null);
         hideFurballToast();
         _pageNotifier.closeAllLayers();
       }
       return true;
     }
-    return true;
+    return false;
   }
 
   bool _finishUnbind(DeviceResult<DeviceUnbindResult> result, String? name) {
@@ -1701,6 +1699,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           hideFurballToast();
           _pageNotifier.closeAllLayers();
         }
+        ref.read(deviceHomeSelectionProvider.notifier).select(null);
         _clearDeviceDataCaches();
         _refreshDeviceListAfterMutation();
         return true;
@@ -1732,6 +1731,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           hideFurballToast();
           _pageNotifier.closeAllLayers();
         }
+        ref.read(deviceHomeSelectionProvider.notifier).select(null);
         _clearDeviceDataCaches();
         _refreshDeviceListAfterMutation();
         return true;
@@ -2259,26 +2259,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     );
     // 设备列表数据（devices/phase/failure/inventory）的订阅下沉到列表子树
     // `_DevicesListArea`（§4 P2-5 第二步）：设备状态刷新/列表增删只重建列表
-    // 区域，不再重建详情/功能/横屏等浮层与页面外壳。
-    //
-    // 这里**只**补订阅顶栏「+」可见性需要的两枚最小读数（枚举 phase / 库存台数，
-    // 都是结构相等的轻量字段，不是设备清单本身）：列表增删仍不会重建外壳。
-    //
-    // 顶栏「+」（添加 / 绑定设备）只在**这一页确实有设备可管**时出现（用户口径
-    // 2026-10-14：「没有设备的设备页面应该只有页面中间的添加设备按钮，左上角的
-    // 加号应该没有，应该有设备后才有」）。判定只看 `phase == DeviceListPhase.empty`
-    // 这一档——它是服务端「这个账号没有设备」的明确结论；`initialLoading` /
-    // `refreshing` / `blockingError` 都还没有结论，此时保留「+」（同步失败时用户
-    // 反而更需要一个添加入口）；演示档不走 provider，按库存台数判。
-    final deviceListPhase = _usesProviderDeviceList
-        ? ref.watch(deviceListStateProvider.select((state) => state.phase))
-        : null;
-    final inventoryDeviceCount = ref.watch(
-      deviceInventoryStateProvider.select((state) => state.deviceCount),
-    );
-    final showsHeaderAdd = _usesProviderDeviceList
-        ? deviceListPhase != DeviceListPhase.empty
-        : inventoryDeviceCount > 0;
+    // 区域（含顶部当前设备入口），不再重建详情/功能/横屏等浮层与页面外壳。
     final hasOverlay = !_pageRoutePopAllowed();
     final page = AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -2355,28 +2336,12 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                       onOpenFeature: (type, label, device) =>
                           _openFeature(type, label, device: device),
                       onAddDevice: _openDeviceSetup,
+                      onUnbindDevice: _unbindHomeDevice,
                     ),
                     // 状态栏那一条不再单独挂一层 `PetTopSolidSurface`（2026-11-17）：
                     // 它铺的是「按视口对齐的同一张底」，与上面的
                     // `PetIllustrationBackground`（`Positioned.fill`，同一视口顶端）
-                    // 逐像素重合；设备列表区从 `systemSafeTop + 76` 起排，滚动内容
-                    // 进不到这条带子里。删掉后本页从两张整屏模糊降到一张。
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: systemSafeTop,
-                      child: DevicePageHeader(
-                        onAdd: _openDeviceSetup,
-                        // 空态（服务端明确回了空清单）时摘掉顶栏这枚「+」：
-                        // 那一屏已经有居中的「添加设备」按钮（见 [DeviceEmptyState]）。
-                        showAdd: showsHeaderAdd,
-                        onManage: showsHeaderAdd ? _openDeviceManager : null,
-                        manageLabel: AppLocalizations.of(
-                          context,
-                        ).deviceHomeManage,
-                        messages: deviceMessages,
-                      ),
-                    ),
+                    // 逐像素重合；顶部 Action Bar 现在随列表子树一起铺在这张底上。
                     if (widget.tabShellBridge == null)
                       Positioned(
                         left: 0,
@@ -2733,27 +2698,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   }
 }
 
-typedef _DeviceCardData = ({
-  String cardKey,
-  DeviceKind type,
-  String displayName,
-  DeviceOnlineStatus onlineStatus,
-  DeviceSummary? device,
-});
-
-/// 设备卡片数据 → 设备主页（v2 产品主页）的展示模型。
-List<DeviceHomeDevice> _deviceHomeDevices(List<_DeviceCardData> cards) =>
-    <DeviceHomeDevice>[
-      for (final _DeviceCardData card in cards)
-        DeviceHomeDevice(
-          id: card.cardKey,
-          type: card.type,
-          displayName: card.displayName,
-          onlineStatus: card.onlineStatus,
-          device: card.device,
-        ),
-    ];
-
 /// 设备清单失败里「等一会儿再试可能就好」的那几档。
 ///
 /// [DevicesPage] 的自动补拉（`_syncDeviceListRetry`）与列表区「失败也先按
@@ -2864,9 +2808,8 @@ class _DevicesLiveDetailScope extends ConsumerWidget {
 
 /// 设备主列表子树（§4 P2-5 第二步）：在子树内订阅设备列表数据
 /// （devices / phase / failure / inventory），设备状态刷新与列表增删只重建
-/// 本区域；详情/功能/横屏等浮层与页面外壳不再随列表数据变化重建。
-/// 卡片构建、回调与缩略图逻辑仍复用页面实现（经闭包/方法 tear-off 传入），
-/// 几何与空/载入/错误分支与改造前逐字一致。
+/// 本区域（含顶部当前设备 Action Bar）；详情/功能/横屏等浮层与页面外壳不再随
+/// 列表数据变化重建。卡片构建与回调仍复用页面实现（经闭包/方法 tear-off 传入）。
 class _DevicesListArea extends ConsumerWidget {
   const _DevicesListArea({
     required this.systemSafeTop,
@@ -2885,6 +2828,7 @@ class _DevicesListArea extends ConsumerWidget {
     required this.onOpenDetail,
     required this.onOpenFeature,
     required this.onAddDevice,
+    required this.onUnbindDevice,
   });
 
   final double systemSafeTop;
@@ -2897,7 +2841,7 @@ class _DevicesListArea extends ConsumerWidget {
   final String feederDeviceName;
   final String litterDeviceName;
   final Future<void> Function()? onRefresh;
-  final List<_DeviceCardData> Function({
+  final List<DeviceHomeDevice> Function({
     required List<DeviceSummary> devices,
     required int inventoryDeviceCount,
     required String feederDeviceName,
@@ -2910,6 +2854,7 @@ class _DevicesListArea extends ConsumerWidget {
   final void Function(DeviceKind type, String label, DeviceSummary? device)
   onOpenFeature;
   final VoidCallback onAddDevice;
+  final ValueChanged<DeviceHomeDevice> onUnbindDevice;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2933,58 +2878,88 @@ class _DevicesListArea extends ConsumerWidget {
       feederDeviceName: feederDeviceName,
       litterDeviceName: litterDeviceName,
     );
+    final bool showsHeaderAdd = usesProviderDeviceList
+        ? deviceListPhase != DeviceListPhase.empty
+        : inventoryDeviceCount > 0;
+    final Widget header = Positioned(
+      left: 0,
+      right: 0,
+      top: systemSafeTop,
+      child: DevicePageHeader(
+        onAdd: onAddDevice,
+        // 空态（服务端明确回了空清单）时摘掉顶栏这枚「+」：
+        // 那一屏已经有居中的「添加设备」按钮（见 [DeviceEmptyState]）。
+        showAdd: showsHeaderAdd,
+        devices: visibleDevices,
+        onSelectDevice: (DeviceHomeDevice device) {
+          ref.read(deviceHomeSelectionProvider.notifier).select(device.id);
+        },
+        messages: deviceMessages,
+      ),
+    );
+    Widget body;
     if (visibleDevices.isNotEmpty) {
-      return Positioned(
+      body = Positioned(
         left: 0,
         right: 0,
-        top: systemSafeTop + 76,
+        top: systemSafeTop + DevicePageHeader.height,
         bottom: 0,
         child: DeviceHomeBoard(
-          devices: _deviceHomeDevices(visibleDevices),
+          devices: visibleDevices,
           scrollController: scrollController,
           deviceMessages: deviceMessages,
           onRefresh: onRefresh,
+          onUnbind: onUnbindDevice,
           onOpenSettings: onOpenSettings,
           onOpenDetail: onOpenDetail,
           onOpenFeature: onOpenFeature,
         ),
       );
+    } else {
+      // 首屏清单失败且这一发失败还在自动补拉时，继续按「正在同步设备…」渲染，**不**
+      // 回落到空态：空态是「服务端明确说这个账号没有设备」的结论，拿它兜网络失败
+      // 会让用户看到「设备不见了」（2026-12-03 真机反馈：冷启动 `/devices` 超时后
+      // 设备页只剩空态，且空态没有下拉刷新、页面也不自愈，只能杀进程恢复）。
+      // 鉴权 / 权限 / 契约类失败（不可重试）仍按 2026-11-25 的口径回落到空态。
+      final deviceListAutoRetrying =
+          usesProviderDeviceList &&
+          deviceListPhase == DeviceListPhase.blockingError &&
+          deviceListFailure != null &&
+          _isRetryableDeviceListFailure(deviceListFailure);
+      if (usesProviderDeviceList &&
+          (deviceListPhase == DeviceListPhase.initialLoading ||
+              deviceListPhase == DeviceListPhase.refreshing ||
+              deviceListAutoRetrying)) {
+        body = Positioned(
+          left: 20,
+          right: 20,
+          top: systemSafeTop + DevicePageHeader.height,
+          bottom: 130 + safeBottom,
+          child: Center(
+            child: _DeviceListLoadingState(
+              label: deviceMessages.devicesSyncing,
+            ),
+          ),
+        );
+      } else {
+        // 2026-11-25 用户口径（逐字）：「设备状态暂时无法同步，请稍后重试的提示模块
+        // 删除」——列表首次加载失败（`blockingError`）时不再渲染页面中间那块「设备
+        // 状态暂时无法同步… + 重试」错误模块（`_DeviceListErrorState` 随之下线）。
+        // 可重试的失败已在上面的加载态里按退避自动补拉，不可重试的失败回落到本空态。
+        final idealEmptyTop =
+            safeTop + maxHeight / 2 - 48 - DeviceEmptyState.height * 0.45;
+        final emptyTop = math.max(
+          idealEmptyTop,
+          systemSafeTop + DevicePageHeader.height + PetSpacing.s2,
+        );
+        body = Positioned(
+          left: 20,
+          right: 20,
+          top: emptyTop,
+          child: DeviceEmptyState(onAdd: onAddDevice, messages: deviceMessages),
+        );
+      }
     }
-    // 首屏清单失败且这一发失败还在自动补拉时，继续按「正在同步设备…」渲染，**不**
-    // 回落到空态：空态是「服务端明确说这个账号没有设备」的结论，拿它兜网络失败
-    // 会让用户看到「设备不见了」（2026-12-03 真机反馈：冷启动 `/devices` 超时后
-    // 设备页只剩空态，且空态没有下拉刷新、页面也不自愈，只能杀进程恢复）。
-    // 鉴权 / 权限 / 契约类失败（不可重试）仍按 2026-11-25 的口径回落到空态。
-    final deviceListAutoRetrying =
-        usesProviderDeviceList &&
-        deviceListPhase == DeviceListPhase.blockingError &&
-        deviceListFailure != null &&
-        _isRetryableDeviceListFailure(deviceListFailure);
-    if (usesProviderDeviceList &&
-        (deviceListPhase == DeviceListPhase.initialLoading ||
-            deviceListPhase == DeviceListPhase.refreshing ||
-            deviceListAutoRetrying)) {
-      return Positioned(
-        left: 20,
-        right: 20,
-        top: systemSafeTop + 76,
-        bottom: 130 + safeBottom,
-        child: Center(
-          child: _DeviceListLoadingState(label: deviceMessages.devicesSyncing),
-        ),
-      );
-    }
-    // 2026-11-25 用户口径（逐字）：「设备状态暂时无法同步，请稍后重试的提示模块
-    // 删除」——列表首次加载失败（`blockingError`）时不再渲染页面中间那块「设备
-    // 状态暂时无法同步… + 重试」错误模块（`_DeviceListErrorState` 随之下线）。
-    // 可重试的失败已在上面的加载态里按退避自动补拉，不可重试的失败回落到本空态。
-    final emptyTop =
-        safeTop + maxHeight / 2 - 48 - DeviceEmptyState.height * 0.45;
-    return Positioned(
-      left: 20,
-      right: 20,
-      top: emptyTop,
-      child: DeviceEmptyState(onAdd: onAddDevice, messages: deviceMessages),
-    );
+    return Positioned.fill(child: Stack(children: <Widget>[header, body]));
   }
 }
