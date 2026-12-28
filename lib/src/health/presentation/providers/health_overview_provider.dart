@@ -17,6 +17,7 @@ final healthRepositoryProvider = Provider<HealthRepository>(
 ///
 /// 今日指标、三环 / 花瓣、领域快照与设备可用性都由同一个 mock 数据源提供；
 /// 切换宠物时依赖变化会自动取消旧请求并重新加载。
+/// 健康摘要走独立的 `healthSummaryProvider`，不从这里派生。
 final healthOverviewProvider = FutureProvider.autoDispose<HealthOverview>((
   ref,
 ) async {

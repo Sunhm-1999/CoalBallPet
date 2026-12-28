@@ -21,10 +21,12 @@ import '../../../widgets/pet_header_switcher.dart';
 import '../../../widgets/tab_shell_bridge.dart';
 import '../../domain/health_goals.dart';
 import '../../domain/health_models.dart';
+import '../../domain/health_summary_models.dart';
 import '../health_messages.dart';
 import '../providers/health_goals_provider.dart';
 import '../providers/health_overview_provider.dart';
 import '../providers/health_pet_provider.dart';
+import '../providers/health_summary_provider.dart';
 import '../widgets/health_domain_cards.dart';
 import '../widgets/health_goal_sheet.dart';
 import '../widgets/health_hero_card.dart';
@@ -33,7 +35,8 @@ import '../widgets/health_summary_section.dart';
 /// 「健康」Tab。
 ///
 /// 页面只展示记录下来的实际值：顶部三态是今日数据，下方领域卡按“最近一次
-/// 有数据的快照”位置展示；不判断正常 / 关注 / 异常。
+/// 有数据的快照”位置展示；健康摘要走独立接口，按周期日均值展示环比变化。
+/// 页面不判断正常 / 关注 / 异常。
 class HealthTabPage extends ConsumerStatefulWidget {
   const HealthTabPage({this.tabShellBridge, super.key});
 
@@ -64,6 +67,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   HealthHeroLens _lens = HealthHeroLens.rings;
   DateTime? _lastRefreshDay;
   bool _healthOverviewLoadedOnce = false;
+  bool _healthSummaryLoadedOnce = false;
   Timer? _midnightTimer;
 
   @override
@@ -120,8 +124,8 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     );
   }
 
-  /// 今日数据每日刷新一次：进入健康 Tab 或跨日后刷新首页快照，并让 mock
-  /// 健康概览重新取数。界面本身不轮询，符合“每日一刷新”的口径。
+  /// 每日刷新一次：进入健康 Tab 或跨日后刷新首页快照，并让 mock 健康概览与
+  /// 独立摘要重新取数。界面本身不轮询，符合“每日一刷新”的口径。
   void _refreshTodayIfNeeded() {
     if (!mounted) return;
     final now = ref.read(appClockProvider)();
@@ -133,6 +137,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
       ref.invalidate(healthOverviewProvider);
     } else {
       _healthOverviewLoadedOnce = true;
+    }
+    if (_healthSummaryLoadedOnce) {
+      ref.invalidate(healthSummaryProvider);
+    } else {
+      _healthSummaryLoadedOnce = true;
     }
   }
 
@@ -238,6 +247,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     final commonMessages = ref.watch(commonMessagesProvider);
     final messages = HealthMessages(ref.watch(appLanguageProvider));
     final overviewAsync = ref.watch(healthOverviewProvider);
+    final summaryAsync = ref.watch(healthSummaryProvider);
     final goals = pet == null
         ? null
         : ref.watch(
@@ -287,6 +297,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                         context,
                         pet: pet,
                         overview: overview,
+                        summary: summaryAsync.isLoading
+                            ? null
+                            : summaryAsync.value,
+                        summaryHasError:
+                            summaryAsync.hasError && summaryAsync.value == null,
                         goals: goals!,
                         dietGoals: dietGoals!,
                         messages: messages,
@@ -308,6 +323,8 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     BuildContext context, {
     required HomePet pet,
     required HealthOverview overview,
+    required HealthSummary? summary,
+    required bool summaryHasError,
     required HealthGoals goals,
     required HealthDietGoals dietGoals,
     required HealthMessages messages,
@@ -435,9 +452,11 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
               ),
               sliver: SliverToBoxAdapter(
                 child: HealthSummarySection(
-                  overview: overview,
+                  summary: summary,
+                  hasError: summaryHasError,
                   petName: pet.name,
                   messages: messages,
+                  onRetry: () => ref.invalidate(healthSummaryProvider),
                   onViewDetails: () => _scrollToDomain(HealthDomain.exercise),
                 ),
               ),

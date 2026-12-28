@@ -7,50 +7,35 @@ import '../../../theme/health_dashboard_tokens.dart';
 import '../../../theme/pet_tokens.dart';
 import '../../../theme/pet_typography.dart';
 import '../../domain/health_models.dart';
+import '../../domain/health_summary_models.dart';
 import '../health_messages.dart';
 import 'health_common.dart';
 
-/// 健康摘要：沿用视频里的“章节标题 + 大数字 + 三行汇总 + 轨道小插画”。
+/// 健康摘要：按周期日均可比指标展示环比变化。
 ///
-/// 这里只把当日实际数据翻译成事实句，没有比较判断、没有风险结论、也没有
-/// 正常 / 关注 / 异常状态胶囊。右侧的“今日”只是时间标记。
+/// 数据来自独立的 `healthSummaryProvider`，不使用今日概览，也没有“今日”口径；
+/// 周期由接口返回（上周 / 上月 / 去年同期），这里只把变化翻译成事实句，
+/// 不做正常 / 关注 / 异常判断。
 final class HealthSummarySection extends StatelessWidget {
   const HealthSummarySection({
-    required this.overview,
+    required this.summary,
+    required this.hasError,
     required this.petName,
     required this.messages,
+    required this.onRetry,
     required this.onViewDetails,
     super.key,
   });
 
-  final HealthOverview overview;
+  final HealthSummary? summary;
+  final bool hasError;
   final String petName;
   final HealthMessages messages;
+  final VoidCallback onRetry;
   final VoidCallback onViewDetails;
 
   @override
   Widget build(BuildContext context) {
-    final facts = <_SummaryFact>[
-      _SummaryFact(
-        domain: HealthDomain.exercise,
-        text: messages.summaryActivityLine(
-          overview.today.activeMinutes,
-          overview.today.steps,
-        ),
-      ),
-      _SummaryFact(
-        domain: HealthDomain.feeding,
-        text: messages.summaryFeedingLine(
-          overview.today.foodGrams,
-          overview.today.waterMl,
-        ),
-      ),
-      _SummaryFact(
-        domain: HealthDomain.sleep,
-        text: messages.summarySleepLine(overview.today.sleepMinutes),
-      ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -59,7 +44,7 @@ final class HealthSummarySection extends StatelessWidget {
           trailing: Semantics(
             button: true,
             excludeSemantics: true,
-            label: '${messages.viewDetails}，${messages.dataSummary}',
+            label: '${messages.viewDetails}，${messages.healthSummary}',
             child: Material(
               color: PetColors.surface.withValues(alpha: 0),
               child: InkWell(
@@ -89,7 +74,7 @@ final class HealthSummarySection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: PetSpacing.s2),
         Container(
           decoration: BoxDecoration(
             color: HealthDashboardColors.surface,
@@ -101,65 +86,304 @@ final class HealthSummarySection extends StatelessWidget {
             ),
             boxShadow: HealthDashboardColors.homeCardShadowSoft,
           ),
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                messages.summaryIntro(petName),
-                style: PetTypography.body.copyWith(
-                  color: PetColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+          padding: const EdgeInsets.all(PetSpacing.s4),
+          child: _buildBody(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody() {
+    if (hasError) {
+      return _SummaryError(messages: messages, onRetry: onRetry);
+    }
+    final summary = this.summary;
+    if (summary == null) {
+      return _SummaryLoading(messages: messages);
+    }
+    if (summary.metrics.isEmpty) {
+      return _SummaryEmpty(messages: messages);
+    }
+    return _SummaryContent(
+      summary: summary,
+      petName: petName,
+      messages: messages,
+    );
+  }
+}
+
+final class _SummaryContent extends StatelessWidget {
+  const _SummaryContent({
+    required this.summary,
+    required this.petName,
+    required this.messages,
+  });
+
+  final HealthSummary summary;
+  final String petName;
+  final HealthMessages messages;
+
+  @override
+  Widget build(BuildContext context) {
+    final period = summary.period;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          messages.summaryIntro(petName, period),
+          style: PetTypography.body.copyWith(color: PetColors.textSecondary),
+        ),
+        const SizedBox(height: PetSpacing.s3),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: <Widget>[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: <Widget>[
-                            Text(
-                              '${facts.length}',
-                              style: PetTypography.display.copyWith(
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              messages.dataSummaryUnit,
-                              style: PetTypography.body.copyWith(
-                                color: PetColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
                         Text(
-                          messages.dataSummary,
-                          style: PetTypography.caption.copyWith(
+                          messages.summaryWindowValue(period),
+                          style: PetTypography.display.copyWith(
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          messages.summaryWindowUnit(period),
+                          style: PetTypography.body.copyWith(
                             color: PetColors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const _SummaryOrbit(),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${messages.summaryAverageLabel} · '
+                    '${messages.summaryComparisonLabel(period)}',
+                    style: PetTypography.caption.copyWith(
+                      color: PetColors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 14),
-              for (var i = 0; i < facts.length; i++) ...<Widget>[
-                if (i > 0) const SizedBox(height: 2),
-                _SummaryFactRow(fact: facts[i], messages: messages),
-              ],
+            ),
+            const SizedBox(width: PetSpacing.s3),
+            const _SummaryOrbit(),
+          ],
+        ),
+        const SizedBox(height: PetSpacing.s3),
+        for (var i = 0; i < summary.metrics.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(height: PetSpacing.s1),
+          _SummaryMetricRow(
+            metric: summary.metrics[i],
+            period: period,
+            messages: messages,
+          ),
+        ],
+        const SizedBox(height: PetSpacing.s3),
+        Text(
+          messages.summaryFootnote(period),
+          style: PetTypography.caption.copyWith(color: PetColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+final class _SummaryMetricRow extends StatelessWidget {
+  const _SummaryMetricRow({
+    required this.metric,
+    required this.period,
+    required this.messages,
+  });
+
+  final HealthSummaryMetric metric;
+  final HealthSummaryPeriod period;
+  final HealthMessages messages;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = messages.summaryMetricLabel(metric.kind);
+    final value = messages.summaryMetricValue(metric.kind, metric.current);
+    final change = metric.changePercent;
+    final isFlat = change == null || change.abs() < 0.05;
+    final icon = isFlat
+        ? LucideIcons.minus
+        : change > 0
+        ? LucideIcons.arrowUpRight
+        : LucideIcons.arrowDownRight;
+    final semanticLabel =
+        '$label，${messages.summaryAverageLabel} $value，'
+        '${messages.summaryChangeSemantics(period, change)}';
+
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: semanticLabel,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: <Widget>[
+            HealthDomainBadge(domain: _domainFor(metric.kind), size: 28),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: PetTypography.caption.copyWith(
+                      color: PetColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: PetTypography.body.copyWith(
+                      color: PetColors.text,
+                      fontWeight: PetTextWeight.medium,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: PetSpacing.s2),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PetSpacing.s2,
+                vertical: PetSpacing.s1,
+              ),
+              decoration: BoxDecoration(
+                color: PetColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(
+                  HealthDashboardSpacing.radiusFull,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(icon, size: 13, color: PetColors.textSecondary),
+                  const SizedBox(width: 2),
+                  Text(
+                    messages.summaryChange(change),
+                    style: PetTypography.caption.copyWith(
+                      color: PetColors.textSecondary,
+                      fontWeight: PetTextWeight.medium,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+HealthDomain _domainFor(HealthSummaryMetricKind kind) => switch (kind) {
+  HealthSummaryMetricKind.activeMinutes ||
+  HealthSummaryMetricKind.steps => HealthDomain.exercise,
+  HealthSummaryMetricKind.foodGrams ||
+  HealthSummaryMetricKind.waterMl => HealthDomain.feeding,
+  HealthSummaryMetricKind.sleepMinutes => HealthDomain.sleep,
+};
+
+final class _SummaryLoading extends StatelessWidget {
+  const _SummaryLoading({required this.messages});
+
+  final HealthMessages messages;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: messages.summaryLoading,
+      child: SizedBox(
+        height: 140,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const SizedBox(
+                width: PetSpacing.s6,
+                height: PetSpacing.s6,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: HealthDashboardColors.move,
+                ),
+              ),
+              const SizedBox(height: PetSpacing.s2),
+              Text(
+                messages.summaryLoading,
+                style: PetTypography.caption.copyWith(
+                  color: PetColors.textSecondary,
+                ),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _SummaryError extends StatelessWidget {
+  const _SummaryError({required this.messages, required this.onRetry});
+
+  final HealthMessages messages;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Icon(
+              LucideIcons.cloudOff,
+              size: PetSpacing.s5,
+              color: PetColors.textSecondary,
+            ),
+            const SizedBox(width: PetSpacing.s2),
+            Expanded(
+              child: Text(
+                messages.summaryLoadFailed,
+                style: PetTypography.body.copyWith(
+                  color: PetColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: PetSpacing.s1),
+        SizedBox(
+          height: 44,
+          child: TextButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(LucideIcons.refreshCw, size: 16),
+            label: Text(messages.retry),
           ),
         ),
       ],
@@ -167,48 +391,29 @@ final class HealthSummarySection extends StatelessWidget {
   }
 }
 
-final class _SummaryFact {
-  const _SummaryFact({required this.domain, required this.text});
+final class _SummaryEmpty extends StatelessWidget {
+  const _SummaryEmpty({required this.messages});
 
-  final HealthDomain domain;
-  final String text;
-}
-
-final class _SummaryFactRow extends StatelessWidget {
-  const _SummaryFactRow({required this.fact, required this.messages});
-
-  final _SummaryFact fact;
   final HealthMessages messages;
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 42),
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: messages.summaryEmpty,
       child: Row(
         children: <Widget>[
-          HealthDomainBadge(domain: fact.domain, size: 28),
-          const SizedBox(width: 10),
+          const Icon(
+            LucideIcons.history,
+            size: PetSpacing.s5,
+            color: PetColors.textSecondary,
+          ),
+          const SizedBox(width: PetSpacing.s2),
           Expanded(
             child: Text(
-              fact.text,
+              messages.summaryEmpty,
               style: PetTypography.body.copyWith(
-                color: PetColors.text,
-                height: PetTextHeight.title,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: PetColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(
-                HealthDashboardSpacing.radiusFull,
-              ),
-            ),
-            child: Text(
-              messages.todayShort,
-              style: PetTypography.caption.copyWith(
                 color: PetColors.textSecondary,
               ),
             ),

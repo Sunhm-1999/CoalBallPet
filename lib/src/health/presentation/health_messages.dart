@@ -1,5 +1,6 @@
 import '../../config/app_config.dart';
 import '../domain/health_models.dart';
+import '../domain/health_summary_models.dart';
 
 /// 健康页专属文案目录。
 ///
@@ -14,14 +15,118 @@ final class HealthMessages {
 
   String get healthSummary => _en ? 'Health summary' : '健康摘要';
   String get viewDetails => _en ? 'View details' : '查看详情';
-  String get dataSummary => _en ? 'Data summary' : '数据汇总';
-  String get dataSummaryUnit => _en ? 'items' : '项';
-  String get dataUpdateNote =>
-      _en ? 'Daily data only. No health status is judged.' : '仅汇总每日数据，不判断健康状态。';
+  String summaryIntro(String petName, HealthSummaryPeriod period) {
+    final name = petName.isEmpty ? (_en ? 'Your pet' : '宠物') : petName;
+    return switch (period) {
+      HealthSummaryPeriod.week =>
+        _en
+            ? 'Daily averages for $name over the last 7 days, compared with last week:'
+            : '$name近 7 天的日均数据，较上周变化如下：',
+      HealthSummaryPeriod.month =>
+        _en
+            ? 'Daily averages for $name over the last 30 days, compared with last month:'
+            : '$name近 30 天的日均数据，较上月变化如下：',
+      HealthSummaryPeriod.year =>
+        _en
+            ? 'Daily averages for $name over the last 12 months, compared with the same period last year:'
+            : '$name近 12 个月的日均数据，较去年同期变化如下：',
+    };
+  }
 
-  String summaryIntro(String petName) => _en
-      ? 'Today\'s recorded data for $petName is summarized below:'
-      : '${petName.isEmpty ? '宠物' : petName}的今日数据汇总如下：';
+  String summaryWindowValue(HealthSummaryPeriod period) => switch (period) {
+    HealthSummaryPeriod.week => '7',
+    HealthSummaryPeriod.month => '30',
+    HealthSummaryPeriod.year => '12',
+  };
+
+  String summaryWindowUnit(HealthSummaryPeriod period) => switch (period) {
+    HealthSummaryPeriod.week => _en ? 'days' : '天',
+    HealthSummaryPeriod.month => _en ? 'days' : '天',
+    HealthSummaryPeriod.year => _en ? 'months' : '个月',
+  };
+
+  String get summaryAverageLabel => _en ? 'Daily average' : '日均值';
+
+  String summaryComparisonLabel(HealthSummaryPeriod period) => switch (period) {
+    HealthSummaryPeriod.week => _en ? 'vs last week' : '较上周',
+    HealthSummaryPeriod.month => _en ? 'vs last month' : '较上月',
+    HealthSummaryPeriod.year => _en ? 'vs same period last year' : '较去年同期',
+  };
+
+  String summaryFootnote(HealthSummaryPeriod period) {
+    final previous = switch (period) {
+      HealthSummaryPeriod.week => _en ? 'the previous 7 days' : '前 7 天',
+      HealthSummaryPeriod.month => _en ? 'the previous 30 days' : '前 30 天',
+      HealthSummaryPeriod.year => _en ? 'the previous 12 months' : '前 12 个月',
+    };
+    return _en
+        ? 'Comparison: current daily average vs $previous. No health status is judged.'
+        : '统计口径：本周期日均值对比$previous；仅展示数据变化，不判断健康状态。';
+  }
+
+  String get summaryLoading => _en ? 'Loading health summary…' : '正在加载健康摘要…';
+  String get summaryLoadFailed =>
+      _en ? 'Could not load the health summary.' : '健康摘要加载失败，请重试。';
+  String get summaryEmpty =>
+      _en ? 'Not enough history to compare yet.' : '暂无可对比的历史数据。';
+
+  String summaryMetricLabel(HealthSummaryMetricKind kind) => switch (kind) {
+    HealthSummaryMetricKind.activeMinutes => _en ? 'Active time' : '活动时长',
+    HealthSummaryMetricKind.steps => _en ? 'Steps' : '步数',
+    HealthSummaryMetricKind.foodGrams => _en ? 'Food intake' : '进食量',
+    HealthSummaryMetricKind.waterMl => _en ? 'Water intake' : '饮水量',
+    HealthSummaryMetricKind.sleepMinutes => _en ? 'Sleep duration' : '睡眠时长',
+  };
+
+  String summaryMetricValue(HealthSummaryMetricKind kind, double value) {
+    return switch (kind) {
+      HealthSummaryMetricKind.activeMinutes => _formatSummaryMinutes(
+        value.round(),
+      ),
+      HealthSummaryMetricKind.steps =>
+        _en
+            ? '${formatInt(value.round())} $stepUnit'
+            : '${formatInt(value.round())}$stepUnit',
+      HealthSummaryMetricKind.foodGrams =>
+        _en
+            ? '${formatFood(value)} $gramUnit'
+            : '${formatFood(value)}$gramUnit',
+      HealthSummaryMetricKind.waterMl =>
+        _en
+            ? '${value.round()} $milliliterUnit'
+            : '${value.round()}$milliliterUnit',
+      HealthSummaryMetricKind.sleepMinutes => _formatSummaryMinutes(
+        value.round(),
+      ),
+    };
+  }
+
+  String summaryChange(double? percent) {
+    if (percent == null) return '—';
+    if (percent.abs() < 0.05) return _en ? 'Flat' : '持平';
+    final sign = percent > 0 ? '+' : '-';
+    return '$sign${percent.abs().toStringAsFixed(1)}%';
+  }
+
+  String summaryChangeSemantics(HealthSummaryPeriod period, double? percent) {
+    final baseline = summaryComparisonLabel(period);
+    if (percent == null) {
+      return _en ? 'No prior data' : '暂无上期数据';
+    }
+    if (percent.abs() < 0.05) return _en ? '$baseline, flat' : '$baseline，持平';
+    final sign = percent > 0 ? '+' : '-';
+    return '$baseline $sign${percent.abs().toStringAsFixed(1)}%';
+  }
+
+  String _formatSummaryMinutes(int minutes) {
+    if (!_en) return formatDuration(minutes);
+    if (minutes < 60) return '$minutes $minuteUnit';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    return rest == 0
+        ? '$hours $hourUnit'
+        : '$hours $hourUnit $rest $minuteUnit';
+  }
 
   String get movement => _en ? 'Movement' : '运动';
   String get feeding => _en ? 'Feeding' : '进食';
@@ -182,9 +287,6 @@ final class HealthMessages {
 
   String get lastReported => _en ? 'Last report' : '最近上报';
   String get todayShort => _en ? 'Today' : '今日';
-  String get summaryActivity => _en ? 'Activity and step records' : '活动与步数';
-  String get summaryFeeding => _en ? 'Feeding and water' : '进食与饮水';
-  String get summarySleep => _en ? 'Sleep record' : '睡眠记录';
 
   String formatInt(int value) {
     final text = value.abs().toString();
@@ -245,16 +347,4 @@ final class HealthMessages {
     if (date == todayShort) return _en ? 'Reported today' : '今日上报';
     return '$lastReported $date';
   }
-
-  String summaryActivityLine(int activeMinutes, int steps) => _en
-      ? 'Today: ${formatDuration(activeMinutes)} active, ${formatInt(steps)} $stepUnit'
-      : '今日活动 ${formatDuration(activeMinutes)}，步数 ${formatInt(steps)}$stepUnit';
-
-  String summaryFeedingLine(double foodGrams, int waterMl) => _en
-      ? 'Today: ${formatFood(foodGrams)} $gramUnit food, $waterMl $milliliterUnit water'
-      : '今日进食 ${formatFood(foodGrams)}$gramUnit，饮水 $waterMl$milliliterUnit';
-
-  String summarySleepLine(int minutes) => _en
-      ? 'Today: sleep ${formatDuration(minutes)}'
-      : '今日睡眠 ${formatDuration(minutes)}';
 }
