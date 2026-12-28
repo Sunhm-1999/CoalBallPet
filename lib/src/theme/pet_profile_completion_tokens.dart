@@ -46,3 +46,21 @@ abstract final class PetProfileCompletionVisuals {
   static const double successHeroSize = 168;
   static const double successActionMaxWidth = 300;
 }
+
+/// 「继续完善」生日步骤的页内年月日滚轮几何与色彩 token。
+abstract final class PetBirthDatePickerVisuals {
+  static const int yearColumnFlex = 6;
+  static const int monthColumnFlex = 5;
+  static const int dayColumnFlex = 5;
+  static const int maximumAgeYears = 30;
+
+  static const double itemExtent = 48;
+  static const double wheelHeight = itemExtent * 5;
+  static const double diameterRatio = 1.8;
+  static const double perspective = 0.003;
+
+  static const Color highlightFill = PetColors.surfaceMuted;
+  static const Color selectedInk = PetColors.text;
+  static const Color inactiveInk = PetColors.textTertiary;
+  static const double disabledOpacity = 0.5;
+}

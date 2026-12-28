@@ -59,6 +59,9 @@ class TaskPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final sub = subtitle?.trim();
     return Container(
+      // 撑满可用宽度：放进居中的 Column 时若按标题宽度收缩，左侧返回键会跟着标题
+      // 被挤到中间；固定占满才能保证所有步骤的返回键都贴左。
+      width: double.infinity,
       height: height,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Stack(

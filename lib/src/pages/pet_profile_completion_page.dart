@@ -13,29 +13,29 @@ import '../app/providers/profile_providers.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_messages.dart';
-import '../first_use/first_use_models.dart';
 import '../first_use/first_use_repository.dart';
+import '../first_use/pet_profile_completion_messages.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
 import '../network/api_transport_types.dart';
 import '../theme/pet_page_transitions.dart';
+import '../theme/pet_profile_completion_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
+import '../widgets/pet_birth_date_picker.dart';
 import '../widgets/pet_centered_content.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/pet_gender.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/pet_step_indicator.dart';
 import '../widgets/pet_weight_picker.dart';
-import '../widgets/profile_birth_picker_widgets.dart';
 import '../widgets/profile_shared_widgets.dart';
 import '../widgets/profile_weight_picker_widgets.dart';
 import '../widgets/task_page_header.dart';
-import 'new_user_pet_creation_types.dart';
 import 'pet_breed_picker_page.dart';
 import 'pet_identity_claim_page.dart';
 import 'pet_profile_completion_avatar_picker.dart';
@@ -66,7 +66,7 @@ class _PetProfileCompletionPageState
   PetProfileCompletionStep _step = PetProfileCompletionStep.breed;
   String? _breed;
   PetSex? _sex;
-  PetBirthMonth? _birthMonth;
+  late DateTime _birthDate;
   double? _weightKg;
   Uint8List? _avatarPreview;
   String? _avatarObjectKey;
@@ -78,15 +78,36 @@ class _PetProfileCompletionPageState
 
   FirstUseMessageCatalog get _messages => ref.read(firstUseMessagesProvider);
 
+  static DateTime _defaultBirthDate(DateTime today) {
+    final year = today.year - 1;
+    final maxDay = DateTime(year, today.month + 1, 0).day;
+    final day = today.day <= maxDay ? today.day : maxDay;
+    return DateTime.utc(year, today.month, day);
+  }
+
+  static DateTime _normalizeBirthDate(DateTime value, DateTime today) {
+    final minimumYear = today.year - PetBirthDatePickerVisuals.maximumAgeYears;
+    final year = value.year.clamp(minimumYear, today.year);
+    final monthLimit = year == today.year ? today.month : 12;
+    final month = value.month.clamp(1, monthLimit);
+    final dayLimit = year == today.year && month == today.month
+        ? today.day
+        : DateTime(year, month + 1, 0).day;
+    final day = value.day.clamp(1, dayLimit);
+    return DateTime.utc(year, month, day);
+  }
+
   @override
   void initState() {
     super.initState();
     final breed = widget.pet.breed?.trim();
     _breed = breed == null || breed.isEmpty ? null : breed;
     _sex = widget.pet.sex.isKnown ? widget.pet.sex : null;
-    _birthMonth = widget.pet.birthDate == null
-        ? null
-        : PetBirthMonth.fromDateTime(widget.pet.birthDate!);
+    final today = ref.read(appClockProvider)();
+    final existingBirthDate = widget.pet.birthDate;
+    _birthDate = existingBirthDate == null
+        ? _defaultBirthDate(today)
+        : _normalizeBirthDate(existingBirthDate, today);
     _weightKg = widget.pet.weightKg;
     _avatarObjectKey = widget.pet.avatarObjectKey;
   }
@@ -147,10 +168,7 @@ class _PetProfileCompletionPageState
           return;
         }
       case PetProfileCompletionStep.birthday:
-        if (_birthMonth == null) {
-          _toast(messages.petProfileCompletionBirthdayRequired);
-          return;
-        }
+        break;
       case PetProfileCompletionStep.weight:
         if (_weightKg == null) {
           _toast(messages.petProfileCompletionWeightRequired);
@@ -257,29 +275,6 @@ class _PetProfileCompletionPageState
     Navigator.of(context).pop(pet);
   }
 
-  Future<void> _pickBirthMonth() async {
-    if (_submitting) return;
-    final now = ref.read(appClockProvider)();
-    final messages = ref.read(profileMessagesProvider);
-    final selected = await showModalBottomSheet<PetBirthMonth>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: false,
-      backgroundColor: Colors.transparent,
-      barrierColor: PetColors.modalScrim,
-      builder: (sheetContext) => ProfileTextScaleScope(
-        child: PetBirthMonthSheet(
-          initial: _birthMonth,
-          now: now,
-          safeBottom: MediaQuery.paddingOf(sheetContext).bottom,
-          messages: messages,
-        ),
-      ),
-    );
-    if (!mounted || selected == null) return;
-    setState(() => _birthMonth = selected);
-  }
-
   Future<void> _pickWeight() async {
     if (_submitting) return;
     final messages = ref.read(profileMessagesProvider);
@@ -316,12 +311,10 @@ class _PetProfileCompletionPageState
     }
     final breed = _breed?.trim();
     final sex = _sex;
-    final birthMonth = _birthMonth;
     final weightKg = _weightKg;
     if (breed == null ||
         breed.isEmpty ||
         sex == null ||
-        birthMonth == null ||
         weightKg == null ||
         !_hasAvatar) {
       return;
@@ -357,7 +350,7 @@ class _PetProfileCompletionPageState
       pet: widget.pet,
       name: widget.pet.name,
       sex: sex,
-      birthDate: birthMonth.firstDayUtc,
+      birthDate: _birthDate,
       species: widget.pet.species == HomePetSpecies.unknown
           ? null
           : widget.pet.species,
@@ -508,7 +501,7 @@ class _PetProfileCompletionPageState
     final isLast = step == PetProfileCompletionStep.avatar;
     final canContinue = switch (step) {
       PetProfileCompletionStep.gender => _sex != null,
-      PetProfileCompletionStep.birthday => _birthMonth != null,
+      PetProfileCompletionStep.birthday => true,
       PetProfileCompletionStep.weight => _weightKg != null,
       PetProfileCompletionStep.avatar => _hasAvatar,
       PetProfileCompletionStep.breed => true,
@@ -622,24 +615,22 @@ class _PetProfileCompletionPageState
         );
       case PetProfileCompletionStep.birthday:
         final now = ref.read(appClockProvider)();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              ref.read(profileMessagesProvider).birthMonthHint,
-              style: PetTypography.section,
-            ),
-            const SizedBox(height: PetSpacing.s4),
-            _PetCompletionPickField(
-              key: const ValueKey('pet-completion-birthday'),
-              value: _birthMonth == null
-                  ? null
-                  : petBirthMonthLabel(_birthMonth!, now, messages.language),
-              placeholder: ref.read(profileMessagesProvider).birthMonthHint,
-              semanticLabel: messages.petBirthDateField,
-              onTap: _pickBirthMonth,
-            ),
-          ],
+        final profileMessages = ref.read(profileMessagesProvider);
+        return PetBirthDatePicker(
+          key: const ValueKey('pet-completion-birthday'),
+          title: messages.petBirthDatePickerTitle,
+          initialDate: _birthDate,
+          today: now,
+          minimumYear: now.year - PetBirthDatePickerVisuals.maximumAgeYears,
+          yearLabel: profileMessages.birthYearWheelLabel,
+          monthLabel: profileMessages.birthMonthWheelLabel,
+          dayLabel: messages.petBirthDayWheelLabel,
+          enabled: !_submitting,
+          onChanged: (value) {
+            setState(() {
+              _birthDate = DateTime.utc(value.year, value.month, value.day);
+            });
+          },
         );
       case PetProfileCompletionStep.weight:
         return Column(
