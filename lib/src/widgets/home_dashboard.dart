@@ -368,14 +368,14 @@ class _ConnectedFamilyMoment extends StatelessWidget {
           right: 18,
           child: Row(
             children: [
-              // 2026-12-28 用户口径（「把这个图片图标换成icon图标」）：
-              // 标题行图标改为单色矢量图标，40dp 图标位与标题起点保持不动。
+              // 2026-12-28 用户选定「回忆 + 星芒」图标：
+              // 40dp 图标位与标题起点保持不动。
               SizedBox.square(
                 key: const ValueKey('home-family-moment-entry-icon'),
                 dimension: 40,
                 child: Center(
                   child: MiuixIcon(
-                    vector: MiuixIcons.os4.favorites,
+                    vector: MiuixIcons.os4.memoryFunction,
                     size: 32,
                     tint: PetColors.coralDeep,
                   ),
