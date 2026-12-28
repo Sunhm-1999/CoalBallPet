@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -44,7 +43,7 @@ class PetHeaderSwitcher extends ConsumerStatefulWidget {
 class _PetHeaderSwitcherState extends ConsumerState<PetHeaderSwitcher> {
   static const double _avatarSize = 44;
   static const double _chevronBadgeSize = 18;
-  static const double _chevronIconSize = 12;
+  static const double _chevronIconSize = 14;
 
   /// 连续点击时只允许最后一次切换写回失败回滚。
   int _switchAttempt = 0;
@@ -268,10 +267,12 @@ class _PetSwitchChevronBadge extends StatelessWidget {
           width: PetFlatButtons.borderWidth,
         ),
       ),
-      child: MiuixIcon(
-        vector: MiuixIcons.os4.expandMore,
+      // Miuix 的 `expandMore` 实际是「四角 + 圆点」的扩展符号，且图标库没有下拉
+      // 用的向下 chevron；这里改用与全站下拉指示一致的 Lucide `chevronDown`。
+      child: ComicIcon(
+        LucideIcons.chevronDown,
         size: iconSize,
-        tint: PetColors.textSecondary,
+        color: PetColors.textSecondary,
       ),
     );
   }
