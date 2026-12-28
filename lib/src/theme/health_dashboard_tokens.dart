@@ -33,6 +33,17 @@ abstract final class HealthDashboardColors {
   static const toilet = PetColors.iconFaceSky;
   static const camera = PetColors.iconFaceViolet;
   static const gait = PetColors.coral;
+
+  /// 花瓣镜头专用配色：对齐华为运动健康的浅色花瓣（浅桃 / 薄荷青 / 丁香紫）。
+  ///
+  /// 外层底色直接取参考图的浅色色号；内层填充只比底色略深，仍能看出按数值
+  /// 填充的范围，又不会回到高饱和色块。领域图标和领域卡继续用上面的分类色。
+  static const petalFeedingBase = Color(0xFFF2E3D0);
+  static const petalFeedingFill = Color(0xFFF29B42);
+  static const petalWaterBase = Color(0xFFDCEEED);
+  static const petalWaterFill = Color(0xFFBFE3DF);
+  static const petalSleepBase = Color(0xFFE0D7F6);
+  static const petalSleepFill = Color(0xFFD2C7F3);
 }
 
 abstract final class HealthDashboardSpacing {
@@ -40,9 +51,15 @@ abstract final class HealthDashboardSpacing {
   static const heroRadius = 28.0;
   static const domainCardRadius = 24.0;
   static const domainCardGap = 12.0;
-  static const domainCardMinHeight = 244.0;
+  static const domainCardMinHeight = 132.0;
   static const domainCardTextGrowth = 320.0;
   static const domainCardPadding = 14.0;
+  static const domainCardVisualWidth = 150.0;
+  static const domainCardVisualHeight = 56.0;
+
+  /// 设备推荐占位卡比数据卡多标题、说明和入口，沿用完整高度，不参与压缩。
+  static const domainPromoCardMinHeight = 244.0;
+  static const domainPromoCardTextGrowth = 320.0;
 }
 
 /// 健康首屏「三环 / 花瓣」镜头的切换与入场节奏。

@@ -127,10 +127,19 @@ final class _DomainDataCard extends StatelessWidget {
             const SizedBox(height: 3),
             Expanded(
               child: Center(
-                child: _DomainVisual(
-                  domain: domain,
-                  overview: overview,
-                  color: accent,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: HealthDashboardSpacing.domainCardVisualWidth,
+                    height: HealthDashboardSpacing.domainCardVisualHeight,
+                    child: Center(
+                      child: _DomainVisual(
+                        domain: domain,
+                        overview: overview,
+                        color: accent,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

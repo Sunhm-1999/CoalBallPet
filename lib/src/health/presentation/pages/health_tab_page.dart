@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -302,9 +303,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
   }) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.5);
-    final cardExtent =
-        HealthDashboardSpacing.domainCardMinHeight +
-        HealthDashboardSpacing.domainCardTextGrowth * (textScale - 1);
+    final rowCount = (_domains.length + 1) ~/ 2;
     return CustomScrollView(
       controller: _scrollController,
       key: ValueKey<String>('health-scroll-${pet.petId}'),
@@ -333,23 +332,56 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
         const SliverToBoxAdapter(child: SizedBox(height: 14)),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: HealthDashboardSpacing.domainCardGap,
-              mainAxisSpacing: HealthDashboardSpacing.domainCardGap,
-              mainAxisExtent: cardExtent,
-            ),
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final domain = _domains[index];
-              return HealthDomainCard(
-                key: _domainKeys[domain],
-                domain: domain,
-                overview: overview,
-                messages: messages,
-                onAddDevice: _openDevices,
+          sliver: SliverList.builder(
+            itemCount: rowCount,
+            itemBuilder: (context, rowIndex) {
+              final start = rowIndex * 2;
+              final rowDomains = _domains
+                  .skip(start)
+                  .take(2)
+                  .toList(growable: false);
+              final rowExtent = rowDomains
+                  .map(
+                    (domain) => _domainCardExtent(overview, domain, textScale),
+                  )
+                  .reduce(math.max);
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: rowIndex == rowCount - 1
+                      ? 0
+                      : HealthDashboardSpacing.domainCardGap,
+                ),
+                child: SizedBox(
+                  height: rowExtent,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (var i = 0; i < rowDomains.length; i++) ...<Widget>[
+                        if (i > 0)
+                          const SizedBox(
+                            width: HealthDashboardSpacing.domainCardGap,
+                          ),
+                        Expanded(
+                          child: HealthDomainCard(
+                            key: _domainKeys[rowDomains[i]],
+                            domain: rowDomains[i],
+                            overview: overview,
+                            messages: messages,
+                            onAddDevice: _openDevices,
+                          ),
+                        ),
+                      ],
+                      if (rowDomains.length == 1) ...<Widget>[
+                        const SizedBox(
+                          width: HealthDashboardSpacing.domainCardGap,
+                        ),
+                        const Expanded(child: SizedBox.shrink()),
+                      ],
+                    ],
+                  ),
+                ),
               );
-            }, childCount: _domains.length),
+            },
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -375,6 +407,19 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
         ),
       ],
     );
+  }
+
+  double _domainCardExtent(
+    HealthOverview overview,
+    HealthDomain domain,
+    double textScale,
+  ) {
+    if (overview.showsPromoFor(domain)) {
+      return HealthDashboardSpacing.domainPromoCardMinHeight +
+          HealthDashboardSpacing.domainPromoCardTextGrowth * (textScale - 1);
+    }
+    return HealthDashboardSpacing.domainCardMinHeight +
+        HealthDashboardSpacing.domainCardTextGrowth * (textScale - 1);
   }
 }
 

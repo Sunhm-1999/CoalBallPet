@@ -477,17 +477,20 @@ final class _PetalPainter extends CustomPainter {
     final shaderRect = Rect.fromCircle(center: center, radius: radius * 3.4);
     final petals = <_PetalPaintData>[
       _PetalPaintData(
-        color: HealthDashboardColors.water,
+        baseColor: HealthDashboardColors.petalWaterBase,
+        fillColor: HealthDashboardColors.petalWaterFill,
         outerCenter: leftCenter,
         fill: waterFill,
       ),
       _PetalPaintData(
-        color: HealthDashboardColors.sleep,
+        baseColor: HealthDashboardColors.petalSleepBase,
+        fillColor: HealthDashboardColors.petalSleepFill,
         outerCenter: rightCenter,
         fill: sleepFill,
       ),
       _PetalPaintData(
-        color: HealthDashboardColors.feeding,
+        baseColor: HealthDashboardColors.petalFeedingBase,
+        fillColor: HealthDashboardColors.petalFeedingFill,
         outerCenter: topCenter,
         fill: feedingFill,
       ),
@@ -502,7 +505,7 @@ final class _PetalPainter extends CustomPainter {
     for (final petal in petals) {
       canvas.drawPath(
         _petalPath(center, petal.outerCenter, radius),
-        _petalBasePaint(petal.color, shaderRect, baseOpacity),
+        _petalBasePaint(petal.baseColor, shaderRect, baseOpacity),
       );
     }
 
@@ -517,7 +520,11 @@ final class _PetalPainter extends CustomPainter {
       canvas.translate(-center.dx, -center.dy);
       canvas.drawPath(
         _petalPath(center, petal.outerCenter, radius),
-        _petalOverlayPaint(petal.color, shaderRect, baseOpacity * coreReveal),
+        _petalOverlayPaint(
+          petal.fillColor,
+          shaderRect,
+          baseOpacity * coreReveal,
+        ),
       );
       canvas.restore();
     }
@@ -558,8 +565,8 @@ final class _PetalPainter extends CustomPainter {
     return Paint()
       ..shader = RadialGradient(
         colors: <Color>[
-          color.withValues(alpha: 0.38 * opacity),
-          color.withValues(alpha: 0.22 * opacity),
+          color.withValues(alpha: (0.98 * opacity).clamp(0.0, 1.0)),
+          color.withValues(alpha: (0.86 * opacity).clamp(0.0, 1.0)),
         ],
         stops: const <double>[0.25, 1],
       ).createShader(shaderRect);
@@ -570,7 +577,7 @@ final class _PetalPainter extends CustomPainter {
       ..shader = RadialGradient(
         colors: <Color>[
           color.withValues(alpha: (0.96 * opacity).clamp(0.0, 1.0)),
-          color.withValues(alpha: (0.72 * opacity).clamp(0.0, 1.0)),
+          color.withValues(alpha: (0.88 * opacity).clamp(0.0, 1.0)),
         ],
         stops: const <double>[0.25, 1],
       ).createShader(shaderRect);
@@ -611,12 +618,14 @@ final class _PetalPainter extends CustomPainter {
 
 final class _PetalPaintData {
   const _PetalPaintData({
-    required this.color,
+    required this.baseColor,
+    required this.fillColor,
     required this.outerCenter,
     required this.fill,
   });
 
-  final Color color;
+  final Color baseColor;
+  final Color fillColor;
   final Offset outerCenter;
   final double fill;
 }
@@ -880,7 +889,7 @@ final class _PetalLegend extends StatelessWidget {
           flex: 10,
           child: _PetalLegendColumn(
             label: messages.waterIntake,
-            color: HealthDashboardColors.water,
+            color: HealthDashboardColors.petalWaterFill,
             action: messages.view,
             actionLabel: messages.view,
             onAction: () => onOpenDomain(HealthDomain.feeding),
@@ -890,7 +899,7 @@ final class _PetalLegend extends StatelessWidget {
           flex: 12,
           child: _PetalLegendColumn(
             label: messages.foodIntake,
-            color: HealthDashboardColors.feeding,
+            color: HealthDashboardColors.petalFeedingFill,
             value: HealthUnitValue(
               value: messages.formatFood(metrics.foodGrams),
               unit: messages.gramUnit,
@@ -902,7 +911,7 @@ final class _PetalLegend extends StatelessWidget {
           flex: 10,
           child: _PetalLegendColumn(
             label: messages.sleep,
-            color: HealthDashboardColors.sleep,
+            color: HealthDashboardColors.petalSleepFill,
             action: messages.view,
             actionLabel: messages.view,
             onAction: () => onOpenDomain(HealthDomain.sleep),
