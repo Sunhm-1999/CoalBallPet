@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
 import '../app/providers/navigation_providers.dart';
+import '../avatar/avatar_editor_models.dart';
+import '../avatar/avatar_setting_flow.dart';
 import '../camera/pet_camera.dart';
 import '../camera/pet_camera_capture.dart';
 import '../data/pet_breed_catalog.dart';
@@ -20,7 +22,6 @@ import '../home/home_repository.dart';
 import '../home/pet_idle_animations.dart';
 import '../profile/profile_data_controller_notifier.dart';
 import '../theme/pet_tokens.dart';
-import '../theme/pet_page_transitions.dart';
 import '../widgets/back_arrow.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/decode_size.dart';
@@ -41,7 +42,6 @@ import 'pet_breed_picker_page.dart';
 import 'new_user_pet_creation_controller_notifier.dart';
 import 'new_user_pet_creation_types.dart';
 import 'pet_creation_celebration_page.dart';
-import 'pet_photo_capture_page.dart';
 import 'pet_type_picker_page.dart';
 
 import '../theme/pet_typography.dart';
@@ -335,19 +335,11 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
   }
 
   Future<void> _pickAvatarPhoto() async {
-    final messages = widget.messages;
-    final photo = await Navigator.of(context).push<Uint8List>(
-      petSlideRoute<Uint8List>(
-        pageBuilder: (_) => PetPhotoCapturePage(
-          hint: messages.petAvatarPhotoHint,
-          language: messages.language,
-          keyPrefix: 'new-user-pet-avatar-camera',
-          confirmLabel: messages.useThisPhoto,
-          onConfirm: (captureContext, photo) async {
-            Navigator.of(captureContext).pop(photo);
-          },
-        ),
-      ),
+    final photo = await showAvatarSettingFlow(
+      context: context,
+      ref: ref,
+      shape: AvatarEditorShape.roundedSquare,
+      cameraHint: widget.messages.petAvatarPhotoHint,
     );
     if (!mounted || photo == null) return;
     await ref

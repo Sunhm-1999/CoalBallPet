@@ -89,6 +89,9 @@ dependencies:
   # 传递依赖（无新增体积），这里显式声明以满足 depend_on_referenced_packages。
   # 见 `lib/src/learning/pet_learning_video_cache.dart`。
   crypto: ^3.0.7
+  # 全局头像编辑器在后台 isolate 里摆正方向、裁切并编码 JPEG；原本已在锁文件里
+  # 作为传递依赖存在，这里显式声明以满足 depend_on_referenced_packages。
+  image: ^4.14.0
   # 分享二维码「保存到相册」直接调用 photo_manager 的 editor.saveImage
   # （此前只是 wechat_assets_picker 的传递依赖），显式声明以满足
   # depend_on_referenced_packages。见 `media/system_gallery_saver.dart`。

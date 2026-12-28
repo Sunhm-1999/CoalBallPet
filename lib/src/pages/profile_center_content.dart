@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app/providers/camera_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/session_providers.dart';
 import '../auth/auth_models.dart';
+import '../avatar/avatar_editor_models.dart';
+import '../avatar/avatar_setting_flow.dart';
 import '../profile/profile_center_notifier.dart';
 import '../profile/profile_messages.dart';
 import '../theme/pet_tokens.dart';
@@ -184,7 +185,11 @@ class _ProfilePersonalCenterContentState
     if (_pickingAvatar) return;
     setState(() => _pickingAvatar = true);
     try {
-      final bytes = await ref.read(petPhotoPickerProvider).pickPhoto(context);
+      final bytes = await showAvatarSettingFlow(
+        context: context,
+        ref: ref,
+        shape: AvatarEditorShape.circle,
+      );
       if (!mounted || bytes == null) return;
       final updated = await ref
           .read(userProfileCenterProvider(widget.userId).notifier)

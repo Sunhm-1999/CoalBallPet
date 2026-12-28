@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../config/app_config.dart';
 import '../data/pet_demo_data.dart';
 import '../data/pet_sex.dart';
+import '../theme/avatar_editor_tokens.dart';
 import '../theme/pet_tokens.dart';
 import 'pet_gender.dart';
 import 'pet_network_image.dart';
@@ -40,11 +44,16 @@ class ProfilePetAvatar extends StatelessWidget {
     this.framed = true,
     this.renewal,
     this.language = AppLanguage.chinese,
+    this.imageBytes,
+    this.showEditBadge = false,
     super.key,
   });
 
   final String image;
   final String? networkImageUrl;
+
+  /// 尚未保存的本地头像预览。非空时优先于网络地址与默认图展示。
+  final Uint8List? imageBytes;
   final PetSex sex;
   final Key? sexKey;
   final double size;
@@ -59,6 +68,9 @@ class ProfilePetAvatar extends StatelessWidget {
   /// 展示语言（性别徽标的读屏文案）；缺省中文，由调用方传当前语言。
   final AppLanguage language;
 
+  /// 是否在右上角显示更换头像的相机徽标（由外层可点击入口决定）。
+  final bool showEditBadge;
+
   @override
   Widget build(BuildContext context) {
     final avatarFallback = Image.asset(
@@ -66,15 +78,25 @@ class ProfilePetAvatar extends StatelessWidget {
       fit: BoxFit.cover,
       cacheWidth: (size * 2).round(),
     );
+    final inlineBytes = imageBytes;
+    final hasInlineImage = inlineBytes != null && inlineBytes.isNotEmpty;
     final avatarImage = ClipRRect(
       borderRadius: BorderRadius.circular(framed ? radius - 3 : radius),
-      child: PetNetworkImage(
-        url: networkImageUrl ?? '',
-        fallback: avatarFallback,
-        decodeWidth: (size * 2).round(),
-        onLoadError: renewal?.onLoadError,
-        renewalToken: renewal?.token,
-      ),
+      child: hasInlineImage
+          ? Image.memory(
+              inlineBytes,
+              fit: BoxFit.cover,
+              cacheWidth: (size * 2).round(),
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => avatarFallback,
+            )
+          : PetNetworkImage(
+              url: networkImageUrl ?? '',
+              fallback: avatarFallback,
+              decodeWidth: (size * 2).round(),
+              onLoadError: renewal?.onLoadError,
+              renewalToken: renewal?.token,
+            ),
     );
 
     return SizedBox.square(
@@ -111,6 +133,12 @@ class ProfilePetAvatar extends StatelessWidget {
                   )
                 : avatarImage,
           ),
+          if (showEditBadge)
+            Positioned(
+              top: badgeOffset,
+              right: badgeOffset,
+              child: const _PetAvatarEditBadge(),
+            ),
           if (sex.isKnown)
             Positioned(
               left: badgeOffset,
@@ -124,6 +152,35 @@ class ProfilePetAvatar extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _PetAvatarEditBadge extends StatelessWidget {
+  const _PetAvatarEditBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: PetAvatarEditBadgeTokens.size,
+        height: PetAvatarEditBadgeTokens.size,
+        decoration: BoxDecoration(
+          color: PetAvatarEditBadgeTokens.fill,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: PetAvatarEditBadgeTokens.border,
+            width: PetAvatarEditBadgeTokens.borderWidth,
+          ),
+        ),
+        child: const Center(
+          child: Icon(
+            LucideIcons.camera,
+            size: PetAvatarEditBadgeTokens.iconSize,
+            color: PetAvatarEditBadgeTokens.ink,
+          ),
+        ),
       ),
     );
   }

@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
+import '../app/providers/infrastructure_providers.dart';
+import '../avatar/avatar_editor_models.dart';
+import '../avatar/avatar_setting_flow.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_demo_data.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_models.dart';
+import '../first_use/first_use_repository.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
 import '../network/api_transport_types.dart';
@@ -51,6 +57,9 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
   PetBirthMonth? _birthMonth;
   bool _submitting = false;
   RequestCancellation? _saveCancellation;
+  Uint8List? _avatarPreviewBytes;
+  String? _avatarObjectKey;
+  bool _pickingAvatar = false;
 
   HomePet get _pet => widget.pet;
 
@@ -135,6 +144,28 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
     setState(() => _birthMonth = selected);
   }
 
+  Future<void> _pickAvatar() async {
+    if (_readOnly || _submitting || _pickingAvatar || !mounted) return;
+    _pickingAvatar = true;
+    try {
+      final bytes = await showAvatarSettingFlow(
+        context: context,
+        ref: ref,
+        shape: AvatarEditorShape.roundedSquare,
+        cameraHint: ref.read(firstUseMessagesProvider).petAvatarPhotoHint,
+      );
+      if (!mounted || bytes == null || bytes.isEmpty) return;
+      setState(() {
+        _avatarPreviewBytes = bytes;
+        _avatarObjectKey = null;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _pickingAvatar = false);
+      }
+    }
+  }
+
   Future<void> _save() async {
     if (_readOnly || _submitting) return;
     final messages = ref.read(homeMessagesProvider);
@@ -178,17 +209,55 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
     final cancellation = RequestCancellation();
     _saveCancellation = cancellation;
     setState(() => _submitting = true);
+    var avatarObjectKey = _avatarObjectKey;
+    final pendingAvatar = _avatarPreviewBytes;
+    if (pendingAvatar != null &&
+        pendingAvatar.isNotEmpty &&
+        avatarObjectKey == null) {
+      final firstUseRepository = ref.read(firstUseRepositoryProvider);
+      final firstUseMessages = ref.read(firstUseMessagesProvider);
+      if (firstUseRepository == null) {
+        setState(() => _submitting = false);
+        _toast(
+          firstUseMessages.present(
+            const FirstUseFailure(
+              kind: FirstUseFailureKind.unsupportedPlatform,
+            ),
+          ),
+        );
+        return;
+      }
+      final upload = await firstUseRepository.uploadPetPhoto(
+        photoData: pendingAvatar,
+        cancellation: cancellation,
+      );
+      if (!mounted || cancellation.isCancelled) return;
+      switch (upload) {
+        case FirstUsePetPhotoUploadSucceeded(:final objectKey):
+          avatarObjectKey = objectKey;
+          setState(() => _avatarObjectKey = objectKey);
+        case FirstUsePetPhotoUploadFailed(:final failure):
+          setState(() => _submitting = false);
+          if (failure.kind == FirstUseFailureKind.cancelled) return;
+          _toast(firstUseMessages.present(failure));
+          return;
+      }
+    }
     final result = await repository.updatePet(
       pet: _pet,
       name: name,
       sex: sex,
       birthDate: birthMonth.firstDayUtc,
+      avatarObjectKey: avatarObjectKey,
       cancellation: cancellation,
     );
     if (!mounted || cancellation.isCancelled) return;
     setState(() => _submitting = false);
     switch (result) {
       case HomeSucceeded<HomePet>(:final value):
+        unawaited(
+          ref.read(petAvatarThumbRepositoryProvider).evictPet(value.petId),
+        );
         widget.onPetUpdated?.call(value);
         // 保存成功直接返回上一层：档案页已更新即确认，不再 pop 后弹 toast。
         Navigator.of(context).pop();
@@ -211,6 +280,21 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
     final breed = storedBreed == null || storedBreed.isEmpty
         ? storedBreed
         : petBreedCanonicalName(storedBreed);
+    final petAvatar = ProfilePetAvatar(
+      key: const ValueKey('pet-settings-avatar'),
+      image: profilePortraitFor(profilePet),
+      networkImageUrl: _avatarPreviewBytes == null
+          ? profilePet.networkImageUrl
+          : null,
+      imageBytes: _readOnly ? null : _avatarPreviewBytes,
+      sex: _sex ?? PetSex.unknown,
+      size: 92,
+      radius: 28,
+      badgeSize: 24,
+      badgeOffset: -3,
+      language: messages.language,
+      showEditBadge: !_readOnly,
+    );
     final utilityPage = ProfileUtilityPage(
       title: _readOnly
           ? messages.petProfileTitle(pet.name)
@@ -235,17 +319,17 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
       child: Column(
         children: [
           const SizedBox(height: 6),
-          ProfilePetAvatar(
-            key: const ValueKey('pet-settings-avatar'),
-            image: profilePortraitFor(profilePet),
-            networkImageUrl: profilePet.networkImageUrl,
-            sex: _sex ?? PetSex.unknown,
-            size: 92,
-            radius: 28,
-            badgeSize: 24,
-            badgeOffset: -3,
-            language: messages.language,
-          ),
+          if (_readOnly)
+            petAvatar
+          else
+            PetPressable(
+              key: const ValueKey('pet-settings-avatar-entry'),
+              onTap: _submitting || _pickingAvatar ? null : _pickAvatar,
+              semanticLabel: messages.changeAvatarSemantic,
+              borderRadius: 28,
+              clip: false,
+              child: petAvatar,
+            ),
           if (_readOnly) ...[
             const SizedBox(height: 16),
             Container(

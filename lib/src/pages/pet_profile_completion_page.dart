@@ -5,11 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
-import '../app/providers/camera_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../app/providers/pet_archive_calendar_providers.dart';
 import '../app/providers/profile_providers.dart';
+import '../avatar/avatar_editor_models.dart';
+import '../avatar/avatar_setting_flow.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_messages.dart';
@@ -19,7 +20,6 @@ import '../home/home_controller_notifier.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
 import '../network/api_transport_types.dart';
-import '../theme/pet_page_transitions.dart';
 import '../theme/pet_profile_completion_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
@@ -37,7 +37,6 @@ import '../widgets/task_page_header.dart';
 import 'pet_breed_picker_page.dart';
 import 'pet_identity_claim_page.dart';
 import 'pet_profile_completion_avatar_picker.dart';
-import 'pet_photo_capture_page.dart';
 
 /// 极速建档后需要补的五项资料：品种 → 性别 → 生日 → 体重 → 头像。
 enum PetProfileCompletionStep { breed, gender, birthday, weight, avatar }
@@ -229,38 +228,24 @@ class _PetProfileCompletionPageState
   }
 
   Future<void> _pickAvatarFromAlbum() async {
-    if (_submitting || _pickingPhoto) return;
-    setState(() => _pickingPhoto = true);
-    final messages = _messages;
-    Uint8List? photo;
-    try {
-      photo = await ref.read(petPhotoPickerProvider).pickPhoto(context);
-    } on Object {
-      if (mounted) _toast(messages.photoSelectionFailed);
-    } finally {
-      if (mounted) setState(() => _pickingPhoto = false);
-    }
-    if (!mounted || photo == null || photo.isEmpty) return;
-    _applyAvatarPreview(photo);
+    await _pickAvatar(AvatarPhotoSource.album);
   }
 
   Future<void> _takeAvatarPhoto() async {
+    await _pickAvatar(AvatarPhotoSource.camera);
+  }
+
+  Future<void> _pickAvatar(AvatarPhotoSource source) async {
     if (_submitting || _pickingPhoto) return;
     setState(() => _pickingPhoto = true);
     final messages = _messages;
     try {
-      final photo = await Navigator.of(context).push<Uint8List>(
-        petSlideRoute<Uint8List>(
-          pageBuilder: (_) => PetPhotoCapturePage(
-            hint: messages.petAvatarPhotoHint,
-            language: messages.language,
-            keyPrefix: 'pet-completion-avatar-camera',
-            confirmLabel: messages.useThisPhoto,
-            onConfirm: (captureContext, photo) async {
-              Navigator.of(captureContext).pop(photo);
-            },
-          ),
-        ),
+      final photo = await showAvatarSettingFlow(
+        context: context,
+        ref: ref,
+        shape: AvatarEditorShape.roundedSquare,
+        source: source,
+        cameraHint: messages.petAvatarPhotoHint,
       );
       if (!mounted || photo == null || photo.isEmpty) return;
       _applyAvatarPreview(photo);

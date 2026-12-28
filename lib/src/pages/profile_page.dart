@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
+import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/pet_deletion_providers.dart';
 import '../app/providers/pet_archive_calendar_providers.dart';
 import '../app/providers/session_providers.dart';
@@ -15,6 +16,8 @@ import '../app/providers/navigation_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../auth/auth_models.dart';
 import '../auth/auth_repository.dart';
+import '../avatar/avatar_editor_models.dart';
+import '../avatar/avatar_setting_flow.dart';
 import '../config/app_log.dart';
 import '../data/pet_breed_catalog.dart';
 import '../device/device_list_controller_notifier.dart';
@@ -29,6 +32,7 @@ import '../home/home_models.dart';
 import '../home/home_repository.dart';
 import '../home/pet_age_stage.dart';
 import '../home/pet_idle_animations.dart';
+import '../network/api_transport_types.dart';
 import '../orders/orders_messages.dart';
 import '../orders/orders_models.dart';
 import '../orders/orders_repository.dart';
@@ -258,6 +262,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// 转圈 + 不可点，避免二次确认关掉后、请求还在飞时再次点开重复提交。真正的
   /// 请求互斥与取消由 `ProfilePageActionControllerNotifier.deletePet` 负责。
   String? _deletingOwnerPetId;
+
+  /// 宠物资料页里尚未随「保存修改」提交的头像预览。
+  Uint8List? _petAvatarPreviewBytes;
+
+  /// 本次头像已上传得到的对象键；资料更新失败后重试时不再重复上传。
+  String? _petAvatarObjectKey;
+  bool _petAvatarUploading = false;
+  bool _petAvatarPicking = false;
+  RequestCancellation? _petAvatarUploadCancellation;
 
   /// 删除成功后由 `removeDeletedPet` 返回的「下一次刷新优先宠物」。
   ///
@@ -756,6 +769,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   @override
   void dispose() {
     widget.tabShellBridge?.detach();
+    _petAvatarUploadCancellation?.cancel();
+    _petAvatarUploadCancellation = null;
     // 会话号、回到前台的等待窗口与待确认轮询计时都由编排器持有，随本页销毁复位。
     _providerContainer
         ?.read(servicePurchaseControllerProvider.notifier)
@@ -1313,6 +1328,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   }
 
   void _preparePetDetail(HomePet pet, {PetDemoProfile? profilePet}) {
+    _petAvatarUploadCancellation?.cancel();
+    _petAvatarUploadCancellation = null;
+    _petAvatarUploading = false;
+    _petAvatarPicking = false;
+    _petAvatarPreviewBytes = null;
+    _petAvatarObjectKey = null;
     final breed = pet.breed?.trim();
     _petDetailNameController.text = pet.name;
     _petBreedPickerOpen = false;
@@ -1375,8 +1396,39 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     return speciesFallbacks.contains(first) ? null : first;
   }
 
+  Future<void> _pickPetAvatar() async {
+    if (_petAvatarPicking ||
+        _petAvatarUploading ||
+        _petUpdateSubmitting ||
+        !mounted) {
+      return;
+    }
+    final pet = _editingHomePet;
+    if (pet == null || pet.relationship == HomePetRelationship.caregiver) {
+      return;
+    }
+    _petAvatarPicking = true;
+    try {
+      final bytes = await showAvatarSettingFlow(
+        context: context,
+        ref: ref,
+        shape: AvatarEditorShape.roundedSquare,
+        cameraHint: ref.read(firstUseMessagesProvider).petAvatarPhotoHint,
+      );
+      if (!mounted || bytes == null || bytes.isEmpty) return;
+      setState(() {
+        _petAvatarPreviewBytes = bytes;
+        _petAvatarObjectKey = null;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _petAvatarPicking = false);
+      }
+    }
+  }
+
   Future<void> _savePetDetail() async {
-    if (_petUpdateSubmitting) return;
+    if (_petUpdateSubmitting || _petAvatarUploading) return;
     final pet = _editingHomePet;
     final repository = _petRepository;
     final name = _petDetailNameController.text.trim();
@@ -1414,6 +1466,51 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       return;
     }
     FocusScope.of(context).unfocus();
+
+    var avatarObjectKey = _petAvatarObjectKey;
+    final pendingAvatar = _petAvatarPreviewBytes;
+    if (pendingAvatar != null &&
+        pendingAvatar.isNotEmpty &&
+        avatarObjectKey == null) {
+      final firstUseRepository = ref.read(firstUseRepositoryProvider);
+      final firstUseMessages = ref.read(firstUseMessagesProvider);
+      if (firstUseRepository == null) {
+        _showToast(
+          firstUseMessages.present(
+            const FirstUseFailure(
+              kind: FirstUseFailureKind.unsupportedPlatform,
+            ),
+          ),
+        );
+        return;
+      }
+      _petAvatarUploadCancellation?.cancel();
+      final cancellation = RequestCancellation();
+      _petAvatarUploadCancellation = cancellation;
+      setState(() => _petAvatarUploading = true);
+      final upload = await firstUseRepository.uploadPetPhoto(
+        photoData: pendingAvatar,
+        cancellation: cancellation,
+      );
+      if (!mounted || cancellation.isCancelled) return;
+      if (identical(_petAvatarUploadCancellation, cancellation)) {
+        _petAvatarUploadCancellation = null;
+      }
+      switch (upload) {
+        case FirstUsePetPhotoUploadSucceeded(:final objectKey):
+          avatarObjectKey = objectKey;
+          setState(() {
+            _petAvatarUploading = false;
+            _petAvatarObjectKey = objectKey;
+          });
+        case FirstUsePetPhotoUploadFailed(:final failure):
+          setState(() => _petAvatarUploading = false);
+          if (failure.kind == FirstUseFailureKind.cancelled) return;
+          _showToast(firstUseMessages.present(failure));
+          return;
+      }
+    }
+
     // 身份（物种 / 品种）只在用户在选择器里**改过**时才下发；没改过时请求体与
     // 老路径逐字一致（见 `HomePetUpdateRequest.breed` 的注释）。对**物种未确权**的存量
     // 宠物（核对单 §三.1），用户在选择器里点中任意一行就落到这里 —— 物种 + 品种一起
@@ -1425,6 +1522,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       name: name,
       sex: sex,
       birthMonth: birthMonth,
+      avatarObjectKey: avatarObjectKey,
       species: identityEdited ? _editingPetSpecies : null,
       breed: identityEdited ? _editingPetBreed : null,
       repository: repository,
@@ -1432,6 +1530,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     if (!mounted || result == null) return;
     switch (result) {
       case HomeSucceeded<HomePet>(:final value):
+        setState(() {
+          _petAvatarPreviewBytes = null;
+          _petAvatarObjectKey = null;
+        });
+        unawaited(
+          ref.read(petAvatarThumbRepositoryProvider).evictPet(value.petId),
+        );
         _pageController.applyUpdatedPet(value, _toProfilePet(value));
         // 体重的保存已经在体重弹层确认时单独走 `updatePetWeight`（不在本按钮里），
         // 这里不再写本机 SharedPreferences，避免与服务端值分叉。
@@ -1671,6 +1776,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     }
     if (_surface == _ProfileSurface.petDetail && _petUpdateSubmitting) {
       _pageActionController.cancelPetUpdate();
+    }
+    if (_surface == _ProfileSurface.petDetail) {
+      _petAvatarUploadCancellation?.cancel();
+      _petAvatarUploadCancellation = null;
+      _petAvatarUploading = false;
+      _petAvatarPicking = false;
+      _petAvatarPreviewBytes = null;
+      _petAvatarObjectKey = null;
     }
     if (_surface == _ProfileSurface.password &&
         (_passwordResetKey.currentState?.returnToVerification() ?? false)) {
@@ -2564,7 +2677,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       _ProfileSurface.petDetail => _petDetailPage(
         safeTop,
         safeBottom,
-        submitting: petUpdateSubmitting,
+        submitting: petUpdateSubmitting || _petAvatarUploading,
       ),
       _ProfileSurface.help => _helpPage(
         safeTop,
@@ -3479,6 +3592,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 按**这只宠物的年龄**算（判定见 [_lifeStageLabel]）。它仍不是落库字段：建档页那一栏
     // 只影响建档当时的立绘，宠物卡一律按年龄说话。
     final lifeStageLabel = _lifeStageLabel(pet);
+    final petAvatar = ProfilePetAvatar(
+      key: const ValueKey('profile-pet-detail-avatar'),
+      image: profilePortraitFor(profilePet),
+      networkImageUrl: _petAvatarPreviewBytes == null
+          ? profilePet.networkImageUrl
+          : null,
+      imageBytes: isShared ? null : _petAvatarPreviewBytes,
+      sex: _editingPetSex ?? PetSex.unknown,
+      size: 92,
+      radius: 28,
+      badgeSize: 24,
+      badgeOffset: -3,
+      renewal: _petAvatarPreviewBytes == null ? _petAvatarRenewal : null,
+      language: _messages.language,
+      showEditBadge: !isShared,
+    );
     final page = ProfileUtilityPage(
       title: isShared
           ? _messages.petProfileTitle(pet.name)
@@ -3518,18 +3647,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       child: Column(
         children: [
           const SizedBox(height: 6),
-          ProfilePetAvatar(
-            key: const ValueKey('profile-pet-detail-avatar'),
-            image: profilePortraitFor(profilePet),
-            networkImageUrl: profilePet.networkImageUrl,
-            sex: _editingPetSex ?? PetSex.unknown,
-            size: 92,
-            radius: 28,
-            badgeSize: 24,
-            badgeOffset: -3,
-            renewal: _petAvatarRenewal,
-            language: _messages.language,
-          ),
+          if (isShared)
+            petAvatar
+          else
+            PetPressable(
+              key: const ValueKey('profile-pet-detail-avatar-entry'),
+              onTap: submitting || _petAvatarPicking ? null : _pickPetAvatar,
+              semanticLabel: _messages.changeAvatarSemantic,
+              borderRadius: 28,
+              clip: false,
+              child: petAvatar,
+            ),
           if (isShared) ...[
             const SizedBox(height: 16),
             Container(

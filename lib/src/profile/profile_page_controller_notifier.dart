@@ -722,6 +722,7 @@ final class ProfilePageActionControllerNotifier
     required PetBirthMonth birthMonth,
     HomePetSpecies? species,
     String? breed,
+    String? avatarObjectKey,
     required HomeRepository repository,
   }) async {
     if (state.petUpdateSubmitting) return null;
@@ -734,6 +735,7 @@ final class ProfilePageActionControllerNotifier
       name: name,
       sex: sex,
       birthDate: birthMonth.firstDayUtc,
+      avatarObjectKey: avatarObjectKey,
       species: species,
       breed: breed,
       cancellation: cancellation,
