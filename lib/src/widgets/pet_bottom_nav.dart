@@ -1282,7 +1282,7 @@ class _RegularNavItem extends StatelessWidget {
               textScaler: PetType.fixedTextScaler,
               style: TextStyle(
                 color: color,
-                fontSize: 8,
+                fontSize: PetTextSize.micro,
                 height: PetTextHeight.body,
                 fontWeight: selected
                     ? PetTextWeight.heavy
@@ -1406,7 +1406,7 @@ class _TuanzNavItem extends StatelessWidget {
             textScaler: PetType.fixedTextScaler,
             style: TextStyle(
               color: selected ? PetColors.coral : PetColors.text,
-              fontSize: 7,
+              fontSize: PetTextSize.micro,
               height: PetTextHeight.body,
               fontWeight: PetTextWeight.bold,
               letterSpacing: 0,

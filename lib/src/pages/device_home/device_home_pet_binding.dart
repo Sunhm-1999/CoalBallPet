@@ -10,6 +10,7 @@ import '../../device/device_models.dart';
 import '../../home/home_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_tokens.dart';
+import '../../theme/pet_typography.dart';
 import '../../widgets/pet_row_avatar.dart';
 import '../devices_collar_pet_binding_entry.dart';
 import '../devices_common_types.dart';
@@ -98,7 +99,7 @@ class DeviceHomePetBinding extends ConsumerWidget {
                         Text(
                           l10n.deviceHomePetBinding,
                           style: const TextStyle(
-                            fontSize: 9.5,
+                            fontSize: PetTextSize.micro,
                             height: 1.2,
                             fontWeight: FontWeight.w600,
                             color: PetColors.textSecondary,
@@ -110,7 +111,7 @@ class DeviceHomePetBinding extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: PetTextSize.label,
                             height: 1.2,
                             fontWeight: FontWeight.w700,
                             color: PetColors.text,
@@ -123,7 +124,7 @@ class DeviceHomePetBinding extends ConsumerWidget {
                   Text(
                     action,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: PetTextSize.micro,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
                       color: PetColors.text,
@@ -132,7 +133,7 @@ class DeviceHomePetBinding extends ConsumerWidget {
                   const SizedBox(width: 2),
                   const Icon(
                     LucideIcons.chevronRight,
-                    size: 18,
+                    size: PetIconSize.small,
                     color: PetColors.textTertiary,
                   ),
                 ],
@@ -164,14 +165,14 @@ class _PetAvatar extends StatelessWidget {
         ),
         child: const Icon(
           LucideIcons.pawPrint,
-          size: 17,
+          size: PetIconSize.inline,
           color: PetColors.text,
         ),
       );
     }
     final bool cat = value.species == HomePetSpecies.cat;
     return PetRowAvatar(
-      size: 36,
+      size: PetImageSize.avatarSmall,
       asset: cat ? PetAssets.petCat : PetAssets.petSamoyed,
       networkUrl: value.avatarUrl,
       imageKey: ValueKey<String>('device-home-pet-${value.petId}'),

@@ -554,8 +554,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
     // The inline auth sheet keeps its top edge fixed when the keyboard opens;
     // only the bottom edge shrinks to the keyboard boundary.
     //
-    // 2026-12-25 对齐 QQ：顶栏动作区 48dp，标题 / 16dp 说明都居中；
-    // [AuthCleanStyle.headerBottomOffset] 已包含 24 号标题 + 16 号说明的页头块
+    // 顶栏动作区 48dp，标题 / 说明都居中；
+    // [AuthCleanStyle.headerBottomOffset] 已包含 18 号标题 + 14 号说明的页头块
     // 以及它到表单的留白，表单从这里往下排。
     final authTop = safe.top + AuthCleanStyle.headerBottomOffset;
     return (keyboardOpen

@@ -519,7 +519,9 @@ class FeederTimeWheel extends StatelessWidget {
                     color: isSelected
                         ? PetColors.text
                         : const Color(0xFF9C8980),
-                    fontSize: isSelected ? 22 : 16,
+                    fontSize: isSelected
+                        ? PetTextSize.number
+                        : PetTextSize.numberSmall,
                     fontWeight: isSelected
                         ? PetTextWeight.heavy
                         : PetTextWeight.bold,
@@ -611,7 +613,7 @@ class FeederPrimaryButton extends StatelessWidget {
         loading: loading,
         height: 52,
         // 原字号是 `deviceTextScaler`（不缩放）下的 14；共享按钮钉
-        // `PetType.fixedTextScaler`(1.04)，故除以 [PetType.fixedScale] 抵消，
+        // `PetType.fixedTextScaler`(1.0)，故除以 [PetType.fixedScale] 抵消，
         // 实渲字号与改前逐像素一致。
         fontSize: PetTextSize.button / PetType.fixedScale,
         feedback: PetPressFeedback.none,
@@ -637,7 +639,7 @@ class FeederNeutralButton extends StatelessWidget {
     // （白底 + 暖色发线 `#EADBD3` + 圆角 14 + 文案 `#705D54`）。
     //
     // 几何沿用原值：整宽 / 48dp 可见高 / 14 号 w800；唯一几何变化是圆角并入
-    // `PetRadius.control`(16)。共享按钮钉 `PetType.fixedTextScaler`(1.04)，故字号
+    // `PetRadius.control`(16)。共享按钮钉 `PetType.fixedTextScaler`(1.0)，故字号
     // 除以 [PetType.fixedScale] 抵消，实渲字号与改前的 `deviceTextScaler`(不缩放) 一致。
     // 原实现走 [DeviceTapTarget]（按下换底、无缩放反馈）⇒ 传 [PetPressFeedback.none]。
     return SizedBox(
@@ -680,7 +682,7 @@ class FeederDangerButton extends StatelessWidget {
     // （`#C85650` / 按下 `#AC4634` / 圆角 14 / 禁用时浅红底）下线。
     //
     // 几何沿用原值：整宽 / 48dp 可见高 / 14 号 w800 白字；唯一几何变化是圆角并入
-    // `PetRadius.control`(16)。字号除以 [PetType.fixedScale] 抵消 1.04 固定缩放，
+    // `PetRadius.control`(16)。字号除以 [PetType.fixedScale] 抵消固定缩放，
     // 实渲字号与改前逐像素一致；[DeviceTapTarget] 的「按下换底、无缩放」手感按同一
     // 口径用 [PetPressFeedback.none] 保留。
     return SizedBox(

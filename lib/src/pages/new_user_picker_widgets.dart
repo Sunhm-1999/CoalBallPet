@@ -216,7 +216,7 @@ class _AgePickerOverlayState extends State<NewUserAgePickerOverlay> {
                     color: selected
                         ? PetColors.pickerSelectedText
                         : const Color(0xFF9B8D86),
-                    fontSize: selected ? 14 : 13,
+                    fontSize: selected ? PetTextSize.body : PetTextSize.label,
                     height: PetTextHeight.body,
                     fontWeight: selected
                         ? PetTextWeight.heavy

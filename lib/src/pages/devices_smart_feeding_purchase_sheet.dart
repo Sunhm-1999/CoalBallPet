@@ -697,7 +697,7 @@ class _PaymentMethodRow extends StatelessWidget {
               child: selected
                   ? const Icon(
                       LucideIcons.check,
-                      size: 13,
+                      size: PetIconSize.inline,
                       color: PetColors.onCoral,
                     )
                   : null,

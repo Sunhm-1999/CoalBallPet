@@ -138,7 +138,7 @@ class _ScanHeroCard extends StatelessWidget {
   static const double _watermarkSize = 112;
 
   /// 章内文案字号：中文三字（不能吃）横排刚好收在内圈里，长英文再由圆章内部等比缩小。
-  static const double _watermarkFontSize = 26;
+  static const double _watermarkFontSize = PetTextSize.page;
 
   @override
   Widget build(BuildContext context) {

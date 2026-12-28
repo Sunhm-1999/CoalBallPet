@@ -55,7 +55,7 @@ class PetDoneSeal extends StatelessWidget {
             ),
             child: const Icon(
               LucideIcons.check,
-              size: 14,
+              size: PetIconSize.inline,
               color: PetColors.onCoral,
             ),
           ),

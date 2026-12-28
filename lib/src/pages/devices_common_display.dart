@@ -29,7 +29,7 @@ class CircularDeviceGauge extends StatelessWidget {
     required this.valueSize,
     this.label,
     this.labelColor = const Color(0xFFA58677),
-    this.labelSize = 11,
+    this.labelSize = PetTextSize.caption,
     this.showSurface = true,
     this.showTrack = true,
   });

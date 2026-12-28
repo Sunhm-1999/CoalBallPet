@@ -86,3 +86,54 @@
 | 实现组件 | `PetPressable`、`PetPrimaryActionButton` |
 | 内容与布局 | 保持原内容与布局，默认态直接可见 |
 | loading 态 | 保留按压根节点，回弹播完，禁止新点击 |
+
+## 9. 文字层级（Android 字号限制）
+
+| 名称 | 值 |
+| --- | --- |
+| 页面主标题 `PetTextSize.page` | `22sp`、`w700`、行高 `1.2` |
+| 顶栏标题 `PetTextSize.pageTitle` | `18sp`、`w700`、行高 `1.2` |
+| 分区标题 `PetTextSize.section` | `16sp`、`w600`、行高 `1.35` |
+| 卡片标题 `PetTextSize.cardTitle` | `15sp`、`w600`、行高 `1.35` |
+| 正文强调 `PetTextSize.bodyLarge` | `16sp`、`w500`、行高 `1.5` |
+| 正文 `PetTextSize.body` | `14sp`、`w400`、行高 `1.5` |
+| 标签 `PetTextSize.label` | `12sp`、`w500`、行高 `1.2` |
+| 按钮 `PetTextSize.button` | `14sp`、`w700`、行高 `1.2` |
+| 辅助文本 `PetTextSize.caption` | `12sp`、`w400`、行高 `1.5` |
+| 角标 `PetTextSize.micro` | `10sp`、`w500`、行高 `1.2` |
+| 欢迎页主视觉 `PetTextSize.display` | `28sp`、`w700`、行高 `1.2` |
+| 整页结果主字 `PetTextSize.resultHero` | `36sp`、`w700`、行高 `1.2` |
+| 超大数值 `PetTextSize.numberHero` | `32sp`、`w700`、行高 `1.0` |
+| 大数值 `PetTextSize.numberLarge` | `24sp`、`w700`、行高 `1.0` |
+| 中数值 `PetTextSize.number` | `20sp`、`w700`、行高 `1.0` |
+| 小数值 `PetTextSize.numberSmall` | `16sp`、`w700`、行高 `1.0` |
+| 字号下限 `PetTextLimits.min` | `10sp` |
+| 正文最小字号 `PetTextLimits.bodyMin` | `12sp` |
+| 正文最大字号 `PetTextLimits.bodyMax` | `16sp` |
+| 页面标题上限 `PetTextLimits.pageTitleMax` | `22sp` |
+| 常规数值上限 `PetTextLimits.numberMax` | `32sp` |
+| 全 App 字号上限 `PetTextLimits.max` | `36sp`、仅整页结果主字 |
+| 全局文字倍率 `PetType.appScale` | `1.0`、仅保留系统 `TextScaler` |
+
+## 10. 图标与图片尺寸限制
+
+| 名称 | 值 |
+| --- | --- |
+| 行内图标 `PetIconSize.inline` | `16dp` |
+| 小图标 `PetIconSize.small` | `20dp` |
+| 标准图标 `PetIconSize.base` | `24dp` |
+| 大图标 `PetIconSize.large` | `28dp` |
+| 强调图标 `PetIconSize.hero` | `32dp` |
+| 图标最小尺寸 `PetIconLimits.min` | `14dp` |
+| 图标最大尺寸 `PetIconLimits.max` | `32dp` |
+| 默认图标尺寸 `PetIconLimits.defaultSize` | `24dp` |
+| 小头像 `PetImageSize.avatarSmall` | `32dp` |
+| 头像 `PetImageSize.avatar` | `40dp` |
+| 大头像 `PetImageSize.avatarLarge` | `48dp` |
+| 列表缩略图 `PetImageSize.thumbnail` | `56dp` |
+| 卡片图 `PetImageSize.card` | `72dp` |
+| 插画 / 空态图 `PetImageSize.illustration` | `96dp` |
+| 横幅主图 `PetImageSize.hero` | `240dp` |
+| 行内图片上限 `PetImageLimits.inlineMax` | `96dp` |
+| 插画 / 主图上限 `PetImageLimits.illustrationMax` | `240dp` |
+| 内容图宽度上限 `PetImageLimits.maxWidthFactor` | `0.86` |

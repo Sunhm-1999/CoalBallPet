@@ -475,7 +475,7 @@ class _DeviceRowAvatar extends StatelessWidget {
         cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => const Icon(
           LucideIcons.monitorSmartphone,
-          size: 22,
+          size: PetIconSize.small,
           color: PetColors.textTertiary,
         ),
       ),

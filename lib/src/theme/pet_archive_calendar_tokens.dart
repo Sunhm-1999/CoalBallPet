@@ -128,17 +128,17 @@ abstract final class PetArchiveCalendarStyle {
   );
   static const double monthViewHeaderHeight = 24;
   static const double calendarDateFontSize = PetTextSize.body;
-  static const double calendarLunarFontSize = 9;
-  static const double calendarWeekdayFontSize = 11;
+  static const double calendarLunarFontSize = PetTextSize.micro;
+  static const double calendarWeekdayFontSize = PetTextSize.caption;
   static const double calendarRestBadgeSize = 14;
-  static const double calendarRestBadgeFontSize = 9;
+  static const double calendarRestBadgeFontSize = PetTextSize.micro;
   static const double calendarRestBadgeTop = -1;
   static const double calendarRestBadgeRight = -6;
   static const Color calendarMetaAccent = Color(0xFFB45309);
   static const Color calendarRestDaySoft = Color(0xFFDCFCE7);
   static const Color calendarRestDayInk = PetColors.success;
   static const double calendarTodayBorderWidth = 1.5;
-  static const double calendarEmptyIconSize = 96;
+  static const double calendarEmptyIconSize = PetImageSize.illustration;
   static const double calendarPickerChevronSize = 16;
   static const double calendarPickerSheetHeight = 284;
   static const double calendarPickerActionHeight = 54;
@@ -155,7 +155,7 @@ abstract final class PetArchiveCalendarStyle {
     horizontal: calendarHeaderHorizontalPadding,
   );
   static const double calendarFabSize = 56;
-  static const double calendarFabIconSize = 30;
+  static const double calendarFabIconSize = PetIconSize.base;
   static const double petContextAvatarSize = 28;
   static const double petContextChipMaxWidth = 220;
   static const double calendarFabMargin = PetSpacing.s4;
@@ -180,9 +180,9 @@ abstract final class PetArchiveCalendarStyle {
   static const double quickSheetIconGap = PetSpacing.s1;
   static const double quickSheetBadgeSize = 18;
   static const double quickTypeRowMinHeight = 52;
-  static const double quickTypeRowIconSize = 32;
-  static const double quickTypeRowIconGlyph = 18;
-  static const double quickTypeCheckSize = 22;
+  static const double quickTypeRowIconSize = PetIconSize.hero;
+  static const double quickTypeRowIconGlyph = PetIconSize.small;
+  static const double quickTypeCheckSize = PetIconSize.small;
   static const double quickTypeSheetMaxHeightFactor = 0.72;
   static const double quickPetAvatarSize = 24;
   static const double quickPetChipMinHeight = touchTarget;
@@ -212,7 +212,7 @@ abstract final class PetArchiveCalendarStyle {
 
   static const TextStyle identityIssueDateStyle = TextStyle(
     fontFamily: PetFonts.latin,
-    fontSize: 14,
+    fontSize: PetTextSize.body,
     fontWeight: PetTextWeight.heavy,
     color: PetColors.text,
     height: PetTextHeight.single,
@@ -317,9 +317,9 @@ abstract final class PetArchiveVisuals {
   /// 与全局 `HomeDetailFrame` 的 76dp / 20dp 标题分开，避免改到其他二级页。
   static const double archiveHeaderHeight = 44;
   static const double archiveHeaderHorizontalPadding = 4;
-  static const double archiveBackIconSize = 26;
+  static const double archiveBackIconSize = PetIconSize.base;
   static const TextStyle archiveHeaderTitleStyle = TextStyle(
-    fontSize: 16,
+    fontSize: PetTextSize.section,
     height: PetTextHeight.single,
     fontWeight: PetTextWeight.bold,
     color: PetColors.text,
@@ -403,7 +403,7 @@ abstract final class PetArchiveVisuals {
   static const Color identityBrandInk = Color(0xFFA54564);
   static const Color identityFieldLabelInk = Color(0xFF4A8DC2);
   static const Color healthMetaInk = Color(0xFF6F7378);
-  static const double identityFieldLabelFontSize = 9;
+  static const double identityFieldLabelFontSize = PetTextSize.micro;
 
   static TextStyle get identityFieldLabelStyle => PetTypography.micro.copyWith(
     fontSize: identityFieldLabelFontSize,
@@ -412,7 +412,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle identityTitleStyle = TextStyle(
-    fontSize: 16,
+    fontSize: PetTextSize.section,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.bold,
     color: PetColors.text,
@@ -420,7 +420,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle identityNameValueStyle = TextStyle(
-    fontSize: 16,
+    fontSize: PetTextSize.section,
     height: PetTextHeight.single,
     fontWeight: PetTextWeight.bold,
     color: PetColors.text,
@@ -428,7 +428,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle identityFieldValueStyle = TextStyle(
-    fontSize: 12,
+    fontSize: PetTextSize.caption,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.regular,
     color: PetColors.text,
@@ -436,7 +436,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle identityBrandNameStyle = TextStyle(
-    fontSize: 12,
+    fontSize: PetTextSize.caption,
     height: PetTextHeight.single,
     fontWeight: PetTextWeight.heavy,
     color: identityBrandInk,
@@ -444,7 +444,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle healthSectionTitleStyle = TextStyle(
-    fontSize: 16,
+    fontSize: PetTextSize.section,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.bold,
     color: PetColors.text,
@@ -452,7 +452,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle healthCardTitleStyle = TextStyle(
-    fontSize: 14,
+    fontSize: PetTextSize.body,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.bold,
     color: PetColors.text,
@@ -460,7 +460,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle healthSummaryStyle = TextStyle(
-    fontSize: 16,
+    fontSize: PetTextSize.bodyLarge,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.regular,
     color: PetColors.text,
@@ -468,7 +468,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle healthMetaStyle = TextStyle(
-    fontSize: 12,
+    fontSize: PetTextSize.caption,
     height: PetTextHeight.single,
     fontWeight: PetTextWeight.regular,
     color: healthMetaInk,
@@ -476,7 +476,7 @@ abstract final class PetArchiveVisuals {
   );
 
   static const TextStyle healthWeightValueStyle = TextStyle(
-    fontSize: 22,
+    fontSize: PetTextSize.number,
     height: PetTextHeight.fixed,
     fontWeight: PetTextWeight.heavy,
     color: PetColors.text,

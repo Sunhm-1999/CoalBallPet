@@ -727,7 +727,9 @@ class DeviceMonitorHeader extends StatelessWidget {
       textScaler: deviceTextScaler,
       style: TextStyle(
         color: PetColors.text,
-        fontSize: type == DeviceKind.collar ? 18 : 16,
+        fontSize: type == DeviceKind.collar
+            ? PetTextSize.pageTitle
+            : PetTextSize.section,
         height: PetTextHeight.title,
         fontWeight: PetTextWeight.bold,
         letterSpacing: 0,

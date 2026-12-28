@@ -52,7 +52,7 @@ class PetCircleStamp extends StatelessWidget {
   static const double _defaultSize = 64;
 
   /// 与 64dp 章配套的字号（「在养」两个字）。
-  static const double _defaultFontSize = 15;
+  static const double _defaultFontSize = PetTextSize.body;
 
   static const double _defaultLetterSpacing = 2;
 

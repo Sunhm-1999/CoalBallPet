@@ -108,7 +108,7 @@ class _HappyTimeMemoryViewerPageState extends State<HappyTimeMemoryViewerPage> {
                             child: const Center(
                               child: Icon(
                                 LucideIcons.x,
-                                size: 26,
+                                size: PetIconSize.base,
                                 color: MediaViewerColors.viewerText,
                               ),
                             ),
@@ -287,7 +287,7 @@ class _ViewerVideoState extends ConsumerState<_ViewerVideo> {
                 dimension: 64,
                 child: Icon(
                   LucideIcons.play,
-                  size: 42,
+                  size: PetIconSize.hero,
                   color: MediaViewerColors.viewerText,
                 ),
               ),

@@ -239,7 +239,7 @@ final class _IconBlob extends StatelessWidget {
               ),
             ),
           ),
-          Icon(icon, size: 27, color: color),
+          Icon(icon, size: PetIconSize.base, color: color),
         ],
       ),
     );
@@ -431,7 +431,7 @@ final class _DevicePromoCard extends StatelessWidget {
                         ),
                         const Icon(
                           LucideIcons.chevronRight,
-                          size: 15,
+                          size: PetIconSize.inline,
                           color: HealthDashboardColors.actionText,
                         ),
                       ],

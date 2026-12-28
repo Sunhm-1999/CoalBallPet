@@ -25,10 +25,10 @@ InputDecoration profileFieldDecoration({String? hint, String? error}) {
     hintText: hint,
     // 2026-11-19 用户口径（逐字）：「联系方式的输入框里面的文案太多了，然后太粗了，
     // 提交反馈里面的也是，文案太粗了」——hint 不再吃主题的偏粗字重：
-    // 统一 15dp / w400 / 行高 1.0、暖灰 `0xFF4B5563`（与注册页 hint 同档）。
+    // 统一 14dp / w400 / 行高 1.0、暖灰 `0xFF4B5563`（与注册页 hint 同档）。
     hintStyle: const TextStyle(
       color: Color(0xFF4B5563),
-      fontSize: 15,
+      fontSize: PetTextSize.body,
       height: 1.0,
       fontWeight: FontWeight.w400,
       fontFamily: PetFonts.sans,
@@ -361,11 +361,10 @@ class PasswordResetCardState extends State<PasswordResetCard> {
                           maxLines: 1,
                           onChanged: (_) => setState(() => _error = null),
                           // 2026-11-19 用户口径（逐字）：「输入框里面的文字大小也要一样哦」——
-                          // 与注册页 `AuthField` 同档：正文 **15dp** / w400 / 行高 1.0；
-                          // 同日先放大到 16、用户「现在有点太大了」后又收到 15。
+                          // 与注册页 `AuthField` 同档：正文 **14dp** / w400 / 行高 1.0。
                           style: const TextStyle(
                             color: Color(0xFF332B28),
-                            fontSize: 15,
+                            fontSize: PetTextSize.body,
                             height: 1.0,
                             fontWeight: FontWeight.w400,
                             fontFamily: PetFonts.sans,
@@ -382,10 +381,10 @@ class PasswordResetCardState extends State<PasswordResetCard> {
                                 // 填充色与注册页 `AuthField` 同一档（`PetColors.surface`，
                                 // 不是纯白），同高同圆角下底色深浅也一致。
                                 fillColor: PetColors.surface,
-                                // hint 的文字大小也跟注册页一致（15dp / w400）。
+                                // hint 的文字大小也跟注册页一致（14dp / w400）。
                                 hintStyle: const TextStyle(
                                   color: Color(0xFF4B5563),
-                                  fontSize: 15,
+                                  fontSize: PetTextSize.body,
                                   height: 1.0,
                                   fontWeight: FontWeight.w400,
                                   fontFamily: PetFonts.sans,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/pet_tokens.dart';
+import '../../theme/pet_typography.dart';
 
 /// 设备主页功能格的一项：图标 + 文案 + 跳转。
 final class DeviceHomeAction {
@@ -28,7 +29,7 @@ class DeviceHomeSectionLabel extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: PetTextSize.caption,
           height: 1.2,
           fontWeight: FontWeight.w700,
           color: PetColors.text,
@@ -100,7 +101,11 @@ class _FunctionCell extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: PetColors.surfaceBorder),
                 ),
-                child: Icon(action.icon, size: 22, color: PetColors.text),
+                child: Icon(
+                  action.icon,
+                  size: PetIconSize.small,
+                  color: PetColors.text,
+                ),
               ),
               const SizedBox(height: 5),
               Text(
@@ -109,7 +114,7 @@ class _FunctionCell extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: PetTextSize.micro,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: PetColors.textSecondary,

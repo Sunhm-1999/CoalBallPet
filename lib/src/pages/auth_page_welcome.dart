@@ -11,7 +11,7 @@ import '../theme/pet_typography.dart';
 /// 登录欢迎页，以及表单页头（返回键 + 标题 + 副标题）。
 ///
 /// 2026-12-24 对齐 `furball_home_v2` 的登录页结构：宠物拼贴 → Hello 大字 →
-/// 欢迎标题 / 说明 → 底部主行动；表单页则是返回键 + 24 号标题 + 12 号说明 →
+/// 欢迎标题 / 说明 → 底部主行动；表单页则是返回键 + 18 号标题 + 14 号说明 →
 /// 白底圆角输入框 + 单一主按钮 + 协议行。v2 的嫩黄绿全部换成本 App 的蓝色。
 class AuthWelcomeView extends StatelessWidget {
   const AuthWelcomeView({

@@ -125,7 +125,7 @@ class FeedingRecordCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF918078),
-                    fontSize: 9,
+                    fontSize: PetTextSize.micro,
                     height: PetTextHeight.title,
                   ),
                 ),

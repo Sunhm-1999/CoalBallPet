@@ -64,7 +64,7 @@ final class HealthSummarySection extends StatelessWidget {
                       const SizedBox(width: 2),
                       const Icon(
                         LucideIcons.chevronRight,
-                        size: 15,
+                        size: PetIconSize.inline,
                         color: PetColors.textSecondary,
                       ),
                     ],
@@ -277,7 +277,11 @@ final class _SummaryMetricRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(icon, size: 13, color: PetColors.textSecondary),
+                  Icon(
+                    icon,
+                    size: PetIconSize.inline,
+                    color: PetColors.textSecondary,
+                  ),
                   const SizedBox(width: 2),
                   Text(
                     messages.summaryChange(change),

@@ -177,6 +177,8 @@ abstract final class PetTheme {
           shape: const PetMiuixSquircleBorder(cornerRadius: PetRadius.control),
         ),
       ),
+      // 未显式指定尺寸的图标统一走 Android 标准的 24dp。
+      iconTheme: const IconThemeData(size: PetIconSize.base),
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
       visualDensity: VisualDensity.standard,

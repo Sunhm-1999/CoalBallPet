@@ -1907,7 +1907,7 @@ class _CloudComboOption extends StatelessWidget {
                       textScaler: deviceTextScaler,
                       style: const TextStyle(
                         color: PetColors.onCoral,
-                        fontSize: 9,
+                        fontSize: PetTextSize.micro,
                         height: PetTextHeight.title,
                         fontWeight: PetTextWeight.heavy,
                       ),

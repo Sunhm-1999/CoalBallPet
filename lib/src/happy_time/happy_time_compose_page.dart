@@ -525,7 +525,7 @@ class _MomentMetaLine extends StatelessWidget {
       children: [
         const Icon(
           LucideIcons.clock,
-          size: 15,
+          size: PetIconSize.inline,
           color: HappyTimeMomentsStyle.inkTertiary,
         ),
         const SizedBox(width: 6),

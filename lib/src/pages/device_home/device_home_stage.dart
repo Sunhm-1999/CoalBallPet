@@ -7,6 +7,7 @@ import '../../device/device_messages.dart';
 import '../../device/device_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_tokens.dart';
+import '../../theme/pet_typography.dart';
 import '../devices_common_types.dart';
 import 'battery_gauge_icon.dart';
 import 'device_home_copy.dart';
@@ -60,7 +61,7 @@ class DeviceHomeStage extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 18,
+                                fontSize: PetTextSize.pageTitle,
                                 height: 1.25,
                                 fontWeight: FontWeight.w700,
                                 color: PetColors.text,
@@ -78,7 +79,7 @@ class DeviceHomeStage extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: PetTextSize.micro,
                             height: 1.3,
                             fontWeight: FontWeight.w500,
                             color: PetColors.textSecondary,
@@ -129,7 +130,7 @@ class DeviceHomeStage extends ConsumerWidget {
                   _StageChip(
                     icon: const Icon(
                       LucideIcons.memoryStick,
-                      size: 14,
+                      size: PetIconSize.inline,
                       color: PetColors.textSecondary,
                     ),
                     label: 'v${device.firmwareVersion}',
@@ -186,7 +187,7 @@ class _StageProduct extends StatelessWidget {
       fit: BoxFit.contain,
       errorBuilder: (_, _, _) => const Icon(
         LucideIcons.monitorSmartphone,
-        size: 64,
+        size: PetImageSize.thumbnail,
         color: PetColors.textTertiary,
       ),
     );
@@ -219,7 +220,7 @@ class _GenerationChip extends StatelessWidget {
       child: Text(
         l10n.deviceHomeGeneration(generation),
         style: const TextStyle(
-          fontSize: 9.5,
+          fontSize: PetTextSize.micro,
           height: 1.4,
           fontWeight: FontWeight.w700,
           color: PetColors.textSecondary,
@@ -267,7 +268,7 @@ class _StatusPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: PetTextSize.micro,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: PetColors.textSecondary,
@@ -305,7 +306,7 @@ class _StageChip extends StatelessWidget {
             Text(
               label!,
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: PetTextSize.micro,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: PetColors.text,

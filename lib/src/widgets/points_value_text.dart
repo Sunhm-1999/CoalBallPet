@@ -42,7 +42,9 @@ TextStyle pointsWanStyle(TextStyle style) => style.copyWith(
 /// 宽度 ≈ 数字字号的 [pointsWanGapFactor]）。
 TextSpan pointsWanGapSpan(TextStyle style) => TextSpan(
   text: ' ',
-  style: TextStyle(fontSize: (style.fontSize ?? 14) * _wanSpaceSizeFactor),
+  style: TextStyle(
+    fontSize: (style.fontSize ?? PetTextSize.body) * _wanSpaceSizeFactor,
+  ),
 );
 
 /// 按圆体数字样式渲染毛球数量文本的「万」字（[PointsValueText]）与

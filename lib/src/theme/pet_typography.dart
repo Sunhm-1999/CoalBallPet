@@ -4,6 +4,10 @@ import 'pet_tokens.dart';
 
 /// 煤球宠物 · 全 App 统一排版系统（**唯一字号 / 字重 / 行高标准**）。
 ///
+/// 字号按 Android / Material 的 sp 习惯收敛为一组固定档位，并设置硬上限：
+/// 页面标题最大 22sp、正文 12–16sp、常规数值最大 32sp、整页结果主字最大 36sp。
+/// 页面与业务组件只允许选择下面的角色，不再自建字号。
+///
 /// ## 为什么有这一份
 ///
 /// 2026-11-19 的全量盘点（见 `deliverables/文案与字号统一/`）结论：
@@ -17,13 +21,21 @@ import 'pet_tokens.dart';
 /// 本文件把「按屏定义」收敛为「按角色定义」：
 /// **每个角色只有一套字号 / 字重 / 行高 / 颜色**，页面只挑角色，不写字号。
 ///
+/// ## 字号限制
+///
+/// 1. 文字一律使用 [PetTextSize] 的档位，不再新增 9 / 9.5 / 10.5 / 12.5 / 13.5 这类
+///    夹在档位之间的字号。
+/// 2. 最小字号 10sp（只用于角标 / 极小注释），正文不小于 12sp。
+/// 3. 标题最大 22sp，顶栏 18sp，分区 16sp，卡片 15sp。
+/// 4. 常规数值最大 32sp；只有整页结果页允许用 36sp 的 [PetTextSize.resultHero]。
+/// 5. 不关闭系统字号缩放（无障碍），但也不在系统缩放之上再叠全局倍率。
+///
 /// ## 与 [PetType] 的关系
 ///
 /// * [PetType] 是**历史字号表**（只描述大小，不描述重量与行距），仍在被大量页面引用；
 /// * [PetTypography] 是**角色表**（大小 + 重量 + 行距 + 颜色一次给全），新代码一律用这一份；
 /// * 迁移期两者并存：每迁完一个页面，就把该页的 `fontSize:` / `fontWeight:` / `height:`
-///   三行换成对应的 `PetTypography.xxx`。全部迁完后，[PetType] 里与本文档冲突的旧值
-///   （`section`=20、`body`=16、`label`=14、`micro`=11）再统一下调，最后删除局部表。
+///   三行换成对应的 `PetTypography.xxx`。[PetType] 的取值已与本文档同步。
 ///
 /// ## 用法
 ///
@@ -41,34 +53,38 @@ import 'pet_tokens.dart';
 ///
 /// | 角色 | 字号 | 字重 | 行高 |
 /// | --- | --- | --- | --- |
-/// | display | 30 | w700 | 1.2 |
-/// | resultHero | 80 | w700 | 1.2 |
-/// | page | 24 | w700 | 1.2 |
-/// | pageTitle | 20 | w700 | 1.2 |
-/// | section | 17 | w600 | 1.35 |
+/// | display | 28 | w700 | 1.2 |
+/// | resultHero | 36 | w700 | 1.2 |
+/// | page | 22 | w700 | 1.2 |
+/// | pageTitle | 18 | w700 | 1.2 |
+/// | section | 16 | w600 | 1.35 |
 /// | cardTitle | 15 | w600 | 1.35 |
 /// | bodyLarge | 16 | w500 | 1.5 |
 /// | body | 14 | w400 | 1.5 |
-/// | label | 13 | w500 | 1.2 |
+/// | label | 12 | w500 | 1.2 |
 /// | button | 14 | w700 | 1.2 |
 /// | caption | 12 | w400 | 1.5 |
 /// | micro | 10 | w500 | 1.2 |
+/// | numberHero | 32 | w700 | 1.0 |
+/// | numberLarge | 24 | w700 | 1.0 |
+/// | number | 20 | w700 | 1.0 |
+/// | numberSmall | 16 | w700 | 1.0 |
 abstract final class PetTextSize {
   /// 欢迎页 / 主视觉大标题。
-  static const display = 30.0;
+  static const display = 28.0;
 
-  /// 结果页主字：只服务「整页就是一条结果」的场合（课程评审通过的大「通过」，
-  /// 2026-11-25）。比 [display] 大一档以上，一个字就能撑住整屏。
-  static const resultHero = 80.0;
+  /// 结果页主字：只服务「整页就是一条结果」的场合（整页大「通过」，2026-11-25）。
+  /// 上限 36sp，比 [display] 大一档，一个字就能撑住整屏。
+  static const resultHero = 36.0;
 
   /// 一级页面大标题（「我的」等）。
-  static const page = 24.0;
+  static const page = 22.0;
 
   /// 二级页顶栏标题（带返回键的页面）。
-  static const pageTitle = 20.0;
+  static const pageTitle = 18.0;
 
   /// 页面内分区标题（「今日任务」「设备设置」）。
-  static const section = 17.0;
+  static const section = 16.0;
 
   /// 卡片 / 列表主标题、入口标题。
   static const cardTitle = 15.0;
@@ -80,7 +96,7 @@ abstract final class PetTextSize {
   static const body = 14.0;
 
   /// 表单标签、状态胶囊、极小按钮。
-  static const label = 13.0;
+  static const label = 12.0;
 
   /// 主按钮 / 次按钮文字。
   static const button = 14.0;
@@ -92,16 +108,43 @@ abstract final class PetTextSize {
   static const micro = 10.0;
 
   /// 超大数字（首页余额、收银台）。
-  static const numberHero = 40.0;
+  static const numberHero = 32.0;
 
   /// 大数字（统计卡主数值）。
-  static const numberLarge = 30.0;
+  static const numberLarge = 24.0;
 
   /// 中数字（卡片内主数值）。
-  static const number = 24.0;
+  static const number = 20.0;
 
   /// 小数字（行内数值、比分）。
-  static const numberSmall = 20.0;
+  static const numberSmall = 16.0;
+}
+
+/// Android 字号硬限制。
+///
+/// 与 [PetTextSize] 配套使用：任何新增角色都必须落在这些边界内；
+/// 页面里禁止绕过角色表直接写 `fontSize`。
+abstract final class PetTextLimits {
+  /// 全 App 最小字号（仅角标 / 极小注释）。
+  static const min = 10.0;
+
+  /// 正文最小字号。
+  static const bodyMin = 12.0;
+
+  /// 正文最大字号。
+  static const bodyMax = 16.0;
+
+  /// 页面标题最大字号。
+  static const pageTitleMax = 22.0;
+
+  /// 常规数值最大字号。
+  static const numberMax = 32.0;
+
+  /// 仅整页结果页可用的主字上限。
+  static const heroMax = 36.0;
+
+  /// 全 App 字号绝对上限。
+  static const max = heroMax;
 }
 
 /// 全 App 只保留 4 档字重。
@@ -141,7 +184,7 @@ abstract final class PetTextHeight {
 /// * 角标 / 占位 → [PetColors.textTertiary]；
 /// * 珊瑚底 / 图片上 → 调用方 `copyWith(color: PetColors.onCoral)`，字号不动。
 abstract final class PetTypography {
-  /// 欢迎页 / 主视觉大标题（30 / 700 / 1.2）。
+  /// 欢迎页 / 主视觉大标题（28 / 700 / 1.2）。
   static const display = TextStyle(
     fontSize: PetTextSize.display,
     height: PetTextHeight.single,
@@ -150,7 +193,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 结果页主字（80 / 700 / 1.2）——课程评审通过的整页大「通过」。
+  /// 结果页主字（36 / 700 / 1.2）——整页大「通过」。
   static const resultHero = TextStyle(
     fontSize: PetTextSize.resultHero,
     height: PetTextHeight.single,
@@ -159,7 +202,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 一级页大标题（24 / 700 / 1.2）。
+  /// 一级页大标题（22 / 700 / 1.2）。
   static const page = TextStyle(
     fontSize: PetTextSize.page,
     height: PetTextHeight.single,
@@ -168,7 +211,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 二级页顶栏标题（20 / 700 / 1.2）——全 App 唯一一档，各页头组件都必须用它。
+  /// 二级页顶栏标题（18 / 700 / 1.2）——全 App 唯一一档，各页头组件都必须用它。
   static const pageTitle = TextStyle(
     fontSize: PetTextSize.pageTitle,
     height: PetTextHeight.single,
@@ -177,7 +220,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 分区标题（17 / 600 / 1.35）。
+  /// 分区标题（16 / 600 / 1.35）。
   static const section = TextStyle(
     fontSize: PetTextSize.section,
     height: PetTextHeight.title,
@@ -213,7 +256,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 表单标签 / 状态胶囊（13 / 500 / 1.2）。
+  /// 表单标签 / 状态胶囊（12 / 500 / 1.2）。
   static const label = TextStyle(
     fontSize: PetTextSize.label,
     height: PetTextHeight.single,
@@ -257,7 +300,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 超大数字（40 / 700 / 1.0）。
+  /// 超大数字（32 / 700 / 1.0）。
   static const numberHero = TextStyle(
     fontSize: PetTextSize.numberHero,
     height: PetTextHeight.fixed,
@@ -266,7 +309,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 大数字（30 / 700 / 1.0）。
+  /// 大数字（24 / 700 / 1.0）。
   static const numberLarge = TextStyle(
     fontSize: PetTextSize.numberLarge,
     height: PetTextHeight.fixed,
@@ -275,7 +318,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 中数字（24 / 700 / 1.0）。
+  /// 中数字（20 / 700 / 1.0）。
   static const number = TextStyle(
     fontSize: PetTextSize.number,
     height: PetTextHeight.fixed,
@@ -284,7 +327,7 @@ abstract final class PetTypography {
     letterSpacing: 0,
   );
 
-  /// 小数字（20 / 700 / 1.0）。
+  /// 小数字（16 / 700 / 1.0）。
   static const numberSmall = TextStyle(
     fontSize: PetTextSize.numberSmall,
     height: PetTextHeight.fixed,

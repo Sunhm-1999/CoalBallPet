@@ -647,7 +647,7 @@ class _RankBadge extends StatelessWidget {
             textScaler: PetType.fixedTextScaler,
             style: TextStyle(
               color: PetColors.onCoral,
-              fontSize: 9,
+              fontSize: PetTextSize.micro,
               height: PetTextHeight.fixed,
               fontWeight: PetTextWeight.heavy,
               fontFamily: PetFonts.sans,

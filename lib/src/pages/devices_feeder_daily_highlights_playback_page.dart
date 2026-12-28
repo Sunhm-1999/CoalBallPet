@@ -630,7 +630,7 @@ class _HighlightPlaybackControlsState
                       widget.soundOn
                           ? LucideIcons.volume2
                           : LucideIcons.volumeX,
-                      size: 22,
+                      size: PetIconSize.small,
                       color: PetColors.onCoral,
                     ),
                   ),
@@ -861,7 +861,7 @@ class _ShareAction extends StatelessWidget {
               children: [
                 const Icon(
                   LucideIcons.share,
-                  size: 18,
+                  size: PetIconSize.small,
                   color: PetColors.onCoral,
                 ),
                 const SizedBox(width: PetSpacing.s1),

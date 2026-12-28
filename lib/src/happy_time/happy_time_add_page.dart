@@ -355,7 +355,7 @@ class _SourceContent extends StatelessWidget {
               messages.cloudSourceNote,
               style: const TextStyle(
                 color: HappyTimeMomentsStyle.inkSecondary,
-                fontSize: 12.5,
+                fontSize: PetTextSize.caption,
                 height: 1.4,
               ),
             ),
@@ -444,7 +444,7 @@ class _SourceTile extends StatelessWidget {
                       dimension: 32,
                       child: Icon(
                         LucideIcons.play,
-                        size: 22,
+                        size: PetIconSize.small,
                         color: MediaViewerColors.viewerText,
                       ),
                     ),
@@ -493,14 +493,14 @@ class _SelectionMark extends StatelessWidget {
           ? number == null
                 ? const Icon(
                     LucideIcons.check,
-                    size: 15,
+                    size: PetIconSize.inline,
                     color: MediaViewerColors.viewerText,
                   )
                 : Text(
                     '$number',
                     style: const TextStyle(
                       color: MediaViewerColors.viewerText,
-                      fontSize: 11,
+                      fontSize: PetTextSize.caption,
                       fontWeight: FontWeight.w700,
                     ),
                   )

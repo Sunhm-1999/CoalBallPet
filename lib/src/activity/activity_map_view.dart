@@ -1003,7 +1003,7 @@ class ActivityMapNotice extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: const Color(0xFF374151),
-            fontSize: compact ? 10 : 12,
+            fontSize: compact ? PetTextSize.micro : PetTextSize.caption,
             fontWeight: PetTextWeight.heavy,
           ),
         ),
@@ -1015,7 +1015,7 @@ class ActivityMapNotice extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: const Color(0xFF4B5563),
-              fontSize: compact ? 8 : 10,
+              fontSize: compact ? PetTextSize.micro : PetTextSize.caption,
               height: PetTextHeight.title,
             ),
           ),
@@ -1075,7 +1075,11 @@ class ActivityMapNotice extends StatelessWidget {
                   ),
                   child: Text(
                     actionLabel,
-                    style: TextStyle(fontSize: compact ? 10 : 12),
+                    style: TextStyle(
+                      fontSize: compact
+                          ? PetTextSize.micro
+                          : PetTextSize.caption,
+                    ),
                   ),
                 ),
               ],

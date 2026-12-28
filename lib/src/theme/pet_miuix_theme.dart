@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 
 import 'pet_tokens.dart';
+import 'pet_typography.dart';
 
 /// 煤球宠物 × Miuix（HyperOS 风格）的全局主题桥。
 ///
@@ -55,49 +56,49 @@ MiuixColors petMiuixColors() {
 MiuixTextStyles petMiuixTextStyles() {
   final base = defaultTextStyles();
   return base.copy(
-    main: const TextStyle(fontSize: 17, height: 1.35),
-    paragraph: const TextStyle(fontSize: 17, height: 1.4),
-    body1: const TextStyle(fontSize: 16, height: 1.5),
-    body2: const TextStyle(fontSize: 14, height: 1.5),
+    main: const TextStyle(fontSize: PetTextSize.section, height: 1.35),
+    paragraph: const TextStyle(fontSize: PetTextSize.bodyLarge, height: 1.4),
+    body1: const TextStyle(fontSize: PetTextSize.bodyLarge, height: 1.5),
+    body2: const TextStyle(fontSize: PetTextSize.body, height: 1.5),
     button: const TextStyle(
-      fontSize: 17,
+      fontSize: PetTextSize.button,
       height: 1.2,
       fontWeight: FontWeight.w600,
     ),
-    footnote1: const TextStyle(fontSize: 13, height: 1.35),
-    footnote2: const TextStyle(fontSize: 11, height: 1.35),
+    footnote1: const TextStyle(fontSize: PetTextSize.label, height: 1.35),
+    footnote2: const TextStyle(fontSize: PetTextSize.caption, height: 1.35),
     headline1: const TextStyle(
-      fontSize: 17,
+      fontSize: PetTextSize.section,
       height: 1.35,
       fontWeight: FontWeight.w600,
     ),
     headline2: const TextStyle(
-      fontSize: 16,
+      fontSize: PetTextSize.cardTitle,
       height: 1.35,
       fontWeight: FontWeight.w600,
     ),
     subtitle: const TextStyle(
-      fontSize: 14,
+      fontSize: PetTextSize.body,
       height: 1.35,
       fontWeight: FontWeight.w600,
     ),
     title1: const TextStyle(
-      fontSize: 32,
+      fontSize: PetTextSize.display,
       height: 1.2,
       fontWeight: FontWeight.w700,
     ),
     title2: const TextStyle(
-      fontSize: 24,
+      fontSize: PetTextSize.page,
       height: 1.2,
       fontWeight: FontWeight.w700,
     ),
     title3: const TextStyle(
-      fontSize: 20,
+      fontSize: PetTextSize.pageTitle,
       height: 1.2,
       fontWeight: FontWeight.w700,
     ),
     title4: const TextStyle(
-      fontSize: 18,
+      fontSize: PetTextSize.section,
       height: 1.25,
       fontWeight: FontWeight.w600,
     ),

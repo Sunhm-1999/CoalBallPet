@@ -233,7 +233,7 @@ class AuthClearButton extends StatelessWidget {
         ),
         icon: const Icon(
           LucideIcons.x,
-          size: 18,
+          size: PetIconSize.small,
           color: PetColors.textTertiary,
         ),
       ),

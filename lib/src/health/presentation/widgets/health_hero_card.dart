@@ -290,7 +290,7 @@ final class _LensButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             child: Icon(
               icon,
-              size: 18,
+              size: PetIconSize.small,
               color: selected ? PetColors.text : PetColors.textTertiary,
             ),
           ),
@@ -992,7 +992,7 @@ final class _PetalLegendColumn extends StatelessWidget {
                       const SizedBox(width: 2),
                       const Icon(
                         LucideIcons.chevronRight,
-                        size: 14,
+                        size: PetIconSize.inline,
                         color: PetColors.textSecondary,
                       ),
                     ],

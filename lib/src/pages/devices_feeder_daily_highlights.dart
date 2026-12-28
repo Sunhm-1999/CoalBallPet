@@ -394,7 +394,11 @@ class _HighlightCoverFallback extends StatelessWidget {
     return const ColoredBox(
       color: PetColors.text,
       child: Center(
-        child: Icon(LucideIcons.video, size: 26, color: Color(0xB3FFFFFF)),
+        child: Icon(
+          LucideIcons.video,
+          size: PetIconSize.base,
+          color: Color(0xB3FFFFFF),
+        ),
       ),
     );
   }

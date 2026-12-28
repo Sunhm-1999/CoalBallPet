@@ -652,7 +652,7 @@ class _NoPetState extends StatelessWidget {
           children: <Widget>[
             const Icon(
               LucideIcons.heartPulse,
-              size: 44,
+              size: PetIconSize.hero,
               color: PetColors.textSecondary,
             ),
             const SizedBox(height: PetSpacing.s4),
@@ -660,7 +660,7 @@ class _NoPetState extends StatelessWidget {
               l10n.healthNoPetTitle,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: PetTextSize.section,
                 fontWeight: FontWeight.w700,
                 color: PetColors.text,
               ),
@@ -670,7 +670,7 @@ class _NoPetState extends StatelessWidget {
               l10n.healthNoPetBody,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: PetTextSize.label,
                 height: 1.5,
                 color: PetColors.textSecondary,
               ),

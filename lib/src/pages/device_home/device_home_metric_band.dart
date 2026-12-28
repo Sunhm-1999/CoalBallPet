@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/health_report_tokens.dart';
+import '../../theme/pet_typography.dart';
 
 /// 设备主页一条三列状态带的单元格数据（v2 同款）。
 final class DeviceHomeMetricData {
@@ -66,7 +67,7 @@ class _MetricCell extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 9.5,
+              fontSize: PetTextSize.micro,
               height: 1.2,
               fontWeight: FontWeight.w600,
               color: HealthReportColors.textSecondary,
@@ -83,7 +84,7 @@ class _MetricCell extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: PetTextSize.numberSmall,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
                     color: HealthReportColors.homeInk,
@@ -95,7 +96,7 @@ class _MetricCell extends StatelessWidget {
                 Text(
                   ' $unit',
                   style: const TextStyle(
-                    fontSize: 9.5,
+                    fontSize: PetTextSize.micro,
                     height: 1.2,
                     fontWeight: FontWeight.w600,
                     color: HealthReportColors.textSecondary,

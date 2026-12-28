@@ -1573,7 +1573,7 @@ class CollarFencePreviewButton extends StatelessWidget {
                 // 9 号小字压在暖白顶栏上：底板是绿的那一支，文字仍用深暖墨
                 // 保证对比（绿色本身在白底上只有约 2.6:1，读不清）。
                 color: PetFlatButtons.secondaryInk,
-                fontSize: 9,
+                fontSize: PetTextSize.micro,
                 height: PetTextHeight.fixed,
                 fontWeight: PetTextWeight.heavy,
               ),

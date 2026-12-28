@@ -2895,37 +2895,37 @@ abstract final class AuthCleanStyle {
   static const agreementText = Color(0xFF8C8C8E);
 
   /// 欢迎页顶部拼贴：与 v2 `welcomeCollageSize` / `.86` 宽度上限同值。
-  static const welcomeCollageSize = 300.0;
+  static const welcomeCollageSize = PetImageSize.hero;
   static const welcomeCollageWidthFactor = 0.86;
   static const welcomeCollageAspectRatio = 1030 / 920;
   static const welcomeTopGap = 56.0;
   static const welcomeCollageGap = 40.0;
 
-  /// v2 欢迎页的「Hello」大字：76 / 800 / 1.0 / -2（`displayLarge`）。
-  static const welcomeHelloSize = 76.0;
+  /// 欢迎页「Hello」：按全局 display 角色 28sp，不再使用 76sp 的超大装饰字。
+  static const welcomeHelloSize = PetType.display;
   static const welcomeHelloLetterSpacing = -2.0;
   static const welcomeHelloWeight = FontWeight.w800;
-  static const welcomeTitleSize = 28.0;
+  static const welcomeTitleSize = PetType.page;
   static const welcomeTitleHeight = 1.3;
   static const welcomeTitleLetterSpacing = -0.4;
-  static const welcomeSummarySize = 16.0;
+  static const welcomeSummarySize = PetType.bodyLarge;
 
   /// 欢迎页按钮：v2 `controlHeightLarge` / `radiusMd`。
   static const welcomeActionHeight = 56.0;
   static const welcomeButtonGap = 12.0;
   static const welcomeBottomGap = 24.0;
 
-  /// 表单页头（2026-12-25 对齐 QQ）：24 号标题 + 16 号说明，都居中。
+  /// 表单页头：18 号标题 + 14 号说明，都居中。
   /// 标题顶在安全区之下 53dp（顶栏动作区 48 + 5）。
-  static const headerTitleSize = 24.0;
-  static const headerSubtitleSize = 16.0;
+  static const headerTitleSize = PetType.pageTitle;
+  static const headerSubtitleSize = PetType.body;
   static const headerTop = 53.0;
   static const headerTitleGap = 8.0;
 
   /// 页头标题 + 副标题之后、表单内容开始的位置（safeTop 之下的偏移）。
-  /// = 页头块 53 + 24×1.2×1.04 + 8 + 16×1.4×1.04，再加 QQ 里说明到表单的
-  /// 约 32dp 留白，最后扣掉表单顶部内边距 24。实际字段顶与 QQ 图对齐。
-  static const headerBottomOffset = 122.5;
+  /// = 页头块 53 + 18×1.2 + 8 + 14×1.4，再加说明到表单的约 32dp 留白，
+  /// 最后扣掉表单顶部内边距 24。
+  static const headerBottomOffset = 110.2;
 
   /// 登录流程里输入框、验证码按钮、主按钮与图标按钮共用的圆角。
   ///
@@ -2948,7 +2948,7 @@ abstract final class AuthCleanStyle {
     ),
   ];
 
-  static const fieldTextSize = 15.0;
+  static const fieldTextSize = 14.0;
   static const fieldTextHeight = 1.4;
   static const fieldVerticalPadding = 16.0;
   static const fieldHorizontalPadding = 18.0;
@@ -2957,17 +2957,14 @@ abstract final class AuthCleanStyle {
   /// 登录按钮贴 QQ 的短高比例（宽高比约 6.6:1），不是输入框同高。
   static const actionHeight = 46.0;
   static const actionRadius = controlRadius;
-  static const actionLabelSize = 16.0;
+  static const actionLabelSize = PetType.mainButton;
 
   static const linkSize = 14.0;
-  static const codeActionSize = 13.0;
+  static const codeActionSize = 12.0;
 
-  /// 协议句字号（全 App 的根 MediaQuery 还会再乘 1.08，实际约 13.7dp）。
+  /// 协议句字号（系统字号缩放之外不再叠全 App 倍率）。
   ///
-  /// 2026-12-25 实测 QQ 原图（1280×2772）：协议句每字步进约 44.9px，按
-  /// 394dp 画布折合约 13.8dp；所附裁片还经过 1.28× 放大，不能按裁片读 px。
-  /// 这里取 12.7，经全 App 1.08 字号倍率后与原图字宽一致。
-  static const termsSize = 12.7;
+  static const termsSize = 12.0;
 
   /// 协议句圆形勾选：未选态为 14dp 细圆环，选中态为同尺寸品牌蓝实心圆 +
   /// 白色勾（QQ 原图选中态，蓝值与 [PetColors.coral] 一致）。
@@ -3038,10 +3035,13 @@ abstract final class MediaViewerColors {
 /// 2026-11-19 起，新代码一律使用 `theme/pet_typography.dart` 的 `PetTypography` 角色表：
 /// 同一个角色一次给全「字号 + 字重 + 行高 + 颜色」，不再在页面里拼 `TextStyle`。
 /// 本类保留是为了让存量页面继续编译；2026-11-19 起取值已与角色表对齐
-/// （`micro`=10、`label`=13、`body`=14、`section`=17），新代码请直接用 `PetTypography`。
+/// （`micro`=10、`label`=12、`body`=14、`section`=16），新代码请直接用 `PetTypography`。
 abstract final class PetType {
-  static const appScale = 1.08;
-  static const fixedScale = 1.04;
+  /// 不再在系统字号缩放之上额外放大；保留常量兼容旧引用。
+  static const appScale = 1.0;
+
+  /// 固定缩放场景直接采用系统基准 1.0，不再叠 1.04。
+  static const fixedScale = 1.0;
   static const fixedTextScaler = TextScaler.linear(fixedScale);
 
   static Widget withFixedTextScaling({
@@ -3054,17 +3054,17 @@ abstract final class PetType {
     );
   }
 
-  static const micro = 10.0; // 非关键图形标记
+  static const micro = 10.0; // 非关键图形标记（全 App 最小字号）
 
   /// 12dp 小圆点里的单字（如补记弹层的 `i`）。
-  static const microTiny = 9.0;
+  static const microTiny = 10.0;
 
   /// 原型返回键的 `‹` 字形大小。
   static const backGlyph = 22.0;
   static const caption = 12.0; // 辅助说明、备注、次要信息
-  static const compactButton = 13.0; // 紧凑操作文字
+  static const compactButton = 12.0; // 紧凑操作文字
   static const mainButton = 14.0; // 主要操作文字
-  static const label = 13.0; // 标签、状态文字、控件文字
+  static const label = 12.0; // 标签、状态文字、控件文字
 
   /// 副标题 / 引导语（空态大标题下的一行说明）。
   ///
@@ -3074,25 +3074,63 @@ abstract final class PetType {
 
   static const body = 14.0; // 默认正文，以及未显式指定字号的普通文字
   static const bodyLarge = 16.0; // 对应卡片标题、较大的正文标题
-  static const section = 17.0; // 对应页面内的分区标题
+  static const section = 16.0; // 对应页面内的分区标题
 
   /// **页面顶栏标题**（带返回键的二级页/详情页）的全 App 统一字号。
   ///
   /// 2026-10-27 用户口径：「统一一下所有页面的页面顶部标题的字体大小，要是适配返回按钮
-  /// 尺寸的」——此前各族各写一档：学业/课程/勋章墙 20、已购权益 20、任务中心 19、
-  /// 知识问答 17、消息中心 16/17、「我的」二级页 16，同一个 42dp 返回键旁边
-  /// 出现五种字重观感。
+  /// 尺寸的」——此前各族各写一档，同一个 42dp 返回键旁边出现多种字重观感。
   ///
-  /// 2026-11-12 用户口径（逐字）：「所有页面顶部居中的标题的大小统一成跟设备设置页面一样
-  /// 的大小」——设备设置页标题是 20，本 token 从 18 调到 **20**；设备族页头
-  /// （`DeviceSettingsAppBar` / `FeederFixedPageShell`）本来就是 20，其它页面用本
-  /// token 即自动对齐。新页面请直接用这一个 token，别再各写 16/17/18/19。
-  static const pageTitle = 20.0;
-  static const page = 24.0; // 页面级标题
+  /// 当前统一 **18sp**（页面标题上限 22sp 内的二级页顶栏档）；设备族页头与其它
+  /// 页面共用本 token，新页面不再各写 16/17/19/20。
+  static const pageTitle = 18.0;
+  static const page = 22.0; // 页面级标题
 
-  /// 收银台 / 大额金额（复刻原型的 36dp 数字）。
-  static const amountLarge = 36.0;
-  static const display = 30.0; // 欢迎页、主视觉等大型标题
+  /// 收银台 / 大额金额（上限 32dp，与普通数值同一上限）。
+  static const amountLarge = 32.0;
+  static const display = 28.0; // 欢迎页、主视觉等大型标题
+}
+
+/// Android 图标标准档位（dp）。
+///
+/// 常规操作图标默认 24dp；行内图标 16–20dp；视觉强调不超过 32dp。
+/// 超过 32dp 的图形应作为插画 / 图片处理，不再当图标使用。
+abstract final class PetIconSize {
+  static const inline = 16.0;
+  static const small = 20.0;
+  static const base = 24.0;
+  static const large = 28.0;
+  static const hero = 32.0;
+}
+
+/// 图标尺寸硬限制。
+abstract final class PetIconLimits {
+  static const min = 14.0;
+  static const max = PetIconSize.hero;
+  static const defaultSize = PetIconSize.base;
+}
+
+/// 图片 / 插画的常用展示档位（dp）与上限。
+abstract final class PetImageSize {
+  static const avatarSmall = 32.0;
+  static const avatar = 40.0;
+  static const avatarLarge = 48.0;
+  static const thumbnail = 56.0;
+  static const card = 72.0;
+  static const illustration = 96.0;
+  static const hero = 240.0;
+}
+
+/// 图片尺寸硬限制。
+abstract final class PetImageLimits {
+  /// 列表 / 卡片内缩略图上限。
+  static const inlineMax = PetImageSize.illustration;
+
+  /// 插画 / 空态主图上限。
+  static const illustrationMax = PetImageSize.hero;
+
+  /// 内容图片宽度不超过可用宽度的 86%（与登录欢迎页封面上限一致）。
+  static const maxWidthFactor = 0.86;
 }
 
 /// 首页「任务中心」入口卡（2026-10-19 方案 2）的几何、色板与动效参数。
@@ -3149,7 +3187,7 @@ abstract final class HomeTaskEntryStyle {
 
   /// 卡头（图标 + 标题）到正文的竖直间距（[PetSpacing.s3]）。
   static const double headerBodyGap = PetSpacing.s3;
-  static const double headlineNumberSize = 28;
+  static const double headlineNumberSize = 24;
   static const double subCoin = 14;
   static const double subCoinGap = PetSpacing.s1;
 
@@ -3482,7 +3520,7 @@ abstract final class HomePetIdentityEntryStyle {
   static const double minVisualHeight = 32.0;
 
   /// 入口文字字号；比通用卡标题小一档，保持右上角入口的轻量感。
-  static const double labelSize = 13.0;
+  static const double labelSize = 12.0;
 
   /// 左侧留白比右侧多，给左下大弧线留出位置，文字不会贴到弧线上。
   static const EdgeInsets padding = EdgeInsets.fromLTRB(20, 8, 15, 8);
@@ -3729,8 +3767,8 @@ abstract final class PetCameraCaptureStyle {
   /// 闪光灯 / 相册两个侧位控件的触控盒边长。
   static const controlSlotSize = 56.0;
 
-  static const flashIconSize = 26.0;
-  static const albumIconSize = 28.0;
+  static const flashIconSize = PetIconSize.base;
+  static const albumIconSize = PetIconSize.large;
 
   /// 白色大快门的触控盒，至少 44dp。
   static const shutterTouchSize = 88.0;
@@ -4097,8 +4135,8 @@ abstract final class PetSizes {
   /// 地图能力关闭占位（`widgets/map_unavailable_placeholder.dart`）的图标笔形：
   /// 整页 / 大卡片用 [mapUnavailableIcon]，小地图卡用 [mapUnavailableIconCompact]；
   /// 可用高度低于 [mapUnavailableCompactHeight] 时只画图标、不画文案。
-  static const mapUnavailableIcon = 34.0;
-  static const mapUnavailableIconCompact = 22.0;
+  static const mapUnavailableIcon = PetIconSize.large;
+  static const mapUnavailableIconCompact = PetIconSize.small;
   static const mapUnavailableCompactHeight = 96.0;
 
   /// 全 App 弹窗关闭键的叉号笔形（槽位固定用 [controlSmall]）。
@@ -34155,13 +34193,13 @@ abstract final class PetAssets {
 abstract final class PetGuideStyle {
   // ——— 首屏 ———
 
-  /// 封面主标题字号（30dp）。
+  /// 封面主标题字号（28dp，全局 display 上限）。
   ///
   /// 为什么是这一档：它是全页唯一的最大字，第一眼只落在它身上；再小（24）会被下面的
   /// 封面插画抢走焦点，再大（34+）在 320dp 窄屏上「新手养宠，先做这四件事」这 11 个字
   /// 就会折行（实测 30dp 恰好一行）。**不塞进 [PetType]**：它是这一页的主视觉档位，
   /// 不是全 App 的字号档。
-  static const heroTitleSize = 30.0;
+  static const heroTitleSize = PetType.display;
 
   /// 首屏主标题 / 副标题之间与到封面卡之间的间距。
   ///
@@ -34210,17 +34248,17 @@ abstract final class PetGuideStyle {
   static const heroCardPadding = EdgeInsets.all(PetSpacing.s4);
 
   /// 顶部模块右侧图标的边长。
-  static const heroIconSize = 80.0;
+  static const heroIconSize = PetImageSize.card;
 
   /// 图标距卡片右边缘的间距（上下方向改为**居中**，不再贴底）。
   ///
   /// 2026-10-20 用户口径：「新手指南页面顶部的模块右边的图标不在卡片上下居中」——
-  /// 原先这枚图标与养宠政策模块一样钉在右下角（右 + 下各取本值），在 128 高的卡里下方
-  /// 只剩 12、上方空出 36，读起来是"图标掉下去了"；现在上下各 `(128 − 80) / 2 = 24`。
+  /// 原先这枚图标与养宠政策模块一样钉在右下角（右 + 下各取本值），在 128 高的卡里
+  /// 下方只剩 12、上方空出 36，读起来是"图标掉下去了"；现在图标 72、上下对称留白。
   static const heroIconInset = PetSpacing.s3;
 
-  /// 顶部模块标题字号（比首屏 30 收一档：卡内要给右侧图标留位置）。
-  static const heroCardTitleSize = 26.0;
+  /// 顶部模块标题字号（比首屏 display 收一档：卡内要给右侧图标留位置）。
+  static const heroCardTitleSize = PetType.page;
 
   /// 标题行高倍数。
   static const heroCardTitleHeight = 1.22;
@@ -34244,7 +34282,7 @@ abstract final class PetGuideStyle {
   ///
   /// 56 而不是章节页的 96：入口卡一行里还要放章名（4 字 / 18dp）+ 两行导语 + 小胶囊，
   /// 插画再大卡高就会把第四张卡挤出首屏。
-  static const entryIconSize = 56.0;
+  static const entryIconSize = PetImageSize.thumbnail;
 
   /// 入口卡插画圆角（≈ 边长 × 0.25，比章节页那枚 96dp 的底座更圆一档：小图要圆才不愣）。
   static const entryIconRadius = 14.0;
@@ -34253,7 +34291,7 @@ abstract final class PetGuideStyle {
   static const entryIconGap = PetSpacing.s3 + 2;
 
   /// 入口卡章名字号（18：比 `PetType.body` 大一档，比 `PetType.section` 小一档）。
-  static const entryTitleSize = 18.0;
+  static const entryTitleSize = PetType.section;
 
   /// 插画到步骤小字（「第一步」）的间距。
   static const entryStepGap = PetSpacing.s1 + 2;
@@ -34308,7 +34346,7 @@ abstract final class PetGuideStyle {
   /// Material 勾的墨迹只占字号约 70% 宽、52% 高：15.4dp 的字号对应约 10.8×8.1dp
   /// 可见墨迹（占 22dp 徽章 49%）。旧值 12dp 的墨迹只有约 8.4×6.3dp（42%），
   /// 是「勾太细太小」的主因。
-  static const quickWinsMarkIconSize = 15.4;
+  static const quickWinsMarkIconSize = PetIconSize.inline;
 
   /// 勾号徽章的**品牌珊瑚落影**（22% 珊瑚 / offset 1.8 / blur 3.4）。
   ///
@@ -34365,7 +34403,7 @@ abstract final class PetGuideStyle {
   /// 章节头图边长（96dp）。取值依据：8 张素材逐档试看的**尺寸下限**——80dp 时
   /// 「猫-行为管理」糊成一团、88dp 临界，96dp 八张全部读得清（对照图见美术侧
   /// `_预览/章节头图-尺寸下限测试.png`）。
-  static const sectionIconSize = 96.0;
+  static const sectionIconSize = PetImageSize.illustration;
 
   /// 章节头图圆角（圆角方，与全 App 图标底座同族比例：约边长 × 0.21）。
   static const sectionIconRadius = 20.0;
@@ -34449,7 +34487,7 @@ abstract final class PetGuideStyle {
   /// 实测（320dp + ts1.0，文字走 [PetType.fixedTextScaler] 1.04）：
   /// 四项文字共约 186dp、三个间距 3×16 = 48、左右栏 40、章号约 34 → **308dp ≤ 320**。
   /// 取 14 时合计约 322dp，第四项会被章号压掉一个字（已出图复现）。
-  static const sectionTabFontSize = 13.0;
+  static const sectionTabFontSize = 12.0;
 
   /// 章名之间的横向间距。
   static const sectionTabGap = 16.0;
@@ -35364,7 +35402,7 @@ abstract final class HappyTimeMomentsStyle {
   // ---------------------------------------------------------------- 排版
   static const navTitleText = TextStyle(
     color: ink,
-    fontSize: 17.5,
+    fontSize: PetType.pageTitle,
     fontWeight: FontWeight.w600,
     height: 1.2,
   );
@@ -35372,18 +35410,22 @@ abstract final class HappyTimeMomentsStyle {
   /// 动态作者昵称（方形头像右侧第一行）。
   static const nameText = TextStyle(
     color: link,
-    fontSize: 16,
+    fontSize: PetType.bodyLarge,
     fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
   /// 动态正文。
-  static const bodyText = TextStyle(color: ink, fontSize: 15.5, height: 1.55);
+  static const bodyText = TextStyle(
+    color: ink,
+    fontSize: PetType.body,
+    height: 1.5,
+  );
 
   /// 时间行（「25分钟前」）。
   static const timeText = TextStyle(
     color: inkSecondary,
-    fontSize: 12.5,
+    fontSize: PetType.caption,
     height: 1.2,
   );
 
@@ -35816,7 +35858,7 @@ abstract final class PetProfileSettingsStyle {
   static const cardRadius = 22.0;
   static const cardFill = Color(0xFFFFFFFF);
 
-  static const sectionLabelSize = 10.5;
+  static const sectionLabelSize = PetType.micro;
   static const sectionLabelSpacing = 0.3;
   static const sectionTopGap = 18.0;
   static const sectionBottomGap = 10.0;
@@ -35827,20 +35869,20 @@ abstract final class PetProfileSettingsStyle {
   static const rowPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
   static const rowPressRadius = 18.0;
 
-  static const iconSize = 36.0;
+  static const iconSize = PetIconSize.hero;
   static const iconRadius = 8.0;
   static const iconGap = 16.0;
 
-  static const titleSize = 14.0;
-  static const subtitleSize = 11.0;
+  static const titleSize = PetType.body;
+  static const subtitleSize = PetType.caption;
   static const subtitleGap = 2.0;
-  static const valueSize = 11.0;
+  static const valueSize = PetType.caption;
   static const valueMaxWidth = 110.0;
   static const rowTrailingGap = 8.0;
   static const chevronHeight = 13.0;
 
   static const dividerHeight = 0.5;
-  static const dividerIndent = 68.0;
+  static const dividerIndent = 64.0;
   static const dividerColor = Color(0xFFEEF0F4);
 
   // ---------------------------------------------------------------- 危险区
@@ -35852,15 +35894,15 @@ abstract final class PetProfileSettingsStyle {
   // ---------------------------------------------------------------- 状态卡
 
   static const heroPadding = EdgeInsets.all(16);
-  static const heroIconSize = 56.0;
+  static const heroIconSize = PetImageSize.thumbnail;
   static const heroGap = 12.0;
-  static const heroTitleSize = 17.0;
-  static const heroBodySize = 11.5;
+  static const heroTitleSize = PetType.section;
+  static const heroBodySize = PetType.caption;
   static const heroBodyGap = 4.0;
 
   static const pillHeight = 22.0;
   static const pillPadding = EdgeInsets.symmetric(horizontal: 8);
-  static const pillFontSize = 10.5;
+  static const pillFontSize = PetType.micro;
   static const pillDotSize = 5.0;
   static const pillDotGap = 4.0;
   static const safeFg = Color(0xFF2C7A57);
@@ -35876,7 +35918,7 @@ abstract final class PetProfileSettingsStyle {
   static const tipFill = Color(0xFFF1F8F3);
   static const tipBorder = Color(0xFFD6EADC);
   static const tipIconSize = 18.0;
-  static const tipTextSize = 10.5;
+  static const tipTextSize = PetType.caption;
 
   // ---------------------------------------------------------------- 图标底色
 
@@ -36208,7 +36250,7 @@ abstract final class SmartFeedingPromptStyle {
     horizontal: 4,
     vertical: 9,
   );
-  static const double tileIconSize = 40;
+  static const double tileIconSize = PetIconSize.hero;
   static const double tileIconToTitle = 5;
 
   // ---------------------------------------------------------------- 底部

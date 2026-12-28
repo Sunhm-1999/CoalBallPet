@@ -790,7 +790,7 @@ class DeviceSettingsBottomActions extends StatelessWidget {
     //
     // 几何沿用原值（整宽 / 50dp 可见高 / 14 号 w800 白字 / 文案与语义标签逐字不变），
     // 唯一几何变化是圆角并入 `PetRadius.control`(16)。共享按钮钉
-    // `PetType.fixedTextScaler`(1.04)，故字号除以 [PetType.fixedScale] 抵消，
+    // `PetType.fixedTextScaler`(1.0)，故字号除以 [PetType.fixedScale] 抵消，
     // 实渲字号与改前的 `deviceTextScaler`(不缩放) 逐像素一致。
     //
     // 原实现走 [DeviceTapTarget]（按下换底的 120ms 过渡、无缩放反馈）：实色覆盖随
@@ -1298,7 +1298,7 @@ class DeviceSettingsDialogButton extends StatelessWidget {
     //
     // 几何沿用原值：可见高 48dp、主行动 14 号 / 次行动 12 号 w800、整宽（父级
     // `Expanded`）；唯一几何变化是圆角并入 `PetRadius.control`(16)。
-    // 共享按钮钉 `PetType.fixedTextScaler`(1.04)，故字号除以 [PetType.fixedScale]
+    // 共享按钮钉 `PetType.fixedTextScaler`(1.0)，故字号除以 [PetType.fixedScale]
     // 抵消，实渲字号与改前的 `deviceTextScaler`(不缩放) 逐像素一致。
     // 原实现走 [DeviceTapTarget]（按下换底、无缩放反馈）⇒ 传 [PetPressFeedback.none]。
     if (emphasized) {

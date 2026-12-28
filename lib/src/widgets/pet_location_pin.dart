@@ -319,7 +319,7 @@ Future<Uint8List?> renderFenceVertexIcon({
 Future<Uint8List?> renderFenceNameTextIcon({
   required String name,
   required double pixelRatio,
-  double fontSize = 8,
+  double fontSize = PetTextSize.micro,
   Color textColor = const Color(0xFF000000),
 }) async {
   const horizontalPadding = 8.0;

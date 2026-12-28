@@ -70,10 +70,10 @@ class _PetFoodDetailPageState extends ConsumerState<PetFoodDetailPage> {
 
   /// 大卡高度里留给文字的预算：食物名那一行 + 上下内边距。
   ///
-  /// 实测：名称 22dp × 行高 1.25 × 固定字号缩放 [PetType.fixedScale]（1.04）≈ **28.6dp**，
+  /// 实测：名称 22dp × 行高 1.25 × 固定字号缩放 [PetType.fixedScale]（1.0）= **27.5dp**，
   /// 再加名称下方 [PetSpacing.s4]（16）= **44.6dp**。原先写 44 正好差 0.6dp，
   /// 卡里的 `Column` 因此每张都报一次 `BOTTOM OVERFLOWED BY 0.6 PIXELS`（用户反馈：
-  /// 「食物详情页的食物名称那里，显示错误」——就是那条黄黑溢出条）。取 48，留 3.4dp 余量，
+  /// 「食物详情页的食物名称那里，显示错误」——就是那条黄黑溢出条）。取 48，留 4.5dp 余量，
   /// 字体回退换字面时也不会再顶出来。
   static const double _cardTextBudget = 48;
 
