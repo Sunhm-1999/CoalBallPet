@@ -1,5 +1,4 @@
 import '../config/app_config.dart';
-import '../data/pet_hair_color.dart';
 import 'first_use_repository.dart';
 
 final class FirstUseMessageCatalog {
@@ -39,9 +38,6 @@ final class FirstUseMessageCatalog {
   /// 默认宠物昵称：新建档时输入框的预填值（用户可改，不是落库值）。
   String get defaultPetName => _english ? 'Furball' : '毛球';
 
-  /// 默认设备名：设备命名页输入框的预填值（用户可改）。
-  String get defaultDeviceName => _english ? 'Furball Smart Feeder' : '毛球智能喂食器';
-
   /// 宠物年龄：`new_user_picker_widgets.petAgeText`。
   String petAge(int years, int months) =>
       _english ? '${years}y ${months}m' : '$years岁$months个月';
@@ -75,17 +71,72 @@ final class FirstUseMessageCatalog {
       _english ? 'Create pet profile' : '创建宠物档案';
   String get petProfileTitle => _english ? 'Pet profile' : '宠物档案';
 
-  // —— 添加宠物向导：类型 / 品种 / 庆祝页 ——
-  String get petTypeSelectTitle => _english ? 'Choose pet type' : '选择您的宠物类型';
+  // —— 添加爱宠首屏：身份 / 名字 / 月龄 ——
+  String get addPetTitle => _english ? 'Add a pet' : '添加爱宠';
+  String get addPetTagline =>
+      _english ? 'Watch them grow, step by step' : '见证它的每一次长大';
+  String get petIdentityField => _english ? 'Who is it?' : '它的身份';
   String get petTypeSelectRequired =>
       _english ? 'Choose a pet type first' : '请先选择宠物类型';
-  String get petTypeCatOptionLabel => _english ? 'Cat' : '猫猫';
-  String get petTypeDogOptionLabel => _english ? 'Dog' : '狗狗';
+  String get petTypeCatOptionLabel => _english ? 'Cat' : '喵星人';
+  String get petTypeDogOptionLabel => _english ? 'Dog' : '汪星人';
+  String get petNameQuestion => _english ? "What's its name?" : '它叫什么';
+  String get petNameHint => _english ? 'Tell me its cute name' : '快告诉我它可爱的名字';
+  String get petAgeQuestion => _english ? 'How old is it?' : '它多大了';
+  String get petAgeThreeMonthsOption => _english ? '3 months' : '3个月';
+  String get petAgeSixMonthsOption => _english ? '6 months' : '6个月';
+  String get petAgeForgottenOption => _english ? 'Not sure' : '忘记了';
+  String get petAgeCustomHint => _english ? 'Enter months' : '手填月龄';
+  String get petAgeMonthsUnit => _english ? 'months' : '个月';
+  String get petAgeInvalidHint =>
+      _english ? 'Enter a number greater than 0' : '请输入大于 0 的月数';
+  String get petAgeSelectRequired =>
+      _english ? 'Choose its age first' : '请选择它多大了';
+  String get creatingPetAction => _english ? 'Adding…' : '正在添加…';
+
+  // —— 添加完成后的欢迎吊牌 ——
+  String get petWelcomeHello => _english ? 'Hi~' : 'Hi～';
+  String get petWelcomeHeadline =>
+      _english ? 'Welcome to CoalBall Pet' : '欢迎加入煤球宠物';
+  String get petWelcomeCompleteHint => _english
+      ? 'Complete the profile for tailored care and a pet ID'
+      : '完善获得精准服务和宠物身份证';
+  String petWelcomeContinueAction(int steps) =>
+      _english ? 'Complete profile ($steps steps)' : '继续完善（只需$steps步）';
+  String get petWelcomeLaterAction => _english ? 'Maybe later' : '稍候完善';
+  String get petWelcomeIncompleteStamp => _english ? 'Incomplete' : '未完善';
+  String get petWelcomeNameLabel => _english ? 'Name' : '名字';
+  String get petWelcomePhotoLabel => _english ? 'Photo' : '照片';
+  String get petWelcomeSexLabel => _english ? 'Gender' : '性别';
+  String get petWelcomeBreedLabel => _english ? 'Breed' : '品种';
+  String get petWelcomeBirthdayLabel => _english ? 'Birthday' : '生日';
+  String get petWelcomeAgeLabel => _english ? 'Age' : '年龄';
+  String get petWelcomeIssueDateLabel => _english ? 'Issued' : '签发日期';
+  String get petWelcomeUploadedValue => _english ? 'Uploaded' : '已上传';
+  String petAgeMonthsLabel(int months) => _english ? '$months mo' : '$months个月';
+
+  // —— 继续完善资料（品种 → 性别 → 生日 → 体重 → 头像）——
+  String get petProfileCompletionTitle =>
+      _english ? 'Complete profile' : '继续完善';
+  String petProfileCompletionStep(int current, int total, String label) =>
+      _english
+      ? 'Step $current of $total · $label'
+      : '第 $current 步 / 共 $total 步 · $label';
+  String get petProfileCompletionFinishAction =>
+      _english ? 'Finish profile' : '完成完善';
+  String get petProfileCompletionSaved =>
+      _english ? 'Profile complete' : '资料已经完善';
+  String get petProfileCompletionBirthdayRequired =>
+      _english ? 'Choose a birthday first' : '请选择出生日期';
+  String get petProfileCompletionWeightRequired =>
+      _english ? 'Choose a weight first' : '请选择体重';
+  String get petProfileCompletionAvatarRequired =>
+      _english ? 'Add a profile photo first' : '请先添加头像';
+
+  // —— 添加宠物向导：品种 / 庆祝页 ——
   String get petBreedSelectRequired =>
       _english ? 'Choose a breed first' : '请先选择品种';
   String get nextStepAction => _english ? 'Next' : '下一步';
-  String get photoRecognitionAction =>
-      _english ? 'Identify with a photo' : '拍照识别';
 
   String get backToPetTypeSemantic =>
       _english ? 'Back to pet type selection' : '返回选择宠物类型';
@@ -136,69 +187,11 @@ final class FirstUseMessageCatalog {
   /// 体重选择弹层的标题。
   String get petWeightPickerTitle => _english ? 'Select weight' : '选择体重';
 
-  // —— 识别建议：年龄阶段 / 毛色（`photo_recognition` 响应字段）——
-  //
-  // 年龄阶段下发**中文文案**（`年幼` / `成年` / `无法判断`）；毛色是「机器码
-  // `hairColorCode` + 后端解析好的中文文案 `hairColor`」两个字段。展示口径：
-  // · 年龄阶段：用中文原文当 key 查本地化映射，**查不到就原样显示中文**；缺失
-  //   （老版本服务端 / `null` / 空串）显示「未知」；
-  // · 毛色：优先用 `hairColorCode` 查本地化表（`data/pet_hair_color.dart`），
-  //   **查不到就回退服务端 `hairColor`**——服务端未来加颜色时不崩、不断言、不空白；
-  //   缺失 / `99`（无法判断）时**没有毛色**：建档页「毛色」整行不显示（用户口径
-  //   2026-10-19，毛色是不可手改的固定值，留空行没有意义），不再用「未知」占位。
-  String get petAgeStageField => _english ? 'Age stage' : '年龄阶段';
+  /// 「毛色」行的标签：取值来自所选品种在目录里自带的颜色。
   String get petHairColorField => _english ? 'Coat color' : '毛色';
-  String get petAgeStagePickerTitle => _english ? 'Select age stage' : '选择年龄阶段';
 
-  /// 识别建议缺失时的占位文案（不是落库值，只用于展示）。
-  String get petSuggestionUnknown => _english ? 'Unknown' : '未知';
-
-  /// 年龄阶段的档位**落点**：服务端下发的中文原文，跨语言都不翻译。
+  /// 历史品种目录的年龄档关键词（`data/pet_breed_catalog.dart` 的旧兼容逻辑使用）。
   static const String petAgeStageYoungWire = '年幼';
-  static const String petAgeStageAdultWire = '成年';
-
-  /// 「无法判断」：这次**没判断出**年龄，**不是一个档位**（表单留空让用户自己选）。
-  static const String petAgeStageUnknownWire = '无法判断';
-
-  static const List<String> _petAgeStageWireValues = <String>[
-    petAgeStageYoungWire,
-    petAgeStageAdultWire,
-  ];
-
-  /// 年龄阶段可选项（picker 用）：`年幼` / `成年`，值就是服务端下发的原文。
-  ///
-  /// **不含 `无法判断`**：它表示「没有建议」，不是一个可选档位。
-  List<String> get petAgeStageOptions => _petAgeStageWireValues;
-
-  /// 表单预填口径的年龄阶段：`无法判断` / 缺失 / 空串一律 `null`（表单留空，不显示成档位），
-  /// 其余取值原样保留（服务端未来新增档位不丢值、不崩）。
-  String? petAgeStageSuggestion(String? value) {
-    final raw = value?.trim() ?? '';
-    if (raw.isEmpty || raw == petAgeStageUnknownWire) return null;
-    return raw;
-  }
-
-  /// 年龄阶段展示名：命中本地化映射按当前语言给名，**没命中原样返回中文**。
-  String petAgeStageLabel(String? value) {
-    final raw = value?.trim() ?? '';
-    return switch (raw) {
-      '' => petSuggestionUnknown,
-      petAgeStageYoungWire => _english ? 'Young' : petAgeStageYoungWire,
-      petAgeStageAdultWire => _english ? 'Adult' : petAgeStageAdultWire,
-      _ => raw,
-    };
-  }
-
-  /// 毛色的展示文案（**只读**）：优先用机器码 `hairColorCode` 查本地化表，**命中不到就回退**
-  /// 服务端下发的 `hairColor`（4 位双色码、未来新增颜色都走这条路，不自己拼中文）。
-  ///
-  /// `99`（无法判断）与缺失一律返回**空串** = 没有毛色：建档页据此**整行不显示**，
-  /// 也不把「无法判断」当成一个颜色。
-  String petHairColorSuggestion({String? code, String? serverText}) {
-    if (petHairColorIsUnspecified(code: code, text: serverText)) return '';
-    return petHairColorLabelForCode(code, language) ??
-        (serverText?.trim() ?? '');
-  }
 
   /// 性别选择器的读屏分组标签（`widgets/pet_gender.dart`）；中文逐字保留
   /// 「宠物性别」（与 [petGenderField] 的「性别」不是同一句）。
@@ -229,10 +222,6 @@ final class FirstUseMessageCatalog {
   String get chooseFromAlbum => _english ? 'Choose from album' : '从相册选择';
   String get choosePetPhotoSemantic =>
       _english ? 'Choose a pet photo from album' : '从相册选择宠物照片';
-  String get recognizingPetTitle => _english ? 'Maoqiu is scanning' : '毛小球正在识别';
-  String get recognizingPetSubtitle =>
-      _english ? 'Reading your pet details' : '正在识别宠物信息';
-
   // —— 头像来源弹层 ——
   String get setPetAvatarTitle => _english ? 'Set pet photo' : '设置宠物头像';
   String get takePhotoAction => _english ? 'Take a photo' : '拍摄照片';
@@ -291,7 +280,7 @@ final class FirstUseMessageCatalog {
   /// 右上角余额胶囊的读屏语义。
   ///
   /// 2026-11-23 起这枚胶囊（无宠物首页 / 注册引导高亮同一枚）点开的是「我的毛球」
-  /// （毛球明细），不再是铲屎官中心，语义随之对齐。
+  /// （毛球明细），语义随之对齐。
   String pointsEntrySemantic(String balance) => _english
       ? 'Open My Furballs, Furball balance $balance'
       : '进入我的毛球，毛球余额 $balance';
@@ -311,15 +300,12 @@ final class FirstUseMessageCatalog {
 
   // —— 注册引导浮层（新账号首次进入） ——
   String get mascotGreeting => _english ? "Hi, I'm Meiqiu" : '你好，我是煤球';
-  String get registrationIntro => _english
-      ? "Add your pet first — I'll help you care for them."
-      : '先添加宠物，我来帮你更好地照顾它。';
   String get onboardingIntro => _english
       ? "Two quick steps and I'll help you care for them."
       : '先完成两件小事，我来帮你更好地照顾它。';
   String get createPetAction => _english ? 'Create a pet' : '创建宠物';
   String get createPetActionSubtitle =>
-      _english ? 'Snap a photo to build a new pet profile' : '拍照识别并建立新的宠物档案';
+      _english ? 'Set up a new pet profile' : '建立新的宠物档案';
   String get addSharedPetAction => _english ? 'Add a shared pet' : '添加分享宠物';
   String get addSharedPetActionSubtitle =>
       _english ? 'Scan a share QR code to join a pet' : '扫描分享二维码加入宠物';
@@ -336,9 +322,6 @@ final class FirstUseMessageCatalog {
   // 折成三行；而「可用于激活设备能力 / 解锁更多功能」这件事**卡片下面三行能力项
   // 已经逐条列出**（云回看 / 设备 AI / 增值功能），正文再复述一遍纯属重复。现收成
   // 一句、只留「恭喜 + 毛球能干什么」，手动换行一并去掉（宽度够就自然排一行）。
-  String get registrationGiftBody => _english
-      ? 'Congrats on your sign-up gift! Use Furballs to unlock the perks below.'
-      : '恭喜获得注册礼！毛球可用于解锁以下能力。';
   String get gotItAction => _english ? 'Got it' : '我知道了';
   String get continueAction => _english ? 'Continue' : '继续';
   String get understoodAction => _english ? 'Got it' : '知道了';
@@ -362,9 +345,8 @@ final class FirstUseMessageCatalog {
   String get stepCreatePetTitle => _english ? 'Create a pet profile' : '创建宠物档案';
   String stepPetWaitingSubtitle(String name) =>
       _english ? '$name is waiting for you in the house' : '$name已经在小屋里等你';
-  String get stepCreatePetSubtitle => _english
-      ? 'AI detects the breed — just add a name and age'
-      : 'AI 自动识别品种，填写昵称、年龄等';
+  String get stepCreatePetSubtitle =>
+      _english ? 'Pick a breed, then add a name and age' : '选择品种，再填写昵称、年龄等';
   String get stepDeviceBoundTitle => _english ? 'Device connected' : '设备已绑定';
   String get stepAddDeviceTitle => _english ? 'Add a device' : '添加设备';
   String get stepDeviceConnectedSubtitle =>
@@ -400,9 +382,9 @@ final class FirstUseMessageCatalog {
   String get deviceStageConnectingTitle => _english ? 'Connecting' : '设备连接';
   String get deviceStageConnectingSubtitle =>
       _english ? 'Setting up a link to your Furball device' : '正在为毛球的设备建立连接';
-  String get deviceStageNamingTitle => _english ? 'Name your device' : '命名设备';
+  String get deviceStageNamingTitle => _english ? 'Device added' : '添加完成';
   String get deviceStageNamingSubtitle =>
-      _english ? 'Give it a name you will remember' : '为设备设置一个好记的名称';
+      _english ? 'The device is connected' : '设备已连接';
   String get deviceStagePhoneQrButton => _english ? 'Device scanned' : '设备已扫码';
   String get wifiConfigDoneAction => _english ? 'Done' : '配置完成';
 
@@ -471,9 +453,8 @@ final class FirstUseMessageCatalog {
   String get connectionProgressSemantic =>
       _english ? 'Device connection progress' : '设备连接进度';
   String get deviceAddedTitle => _english ? 'Device added' : '设备已添加';
-  String get giveDeviceNameHint =>
-      _english ? 'Give your device an easy name' : '为设备设置一个好记的名称';
-  String get deviceNameField => _english ? 'Device name' : '设备名称';
+  String get deviceSetupFinishHint =>
+      _english ? 'The device is connected' : '设备已连接';
   String get doneAction => _english ? 'Done' : '完成';
   String get addingAction => _english ? 'Adding…' : '正在添加…';
   String get deviceAddSuccess => _english ? 'Device added' : '添加设备成功';
@@ -523,19 +504,6 @@ final class FirstUseMessageCatalog {
   String get scanLicenseFirst => _english
       ? 'Scan the device QR code to get its ID first'
       : '请先扫描设备二维码获取设备识别码';
-  String get enterDeviceName =>
-      _english ? 'Give the device a name first' : '请为设备填写名称';
-  String get deviceNameLength =>
-      _english ? 'Device name must be 1-10 characters' : '设备名称需为 1-10 个字符';
-
-  /// 设备名称命中内容安全词表（2026-11-17 新增）。
-  ///
-  /// 与 `DeviceMessageCatalog.deviceNameSensitive` 是同一句：首次设备设置流程用的是
-  /// 本目录，配网起名用的是设备目录。判定口径共用 `data/content_safety.dart` 的
-  /// `shortNameContainsSensitive`，服务端 `device_rpc` 独立判定。
-  String get deviceNameSensitive => _english
-      ? 'That name contains blocked words. Please pick another one'
-      : '设备名称包含敏感词，请重新填写';
   String get licenseCopied => _english ? 'Device ID copied' : '已复制设备识别码';
   String get deviceAlreadyInList =>
       _english ? 'This device is already in your device list' : '设备已在你的设备列表中';
@@ -999,14 +967,6 @@ final class FirstUseMessageCatalog {
       _english ? 'This pet already has 10 caregivers' : '这只宠物已有 10 名分享成员',
     FirstUseFailureKind.idempotencyConflict =>
       _english ? 'The operation conflicted. Try again' : '操作冲突，请重试',
-    FirstUseFailureKind.photoRecognitionInProgress =>
-      _english
-          ? 'Photo recognition is still in progress. Try again later'
-          : '照片识别仍在进行，请稍后重试',
-    FirstUseFailureKind.photoNotRecognized =>
-      _english
-          ? 'No pet was recognized. Try another photo or fill it in manually'
-          : '未识别到宠物，请重新拍摄或手动填写',
     FirstUseFailureKind.rateLimited =>
       _english ? 'Too many requests. Try again later' : '操作过于频繁，请稍后再试',
     FirstUseFailureKind.timeout =>

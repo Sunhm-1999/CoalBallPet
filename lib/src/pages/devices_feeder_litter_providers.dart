@@ -10,16 +10,6 @@ final class FeederUiControllerNotifier extends Notifier<FeederUiState> {
   FeederUiState build() =>
       FeederUiState(language: ref.watch(appConfigProvider).language);
 
-  void syncDeviceName(String name) {
-    if (name.isEmpty || name == state.deviceName) return;
-    state = state.copyWith(deviceName: name);
-  }
-
-  void saveDeviceName(String next) {
-    if (next.isEmpty) return;
-    state = state.copyWith(deviceName: next);
-  }
-
   void completeFeed(int portions) {
     final grams = portions * 5;
     final now = DateTime.now();
@@ -138,16 +128,6 @@ final class LitterUiControllerNotifier extends Notifier<LitterUiState> {
   @override
   LitterUiState build() =>
       LitterUiState(language: ref.watch(appConfigProvider).language);
-
-  void syncDeviceName(String name) {
-    if (name.isEmpty || name == state.deviceName) return;
-    state = state.copyWith(deviceName: name);
-  }
-
-  void saveDeviceName(String next) {
-    if (next.isEmpty) return;
-    state = state.copyWith(deviceName: next);
-  }
 
   void toggleCleaningPlan(String id) {
     state = state.copyWith(

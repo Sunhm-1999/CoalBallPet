@@ -1,7 +1,7 @@
 // 设备页共享类型：枚举、扩展与功能请求模型。
 //
 // 国际化口径（2026-10，SPEC §1.3「值不翻译」）：
-//   * [CameraQuality.label]、[CameraCardBorderStyle.label]/`subtitle`、
+//   * [CameraQuality.label]、
 //     [DeviceKindDetails.name]、[DeviceKindDetails.listActions] /
 //     `detailActions` / `detailTabs` / `detailSection` 里的中文都是**值**——
 //     它们被 `switch`/`case`、`==`、`DeviceFeatureKind.fromLabel`、路由与
@@ -13,6 +13,7 @@
 
 import '../config/app_config.dart';
 import '../device/device_models.dart';
+import '../device/device_product_names.dart';
 import '../device/device_repository.dart';
 import '../data/camera_feed_mock_data.dart';
 import 'devices_common_constants.dart';
@@ -65,56 +66,6 @@ const double deviceCardActionRadius = 14;
 const double deviceCardActionInset = 14;
 const double deviceCardActionGap = 8;
 
-/// 摄像头卡片边框样式（用户可自选，全局生效）。
-///
-/// `auto` 下已开通全能 AI 的摄像头自动切换为 [techGlow]（升级流光），
-/// 未开通保持 [classic]；其余为手动固定样式。
-enum CameraCardBorderStyle {
-  auto('自动', 'AI 开启自动升级流光', 'Auto', 'Tech glow turns on with AI'),
-  classic('经典暖白', '现有暖白描边', 'Classic', 'The current warm white border'),
-  techGlow('升级流光', '珊瑚蜜糖渐变 + 光晕', 'Tech glow', 'Coral honey gradient + glow'),
-  honeyGradient(
-    '蜜糖渐变',
-    '蜜糖暖金渐变描边',
-    'Honey gradient',
-    'Honey gold gradient border',
-  ),
-  softFeather(
-    '羽化柔边',
-    '边缘柔和融入背景',
-    'Soft feather',
-    'Soft edges that fade into the card',
-  );
-
-  const CameraCardBorderStyle(
-    this.label,
-    this.subtitle,
-    this.englishLabel,
-    this.englishSubtitle,
-  );
-
-  /// 样式名（同时用于读屏标签）。**值不是文案**：持久化键用的是 `Enum.name`
-  /// （如 `honeyGradient`），这里的中文只参与展示。
-  final String label;
-
-  /// 样式说明。**值不是文案**，展示见 [displaySubtitle]。
-  final String subtitle;
-
-  /// 英文样式名。
-  final String englishLabel;
-
-  /// 英文样式说明。
-  final String englishSubtitle;
-
-  /// 样式选择弹层里的样式名：按语言取。
-  String displayLabel(AppLanguage language) =>
-      language == AppLanguage.english ? englishLabel : label;
-
-  /// 样式选择弹层里的说明：按语言取。
-  String displaySubtitle(AppLanguage language) =>
-      language == AppLanguage.english ? englishSubtitle : subtitle;
-}
-
 extension DeviceKindDetails on DeviceKind {
   String get id => switch (this) {
     DeviceKind.camera => 'camera',
@@ -124,30 +75,24 @@ extension DeviceKindDetails on DeviceKind {
     DeviceKind.water => 'water',
   };
 
-  String get name => switch (this) {
-    DeviceKind.camera => '毛球摄像机',
-    DeviceKind.feeder => '毛球宠物喂食器',
-    DeviceKind.litter => '毛球宠物猫砂盆',
-    DeviceKind.collar => '毛球项圈',
-    DeviceKind.water => '毛球宠物饮水机',
+  /// 对应的领域设备类型（用于官方产品名字典）。
+  DeviceType get domainType => switch (this) {
+    DeviceKind.camera => DeviceType.camera,
+    DeviceKind.feeder => DeviceType.feeder,
+    DeviceKind.litter => DeviceType.litterBox,
+    DeviceKind.collar => DeviceType.collar,
+    DeviceKind.water => DeviceType.waterFountain,
   };
 
-  /// 设备种类的英文展示名。
-  String get englishName => switch (this) {
-    DeviceKind.camera => 'Furball Camera',
-    DeviceKind.feeder => 'Furball Pet Feeder',
-    DeviceKind.litter => 'Furball Litter Box',
-    DeviceKind.collar => 'Furball Collar',
-    DeviceKind.water => 'Furball Water Fountain',
-  };
+  /// 官方产品名（中文）。设备不再支持自定义名称，展示统一取官方产品名。
+  String get name => deviceProductName(domainType, AppLanguage.chinese);
 
-  /// 设备种类的展示名：按语言取。
-  ///
-  /// [name] 同时被当作「未绑定设备时的兜底设备名」（`devices_water_pages` /
-  /// `devices_camera_pages` 的 `_committedDeviceName`），所以它保持中文不动；
-  /// 展示位改用本方法。
+  /// 官方产品名的英文展示。
+  String get englishName => deviceProductName(domainType, AppLanguage.english);
+
+  /// 官方产品名：按语言取。
   String displayName(AppLanguage language) =>
-      language == AppLanguage.english ? englishName : name;
+      deviceProductName(domainType, language);
 
   /// 卡片总高 = 上下各 1dp 描边内衬 + 顶部信息区 + 中部内容 + 底部动作区。
   ///

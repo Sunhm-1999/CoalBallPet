@@ -57,15 +57,6 @@ abstract final class PetColors {
   /// 长按菜单上的图标 / 文字色（暖白，压在 [voiceActionMenuSurface] 上）。
   static const voiceActionMenuInk = Color(0xFFF3F4F6);
 
-  /// **形象库列表选中行的嵌入底**（用户口径 2026-10-30：专属形象整页的宠物形象列表
-  /// 「增加一些列表的质感，UI 样式更好看一些」）。
-  ///
-  /// 与 [peach]（全 App「高亮 / 选中块」的通用底）的分工：这一张库卡的一行里同时坐着
-  /// 「选中底 + 珊瑚头像环 + 珊瑚对勾」三件东西，通用底压在这里会跟珊瑚对勾抢亮度、
-  /// 整行读成「被涂色的一格表格」；这一档是它朝卡面 [surface] 收回来的浅珊瑚，
-  /// 选中行因此读成「一枚嵌在列表里的浅色药丸」，对勾与头像环才是主角。
-  static const lookRowSelectedFill = Color(0xFFF2F8FF);
-
   /// 「备忘录」纸面：用户口径 2026-09-17 要求**纯白**——
   /// 这张纸不要暖奶白、不要粉色底与粉色装订线，就是一页白纸。
   static const memoPaper = Color(0xFFFFFFFF);
@@ -559,7 +550,7 @@ abstract final class PetColors {
   static const taskSkinAction = coral;
   static const taskSkinActionPressed = coralPressed;
 
-  /// 分签（每天小事 / 日常护理 / 动作学习）的**玻璃轨道**：未选中项坐在这条半透明
+  /// 分签的**玻璃轨道**：未选中项坐在这条半透明
   /// 系统灰底衬上。
   ///
   /// 底衬必须比选中的胶囊暗一档，胶囊才浮得出来——所以轨道取 iOS 系统灰 `#767680`
@@ -715,18 +706,6 @@ abstract final class PetColors {
   /// 与 [coralLine] 不同：珊瑚描边是标签 / 虚线框用的，这枚橙底状态胶囊取更浅的
   /// 暖橙边，压在白卡与珊瑚柔底上都不抢字。
   static const careWarnLine = Color(0xFFFDE68A);
-
-  /// 「日常护理 · 奖励条」的暖橙面与字色（2026-12-03）。
-  ///
-  /// 用户口径：奖励条要「暖橙面 + 白胶囊领取」，压在白卡列表上方、不抢珊瑚分签。
-  /// 面是两档暖白橙（[careRewardStripStart] → [careRewardStripEnd]），描边沿用
-  /// [careWarnLine]；主字 [careRewardInk] 压 [taskSkinRewardSoft] 约 4.96:1，
-  /// 副字 [careRewardSubInk] 约 5.26:1，都过 WCAG AA 的小字 4.5:1。
-  static const careRewardStripStart = Color(0xFFF8FAFC);
-  static const careRewardStripEnd = Color(0xFFF2F8FF);
-  static const careRewardInk = Color(0xFFB4460A);
-  static const careRewardSubInk = Color(0xFF8A5A3A);
-  static const careRewardChipBorder = Color(0xFFBDDAFC);
 
   /// 护理分签页脚「做过啦？补记一次」的字色：压 [taskSkinCanvas] 约 5.67:1。
   static const careFooterInk = Color(0xFFA8432C);
@@ -1066,6 +1045,22 @@ abstract final class PetColors {
   static const warning = Color(0xFFB45309);
   static const danger = Color(0xFFDC2626);
 
+  /// 设备主页电池组件：高 / 中 / 低电量配色（参考图绿系，白字可读优先）。
+  static const batteryHigh = Color(0xFF0E9F78);
+  static const batteryMedium = Color(0xFFD97706);
+  static const batteryLow = Color(0xFFE5484D);
+
+  /// 设备主页电池组件：电量未知时的灰色电池。
+  static const batteryUnknown = Color(0xFF6B7280);
+
+  /// 设备主页电池组件：充电闪电（参考图近黑色）。
+  static const batteryBolt = Color(0xFF0A0C10);
+
+  /// 设备主页信号图标：在线（品牌蓝）、未点亮档位轨道、离线灰。
+  static const deviceSignalOnline = Color(0xFF1978E4);
+  static const deviceSignalTrack = Color(0xFFD5DAE1);
+  static const deviceSignalOffline = Color(0xFF6B7280);
+
   /// 毛球明细 / 账单类页面右栏的**收入绿**（`+` 读数）。
   ///
   /// 2026-10-29 用户口径（逐字）：「现在的绿色有点太浅了」——[success]（`#668A6C`）是
@@ -1101,20 +1096,6 @@ abstract final class PetColors {
 
   /// [infoSoft] 的 1dp 描边。
   static const infoLine = Color(0xFFBDDAFC);
-
-  // ——— 专属形象进阶版 Pro（2026-10-19 方案） ———
-  //
-  // Pro 是「基础版之上的加购档」，在暖白 / 珊瑚的主色体系里必须**一眼分得开**，
-  // 又不能和主行动珊瑚抢：所以取暖金（金 = 进阶 / 权益），只用于 Pro 胶囊、
-  // 卡片描边、进阶动作小胶囊与续份说明；主 CTA 仍然是珊瑚。
-  //
-  // [proInk] 压 [proSurface] 实测约 5.9:1（10~14dp 小字可读），压白底约 6.4:1；
-  // 它不用于大面积填充，避免整屏变成"金色促销页"。
-  static const proInk = Color(0xFF135DB3);
-  static const proSurface = Color(0xFFF8FAFC);
-  static const proSurfaceStrong = Color(0xFFFFEAC7);
-  static const proBorder = Color(0xFFE7C48C);
-  static const proChip = Color(0xFFF7DCA8);
 
   /// 模态弹层的**遮罩色**：与 Flutter `showDialog` 的默认遮罩 `Colors.black54` **同一个值**。
   ///
@@ -1241,149 +1222,6 @@ abstract final class PetColors {
   static const likeHeart = Color(0xFF4397F7);
   static const likeHeartSoft = Color(0xFFFAAB94);
 
-  /// 毛球小屋家园「挂在墙上的项圈」的挂钩（挂钩钉帽 + 钉杆）：暖灰金属色，只服务
-  /// `lib/src/pages/pet_room_home_tab.dart` 的 `_WallCollarPegPainter`。
-  ///
-  /// 用户口径（2026-10-12）：家园**不再**把项圈戴在宠物脖子上（原来那条程序绘制的
-  /// 陶土红皮质带身 + 金铃 `roomCollarLeather*` / `roomCollarBell*` 随之下线），
-  /// 改为像其它设备一样挂在墙面——项圈本体直接用现成设备素材
-  /// `assets/pet_room/device/collar.png`，程序只补这枚挂钩与墙面挂盘，所以配色取
-  /// 低饱和暖灰，不与素材里那条珊瑚红项圈抢主体。
-  static const roomCollarHook = Color(0xFFB9A79B);
-  static const roomCollarHookDeep = Color(0xFF8C7A6E);
-  static const roomCollarHookGlint = Color(0xFFFFF6EC);
-
-  /// 挂件投在墙面 / 盘面上的柔影（墙上落影浅、压在盘面上的项圈投影深）。
-  static const roomCollarShadow = Color(0x230F172A);
-  static const roomCollarCastShadow = Color(0x596B4A33);
-
-  /// 毛球小屋家园墙面项圈挂件的**木质圆挂盘**：与背景素材里那三枚墙面挂饰
-  /// （云朵 / 骨头 / 星星）同一套木色 —— 外圈木质圆环 + 深木描边 + 奶白盘面，
-  /// 只服务 `lib/src/pages/pet_room_home_tab.dart` 的 `_WallCollarPlaquePainter`。
-  ///
-  /// 用户口径（2026-10-13）：项圈挂件要读得出「挂在墙上」——项圈本体挂在一枚
-  /// 木钉上、木钉钉在这块圆挂盘上，挂盘与背景自带的三枚挂饰同一套语言。
-  static const roomWallPlaqueRimLight = Color(0xFFE0A868);
-  static const roomWallPlaqueRimDeep = Color(0xFFB87A3B);
-  static const roomWallPlaqueOutline = Color(0xFF8A5626);
-  static const roomWallPlaqueFace = Color(0xFFF9ECD8);
-  static const roomWallPlaqueFaceShade = Color(0xFFE8CDA6);
-
-  /// 木环左上受光的那道高光弧（半透明白，压在木色上只提明度）。
-  static const roomWallPlaqueGlint = Color(0x59FFFFFF);
-
-  /// 宠物比赛的金档名次色与庆典装饰色（来源：宠物比赛美术调色板）。
-  ///
-  /// 银 / 铜两档名次色随 2026-09-18 徽章改用需求方成品素材下线（冠亚季军盘面
-  /// 现在是三张素材，见 `widgets/pet_contest_widgets.dart` 的 `_rankBadgeAssets`）；
-  /// 金档仍用于冠军卡面描边、获奖卡与名字前的小皇冠。
-  static const contestRankGold = Color(0xFF7DB6F7);
-  static const contestRankGoldDeep = Color(0xFF4397F7);
-  static const contestPodiumGlow = Color(0xFFF6FAFF);
-  static const contestRibbonRed = Color(0xFFDF5435);
-  static const contestConfetti1 = likeHeart;
-  static const contestConfetti2 = honey;
-  static const contestConfetti3 = sage;
-  static const contestConfetti4 = sky;
-
-  /// 「去领奖」主按钮（榜单结果卡与「我的参赛」卡底共用）：亮金→深金渐变之上
-  /// 叠一层顶部糖果高光与奶油白柔边，让它从同样偏浅金的获奖卡片底色里"浮"出来。
-  /// 独立成组，保持领奖主行动的强调层级。
-  static const contestClaimGloss = Color(0x59FFFFFF);
-  static const contestClaimGlossEnd = Color(0x00FFFFFF);
-  static const contestClaimRim = Color(0x66FFFFFF);
-
-  /// 「萌力人气榜」分区（2026-09-18 美化，需求方给出参考图）：分区标题的爪印与
-  /// 爱心点缀、格卡的名次色外框共用这一组暖色（徽章本身已改用需求方提供的
-  /// 成品素材，见 `contest_rank_*.png`）。
-  ///
-  /// 名次四档描边：金（复用 [contestRankGold] / [contestRankGoldDeep]）、
-  /// 银蓝、蜜桃、浅粉（4 名起）。参考图里第 2 名是偏冷的银蓝、第 3 名是暖蜜桃，
-  /// 与名次色里的银/铜不同，因此单独出这两族的亮/深两档。
-  static const contestBoardPawToe = Color(0xFFDF5435);
-  static const contestBoardPawPad = Color(0xFF8B5A3C);
-  static const contestBoardHeart = Color(0xFFF2A96A);
-  static const contestBoardRimSilver = Color(0xFFC3D2E6);
-  static const contestBoardRimSilverDeep = Color(0xFFA3B9D6);
-  static const contestBoardRimPeach = Color(0xFFF2AC8C);
-  static const contestBoardRimPeachDeep = Color(0xFFE28F6C);
-  static const contestBoardRimSoft = Color(0xFFF8D6D2);
-
-  /// 格卡柔影（原为组件内字面量，随卡面改版收敛成 token）。
-  static const contestBoardCardShadow = Color(0x0E0F172A);
-
-  /// 擂台大厅卡面（2026-09-17 按需求方参考图美化）：轮播大图与赛事格卡外圈都套
-  /// 一圈 **2dp 粉桃描边**「裱框」（描边内侧不垫衬边，避免描边与内容之间出现
-  /// 一条白），与「萌力人气榜」格卡同一族「裱框」语言。
-  static const contestHallCardRimStart = Color(0xFFFBD3CE);
-  static const contestHallCardRimEnd = Color(0xFFEEA390);
-  static const contestHallCardShadow = Color(0x24996951);
-
-  /// 图卡左上角的「比赛」徽标（2026-09-17 按需求方参考图改蓝底）：擂台大厅的
-  /// 轮播大图与赛事格卡共用同一枚徽标，参考图里它是**亮青蓝 → 品牌蓝**的胶囊
-  /// （不是随底图明暗变化的深玻璃），压白描边 + 白字。
-  static const contestCardBadgeStart = Color(0xFF3D9CF5);
-  static const contestCardBadgeEnd = Color(0xFF0372DC);
-
-  /// 「人气 / 最新」筛选胶囊选中档的柔影：珊瑚色低透明，只把渐变胶囊从米白
-  /// 页底上托起一点点（比主行动按钮的 `PetShadows.action` 小一档，别做成浮块）。
-  static const contestBoardTagShadow = Color(0x2E4397F7);
-
-  /// 比赛详情页阶段时间轴：暖白玻璃底、珊瑚进度轨道与当前节点光晕。
-  static const contestTimelineStart = Color(0xFFFFFFFF);
-  static const contestTimelineEnd = Color(0xFFFFEFE5);
-  static const contestTimelineBorder = Color(0xFFF4D8CA);
-  static const contestTimelineShadow = Color(0x1FC77B51);
-  static const contestTimelineTrack = Color(0xFFEEDFD7);
-  static const contestTimelineProgressStart = Color(0xFF7DB6F7);
-  static const contestTimelineProgressEnd = Color(0xFF4397F7);
-  static const contestTimelineNodeBorder = Color(0xFFE5CFC3);
-  static const contestTimelineGlow = Color(0x554397F7);
-  static const contestTimelinePawActive = Color(0xFF5DA4F5);
-  static const contestTimelinePawIdle = Color(0xFFB99B8B);
-  static const contestTimelineNodeStart = Color(0xFFBDDAFC);
-  static const contestTimelineNodeEnd = Color(0xFF4397F7);
-  static const contestTimelineNodeComplete = Color(0xFF5DA4F5);
-  static const contestTimelineNodeFuture = Color(0xFFF5F8FC);
-  static const contestTimelineRibbonHighlight = Color(0x80FFF4C9);
-  static const contestTimelineMedalRim = Color(0x8CFFFFFF);
-  static const contestTimelineMedalCore = Color(0x33FFFFFF);
-  static const contestTimelineMedalFutureCore = Color(0x66FFFFFF);
-  static const contestTimelineMedalFuturePaw = Color(0xFFB99B8B);
-  static const contestTimelineMedalFutureShadow = Color(0x0F6B4A3B);
-  static const contestTimelineRibbonSpark = Color(0xFFFFF4C9);
-  static const contestTimelineRibbonSparkRim = Color(0x99FFFFFF);
-
-  /// 比赛详情页时间线「阶段名」下方的状态胶囊（需求方 2026-09-18 参考图）：
-  /// 胶囊 = 一枚圆盘图标 + 文案，三档配色都取自参考图实测值。
-  ///
-  /// - 已完成：薄荷绿底 #D9F4D5 + 绿盘 #33A067（白对勾）+ 深绿字 #1B8A50；
-  /// - 进行中（倒计时）：玫红底 #FD577C + 白盘（玫红指针）+ 白字；
-  /// - 未开始：雾蓝灰底 #E4E7ED + 蓝灰盘 #9DAAC0（白指针）+ 蓝灰字 #74839D。
-  ///
-  /// 三档的胶囊底都是**实色**（不是把主题色压到 16% 透明度）：参考图里绿底/蓝灰底
-  /// 比主题色淡化后的结果更亮更饱和，算下来对不上任何现有 token 的 alpha 混合。
-  static const contestPhasePillDoneFill = Color(0xFFD9F4D5);
-  static const contestPhasePillDoneAccent = Color(0xFF33A067);
-  static const contestPhasePillDoneText = Color(0xFF1B8A50);
-  static const contestPhasePillCurrentFill = Color(0xFFFD577C);
-  static const contestPhasePillPendingFill = Color(0xFFE4E7ED);
-  static const contestPhasePillPendingAccent = Color(0xFF9DAAC0);
-  static const contestPhasePillPendingText = Color(0xFF74839D);
-
-  /// 比赛详情页时间线**下方**的独立「奖品」模块（需求方 2026-09-18 参考图）：
-  /// 暖奶白卡片（比上面的时间线卡更黄、更淡，参考图实测 ≈ #FEF9EE）+ 浅杏描边，
-  /// 卡内是「左侧奖品插画 + 中间奖品标题 + 右侧查看奖品按钮」。
-  static const contestPrizeModuleStart = Color(0xFFFFFDF6);
-  static const contestPrizeModuleEnd = Color(0xFFFFF3E0);
-  static const contestPrizeModuleBorder = Color(0xFFF3DEC1);
-  static const contestPrizeModuleShadow = Color(0x1FCB9A62);
-
-  /// 「奖品」标题（深棕）与「多名次奖品一览」副标题（暖灰棕），
-  /// 取自参考图同名文字的主色（#5F3428 / #8C635B）。
-  static const contestPrizeModuleTitle = Color(0xFF5F3428);
-  static const contestPrizeModuleSubtitle = Color(0xFF8C635B);
-
   /// 毛球小屋宠物卡底部装备栏收起/展开控件：半透明白圆角底（与卡片内
   /// 设置/墙纸小按钮同族视觉）、白色描边/顶部高光、浅暖棕投影与珊瑚图标。
   static const cardActionSurface = Color(0xE6FFFFFF);
@@ -1392,20 +1230,6 @@ abstract final class PetColors {
   static const cardActionShadow = Color(0x100F172A);
   static const cardActionIcon = Color(0xFF4397F7);
 
-  /// 动作胶囊与弹层沿用的奶油白描边。
-  static const enterRoomRim = Color(0xF2FFFFFF);
-
-  /// 首页「进入小屋」入口。
-  ///
-  /// 用户口径（2026-10-08 红圈批注：顶栏「+」/毛球余额/「进入小屋」三处改用 App
-  /// 强调色）：这枚入口已从「奶油白次入口」改成**珊瑚实色玻璃胶囊**
-  /// （材质见 `PetAccentCapsuleFace`，文案与门图标用 [onCoral]），
-  /// 因为它是宠物卡里唯一的进去动作。以下三个 token 因此**不再有引用点**，
-  /// 只作为「奶油白次入口」的历史口径保留，下次清理主题时一并删除。
-  static const enterRoomSurface = surface;
-  static const enterRoomBorder = Color(0xFFE6D9CD);
-  static const enterRoomForeground = moodPillText;
-
   /// 首页顶栏「毛球余额」胶囊的**历史底色**（2026-10-14 A2「白瓷胶囊」口径后不再引用）。
   ///
   /// 2026-10-08 红圈批注给的是「淡珊瑚底 + 深珊瑚数字」（余额是状态读数不是行动，
@@ -1413,7 +1237,7 @@ abstract final class PetColors {
   /// 这块淡珊瑚底的相对亮度只有 **0.897**，而它底下的首页画布 [canvas]（`#FFF7F2`）
   /// 是 **0.942**——胶囊比背景还暗 5%，读成「凹进画布的一小块粉」，没有实体感。
   /// 换成比画布亮一档的 [pointsCapsuleSurface] 之后，实体感由明度差承担。
-  /// 这两个 token 与 [enterRoomSurface] 同处理：保留为历史口径，下次清理主题时一并删除。
+  /// 这两个 token 保留为历史口径，下次清理主题时一并删除。
   static const pointsChipFill = Color(0xFFFFF0ED);
   static const pointsChipBorder = Color(0xFFFFD9D3);
 
@@ -1740,66 +1564,6 @@ abstract final class PetColors {
   /// 任务中心入口：清单 + 对勾图形与同族徽标底座。
   static const homeEntryTasksDeep = Color(0xFF4397F7);
   static const homeEntryTasksSoft = Color(0xFFDAEBFE);
-
-  /// 满铺照片「图卡」的压图配色：整卡铺满一张实拍底图，文字与胶囊压在图上的
-  /// 深色蒙层里。
-  ///
-  /// 使用方：首页比赛入口卡（`widgets/home_feature_grid.dart` 的
-  /// `_ContestEntryCard`）与比赛页的图卡胶囊／行动胶囊
-  /// （`widgets/pet_contest_widgets.dart`）。首页功能宫格改版时这一族一度只剩
-  /// 比赛相关调用方，token 组随宫格重构被删过一版，此处按原值恢复，保证已合并
-  /// 的调用方能编译且视觉与改版前一致。
-  ///
-  /// 蒙层从全透明走到暖近黑：色相跟页底的暖色系同族（不用纯黑），避免在米白
-  /// 页底与暖色底图之间读作一块脏色；文字因此不依赖底图的明暗。上沿保持全透明，
-  /// 主体（宠物）落在卡片中上部时不会被雾化吃掉。
-  static const homeEntryScrimClear = Color(0x00000000);
-  static const homeEntryScrimMid = Color(0x5E0F172A);
-  static const homeEntryScrimThick = Color(0xA50F172A);
-
-  /// 图卡上的文字与图形：底图明暗不可控，一律纯白，再压一层文字暗影
-  /// （[homeEntryImageTextShadow]）保住对比度。
-  static const homeEntryOnImage = Color(0xFFFFFFFF);
-
-  /// 压在照片上的标题文字暗影：纯黑低透明度，只负责把白字从亮底图上「托」起来。
-  static const homeEntryImageTextShadow = Color(0x99000000);
-
-  /// 左上角标签胶囊：深色玻璃底 + 一圈极淡白边 + 白字。
-  ///
-  /// 参考版式的标签是浅色胶囊压深字，但底图整体偏亮（草坪、白墙、暖光），浅色
-  /// 胶囊上压白字对比度不够，因此反向取「深玻璃 + 白字」。
-  static const homeEntryTagFill = Color(0x380F172A);
-  static const homeEntryTagRim = Color(0x33FFFFFF);
-
-  /// 主卡行动胶囊：白玻璃底 + 白字，压在蒙层上（热区仍是整张主卡）。
-  static const homeEntryActionFill = Color(0x3DFFFFFF);
-  static const homeEntryActionRim = Color(0x59FFFFFF);
-
-  /// 比赛入口卡的参赛宠物头像：白色细边与暖黑柔影，让小头像从照片底图中
-  /// 独立出来，同时保持与整张照片卡的玻璃胶囊语言一致。
-  static const homeEntryContestAvatarRim = Color(0xE6FFFFFF);
-  static const homeEntryContestAvatarShadow = Color(0x66000000);
-  static const homeEntryContestAvatarGlass = Color(0x2EFFFFFF);
-  static const homeEntryContestAvatarGlassHighlight = Color(0x66FFFFFF);
-
-  /// 比赛入口卡副标题的弱化白字：保留照片氛围，不抢主标题和 CTA 的注意力。
-  static const homeEntryContestSubtext = Color(0xD9FFFFFF);
-
-  /// 首页赛事文案扫光的暖金强调色，保持与赛事徽标/CTA 同族。
-  static const homeEntryContestTextGlow = Color(0xFFBDDAFC);
-
-  /// 比赛入口卡的庆典高光：用暖金制造“正在发生的大事”氛围，叠在照片
-  /// 上时保持轻盈，不改变原图主体的可见度。
-  static const homeEntryContestGlow = Color(0x667DB6F7);
-  static const homeEntryContestGlowSoft = Color(0x24F6FAFF);
-
-  static const homeEntryContestBadgeStart = Color(0xE67DB6F7);
-  static const homeEntryContestBadgeEnd = Color(0xD94397F7);
-  static const homeEntryContestBadgeText = Color(0xFF135DB3);
-  static const homeEntryContestCtaStart = Color(0xFFBDDAFC);
-  static const homeEntryContestCtaEnd = Color(0xFF5DA4F5);
-  static const homeEntryContestCtaText = Color(0xFF135DB3);
-  static const homeEntryContestCtaShadow = Color(0x665B2D1D);
 
   /// 入口图形徽标（`HomeEntryGlyph`）浅色底座上的玻璃质感：左上斜向高光 +
   /// 右下同族淡色 + 一圈亮边（浅色底座的入口图形共用）。
@@ -2805,52 +2569,6 @@ abstract final class PetColors {
   /// 贴着圆环那一圈的光晕色（比圆环再浅半档，铺得更开、更淡，只负责「柔」）。
   static const tapRippleHalo = Color(0xFFFAC0A1);
 
-  // ---------- 铲屎官中心（会员等级页，2026-10-16 参考图口径）----------
-  //
-  // 用户口径（附「快手 · 成长中心」截图）：铲屎官中心按这张等级页重做一版——
-  // 底色从**随档位整屏变暖**改成统一的**薰衣草冷调渐变**，内容改用**纯白圆角卡**承载，
-  // 档位身份（青铜→钻石）由**等级徽章 / 进度轴节点 / 权益图标底色**承担，不再靠整屏换色。
-  //
-  // 渐变三段取自参考图从上到下「淡紫 → 近白 → 冷白」的走向；卡片与文字色按参考图的
-  // 白卡 + 灰字拆成 token（AGENTS §51：新样式不再在组件里散落硬编码色值）。
-
-  /// 等级页底色渐变（顶 / 中 / 底）。
-  static const membershipPageTop = Color(0xFFE2E5FA);
-  static const membershipPageMid = Color(0xFFEFF1FD);
-  static const membershipPageBottom = Color(0xFFFAFBFF);
-
-  /// 盖在渐变底上的柔光（顶中一圈偏白、底部一圈偏冷紫），只做体积感。
-  static const membershipPageGlowWarm = Color(0x99FFFFFF);
-  static const membershipPageGlowCool = Color(0x8CC9CFF6);
-
-  /// 内容卡：纯白面 + 冷调投影 + 极淡描边。
-  static const membershipCard = Color(0xFFFFFFFF);
-  static const membershipCardBorder = Color(0xFFEFF0FA);
-  static const membershipCardShadow = Color(0x1A5B62A8);
-
-  /// 卡内文字：主标题墨 / 次要灰 / 分隔线。
-  static const membershipTitleInk = Color(0xFF2B2C43);
-  static const membershipMutedInk = Color(0xFF8A8FA8);
-
-  /// 卡内的分隔线。
-  ///
-  /// 2026-10-20 加深一档（`#EDEFF7` → `#E2E5F0`）：用户反馈卡里那条横线「看不清」，
-  /// 原值压在白卡面（`membershipCard #FFFFFF`）上对比只有约 1.05:1。
-  static const membershipDivider = Color(0xFFE2E5F0);
-
-  /// 等级进度轴的未到达段**不再有固定色**：2026-10-20 起整条轨道都由当前等级的
-  /// 主题色（`_tierVisual(..).accent`）派生渐变（用户口径：「那个线的颜色应该跟当时的
-  /// 等级的主题色一样，最好还是渐变的」），原先的 `membershipTrackIdle` /
-  /// `membershipNodeIdle` 两个 token 随之删除。
-
-  /// 权益图标底（淡紫圆角底 + 更淡的一圈描边）。
-  static const membershipIconChip = Color(0xFFEFF1FE);
-  static const membershipIconChipBorder = Color(0xFFDDE1FB);
-
-  /// 压在渐变底上的玻璃胶囊（毛球读数、档位 Tab 未选中态）。
-  static const membershipGlass = Color(0xB3FFFFFF);
-  static const membershipGlassStrong = Color(0xF2FFFFFF);
-
   // ---------- 「记数据」（步数 / 饮食 / 饮水 / 睡眠）四色 ----------
   //
   // 用户口径 2026-11-25：在 App 右侧增加一枚类似华为运动健康「记数据」的浮动按钮，
@@ -3133,6 +2851,35 @@ abstract final class PetImageLimits {
   static const maxWidthFactor = 0.86;
 }
 
+/// 设备主页顶部「产品大图 + 信息组」的几何尺寸。
+///
+/// 2026-12-28 用户口径：信号图标与电池组件统一 `20px` 高；电池胶囊与
+/// 「经典电量条」方案的电芯等长（`1.62 × 高度`）。
+abstract final class DeviceHomeStageMetrics {
+  /// 信息组（官方产品名 / 在线状态 / 信号 / 电池）与产品大图之间的间距。
+  static const double infoGap = 14;
+
+  /// 产品大图区域高度的比例与上下限：随可用宽度弹性放大，窄屏不挤、宽屏不裁。
+  static const double imageHeightFactor = 0.46;
+  static const double imageMinHeight = 136;
+  static const double imageMaxHeight = 208;
+
+  /// 状态行内各项（在线状态 / 信号 / 电池）的间距。
+  static const double statusGap = 10;
+  static const double statusWrapGap = 6;
+
+  /// 在线状态点与状态文字之间的间距。
+  static const double statusDotGap = 6;
+}
+
+/// 信号图标与电池组件的几何 —— 2026-12-28 用户口径「用 20px 就行了」。
+abstract final class DeviceStatusMetrics {
+  static const double iconHeight = 20;
+
+  /// 电池胶囊宽度 = 高度 × 1.62（与参考稿方案 C 的电芯等长）。
+  static const double batteryWidthFactor = 1.62;
+}
+
 /// 首页「任务中心」入口卡（2026-10-19 方案 2）的几何、色板与动效参数。
 ///
 /// 卡面**不露任务明细**：只回答「今天还差几件 / 做完能领多少」。所有色值、字号、
@@ -3203,8 +2950,7 @@ abstract final class HomeTaskEntryStyle {
 
   /// 进度条轨道：浅桃色，与卡面暖调同族（沿用旧进度环的轨道色）。
   ///
-  /// 条高 8dp、满圆角、满进度不转绿，都由共享组件 `PetSchoolProgressBar` 的既有口径
-  /// 给出（填色也由调用方传入），这里只留颜色，不另立第二套进度条几何。
+  /// 条高 8dp、满圆角、满进度不转绿；这里只留颜色，不另立第二套进度条几何。
   static const Color barTrack = Color(0xFFDAEBFE);
 
   /// 进度条填充：品牌珊瑚实色（与全 App 主进度条同一支）。
@@ -3603,103 +3349,6 @@ abstract final class PetFonts {
   static const brandTitle = sans;
 }
 
-/// 复刻原型（390pt HTML）用的**精确字号**表。
-///
-/// 任务 / 护理两条线里大量 7–12.5px 的角标与辅助文字，`PetType` 的最小档 11 会把
-/// 卡片撑高、比例走样；这一组逐字取 HTML 的 `--t-micro` / 9 / 9.5 / 10 / 12.5 等值，
-/// **只给这两条复刻线用**，不改全 App 的 `PetType` 口径。
-abstract final class FlowType {
-  static const badge = 7.0;
-  static const badgeHalf = 7.5;
-  static const tiny = 8.0;
-  static const tinyHalf = 8.5;
-  static const micro = 9.0;
-  static const smallHalf = 9.5;
-  static const small = 10.0;
-  static const body = 11.0;
-  static const bodyLarge = 12.0;
-  static const cardTitle = 12.5;
-  static const label = 13.0;
-  static const title = 14.0;
-  static const amount = 15.0;
-  static const price = 16.0;
-  static const heading = 17.0;
-
-  /// 护理笔记标题（原型 `.note-hook` 的 18 / 900 / 1.4）。
-  static const headingLarge = 18.0;
-  static const section = 20.0;
-  static const page = 24.0;
-
-  /// 预约成功那枚 54dp 绿勾里的 `✓`（原型 `.big-check` 的 27 / 900）。
-  static const successGlyph = 27.0;
-  static const amountLarge = 36.0;
-}
-
-/// 「每日必做 · 记录与全勤」这一屏的**精确字号**（逐字取
-/// `产出文件/每日必做-记录与全勤-演示.html`）。
-///
-/// 工程通用档没有 18.5 / 22.5 / 13.2 / 21 / 18 / 33 / 13.5 / 10.5 这些值，就近取值
-/// 会让这一屏与原型差 0.5–3 号；这一组只服务这一屏，不扩散到其它页面（§51）。
-abstract final class PetDailyType {
-  /// 页头标题 / 副标题（HTML `.appbar-copy h1 / p`）。
-  static const headerTitle = 19.0;
-  static const headerSubtitle = 9.5;
-
-  /// 分签文字（HTML `.tab`）。
-  static const tab = 10.5;
-
-  /// 今日进度卡：主标题 / 中间数字（HTML `.hero-copy h2` / `h2 b`）。
-  static const heroTitle = 18.5;
-  static const heroNumber = 22.0;
-
-  /// 今日进度卡右侧那圈环里的 `0/6`：分子 / 分母（HTML `.ring b` / `.ring span`）。
-  ///
-  /// 2026-10-27 用户口径：「每日必做，0/5 那个数值大小太小了」——原来是
-  /// `FlowType.amount`(15) / `FlowType.tiny`(8)，在 55dp 的环里明显偏小；
-  /// 现在分子 19、分母 11，环本身同时放大到 60（见 `_DailyRing`）。
-  static const ringValue = 19.0;
-  static const ringTotal = 11.0;
-
-  /// 任务卡标题 / 行尾动作（HTML `.task-row h3` / `.task-cta`）。
-  static const cardTitle = 13.2;
-  static const cardCta = 10.5;
-
-  /// 全勤卡：标题 / 副文案（HTML `.done-copy h2` / `.done-sub`）。
-  static const doneTitle = 22.5;
-  static const doneSubtitle = 11.5;
-
-  /// 记录弹层：问题句 / 预设数字 / 步进数字 / 主按钮（HTML `.sheet h2` / `.preset b` /
-  /// `.amount b` / `.cta-main`）。
-  static const sheetQuestion = 21.0;
-  static const presetNumber = 18.0;
-  static const sheetAmount = 33.0;
-  static const sheetUnit = 10.5;
-  static const sheetCta = 13.5;
-
-  /// 步进器中间「数字 + 单位」整组的**光学上移量**（dp）。
-  ///
-  /// 用户口径 2026-10-30（逐字）：「这个 5 分钟，和左右的加减号，没有在一个水平线」。
-  ///
-  /// 数字是 [sheetAmount]（33）× 1.04 = 34.32dp 的单行文本、`height: 1`。Noto Sans SC
-  /// 的 hhea 竖直度量是 ascent 1.16em / descent 0.288em，height override 时引擎按
-  /// **半个行距**分摊（行盒 1.0em → 基线落在 0.936em 处），而「5」的墨迹只到基线上
-  /// 0.726em、基线下 0.013em：墨迹中心因此比行盒中心低
-  /// `(1.16 − 0.288) / 2 − (0.726 − 0.013) / 2 = 0.0795em ≈ 2.7dp`；再叠上两侧
-  /// 37dp 珊瑚键的 3D 底座（面片 33dp，面片中心比行盒中心还高 2dp），数字肉眼读起来
-  /// 就比两颗键低约 **4.7dp**（2x 截图像素实测 9px ≈ 4.4dp）。
-  ///
-  /// 行盒本身已经由 `CrossAxisAlignment.center` 摆在行正中，所以这里只抬**墨迹**：
-  /// 数值不参与布局，行高、按钮位置、上下气口一概不动（`_AmountStepper` 里用
-  /// `Transform.translate` 消费，与「喂食 / 清理」圆钮那 2.5dp 光学居中同一手法）。
-  static const sheetAmountOpticalLift = 4.5;
-
-  /// 仪式弹窗：标题 / 本项字 / 金句（HTML `.ceremony-card h2` / `.cer-item-label` /
-  /// `.cer-quote`）。
-  static const ceremonyTitle = 21.0;
-  static const ceremonyItem = 9.5;
-  static const ceremonyQuote = 10.5;
-}
-
 abstract final class PetSpacing {
   static const s1 = 4.0;
   static const s2 = 8.0;
@@ -3744,8 +3393,8 @@ abstract final class PetRadius {
   static const toast = 16.0;
   static const card = 16.0;
 
-  /// 爱心档案入口 / 毛球运动健康卡的圆角。
-  static const cardLarge = 20.0;
+  /// 历史命名兼容：卡片圆角已统一为 [card]，不再保留大卡圆角档位。
+  static const cardLarge = card;
 
   /// 快乐时光卡的满铺照片圆角。
   static const cardPhoto = 20.0;
@@ -3803,67 +3452,6 @@ abstract final class PetCameraCaptureStyle {
   /// 识别中遮罩上的转圈直径 / 线宽。
   static const recognizingSpinnerSize = 34.0;
   static const recognizingStrokeWidth = 3.0;
-}
-
-/// 「日常护理 · 奖励条 / 领取胶囊 / 奖励弹层 / 补记页脚」的几何（2026-12-03）。
-///
-/// AGENTS §51：这些数值只在这里出现一次。奖励条与第一张护理卡之间固定 12dp
-/// （[CareRewardStripStyle.gapToRows]），比卡与卡之间的 8dp 大一档，把「奖励状态层」
-/// 和「护理内容层」分开。
-abstract final class CareRewardStripStyle {
-  static const height = 56.0;
-  static const radius = PetRadius.control;
-  static const borderWidth = 1.0;
-  static const padding = EdgeInsets.symmetric(horizontal: PetSpacing.s3);
-  static const iconSize = 28.0;
-
-  /// 左图标与文字列之间的间距。
-  static const gap = 10.0;
-
-  /// 主文案与副文案之间的竖向间隙。
-  static const textGap = 2.0;
-
-  static const chipHeight = 30.0;
-  static const chipPadding = EdgeInsets.symmetric(horizontal: 10);
-  static const chipBorderWidth = 1.0;
-  static const chipGap = 2.0;
-  static const chipMinWidth = 56.0;
-  static const chevronSize = 12.0;
-  static const claimedBorderAlpha = 0.32;
-  static const busySize = 12.0;
-  static const busyStrokeWidth = 1.6;
-
-  /// 奖励条与下方第一张护理卡之间的间距（卡片之间是 8dp）。
-  static const gapToRows = PetSpacing.s3;
-}
-
-/// 护理分签页脚「做过啦？补记一次」的几何（2026-12-03）。
-abstract final class CareFooterActionStyle {
-  static const height = 46.0;
-  static const borderWidth = 1.0;
-  static const chevronSize = 12.0;
-  static const gap = 2.0;
-}
-
-/// 「日常护理 · 奖励弹层」的几何（2026-12-03）。
-abstract final class CareRewardSheetStyle {
-  static const maxHeightFactor = 0.8;
-  static const contentPadding = EdgeInsets.fromLTRB(
-    PetSpacing.s5,
-    PetSpacing.s6,
-    PetSpacing.s5,
-    PetSpacing.s4,
-  );
-  static const rowMinHeight = 56.0;
-  static const rowGap = PetSpacing.s2;
-  static const rowPadding = EdgeInsets.all(PetSpacing.s3);
-  static const rowRadius = PetRadius.sm;
-  static const artSize = 40.0;
-  static const artRadius = PetRadius.xs;
-  static const titleGap = 2.0;
-  static const closeInset = PetSpacing.s3;
-  static const enterDuration = Duration(milliseconds: 420);
-  static const exitDuration = Duration(milliseconds: 180);
 }
 
 /// 专属形象「全屏生成过程」页那条**横向进度条**的几何与配色。
@@ -4083,32 +3671,6 @@ abstract final class PetWelcomeJellyStyle {
   ];
 }
 
-/// 暖渐变卡面的**边框高光**（用户口径 2026-10-23 第二轮：照毛球小屋宠物卡边框那份实现）。
-///
-/// 舞台卡（`PetGeneratingLookCard`）与 7 个动作格（`PetSpineActionPreviewGrid`）共用
-/// `PetCardGloss`：高光边 / 内缘乳白厚度带 / 四角高光晕三个剖面全部取
-/// [PetColors.homePetCardRimHighlight] 一组（与毛球小屋宠物卡逐项同值），绘制实现是
-/// 全 App 唯一的 `HomeLiquidGlassRim`（`home_pet_card_window.dart` 的
-/// `HomePetCardWindowFrame` 用的也是它）。
-///
-/// 这里只登记**扩散半径**这一档差异：宠物卡是 340dp 宽的大卡，`HomeLiquidGlassRim` 的
-/// 默认 12dp 厚度带只占 3.5%；动作格只有 78~100dp，照搬会把整格糊成一圈白。舞台卡
-/// 沿用默认档（12 / 5），动作格取下面这组按卡宽收小的值。
-abstract final class PetCardGlossStyle {
-  /// 动作格让开卡面描边的内缩（dp）：普通 1dp / 选中 2dp。
-  ///
-  /// 高光边画在描边**内侧**（与宠物卡「轮廓在外、光边在内」同一层序）：不内缩的话
-  /// 1.5dp 的白线会盖住选中那格 2dp 的珊瑚描边。
-  static const tileBorderInset = 1.0;
-  static const tileSelectedBorderInset = 2.0;
-
-  /// 动作格内缘厚度带的扩散半径（dp）：宠物卡 12dp 的一半。
-  static const tileInnerSpread = 6.0;
-
-  /// 动作格四角高光晕的扩散半径（dp）：宠物卡 5dp 按同名比例收一档。
-  static const tileCornerBloomSpread = 3.0;
-}
-
 /// 宽屏（折叠屏展开 / iPad / 分屏窗口）下的版式 token。
 ///
 /// 背景：iPhone Duo（苹果首款折叠屏 iPhone）内屏实测 viewport 为 **951 × 669 pt**，
@@ -4145,15 +3707,6 @@ abstract final class PetSizes {
   /// 右缘贴弹层内容留白、与标题垂直居中（用户口径 2026-10-29：
   /// 「所有的弹窗关闭按钮，大小统一，位置统一」）。
   static const dialogCloseGlyph = 18.0;
-
-  /// **专属形象整页 · 舞台卡片右上角玻璃方钮**的图标笔形（可见面片用
-  /// [controlSmall] 40dp，触控区仍是 [touchTarget] 44dp）。
-  ///
-  /// 用户口径 2026-11-13（附截图）：「这两个按钮有点大，稍微缩小一些」——
-  /// 面片 44 → 40、图标 20 → 18，与全 App「44 触控 / 更小可见面片」同一条口径
-  /// （`PetGlassIconButton` 的 44 / 42 / 20 是同一套写法）。只有这一处用，不并入
-  /// [dialogCloseGlyph]（那一枚专指弹窗关闭的叉号）。
-  static const stageGlassIcon = 18.0;
 
   /// 全 App 页面顶栏内容行高（不含状态栏）：标题在这一行内**垂直居中**，
   /// 到顶边 / 底边的间距一致。一级 Tab、二级页、任务页族共用这一档。
@@ -4226,14 +3779,6 @@ abstract final class PetSizes {
   static const dockedBottomNavigationClearance = 66.0;
 
   static const bottomNavigation = 74.0;
-  static const contestTimelineNode = 28.0;
-  static const contestTimelineTrack = 6.0;
-  static const contestTimelineHeight = 72.0;
-  static const contestTimelineMedal = 36.0;
-
-  /// 时间线状态胶囊里那枚圆盘图标的直径（需求方 2026-09-18 参考图实测 32px，
-  /// 按参考图比例换算 ≈ 17.3dp，取整 18dp）。
-  static const contestPhasePillDisc = 18.0;
 
   // ——— 首页宠物舞台 ———
   //
@@ -4277,6 +3822,9 @@ abstract final class PetSizes {
   /// 首页宠物舞台整卡高度（dp）；宽度随首页列表内容区，左右与其它卡片对齐。
   static const homePetStageCardHeight = 280.0;
 
+  /// 首页宠物舞台整卡圆角（dp），与全 App 卡片统一。
+  static const homePetStageCardRadius = PetRadius.card;
+
   /// **② 宠物展示区**的左右内缩：展示区宽 = 卡片宽 − 2 × 本值。
   static const homePetStageInset = 12.0;
 
@@ -4294,38 +3842,6 @@ abstract final class PetSizes {
   /// * 恢复播放发生在卡片离屏 240dp 处：屏幕上一个像素都还没画到它，
   ///   换层（静态首帧 → 动图当前帧）不会被看见。
   static const homePetCardPauseMargin = 240.0;
-
-  // ————— 专属形象整页的形象窗口高度（两档）—————————————
-  //
-  // 用户口径 2026-10-30：「专属形象的卡片高度可以稍微降低一些，现在有些过高了」。
-  //
-  // 窗口下沿在不同状态下有东西（生成中的进度模块 92dp、"素材下载失败"那条 64dp、
-  // 其余状态条 49~51dp），而宠物是**顶部锚定**的——脚底固定在窗口内 232dp 处
-  // （见 [homePetStageTop] / [homePetStageHeight] 与 `HomePetStageMetrics`）：
-  // 窗口一变矮，只吃掉脚底以下那段空档，宠物的位置、大小与地面线都不动。
-  // 所以高度只由**下沿有没有模块**决定：有模块用整卡口径（最高的那块 92dp 顶边
-  // 落在 266dp，仍完整待在宠物脚下），没模块就收紧到当年宠物卡的真实渲染高度 302
-  // （2026-10-21 首页宠物卡加高后这一档刻意不跟，见下）。
-
-  /// 形象窗口**下沿没有模块**时的高度（还没生成过 / 切回品种形象）。
-  ///
-  /// 2026-10-30 起取 302（当时宠物卡的真实渲染高度 = 370 − 68 设备条预留）。
-  /// 改造前这里照抄了「带底部设备展示条」的完整口径 [homePetCardHeight]（370），
-  /// 而设备展示条 2026-10-10 已按用户口径下线 ⇒ 那 68dp 的设备条预留变成窗口底部
-  /// **白空**：脚底以下的空档 138dp，狗在卡里明显偏上。收紧到 302 之后空档 70dp，
-  /// 狗在卡里视觉居中。
-  ///
-  /// ⚠ 2026-10-21 宠物卡按用户口径加高到 326
-  /// （[homePetCardHeightWithoutEquipmentStrip]）之后，这一档**仍保持 302**、不再跟随
-  /// 卡片高度：窗口里的宠物是顶部锚定的，窗口跟着长高只会让脚底以下多出 24dp 白空、
-  /// 把狗读成偏上——首页加高与这一页「狗在窗口里视觉居中」是两条口径。
-  static const signatureLookWindowHeightIdle = 302.0;
-
-  /// 形象窗口**下沿有模块**时的高度（生成中 / 已就绪 / 下载中 / 下载失败）。
-  ///
-  /// 与 [homePetCardHeight] 同值：这一档一个像素都不动（下沿模块要完整地待在宠物
-  /// 脚下，生成中那块 92dp 的进度模块是这条口径的取值依据）。
-  static const signatureLookWindowHeightWithHud = homePetCardHeight;
 
   /// **② 宠物展示区**的高度与顶距。
   ///
@@ -4463,28 +3979,6 @@ abstract final class PetMotion {
   /// 比 [tabSwitchBounce] 短，新项先亮起来，再做小幅弹入。
   static const tabSwitchColor = Duration(milliseconds: 100);
 
-  /// 专属形象「全屏生成过程」页：**过程文案轮播**一条的停留时长。
-  ///
-  /// 取 4.2s：比 4s 略长一档，写得快的短句也来得及被读完。行业成熟口径（见
-  /// `codex_log/research/ai-generation-waiting-copy-report.md`）是**每个阶段最少停
-  /// 4~6s**——轮播快于 4s 会被读成界面在抽风，反而放大等待焦虑。
-  static const waitingCopyRotate = Duration(milliseconds: 4200);
-
-  /// 过程文案**换行不位移**的交叉淡入淡出时长（单列一个语义名，值同 [normal]）。
-  ///
-  /// 刻意只做透明度、不做位移：位移会被感知成「文字在抖」，是等待页最常见的廉价感来源。
-  static const waitingCopyFade = Duration(milliseconds: 220);
-
-  /// 过程页**「上传」那一档至少停留多久**，之后自动切到「认识它」那一档。
-  ///
-  /// 为什么需要这个旋钮：上传与识别在接口上是**同一次调用**（multipart 上传 + 服务端识别），
-  /// 客户端切不开它。但这两步在用户心里是两件事（"照片进来了" / "正在认它"），所以按时间
-  /// 切成两档：3 秒之内还在这条调用里，就认为照片已经送到、正在识别。
-  ///
-  /// 3 秒的依据：一张手机端压好的 JPEG（1~3MB）在 4G/5G 上通常 1~5 秒传完；取中偏下，
-  /// 慢网下最多让"上传"那一档多演一会儿——文案本身两边都成立，不会说假话。
-  static const waitingUploadHold = Duration(seconds: 3);
-
   /// 底部导航选中图标固定的上跃距离（向上）。
   static const tabIconHopDistance = 16.0;
 
@@ -4503,18 +3997,6 @@ abstract final class PetMotion {
   static const hoverLiftDistance = 4.0;
   static const hoverLiftDuration = Duration(milliseconds: 200);
   static const hoverLiftCurve = Cubic(0.33, 1, 0.68, 1);
-
-  /// 铲屎官**等级徽章**（铲屎官中心 Hero 与「我的」页入口卡共用同一支
-  /// `ProfileMembershipLevelBadge`）"活起来"一个循环的时长。
-  ///
-  /// 用户口径 2026-10-15：「铲屎官中心，包括入口，五个等级图标要加抖动效果」；
-  /// 同日晚些时候追加：「去除铲屎官中心你做的图标的高光效果，抖动就好了」——
-  /// 一个循环里只剩前 55% 短促地左右抖 4 个来回（幅度递减，像被轻轻碰了一下），
-  /// 后 45% 静一拍再抖；原来那道斜掠的高光已整块撤掉。
-  ///
-  /// 取 2.4s：与勋章墙闪光（[medalShine] 2.6s）同一档，比心跳慢一点；再快会读成"界面在抖"，
-  /// 再慢就看不出"在动"。
-  static const membershipBadgeMotion = Duration(milliseconds: 2400);
 }
 
 /// 全 App 点击涟漪（极淡的圆环 + 光晕）的几何规格。
@@ -4629,26 +4111,20 @@ abstract final class PetAssets {
   /// 内容裁切（712×736）→ 补 4% 留白成方形 → 缩到 256×256：卡内按
   /// [HomeCheckInEntryStyle.iconBox]（32dp）显示，3 倍屏只需 96px，256 足够且不会
   /// 在 2x/3x 上发虚（与 [furballIcon] 同一档处理）。
-  static const homeCheckInEntryIcon =
-      'assets/pet_app/home-checkin-entry-icon.png';
 
   /// 每日签到连签卡右上角凹口处「趴着」的猫狗贴纸（2026-11-24 用户提供，
   /// 透明底、按 alpha 包围盒裁切）。
-  static const checkinStreakPets = 'assets/pet_app/checkin-streak-pets.png';
 
   /// 签到成功弹层里那枚 3D 绿勾（256×256、透明底）。
   ///
-  /// 2026-11-25 起课程页「评审通过」的整页结果也用它（用户口径：「通过是一整个页面
-  /// 都是大大的通过啊」）——全 App 只留这一枚勾号贴纸，课程页按可用短边放大到
+  /// 2026-11-25 起整页结果也用它——全 App 只留这一枚勾号贴纸，可按可用短边放大到
   /// 112~188dp 显示，与签到弹层里 64dp 那枚同一张图。
-  static const checkinSuccessCheck = 'assets/pet_app/checkin-success-check.png';
 
   /// 首页「任务中心」入口卡卡头的图标（同批素材 `icon-checklist.png`）。
   ///
   /// 源图 1024×1024、透明底（清单夹板 + 三行彩色勾选）。同样按 alpha 内容裁切
   /// （652×764）→ 补方形 → 256×256；卡头按 [HomeTaskEntryStyle.iconBox]（32dp）
   /// 显示。两张图同一批处理，视觉重量一致。
-  static const homeTaskEntryIcon = 'assets/pet_app/home-task-entry-icon.png';
 
   /// 「设置」齿轮的**成品位图**（2026-10-26 用户口径，附 `icon-gear.png`：
   /// 「里面也有设置，替换一下，设备卡片右上角的设置也是一样」）。
@@ -4735,22 +4211,6 @@ abstract final class PetAssets {
   static const newUserCreatePetIcon = 'assets/pet_app/new-user-create-pet.png';
   static const newUserScanPetIcon = 'assets/pet_app/new-user-scan-pet.png';
 
-  /// 注册礼弹窗「激活云回看 / 激活设备 AI / 使用高级功能」三行左侧的能力图标
-  /// （2026-11-10 用户口径（逐字）：「把刚注册完，毛球小屋的注册礼物的弹窗里面的
-  /// 三个图标换为这三个，注意不要背后的颜色卡片咯，就光这个图标」，附「云回看」/
-  /// 「Ai」/「功能」三张 1024×1024 透明底 3D 贴纸）。
-  ///
-  /// 源图按 alpha 内容裁切 → 补 4% 留白成方形 → 缩到 256×256（行内图标位 38dp、
-  /// 3x 屏 114px，256 足够）；原来图标后面那圈 38dp 的浅色圆角卡片整块下线，
-  /// 只显示贴纸本身。使用方：`new_user_registration_widgets.dart` 的
-  /// `_RegistrationCapability`。
-  static const registrationGiftCloudPlaybackIcon =
-      'assets/pet_app/registration-gift-cloud-playback-icon.png';
-  static const registrationGiftDeviceAiIcon =
-      'assets/pet_app/registration-gift-device-ai-icon.png';
-  static const registrationGiftPremiumFeaturesIcon =
-      'assets/pet_app/registration-gift-premium-features-icon.png';
-
   /// **性别标识**的两枚成品贴纸（2026-10-26 用户口径，附 `icon-male.png` /
   /// `icon-female.png`：「性别男、性别女的图标也换一下」）。
   ///
@@ -4784,8 +4244,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶油黄礼盒 + 珊瑚蝴蝶结 + 白爪印）。按 alpha
   /// 内容裁切（762×780）→ 补 4% 留白成方形 → 256×256；环心按
   /// [HomeTaskEntryStyle.giftSize]（58dp）显示。
-  static const homeTaskEntryGiftIcon =
-      'assets/pet_app/home-task-entry-gift.png';
 
   /// 「我的 → 设置 → 账号与安全 / 注销账号 / 退出登录」三行的成品贴纸（2026-10-26
   /// 用户口径，附 `icon-security 2.png` / `icon-user-remove.png` / `icon-logout.png`：
@@ -4824,22 +4282,6 @@ abstract final class PetAssets {
   ///
   /// 源图 1024×1024 白底插画；由 `profile_ledger_widgets.dart` 按 40dp 圆形贴上
   /// （`ClipOval` + 4x 上限解码，160px）。
-  static const ledgerCheckinIcon = 'assets/pet_app/ledger-checkin.png';
-
-  /// 毛球明细页「注册礼」行首图标（同上口径，附 `icon-gift 2.png`）。
-  static const ledgerGiftIcon = 'assets/pet_app/ledger-gift.png';
-
-  /// 毛球明细页「权益兑换」行首图标（2026-11-19 用户口径，附 `红包-勋章.png`：
-  /// 「毛球明细里面的权益兑换的数据的图标换为这个，不要带背景卡片哦」）。
-  ///
-  /// 源图 192×192、透明底 3D 贴纸（黄色盾牌 + 皇冠 + 珊瑚爪印 + 红包）；行首按 40dp
-  /// **方形原样**贴上（`BoxFit.contain`，不垫软色圆盘、不裁圆，见 `bareImage`）。
-  /// 「我的毛球」全部明细里「增购毛球」那一行行首的 3D 毛线球贴纸
-  /// （用户 2026-11-23 提供的 256² 彩色毛线球素材）。
-  static const ledgerFurballTopupIcon = 'assets/pet_app/furball-topup-icon.png';
-
-  static const ledgerExchangeIcon =
-      'assets/pet_app/ledger-exchange-benefit.png';
 
   /// 设备服务通知（云存储到期 / 云回看）**身份带左侧**的成品贴纸（2026-10-30
   /// 用户口径，附 `icon-cloud-refresh.png`：「设备服务页面里面云回看左边的图标」）。
@@ -4955,7 +4397,6 @@ abstract final class PetAssets {
   /// 珊瑚爪印）。按 alpha 包围盒裁切（736×782）→ 补 4% 留白成方形 → LANCZOS
   /// **192×192**；`widgets/care_store_dock_bar.dart` 按 **28dp** 贴在 40dp 行槽位内
   /// （与护理笔记「别踩坑 · 就医信号」标题左侧那枚同一档）。
-  static const careStoreDockIcon = 'assets/pet_app/care-store-dock-icon.png';
 
   /// 每日签到「周期奖励进度」标题左侧的奖章贴纸（2026-10-29 用户口径，附
   /// `icon-medal-paw.png`：「每日签到的周期奖励进度左边的图标换成这个」）。
@@ -4963,8 +4404,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底（金色波浪奖章 + 奶油底 + 珊瑚爪印 + 珊瑚绶带 +
   /// 蓝黄碎片）。按 alpha 包围盒裁切（800×716）→ 补 2% 留白成方形 → LANCZOS
   /// **192×192**；标题行按 34dp 贴上（原黄圆也是 34dp，几何不变）。
-  static const checkinGoalMedalIcon =
-      'assets/pet_app/checkin-goal-medal-icon.png';
 
   /// 「帮助与反馈」页「联系我们」标题左侧的贴纸（2026-10-29 用户口径，附
   /// `icon-headset.png`：「联系我们的标题左边改为这个，然后图标和标题大小适配一下」）。
@@ -5095,16 +4534,6 @@ abstract final class PetAssets {
   /// 入口里按 30dp 显示（与原自绘图标同一尺寸）。
   static const deviceAddAlbumIcon = 'assets/pet_app/device-add-album.png';
 
-  /// 设备设置页「设备名称」行右侧那枚**编辑**图标（2026-10-28 用户口径，附
-  /// `icon-pencil.png`：「替换设备设置的设备名称的右边的图标」；2026-10-30 用户口径，
-  /// 附「可爱铅笔.png」：「替换设备设置的修改名称的图标」——同一路径换素材，调用点不动）。
-  ///
-  /// 源图 1024×1024、透明底 3D 贴纸（明黄笔杆 + 珊瑚橡皮/笔尖 + 青蓝笔箍，笔尖下带
-  /// 一道青蓝投影条）。按 alpha 内容裁切（642×728）→ 补 4% 留白成方形 → **192×192**；
-  /// `DeviceSettingsNameRow` / 概览卡里按 18~20dp 显示（原先是 18dp 的右箭头
-  /// `_SettingsChevronPainter`——点这一行就是改名，铅笔比箭头更直达）。
-  static const deviceNameEditIcon = 'assets/pet_app/device-name-edit-icon.png';
-
   /// 喂食器卡片上「喂食」圆钮里的**成品 3D 饭碗贴纸**（2026-11-09 用户口径，
   /// 附「饭碗-食物.png」：「把喂食器卡片的喂食按钮上面的图标换为这个」）。
   ///
@@ -5144,33 +4573,9 @@ abstract final class PetAssets {
   static const feederPortionDecreaseIcon =
       'assets/pet_app/feeder-portion-decrease-icon.png';
 
-  /// 「请先同意会员协议」弹窗的**萌宠探头奶油卡**模板（2026-10-27 用户口径，附
-  /// `pet_peek_square_960x960.png`：「请先同意会员协议的弹窗也换为使用这个」）。
-  ///
-  /// 960×960 透明底：上沿是探头出来的橘猫与白犬（配奶油面板、星星、绿叶），下面是
-  /// 整块奶油卡面。实测卡面上沿 y≈0.386、下沿 y≈0.9375、左右 x≈0.095~0.902；
-  /// 由 `widgets/pet_peek_card.dart` 按 `artOpaqueBottom = 0.9375` 铺（同族素材，
-  /// 与登录页协议卡 / 断网接管卡共用一份几何实现）。
-  static const membershipAgreementCardArt =
-      'assets/pet_app/membership-agreement-card.png';
-
-  /// 铲屎官中心权益卡里「云回看折扣 / 设备 AI 折扣 / 权益折扣」三格的成品贴纸
-  /// （2026-10-27 用户口径，附 `icon-cloud-play.png` / `icon-ai-camera.png` /
-  /// `icon-gift.png`：「更换铲屎官中心底部的云回看折扣、ai折扣、权益折扣的图标」）。
-  ///
-  /// 源图 1024×1024、3D 插画：云回看 = 奶油云 + 蓝色回看箭头/播放键；
-  /// AI = 奶油摄像头 + 蓝色芯片键；权益折扣 = 黄色盾牌 + 皇冠 + 珊瑚爪印
-  /// （2026-10-29 用户口径：「铲屎官中心的权益的三个图标换一下」，附
-  /// `icon-camera.png` / `icon-cloud-play.png` / `icon-shield-crown.png`）。按内容
-  /// 包围盒裁切 → 补 4% 留白成方形 → **192×192**；`ProfileMembershipSelectedBenefits`
-  /// 里按 30 / 34dp 显示。
-  /// 「毛球补给」那一格仍用毛球素材（`FurballIcon`），不受影响。
+  /// 「已购权益」页顶部云回看权益的贴纸素材。
   static const membershipBenefitCloudIcon =
       'assets/pet_app/membership-benefit-cloud.png';
-  static const membershipBenefitAiIcon =
-      'assets/pet_app/membership-benefit-ai.png';
-  static const membershipBenefitDiscountIcon =
-      'assets/pet_app/membership-benefit-discount.png';
 
   /// 项圈「安全围栏」页右上角**预览**按钮的成品贴纸（2026-10-27 用户口径，附
   /// `icon-map-search.png`：「更换项圈设备安全围栏页面右上角的预览按钮」）。
@@ -5251,26 +4656,9 @@ abstract final class PetAssets {
   // 已于 2026-12 随「实色渐变扁平」图标口径下线：底栏改由 `ComicIcon` 画渐变底板 +
   // 单色负形图形（矢量，色相见 [PetColors.navIconHomeFace] 一组），不再有同名资源。
 
-  /// 铲屎官中心的**五档等级徽章**（2026-10-15 入包）：青铜 / 白银 / 黄金 / 铂金 / 钻石
-  /// 各一张，美术原图 512×512 透明底 PNG（图案上下各留 36 的透明边距、内容高 440），
-  /// 未裁切未压缩。档位 id → 素材的映射只有一处：`profileMembershipTierBadgeAsset`；
-  /// 铲屎官中心 Hero 与「我的」页入口摘要卡共用同一支 `ProfileMembershipLevelBadge`。
-  static const membershipTierBronzeBadge =
-      'assets/pet_app/membership_badges/tier-bronze.png';
-  static const membershipTierSilverBadge =
-      'assets/pet_app/membership_badges/tier-silver.png';
-  static const membershipTierGoldBadge =
-      'assets/pet_app/membership_badges/tier-gold.png';
-  static const membershipTierPlatinumBadge =
-      'assets/pet_app/membership_badges/tier-platinum.png';
-  static const membershipTierDiamondBadge =
-      'assets/pet_app/membership_badges/tier-diamond.png';
-
   /// 「陪他成长」页背景：主人在草地陪金毛玩飞盘的竖版插画（1079×1922，
   /// 入包前已等比缩小并转 JPEG）。页面按 `BoxFit.cover` 铺满后复用统一的
   /// 高斯模糊与暖白蒙层。
-  static const taskCenterBackground =
-      'assets/pet_app/task-center-background.jpg';
 
   /// 首页照护入口卡（一起长大）照片带的帧：每张都是 1260×540、**21:9**（素材口径）。
   /// 卡位 `_photoAspectRatio` 2026-10-16 起比素材更扁（原 21:9 的卡位再矮 1/4），
@@ -5278,15 +4666,9 @@ abstract final class PetAssets {
   /// 确认取景，否则主体会被裁掉。
   ///
   /// 首帧取景为湖景公路上的自驾（主人开车、毛球坐在怀里一起看前方）。
-  static const homeCareOuting = 'assets/pet_app/home-care-outing.webp';
 
   /// 照护卡轮播的其余五帧：洗澡（护理）/ 去医院（健康）/ 去学校（学习）/
   /// 去比赛（学技能的下一步）/ 公园玩耍（纯陪伴）。
-  static const homeCareBath = 'assets/pet_app/home-care-bath.webp';
-  static const homeCareHospital = 'assets/pet_app/home-care-hospital.webp';
-  static const homeCareSchool = 'assets/pet_app/home-care-school.webp';
-  static const homeCareMatch = 'assets/pet_app/home-care-match.webp';
-  static const homeCarePlay = 'assets/pet_app/home-care-play.webp';
 
   /// 照护卡照片带的全部帧，**顺序即滑动顺序**：公园玩耍 → 洗澡 → 去医院 → 去学校 →
   /// 去比赛 → 自驾出游。
@@ -5295,31 +4677,12 @@ abstract final class PetAssets {
   /// 一进首页就看到最日常的那件事；「出门」挪到最后，它指的是**出门闯荡世界 = 去没去过
   /// 的地方打卡**（自驾出游那张图正好配它），不是每天遛弯。轮播仍由用户手动左右滑动，
   /// 不自动播放。
-  static const homeCarePhotos = <String>[
-    homeCarePlay,
-    homeCareBath,
-    homeCareHospital,
-    homeCareSchool,
-    homeCareMatch,
-    homeCareOuting,
-  ];
-
-  static const storeTaskBath = 'assets/pet_app/store-task-bath.webp';
-
-  /// 「每日必做」今日全勤奖章中心与今日进度卡右下角那枚爪印水印（同一张图）。
-  ///
-  /// 用户口径 2026-10-25：按 `产出文件/每日必做-记录与全勤-演示.html` 落地全勤卡与
-  /// 进度卡，两处都用这张素材（HTML 里是 `assets/pet_app/contest_prize_paw.png`）。
-  /// 原先只有赛事详情页在本地写了同一条路径，这里收成 token，调用点不再散写字符串。
-  static const contestPrizePaw = 'assets/pet_app/contest_prize_paw.png';
-  static const storeTaskGrooming = 'assets/pet_app/store-task-grooming.webp';
 
   /// 「日常护理」列表里**体检 / 疫苗**两行的配图（命名沿用早期的 `store-task-*`）。
   ///
   /// 两张都已换成成品插画（用户原图「年度体检.png」与「疫苗.png」）。
   static const storeTaskCheckup = 'assets/pet_app/store-task-checkup.webp';
   static const storeTaskVaccine = 'assets/pet_app/store-task-vaccine.webp';
-  static const storeTaskDental = 'assets/pet_app/store-task-dental.webp';
 
   // --- 「陪他成长 · 任务卡」行首配图（用户口径 2026-10-12） -----------------------
   //
@@ -5329,12 +4692,6 @@ abstract final class PetAssets {
   // `output/imagegen/task_cards/任务卡配图提示词.md`；2026-10-27 起**「每日必做」11 张
   // （犬 6 + 猫 5）全部换成成品插画**（同名覆盖，重跑脚本会盖回矢量图）。
   // 取名口径：`task-<分类>-<动作>-<物种>.webp`，谁配哪张见 `widgets/pet_task_art.dart`。
-  static const taskDailyWalkDog = 'assets/pet_app/task-daily-walk-dog.webp';
-  static const taskDailySniffDog = 'assets/pet_app/task-daily-sniff-dog.webp';
-  static const taskDailyPlayDog = 'assets/pet_app/task-daily-play-dog.webp';
-  static const taskDailyMealsDog = 'assets/pet_app/task-daily-meals-dog.webp';
-  static const taskDailyWaterDog = 'assets/pet_app/task-daily-water-dog.webp';
-  static const taskDailyToiletDog = 'assets/pet_app/task-daily-toilet-dog.webp';
   static const taskCareBathDog = 'assets/pet_app/task-care-bath-dog.webp';
   static const taskCareBrushingDog =
       'assets/pet_app/task-care-brushing-dog.webp';
@@ -5346,11 +4703,6 @@ abstract final class PetAssets {
 
   // 猫版 12 张（2026-10-19 补）：猫的每日必做没有「遛弯」，因此比犬版少一张。
   // 同一套构图与人物站位，只把犬换成橘猫，并把玩耍 / 便便的道具换成逗猫棒 / 猫砂盆。
-  static const taskDailySniffCat = 'assets/pet_app/task-daily-sniff-cat.webp';
-  static const taskDailyPlayCat = 'assets/pet_app/task-daily-play-cat.webp';
-  static const taskDailyMealsCat = 'assets/pet_app/task-daily-meals-cat.webp';
-  static const taskDailyWaterCat = 'assets/pet_app/task-daily-water-cat.webp';
-  static const taskDailyToiletCat = 'assets/pet_app/task-daily-toilet-cat.webp';
   static const taskCareBathCat = 'assets/pet_app/task-care-bath-cat.webp';
   static const taskCareBrushingCat =
       'assets/pet_app/task-care-brushing-cat.webp';
@@ -5359,14 +4711,6 @@ abstract final class PetAssets {
   static const taskCareNailsCat = 'assets/pet_app/task-care-nails-cat.webp';
   static const taskCareDewormingCat =
       'assets/pet_app/task-care-deworming-cat.webp';
-
-  /// 课程详情页「视频教学」区块标题的贴纸图标（用户口径 2026-10-27，附
-  /// `icon-video.png`：视频屏 + 爪印）。
-  ///
-  /// 落位：`widgets/pet_learning_video_guide.dart` 的 `PetLearningBlockTitle`（24dp）。
-  /// 源图 1024×1024 透明底 PNG；按 alpha 包围盒裁切 → 补 4% 留白成方形 → **192×192**
-  ///（与 `learningCourseIcon / learningStepsIcon / learningMediaIcon` 同批同规格）。
-  static const learningVideoIcon = 'assets/pet_app/learning-video-icon.png';
 
   /// 养宠问答页右上角**历史问答**按钮的贴纸图标（用户口径 2026-10-27 三次、2026-10-28 一次：
   /// 先是 `icon-help.png` 问号气泡 → `icon-chat-reminder.png` 气泡 + 回看时钟 →
@@ -5413,6 +4757,12 @@ abstract final class PetAssets {
   static const petDogIcon = 'assets/pet_app/pet-dog-icon.png';
   static const petCatIcon = 'assets/pet_app/pet-cat-icon.png';
 
+  /// 添加宠物流程「选择您的宠物类型」的两张平涂大头贴（1024×1024、透明底 PNG）。
+  ///
+  /// 只给类型选择卡用；品种百科等页面的小头像仍走上面那两张 192×192 的物种图标。
+  static const petTypeCatPortrait = 'assets/pet_app/pet-type-cat.png';
+  static const petTypeDogPortrait = 'assets/pet_app/pet-type-dog.png';
+
   /// 「毛球小屋」宠物卡下方那排快捷入口的**四枚图标**（用户口径 2026-12-03：需求方给的四张
   /// 3D 图标，按名字一一对应）。
   ///
@@ -5444,17 +4794,6 @@ abstract final class PetAssets {
   ///
   /// 以后若要回到生成器重绘，命令见 `_HomeQuickEntryIcon` 的文档
   /// （`--only quick --quick-style solid`；另有 `glass` / `soft3d` / `flat` / `comic` 可取）。
-  /// 宠物翻译快捷入口：**珊瑚橙对话气泡 + 左上探头的小狗、右下探头的小猫 +
-  /// 奶白色爪印与声波**（2026-12-02 用户口径：「给毛球小屋界面宠物翻译用火山方舟出一个
-  /// 图标，符合新手指南、能不能吃这几个图标的风格」；出完一版奶白气泡后用户再点「感觉
-  /// 方案 D2 好一些」，换成这版探头构图）。
-  ///
-  /// 上一版是「红色圆角方底 + 爪印 / 双向箭头 + 猫狗实拍头」，与同排四枚的 3D 亮面口径
-  /// 明显不是一套。本轮用火山方舟 Seedream 重出：纯白底文生图 → 参考图生图直出透明底 →
-  /// 裁边、等比缩到 **312**、居中进 **320×320** 透明画布（与四枚同一口径，路径 / 文件名 /
-  /// 展示边长都不变）。出图链路见 `tool/pet_translator_quick_icon.py`，提示词与本轮候选
-  /// 见 `deliverables/宠物翻译-出图验收/图标出图记录.md`。
-  static const petQuickTranslator = 'assets/pet_app/pet-quick-translator.png';
   static const petQuickGuide = 'assets/pet_app/pet-quick-guide.png';
   static const petQuickCanEat = 'assets/pet_app/pet-quick-caneat.png';
   static const petQuickPolicy = 'assets/pet_app/pet-quick-policy.png';
@@ -5479,9 +4818,6 @@ abstract final class PetAssets {
 
   static const navGift = 'assets/pet_app/nav-gift.png';
   static const navProfile = 'assets/pet_app/nav-profile.png';
-
-  static const profileMenuPurchases =
-      'assets/pet_app/profile-menu-purchases.png';
 
   /// 「我的 → 还没有宠物」卡片左侧那枚入口图标（狗头 + 珊瑚加号贴纸）。
   ///
@@ -5645,17 +4981,6 @@ abstract final class PetAssets {
   static const homePetSwitchArrowIcon =
       'assets/pet_app/home-pet-switch-arrow.png';
 
-  /// 毛球小屋「萌宠擂台」入口卡的海报素材（用户提供的成品海报，1787×880，
-  /// 约 **2.03:1**）：戴皇冠的猫狗从红色领奖台后探出头，右侧是「萌宠擂台」
-  /// 标题字，本身已是一张完整的宣传海报。
-  ///
-  /// 卡位是整宽 172dp 高的图卡（390dp 宽下 358×172 ≈ 2.08:1，与素材比例接近），
-  /// 走 `BoxFit.cover` + `cacheWidth: 900` 满铺：窄屏（320dp）与宽屏（600dp）
-  /// 由 cover 居中裁切，不拉伸变形。它**只用于毛球小屋的入口卡**，不随主推赛事
-  /// 的封面变化（赛事封面 `PetContest.coverAsset` 仍供比赛大厅的赛事卡使用）。
-  static const homeEntryContestPoster =
-      'assets/pet_app/home-entry-contest-poster.png';
-
   /// 「快乐时光」卡的宠物照片底图（猫咪 / 狗狗各三张）。卡片按 4.8s 轮播；
   /// 解码宽度由卡片自身约束推导（逻辑宽 × DPR），不做超采样。
   static const homeHappyTimeCatPhotos = <String>[
@@ -5697,17 +5022,6 @@ abstract final class PetAssets {
   static const homeHuskyIdleC =
       'assets/pet_cloud_only/hashiqi/home-husky-idle-c.webp';
 
-  /// 小屋坐姿形象 `dog_hashiqi` 的**循环**素材（2026-10-29 按新源片重出）：
-  /// 640×480、57 帧 × 83ms = 4731ms，`dog_hashiqi` 的 sit 槽位。
-  /// ⚠ 只在 `docs/毛球小屋-小屋坐姿形象云端清单.json` 的 uploadPlan 里用到，
-  /// 小屋坐姿走云端接口（`/room/pets/{petId}/appearance`），不进包、不在宠物卡注册表。
-  static const homeHashiqiSitIdle =
-      'assets/pet_cloud_only/hashiqi/home-hashiqi-sit-idle.webp';
-
-  /// [homeHashiqiSitIdle] 的静态首帧（「减少动效」时替下动画）。
-  static const homeHashiqiSitIdleStill =
-      'assets/pet_cloud_only/hashiqi/home-hashiqi-sit-idle-still.webp';
-
   /// 哈士奇「走两步」舞台动作素材（2026-10-29 重导）：**640×480**、46 帧 × 42ms
   /// = **1932ms 一圈**（两整圈步态）的无限循环动画 WebP。
   ///
@@ -5725,8 +5039,7 @@ abstract final class PetAssets {
   // 哈士奇走（`assets/spine/husky_walk`，2026-09-30 入包）、比格走与比格待机
   // （`assets/spine/beagle_walk` / `beagle_idle`，2026-10-02 入包）三支包内骨骼素材
   // 与它们的路径常量（`spineHuskyWalk*` / `spineBeagleWalk*` / `spineBeagleIdle*`）
-  // 已随用户口径删除：宠物卡的走 / 待机一律回到**云端帧动画**
-  // （`GET /furball_home/pets/animations` 的 `walk_left` / `idle_a` 槽位）。
+  // 已随用户口径删除。
   // `assets/spine/` 目录在 pubspec 里的声明同步移除；`spine_flutter` 依赖保留，
   // 现在只服务**专属形象**（素材由云端下发、不进包）。
 
@@ -32605,21 +31918,6 @@ abstract final class PetAssets {
   /// （躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homeDragonLiWhitePawsSleepLoop =
       'assets/pet_cloud_only/dragon_li_white_paws/home-dragon-li-white-paws-sleep-loop.webp';
-
-  /// 狸花猫「白脚」**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.679** / 脚底 **0.9415** / 居中 **0.500**；
-  /// 脚底行 451~451（0px 抖动）；首帧贴边 0px；环接缝 **1.26 级 ≈ 0.25 个换帧步长**
-  /// （相邻帧差中位 5.03）；逐帧亮度峰-峰 2.4 级。这两支**不进安装包**
-  /// （`pubspec.yaml` 不声明该目录），由小屋形象的云端清单下发；
-  /// 静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeDragonLiWhitePawsSitIdle =
-      'assets/pet_cloud_only/dragon_li_white_paws/home-dragon-li-white-paws-sit-idle.webp';
-  static const homeDragonLiWhitePawsSitIdleStill =
-      'assets/pet_cloud_only/dragon_li_white_paws/home-dragon-li-white-paws-sit-idle-still.webp';
-
   // —— 狸花猫 · 白脚「幼猫」（`dragon_li_white_paws_kitten`，**同猫种的年龄档形象**，
   // 2026-10-29 入包；素材只走云端、本地文件放
   // `assets/pet_cloud_only/dragon_li_white_paws_kitten/`）——
@@ -32808,21 +32106,6 @@ abstract final class PetAssets {
   /// （躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homeDragonLiWhitePawsKittenSleepLoop =
       'assets/pet_cloud_only/dragon_li_white_paws_kitten/home-dragon-li-white-paws-kitten-sleep-loop.webp';
-
-  /// 狸花猫「白脚 · 幼猫」**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.677** / 脚底 **0.9415** / 居中 **0.500**；
-  /// 脚底行 451~451（0px 抖动）；首帧贴边 0px；环接缝 **1.21 级 ≈ 0.23 个换帧步长**
-  /// （相邻帧差中位 5.32）；逐帧亮度峰-峰 2.6 级。这两支**不进安装包**
-  /// （`pubspec.yaml` 不声明该目录），由小屋形象的云端清单下发；
-  /// 静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeDragonLiWhitePawsKittenSitIdle =
-      'assets/pet_cloud_only/dragon_li_white_paws_kitten/home-dragon-li-white-paws-kitten-sit-idle.webp';
-  static const homeDragonLiWhitePawsKittenSitIdleStill =
-      'assets/pet_cloud_only/dragon_li_white_paws_kitten/home-dragon-li-white-paws-kitten-sit-idle-still.webp';
-
   // —— 加菲猫（`exotic_shorthair`，**品种专属形象**，2026-10-29 入包；素材只走云端、
   // 本地文件放 `assets/pet_cloud_only/exotic_shorthair/`）——
   //
@@ -33023,21 +32306,6 @@ abstract final class PetAssets {
   /// 也不会抹（实测抹掉 0px）。
   static const homeExoticShorthairSleepLoop =
       'assets/pet_cloud_only/exotic_shorthair/home-exotic-shorthair-sleep-loop.webp';
-
-  /// 加菲猫**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.679** / 脚底 **0.9415** / 居中 **0.500**；
-  /// 脚底行 451~451（0px 抖动）；首帧贴边 0px；环接缝 **0.60 级 ≈ 0.21 个换帧步长**
-  /// （相邻帧差中位 2.94）；逐帧亮度峰-峰 3.2 级。这两支**不进安装包**
-  /// （`pubspec.yaml` 不声明该目录），由小屋形象的云端清单下发；
-  /// 静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeExoticShorthairSitIdle =
-      'assets/pet_cloud_only/exotic_shorthair/home-exotic-shorthair-sit-idle.webp';
-  static const homeExoticShorthairSitIdleStill =
-      'assets/pet_cloud_only/exotic_shorthair/home-exotic-shorthair-sit-idle-still.webp';
-
   // —— 加菲猫 · **幼猫**（`exotic_shorthair_kitten`，2026-10-29 入包；素材只走云端、
   // 本地文件放 `assets/pet_cloud_only/exotic_shorthair_kitten/`）——
   //
@@ -33260,21 +32528,6 @@ abstract final class PetAssets {
   /// 一圈 **4850ms**。
   static const homeExoticShorthairKittenSleepLoop =
       'assets/pet_cloud_only/exotic_shorthair_kitten/home-exotic-shorthair-kitten-sleep-loop.webp';
-
-  /// 加菲猫「幼猫」**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.677**（325px）/ 脚底 **0.9395**（450~451 行，
-  /// 峰-峰 1px）/ 居中 **0.499**；首帧贴边 0px；环接缝 **0.76 级 ≈ 0.17 个换帧步长**
-  /// （相邻帧差中位 4.55）；首帧亮部 +1.0 级（§67 判据 ≤6 = 正常）；逐帧亮度峰-峰
-  /// 2.9 级。这两支**不进安装包**（`pubspec.yaml` 不声明该目录），由小屋形象的云端清单
-  /// 下发；静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeExoticShorthairKittenSitIdle =
-      'assets/pet_cloud_only/exotic_shorthair_kitten/home-exotic-shorthair-kitten-sit-idle.webp';
-  static const homeExoticShorthairKittenSitIdleStill =
-      'assets/pet_cloud_only/exotic_shorthair_kitten/home-exotic-shorthair-kitten-sit-idle-still.webp';
-
   // —— 曼基康猫（`munchkin`，**品种专属形象**，2026-10-29 入包；素材只走云端、
   // 本地文件放 `assets/pet_cloud_only/munchkin/`）——
   //
@@ -33466,20 +32719,6 @@ abstract final class PetAssets {
   /// （躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homeMunchkinSleepLoop =
       'assets/pet_cloud_only/munchkin/home-munchkin-sleep-loop.webp';
-
-  /// 曼基康猫**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.677** / 脚底 **0.9415** / 居中 **0.501**；
-  /// 脚底行 451~453（2px 抖动）；首帧贴边 0px；环接缝 **0.98 级**；逐帧亮度峰-峰
-  /// 4.8 级。这两支**不进安装包**（`pubspec.yaml` 不声明该目录），由小屋形象的云端
-  /// 清单下发；静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeMunchkinSitIdle =
-      'assets/pet_cloud_only/munchkin/home-munchkin-sit-idle.webp';
-  static const homeMunchkinSitIdleStill =
-      'assets/pet_cloud_only/munchkin/home-munchkin-sit-idle-still.webp';
-
   // —— 曼基康猫 · 幼猫（`munchkin_kitten`，**同猫种的年龄档形象**，2026-10-29 入包；
   // 素材只走云端、本地文件放 `assets/pet_cloud_only/munchkin_kitten/`）——
   //
@@ -33681,20 +32920,6 @@ abstract final class PetAssets {
   /// （躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homeMunchkinKittenSleepLoop =
       'assets/pet_cloud_only/munchkin_kitten/home-munchkin-kitten-sleep-loop.webp';
-
-  /// 曼基康猫「幼猫」**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **45 帧 × 83ms = 3735ms 一圈**、`loop=0`；`--no-shadow`（小屋统一用
-  /// `PetGroundShadow` 现画接地柔影，素材不带烘焙阴影）。
-  ///
-  /// 自检（脚本 `--verify`）：猫体高 **0.677** / 脚底 **0.9395** / 居中 **0.500**；
-  /// 脚底行 450~452（2px 抖动）；首帧贴边 0px；环接缝 **1.05 级**；逐帧亮度峰-峰
-  /// 3.7 级。这两支**不进安装包**（`pubspec.yaml` 不声明该目录），由小屋形象的云端
-  /// 清单下发；静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeMunchkinKittenSitIdle =
-      'assets/pet_cloud_only/munchkin_kitten/home-munchkin-kitten-sit-idle.webp';
-  static const homeMunchkinKittenSitIdleStill =
-      'assets/pet_cloud_only/munchkin_kitten/home-munchkin-kitten-sit-idle-still.webp';
-
   // —— 中国细犬（`chinese_xigou`，**品种专属形象**，2026-10-29 入包；素材只走云端、
   // 本地文件放 `assets/pet_cloud_only/chinese_xigou/`）——
   //
@@ -33898,21 +33123,6 @@ abstract final class PetAssets {
   /// **必须同值 601/640 = 0.9390625**（躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homeChineseXigouSleepLoop =
       'assets/pet_cloud_only/chinese_xigou/home-chinese-xigou-sleep-loop.webp';
-
-  /// 中国细犬**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **57 帧 × 83ms = 4731ms 一圈**、`loop=0`；素材**烘焙了一层深棕贴地阴影**
-  /// （`tool/pet_sit_idle_frames.py` 按整段中位重建 0x5D483D / 峰值 alpha 80）。
-  ///
-  /// 逐字命令见上面那一大段的最后一条。自检（脚本 `--verify`）：狗体高 **0.677** /
-  /// 脚底 **0.9415** / 居中 **0.501**；脚底行 451~452（1px 抖动）；首帧贴边 0px；
-  /// 环接缝 **1.31 级 ≈ 0.35 个换帧步长**（相邻帧差中位 3.79）；逐帧亮度峰-峰 2.4 级。
-  /// 这两支**不进安装包**（`pubspec.yaml` 不声明该目录），由小屋形象的云端清单下发；
-  /// 静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homeChineseXigouSitIdle =
-      'assets/pet_cloud_only/chinese_xigou/home-chinese-xigou-sit-idle.webp';
-  static const homeChineseXigouSitIdleStill =
-      'assets/pet_cloud_only/chinese_xigou/home-chinese-xigou-sit-idle-still.webp';
-
   // —— 京巴（北京犬，`pekingese`，**品种专属形象**，2026-10-29 入包；素材只走云端、
   // 本地文件放 `assets/pet_cloud_only/pekingese/`）——
   //
@@ -34132,22 +33342,6 @@ abstract final class PetAssets {
   /// 602/640**（躺姿够不到那条线，它的作用只是让两支的绘制盒一字不差）。
   static const homePekingeseSleepLoop =
       'assets/pet_cloud_only/pekingese/home-pekingese-sleep-loop.webp';
-
-  /// 京巴**小屋坐姿**（`sit` pose 的循环动画 + 静态首帧）：**640×480**、
-  /// **57 帧 × 83ms = 4731ms 一圈**、`loop=0`；素材由 `tool/pet_sit_idle_frames.py`
-  /// 归一化到宠物舞台同一把尺子。
-  ///
-  /// 自检（脚本 `--verify`）：狗体高 **0.677** / 脚底 **0.9415** / 居中 **0.500**；
-  /// 脚底行 451~451（0px 抖动）；首帧贴边 0px；环接缝 **1.37 级 ≈ 0.50 个换帧步长**
-  /// （相邻帧差中位 2.75）；逐帧亮度峰-峰 8.4 级。⚠ 本片源片上**没有烘焙接触阴影**，
-  /// 脚本打印「没有提取到阴影 ⚠」——与同批「有贴地软影」的坐姿片不同，属源片属性
-  /// （小屋本体会再叠一层程序化接地柔影，见 `widgets/pet_ground_shadow.dart`）。
-  /// 这两支**不进安装包**（`pubspec.yaml` 不声明该目录），由小屋形象的云端清单下发；
-  /// 静帧 = 画面首帧（「减少动效」时替下动画）。
-  static const homePekingeseSitIdle =
-      'assets/pet_cloud_only/pekingese/home-pekingese-sit-idle.webp';
-  static const homePekingeseSitIdleStill =
-      'assets/pet_cloud_only/pekingese/home-pekingese-sit-idle-still.webp';
 }
 
 /// 新手指南页的几何、材质与配色。
@@ -34677,7 +33871,7 @@ abstract final class PetSpeechBubbleSpec {
 
   /// 描边颜色：沿用位图时代映射出的暖棕（首页入口同族），底填充用
   /// [PetColors.surface]（奶油白）。两色都从既有 token 取，不新增硬编码颜色。
-  static const Color strokeColor = PetColors.enterRoomForeground;
+  static const Color strokeColor = PetColors.moodPillText;
   static const Color fillColor = PetColors.surface;
 
   /// 气泡底下的柔光投影（与卡片同族的那一圈 `0x0C0F172A` 同色，只是更淡）。
@@ -34788,7 +33982,7 @@ abstract final class PetSleepBubbleSpec {
   ///
   /// 线宽 **0.8dp**：气泡可见直径只有 10dp，1.6dp 在真机上是一圈明显的粗线（用户口径
   /// 2026-10-17「边缘线有点粗」），收到 0.8dp 才是「肥皂泡的细边」。
-  static const Color strokeColor = PetColors.enterRoomForeground;
+  static const Color strokeColor = PetColors.moodPillText;
   static const double strokeOpacity = 0.47;
   static const double strokeWidth = 0.8;
 
@@ -34820,7 +34014,13 @@ abstract final class PetShadows {
     ),
   ];
 
-  /// 卡片悬停上浮时的浮起阴影：比 [xs] 更大、更深，形成离开桌面浮起的感觉。
+  /// 顶层内容卡片的统一轻阴影。
+  ///
+  /// 页面底色保持不变，白卡通过这一档柔和落影与背景分开；卡面本身不再画描边、
+  /// 玻璃高光或外轮廓线。
+  static List<BoxShadow> get card => xs;
+
+  /// 卡片悬停上浮时的浮起阴影：比 [card] 更大、更深，形成离开桌面浮起的感觉。
   static List<BoxShadow> get hoverLift => [
     BoxShadow(
       color: const Color(0xFF0F172A).withValues(alpha: 0.15),
@@ -34919,7 +34119,7 @@ abstract final class PetShadows {
   /// 原来还跟着一条 `offset (0,1)` 的纯白 1dp「贴纸边」，换成玻璃面之后由发丝白边
   /// 负责勾轮廓，那条白边已去掉（同「余额胶囊」那一处口径）。
   /// 用 `const` 列表而不是 getter：这枚小控件常常嵌在 `const` 子树里
-  /// （如 `PetSchoolHeader` 的圆钮），getter 一进去就是 `invalid_constant`。
+  /// （如二级页顶栏的圆钮），getter 一进去就是 `invalid_constant`。
   static const List<BoxShadow> glassControl = <BoxShadow>[
     BoxShadow(color: Color(0x0C0F172A), offset: Offset(0, 7), blurRadius: 16),
   ];
@@ -34950,41 +34150,6 @@ abstract final class PetShadows {
   static const List<BoxShadow> lookLibraryCard = <BoxShadow>[
     BoxShadow(color: Color(0x0A0F172A), offset: Offset(0, 2), blurRadius: 3),
     BoxShadow(color: Color(0x120F172A), offset: Offset(0, 10), blurRadius: 24),
-  ];
-
-  /// **专属形象舞台卡**（过程页 / 详情页那张 1:1 母版图卡）的落影。
-  ///
-  /// 2026-10-22 用户口径「用专业的 UI 美工设计看看怎么能好看一些」：卡面原来只有
-  /// 暖渐变 + 一条发丝边，在一屏浮着的极光底上读成"画上去的一块色"。这里补两级
-  /// 暖棕落影（与 [lookLibraryCard] / [deviceCardShell] 同族，不引入新色相）：
-  /// 贴身那层 `(0,3)/8` 交代它压在页面上，环境那层 `(0,18)/40` 把这张 280dp 的
-  /// hero 从底上轻轻托起来。量级比库卡大、比设备整卡柔——舞台卡是这一屏的主角，
-  /// 影子只负责给深度，不能抢卡面。
-  static const List<BoxShadow> lookStage = <BoxShadow>[
-    BoxShadow(color: Color(0x120F172A), offset: Offset(0, 3), blurRadius: 8),
-    BoxShadow(color: Color(0x100F172A), offset: Offset(0, 18), blurRadius: 40),
-  ];
-
-  /// **专属形象「确认生成」弹层里那张用户照片的相纸**落影（用户口径 2026-10-23：
-  /// 「给用户拍的照片增加点边框或者其他的好看的效果，不要这么直愣愣的贴在这」）。
-  ///
-  /// 改造前这张照片是一块裸图直接贴在暖奶弹层上：没有边界、没有层级，读成"临时贴上去
-  /// 的一张图"。现在照片装进一张**相纸**（纸面 + 留白 + 圆角照片位），落影只负责把
-  /// 相纸从弹层上托起来——两级与 [lookLibraryCard] / [lookStage] 同结构、同暖棕色相
-  /// `5D3A2B`，不引入新色相：
-  /// * 贴身层 `(0,2)/6 @8%`：交代相纸压在弹层上；
-  /// * 环境层 `(0,14)/30 @11%`：把这张 ~300dp 的相纸轻轻托起。
-  ///
-  /// 量级刻意比 [lookStage] 收一档：相纸是「确认生成」这一屏的主角，但下面的红色主
-  /// 按钮才是唯一行动，影不能抢按钮。
-  static const List<BoxShadow> photoPrint = <BoxShadow>[
-    BoxShadow(color: Color(0x0E0F172A), offset: Offset(0, 2), blurRadius: 6),
-    BoxShadow(
-      color: Color(0x130F172A),
-      offset: Offset(0, 14),
-      blurRadius: 30,
-      spreadRadius: -4,
-    ),
   ];
 
   /// **设备卡片外壳**的两级落影（用户口径 2026-12-02：「设备卡片对比其他页面整体
@@ -35359,6 +34524,31 @@ abstract final class PetShadows {
   ];
 }
 
+/// 顶层内容卡片的统一 `BoxDecoration`。
+///
+/// 只返回原卡片容器自己的 decoration，不包卡片、不出额外外壳。
+abstract final class PetCardDecoration {
+  /// 普通白卡：纯白卡面、固定 16dp 圆角、统一轻阴影。
+  static BoxDecoration surface() => BoxDecoration(
+    color: PetColors.surface,
+    borderRadius: BorderRadius.circular(PetRadius.card),
+    boxShadow: PetShadows.card,
+  );
+
+  /// 特殊卡面：保留原本的图片、照片、插画或渐变/彩色底，只统一圆角与阴影。
+  static BoxDecoration face({
+    Color? color,
+    Gradient? gradient,
+    DecorationImage? image,
+  }) => BoxDecoration(
+    color: color,
+    gradient: gradient,
+    image: image,
+    borderRadius: BorderRadius.circular(PetRadius.card),
+    boxShadow: PetShadows.card,
+  );
+}
+
 /// 快乐时光「朋友圈」版式的几何、配色与排版 token。
 ///
 /// 方形头像 + 昵称 + 正文 + 配图 + 时间/更多，列表里没有卡片、没有时间轴虚线。
@@ -35455,6 +34645,38 @@ abstract final class HappyTimeMomentsStyle {
 
   /// 配图圆角。
   static const imageRadius = 8.0;
+
+  // ---------------------------------------------------------------- 封面与顶栏
+  /// 封面总高度（含状态栏和顶栏）按页面宽度缩放，宽屏封顶避免占满首屏。
+  static const coverHeightFactor = 0.64;
+  static const coverHeightMax = 360.0;
+  static const coverPlaceholderAsset =
+      'assets/pet_app/home-happy-time-dog-1.png';
+
+  /// 压在封面上的顶部渐变，保证浅色图片上的白色返回键与标题清晰可读。
+  static const coverScrimColors = <Color>[Color(0x99000000), Color(0x00000000)];
+  static const coverScrimStops = <double>[0.0, 0.42];
+  static const overlayInk = Color(0xFFFFFFFF);
+  static const overlayTopbarFadeSpan = 48.0;
+  static const overlayActionIconSize = 24.0;
+
+  // ---------------------------------------------------------------- 发布弹层
+  static const sheetTopRadius = 16.0;
+  static const sheetActionMinHeight = 56.0;
+  static const sheetGroupGap = 8.0;
+  static const sheetTitleGap = 3.0;
+
+  // ---------------------------------------------------------------- 发表文字
+  static const textPostTopbarHeight = 52.0;
+  static const textPostSideActionWidth = 68.0;
+  static const textPostSubmitHeight = 32.0;
+  static const textPostSubmitRadius = 6.0;
+  static const textPostSubmitMinWidth = 52.0;
+  static const textPostSubmitHorizontalPadding = 12.0;
+  static const textPostFieldTopGap = 14.0;
+  static const textPostPetSectionGap = 28.0;
+  static const textPostPetSectionPadding = 12.0;
+  static const textPostPetChipGap = 8.0;
 }
 
 /// **扁平按钮**（2026-12 用户口径）的唯一 token 出处。
@@ -35514,15 +34736,6 @@ abstract final class PetFlatButtons {
   ///
   /// 扁平口径：有且只有这一层，别再叠贴地影 / 暖白光晕 / 玻璃反光。
   static const List<BoxShadow> primaryShadow = <BoxShadow>[];
-
-  /// 底部**固定页脚**里的主行动柔影（铲屎官中心那颗「立即开通」等）。
-  ///
-  /// 2026-11-19 用户口径（逐字）：「要带阴影呀」——[primaryShadow] 是 offset 8 / blur 20，
-  /// 而页脚内按钮下沿到页脚底边只有约 13.5dp，影子大半被屏幕下沿裁掉，读成"没有阴影"。
-  /// 这里改成两层：一层向下 10 / blur 22 的主落影（页脚内可见的那 13.5dp 用来交代厚度），
-  /// 一层以按钮为中心、向四周弥散 14 的弱光（向上 / 左右都能看见，按钮从白色页脚上浮起来）。
-  /// 只在"下方空间被固定页脚限制"的位置用它，页面中部的主按钮仍用 [primaryShadow]。
-  static const List<BoxShadow> primaryShadowFooter = <BoxShadow>[];
 
   /// 紧凑档（≤40dp 的芯片 / 小胶囊）的**同一层**珊瑚柔影，量级按片子收窄。
   ///
@@ -35772,76 +34985,14 @@ abstract final class PetSwitchStyle {
   static const duration = Duration(milliseconds: 180);
 }
 
-/// 通用玻璃卡面（`widgets/pet_glass_card.dart`）的默认色。
-///
-/// 各页面只按量级传 `fill` / `rim` / `shadows`，发丝边、顶缘受光与暖金副光全 App
-/// 共用这三档。
-abstract final class PetGlassCardStyle {
-  /// 卡面底色：97% 暖白。
-  static const fill = Color(0xFFFFFFFF);
-
-  /// 外圈暖色发丝边。
-  static const rim = Color(0xFFE5E7EB);
-
-  /// 顶缘受光短线。
-  static const glint = Color(0x00FFFFFF);
-
-  /// 极光右下那团暖金。
-  static const honeyAurora = Color(0x00F59E0B);
-}
-
-/// 护理页「附近门店」悬浮底条（`widgets/care_store_dock_bar.dart`）的几何与材质。
-///
-/// 用户口径 2026-10-28（附参考图 2：一条四角全圆、四周留白的悬浮胶囊底栏）：
-/// 底栏**不再铺满左右、贴着屏幕底**，改成从页底「浮」起来的圆角条——左右各让出
-/// 一档、下缘离安全区再抬一档，四角全圆 + 半透明白面 + 两级暖棕落影；条内几何
-/// （12dp 内边距 + 40dp 门店圆标 + 两行文案）沿用改前那一份，文案与点按行为不变。
-///
-/// 同日第三轮（用户口径「置底的这个样式的胶囊后面是透明的啦」，附同一张参考图）：
-/// 参考图里那条胶囊是**压在正文上**的——左右与下缘看见的是页面内容，条身自己也是
-/// 半透明玻璃面（透上来的正文被磨砂糊成淡淡一层，不是一块白板）。因此条身由 97% 白
-/// 实面换成全 App 唯一那份 `PetGlassSurface`（半透明底 + 实时模糊 + 发丝白边 +
-/// 顶缘受光），两页也把条从「占掉一截页底」改回「浮在正文之上」（正文各自按
-/// `careStoreDockTotalHeight` 在底部留白，滚到最底时最后一张卡仍停在条上方）。
-abstract final class CareStoreDockStyle {
-  /// 条身与屏幕左右边缘的距离。
-  static const sideInset = PetSpacing.s4;
-
-  /// 条身上下方向「透气」的距离：上缘留给落影，下缘把条身抬离手势条 / 安全区。
-  static const topGap = PetSpacing.s2;
-  static const bottomGap = PetSpacing.s3;
-
-  /// 条身圆角：四角全圆（比正文白卡大一档），一眼读成「浮在页底的一条」。
-  static const radius = PetRadius.feature;
-
-  /// 条身底色：90% 白（半透明玻璃面，透上来的是被 [blurSigma] 糊过的正文）。
-  ///
-  /// 为什么不取 85%（[PetColors.glassSurfaceFill]）：条身里是两行深色文案，压在
-  /// 深色正文上滚过时 85% 会让透上来的墨色参与读字；取 90% 与参考图那层「淡灰
-  /// 影子」透出来量级相当，字仍是干净的。为什么不取 97%：那就退回上一轮那块白卡。
-  static const fill = Color(0xFFFFFFFF);
-
-  /// 条身背衬的背景模糊强度。
-  ///
-  /// 压在**滚动正文**上的玻璃必须真模糊（与底部导航条同一条口径），取小控件那档
-  /// 12：条身只有 64dp 高，按整条栏的 18 会把透上来的正文糊成一团脏灰。
-  static const blurSigma = 0.0;
-
-  /// 落影：贴身一层交代「压在正文上」，环境一层把整条从页底托起来。
-  static const List<BoxShadow> shadow = <BoxShadow>[
-    BoxShadow(color: Color(0x0E0F172A), offset: Offset(0, 2), blurRadius: 6),
-    BoxShadow(color: Color(0x120F172A), offset: Offset(0, 10), blurRadius: 24),
-  ];
-}
-
 /// 「我的 · 账户设置 / 账号与安全」的视觉 token。
 ///
-/// 账户入口卡与账号与安全页共用：22dp 玻璃分组卡 + 64dp 行 + 36dp 柔色图标；
+/// 账户入口卡与账号与安全页共用：16dp 白卡 + 64dp 行 + 36dp 柔色图标；
 /// 颜色 / 尺寸全部在这里定义（AGENTS §51）。
 abstract final class PetProfileSettingsStyle {
   // ---------------------------------------------------------------- 分组卡
 
-  static const cardRadius = 22.0;
+  static const cardRadius = PetRadius.card;
   static const cardFill = Color(0xFFFFFFFF);
 
   static const sectionLabelSize = PetType.micro;
@@ -36247,675 +35398,6 @@ abstract final class SmartFeedingPromptStyle {
   static const double ctaHeight = 48;
   static const double cancelHeight = 44;
   static const double ctaToCancel = 3;
-}
-
-/// 「已购权益」页（2026-11-19 方案 A「暖阳权益卡」）的全部视觉参数。
-///
-/// 这一页只读、数据来自服务端台账；下面的 token 只负责**信息层级与材质**：
-/// 顶部凭证卡先把「几项生效」讲清楚，云回看单独成卡，小屋/设备并排收纳，
-/// 基础形象压成标签墙（已解锁的宠物仍保留动作段数明细）。
-///
-/// 为什么不复用「任务页皮肤」：那一套是薄荷绿底衬 + 珊瑚行动，本页是暖奶油底 +
-/// 珊瑚凭证卡；两者色相不同，混用会让暖白卡在薄荷底上发灰（同 §51 的既有裁决）。
-/// 只把新值收在这一处，页面 / 组件一律引用这里。
-abstract final class PurchasedEntitlementsStyle {
-  // ---------------------------------------------------------------- 页面骨架
-
-  static const double cardRadius = 20;
-  static const double cardBorderWidth = 1;
-  static const double cardGap = 10;
-  static const double sectionGap = 12;
-
-  static const Color cardFill = Color(0xFFFFFFFF);
-  static const Color cardBorder = Color(0xFFEDDCCF);
-  static const Color divider = Color(0xFFF1E6DC);
-  static const double dividerThickness = 1;
-
-  static const EdgeInsets cardPadding = EdgeInsets.all(12);
-
-  /// 白卡两级落影：与「我的」其它卡同一族暖棕，不引入新色相。
-  static const List<BoxShadow> cardShadow = PetShadows.lookLibraryCard;
-
-  // ---------------------------------------------------------------- 顶部分区标题
-
-  static const TextStyle sectionTitleStyle = TextStyle(
-    color: PetColors.text,
-    fontSize: 15,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-  );
-
-  // ---------------------------------------------------------------- 顶部凭证卡
-
-  static const double heroRadius = 26;
-  static const EdgeInsets heroPadding = EdgeInsets.fromLTRB(16, 16, 12, 14);
-  static const double heroArtWidth = 100;
-  static const double heroArtHeight = 150;
-  static const double heroBadgeSize = 84;
-  static const double heroCloudTileSize = 56;
-  static const double heroCloudIconSize = 46;
-  static const double heroCloudTileRadius = 20;
-
-  static const double heroEyebrowSize = 10.5;
-  static const double heroLogoSize = 18;
-  static const double heroLogoInnerSize = 14;
-  static const double heroLogoPadding = 2;
-  static const double heroLogoOuterRadius = 5;
-  static const double heroLogoInnerRadius = 4;
-  static const double heroCountSize = 50;
-  static const double heroUnitSize = 15;
-  static const double heroSubSize = 11.5;
-  static const double heroNumberToUnit = 6;
-  static const double heroUnitBottomInset = 3;
-  static const double heroEyebrowToCount = 6;
-  static const double heroCountToSub = 6;
-  static const double heroSubToChips = 5;
-
-  static const double heroChipHeight = 22;
-  static const double heroChipRadius = 7;
-  static const EdgeInsets heroChipPadding = EdgeInsets.symmetric(horizontal: 6);
-  static const double heroChipGap = 4;
-  static const double heroChipRunGap = 4;
-  static const double heroChipFontSize = 9;
-  static const double heroChipDotSize = 4;
-  static const double heroChipDotGap = 4;
-
-  static const double heroGlowSize = 230;
-  static const double heroGlowRight = -74;
-  static const double heroGlowTop = -112;
-  static const double heroRingSize = 180;
-  static const double heroRingLeft = -86;
-  static const double heroRingBottom = -122;
-  static const double heroRingWidth = 1;
-
-  static const double heroSparkOneSize = 13;
-  static const double heroSparkTwoSize = 9;
-  static const double heroSparkThreeSize = 7;
-  static const double heroSparkOneTop = 5;
-  static const double heroSparkOneLeft = 2;
-  static const double heroSparkTwoTop = 96;
-  static const double heroSparkTwoRight = 0;
-  static const double heroSparkThreeBottom = 18;
-  static const double heroSparkThreeLeft = 0;
-
-  static const Color heroStart = Color(0xFFFFA167);
-  static const Color heroMid = Color(0xFFF97959);
-  static const Color heroEnd = Color(0xFFEE5743);
-  static const Color heroEyebrowInk = Color(0xDBFFFFFF);
-  static const Color heroSubInk = Color(0xD1FFFFFF);
-  static const Color heroSpark = Color(0xFFFFE5A6);
-  static const Color heroGlow = Color(0x4DFFFFFF);
-  static const Color heroGlowFade = Color(0x00FFFFFF);
-  static const Color heroRingInk = Color(0x38FFFFFF);
-  static const Color heroLogoBorder = Color(0xE6FFFFFF);
-  static const Color heroChipFill = Color(0x21FFFFFF);
-  static const Color heroChipBorder = Color(0x2EFFFFFF);
-  static const Color heroChipInk = Color(0xDEFFFFFF);
-  static const Color heroChipActiveFill = Color(0xF5FFFFFF);
-  static const Color heroChipActiveInk = Color(0xFFD9553D);
-  static const Color heroCloudTileStart = Color(0xF5FFFFFF);
-  static const Color heroCloudTileEnd = Color(0xB8FFF4E8);
-  static const Color heroCloudTileBorder = Color(0xDBFFFFFF);
-
-  static const LinearGradient heroGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[heroStart, heroMid, heroEnd],
-    stops: <double>[0, 0.45, 1],
-  );
-
-  static const RadialGradient heroGlowGradient = RadialGradient(
-    center: Alignment(0.18, 0.2),
-    radius: 0.72,
-    colors: <Color>[heroGlow, heroGlowFade],
-  );
-
-  static const LinearGradient heroCloudTileGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[heroCloudTileStart, heroCloudTileEnd],
-  );
-
-  static const List<BoxShadow> heroShadow = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x66D64828),
-      offset: Offset(0, 14),
-      blurRadius: 26,
-      spreadRadius: -12,
-    ),
-    BoxShadow(color: Color(0x1AB14E33), offset: Offset(0, 3), blurRadius: 7),
-  ];
-
-  static const List<BoxShadow> heroCloudTileShadow = <BoxShadow>[
-    BoxShadow(color: Color(0x296B3322), offset: Offset(0, 8), blurRadius: 15),
-  ];
-
-  static const List<BoxShadow> heroLogoShadow = <BoxShadow>[
-    BoxShadow(color: Color(0x296B3322), offset: Offset(0, 3), blurRadius: 6),
-  ];
-
-  static const TextStyle heroEyebrowStyle = TextStyle(
-    color: heroEyebrowInk,
-    fontSize: heroEyebrowSize,
-    height: 1.2,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.3,
-  );
-
-  static const TextStyle heroCountStyle = TextStyle(
-    color: PetColors.onCoral,
-    fontFamily: PetFonts.round,
-    fontSize: heroCountSize,
-    height: 1,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -1,
-  );
-
-  static const TextStyle heroUnitStyle = TextStyle(
-    color: PetColors.onCoral,
-    fontSize: heroUnitSize,
-    height: 1.1,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.2,
-  );
-
-  static const TextStyle heroSubStyle = TextStyle(
-    color: heroSubInk,
-    fontSize: heroSubSize,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle heroChipStyle = TextStyle(
-    color: heroChipInk,
-    fontSize: heroChipFontSize,
-    height: 1,
-    fontWeight: FontWeight.w500,
-  );
-
-  // ---------------------------------------------------------------- 图标底座
-
-  static const double cloudIconTileSize = 56;
-  static const double cloudIconTileRadius = 17;
-  static const double cloudIconSize = 50;
-
-  static const double rowIconTileSize = 37;
-  static const double rowIconTileRadius = 13;
-  static const double rowIconSize = 34;
-
-  static const double baseIconTileSize = 34;
-  static const double baseIconTileRadius = 12;
-  static const double baseIconSize = 32;
-
-  static const Color warmTileStart = Color(0xFFF8FAFC);
-  static const Color warmTileEnd = Color(0xFFF8EFE6);
-  static const Color warmTileBorder = Color(0xFFF1E2D5);
-  static const Color cloudTileStart = Color(0xFFF4FCFF);
-  static const Color cloudTileEnd = Color(0xFFE2F4FC);
-  static const Color cloudTileBorder = Color(0xFFDBEEF7);
-  static const Color baseTileStart = Color(0xFFF8FAFC);
-  static const Color baseTileEnd = Color(0xFFFFF1E4);
-  static const Color baseTileBorder = Color(0xFFF3E1D1);
-
-  static const LinearGradient warmTileGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[warmTileStart, warmTileEnd],
-  );
-
-  static const LinearGradient cloudTileGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[cloudTileStart, cloudTileEnd],
-  );
-
-  static const LinearGradient baseTileGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[baseTileStart, baseTileEnd],
-  );
-
-  // ---------------------------------------------------------------- 卡片正文
-
-  static const double cardTitleSize = 14;
-  static const double cardSubSize = 11.5;
-  static const double smallTitleSize = 13;
-  static const double smallSubSize = 11;
-  static const double titleToSubGap = 4;
-  static const double iconToInfoGap = 10;
-  static const double smallIconToInfoGap = 9;
-
-  static const Color cardSubInk = Color(0xFF85766B);
-
-  static const TextStyle cardTitleStyle = TextStyle(
-    color: PetColors.text,
-    fontSize: cardTitleSize,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.1,
-  );
-
-  static const TextStyle cardSubStyle = TextStyle(
-    color: cardSubInk,
-    fontSize: cardSubSize,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle smallTitleStyle = TextStyle(
-    color: PetColors.text,
-    fontSize: smallTitleSize,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.1,
-  );
-
-  static const TextStyle smallSubStyle = TextStyle(
-    color: cardSubInk,
-    fontSize: smallSubSize,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  // ---------------------------------------------------------------- 状态胶囊
-
-  static const double statusChipRadius = 5;
-  static const EdgeInsets statusChipPadding = EdgeInsets.symmetric(
-    horizontal: 6,
-    vertical: 4,
-  );
-  static const double statusChipFontSize = 9.5;
-  static const double statusChipIconSize = 9;
-  static const double statusChipGap = 3;
-
-  static const Color statusOnFace = Color(0xFFE9F5EC);
-  static const Color statusOnBorder = Color(0xFFD9ECDD);
-  static const Color statusOnInk = Color(0xFF4D7F60);
-  static const Color statusPartFace = Color(0xFFFFF3DF);
-  static const Color statusPartBorder = Color(0xFFF4E3C6);
-  static const Color statusPartInk = Color(0xFFA46D2D);
-  static const Color statusOffFace = Color(0xFFF5F1EC);
-  static const Color statusOffBorder = Color(0xFFF3F4F6);
-  static const Color statusOffInk = Color(0xFF8B8178);
-
-  static const TextStyle statusChipStyle = TextStyle(
-    fontSize: statusChipFontSize,
-    height: 1,
-    fontWeight: FontWeight.w600,
-  );
-
-  // ---------------------------------------------------------------- 云回看
-
-  static const double cloudRightGap = 8;
-  static const double cloudRightPadding = 10;
-  static const double cloudDividerHeight = 44;
-  static const double daysNumberSize = 26;
-  static const double daysUnitSize = 10;
-  static const double expirySize = 10;
-  static const double daysNumberToUnitGap = 3;
-  static const double daysToExpiryGap = 3;
-  static const Color daysCoral = PetColors.coral;
-  static const Color daysUnitInk = Color(0xFFA48171);
-  static const Color expiryInk = Color(0xFF9A8B80);
-
-  static const TextStyle daysNumberStyle = TextStyle(
-    color: daysCoral,
-    fontFamily: PetFonts.round,
-    fontSize: daysNumberSize,
-    height: 0.9,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.5,
-  );
-
-  static const TextStyle daysUnitStyle = TextStyle(
-    color: daysUnitInk,
-    fontSize: daysUnitSize,
-    height: 1.1,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const TextStyle expiryStyle = TextStyle(
-    color: expiryInk,
-    fontSize: expirySize,
-    height: 1.2,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle compactDaysStyle = TextStyle(
-    color: PetColors.coralDeep,
-    fontSize: 10.5,
-    height: 1.2,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const EdgeInsets secondaryCloudPadding = EdgeInsets.fromLTRB(
-    16,
-    8,
-    12,
-    8,
-  );
-  static const double secondaryCloudGap = 6;
-
-  // ---------------------------------------------------------------- 小屋 / 设备
-
-  static const EdgeInsets accountCardPadding = EdgeInsets.fromLTRB(
-    12,
-    10,
-    12,
-    10,
-  );
-  static const EdgeInsets accountRowPadding = EdgeInsets.symmetric(vertical: 6);
-  static const double accountDividerIndent = 46;
-  static const double accountStatusGap = 8;
-
-  // ---------------------------------------------------------------- 基础形象
-
-  static const EdgeInsets baseCardPadding = EdgeInsets.fromLTRB(12, 12, 12, 12);
-  static const double baseHeadIconToInfoGap = 8;
-  static const double baseOwnedIconSize = 12;
-  static const double baseOwnedIconTopInset = 1;
-  static const double baseOwnedGap = 4;
-  static const double baseOwnedFontSize = 10.5;
-  static const double baseOwnedToTagsGap = 8;
-  static const double baseTagGap = 4;
-  static const double baseTagRunGap = 4;
-  static const double baseTagMinWidth = 50;
-  static const double baseTagMaxWidth = 112;
-  static const double baseTagMinHeight = 27;
-  static const EdgeInsets baseTagPadding = EdgeInsets.symmetric(horizontal: 6);
-  static const double baseTagRadius = 7;
-  static const double baseTagLockSize = 9;
-  static const double baseTagLockGap = 3;
-  static const double baseTagFontSize = 11;
-  static const Color baseTagFill = Color(0xFFF8FAFC);
-  static const Color baseTagBorder = Color(0xFFF0E5DA);
-  static const Color baseTagInk = Color(0xFF8D7D72);
-  static const Color baseTagLockInk = Color(0xFFB9A79A);
-
-  static const TextStyle baseTagStyle = TextStyle(
-    color: baseTagInk,
-    fontSize: baseTagFontSize,
-    height: 1.2,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const TextStyle baseOwnedStyle = TextStyle(
-    color: statusOnInk,
-    fontSize: baseOwnedFontSize,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const EdgeInsets countPillPadding = EdgeInsets.symmetric(
-    horizontal: 7,
-    vertical: 4,
-  );
-  static const double countPillRadius = 7;
-  static const double countPillFontSize = 9.5;
-  static const Color countPillFill = Color(0xFFFFF1E7);
-  static const Color countPillInk = Color(0xFFC56B4D);
-
-  static const TextStyle countPillStyle = TextStyle(
-    color: countPillInk,
-    fontSize: countPillFontSize,
-    height: 1.1,
-    fontWeight: FontWeight.w600,
-  );
-
-  // ---------------------------------------------------------------- 空态 / 状态卡
-
-  static const EdgeInsets emptyPadding = EdgeInsets.fromLTRB(20, 24, 20, 24);
-  static const double emptyIconSize = 64;
-  static const double emptyIconToTitle = 10;
-  static const double emptyTitleToSub = 4;
-  static const double emptyTitleSize = 15;
-  static const double emptySubSize = 11.5;
-
-  static const TextStyle emptyTitleStyle = TextStyle(
-    color: PetColors.text,
-    fontSize: emptyTitleSize,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-  );
-
-  static const TextStyle emptySubStyle = TextStyle(
-    color: cardSubInk,
-    fontSize: emptySubSize,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  static const EdgeInsets statusCardPadding = EdgeInsets.all(20);
-  static const double statusSpinnerSize = 18;
-  static const double statusSpinnerStroke = 2;
-}
-
-/// 宠物翻译（交流 / 录音 / 识别 / 结果）的视觉 token。
-///
-/// 材质沿用全 App 的扁平口径（品牌珊瑚渐变 + 一层暖影 + 暖白面），不新造色相、
-/// 不加内暗 / 描边高光 / 多层落影；色值全部落在珊瑚族与暖白族上。
-///
-/// 2026-11-27 第二轮：交流页主视觉换成「声音桥」，并把这一份「暖白 → 浅珊瑚」
-/// 主视觉材质复用到**录音台**与**结果大卡**；录音台的 10 秒进度环、全流程统一的
-/// 语音身份圆片、页内识别卡也一起收在这里，三态之间只换内容不换材质。
-abstract final class PetTranslatorStyle {
-  // ---------------------------------------------------------------- 主视觉材质
-  //
-  // 交流页「声音桥」、录音台、结果大卡共用同一份渐变 / 发丝边 / 暖影：
-  // 交流 → 录音 → 识别 → 结果 读起来是同一个「翻译台」在换内容。
-
-  static const Color heroStart = Color(0xFFFFF8F2);
-  static const Color heroMid = Color(0xFFFFF1E8);
-  static const Color heroEnd = Color(0xFFFFE4D5);
-
-  static const LinearGradient heroGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: <Color>[heroStart, heroMid, heroEnd],
-    stops: <double>[0, 0.52, 1],
-  );
-
-  /// 主视觉卡的发丝边：比渐变终点深一档的浅珊瑚，只用来收边。
-  static const Color heroBorder = Color(0xFFDAEBFE);
-
-  /// 主视觉卡圆角：比页内白卡（[PetRadius.card]）大一档。
-  static const double heroRadius = PetRadius.cardLarge;
-
-  /// 主视觉卡的暖影：贴地一层 + 环境一层，与形象库卡的影子同族、略收。
-  static const List<BoxShadow> heroShadow = <BoxShadow>[
-    BoxShadow(color: Color(0x0E0F172A), offset: Offset(0, 10), blurRadius: 24),
-    BoxShadow(color: Color(0x0A0F172A), offset: Offset(0, 2), blurRadius: 4),
-  ];
-
-  /// 压在主视觉卡上的浅色胶囊（标签 / 情绪 / 置信度）：半透明白底 + 浅珊瑚边。
-  static const Color chipFill = Color(0xE6FFFFFF);
-  static const Color chipBorder = Color(0xFFFFE0D2);
-
-  static const EdgeInsets chipPadding = EdgeInsets.symmetric(
-    horizontal: PetSpacing.s3,
-    vertical: PetSpacing.s1,
-  );
-
-  // ---------------------------------------------------------------- 交流页 · 吉祥物主视觉
-  //
-  // 2026-11-27 用户口径（附网页 Demo 的狗 / 猫主视觉截图）：「这两个图片的效果
-  // 比较好，借鉴一下」——交流页顶部改成一张吉祥物主视觉：当前物种的 3D 猫 / 狗
-  // 头像（全 App 同一套官方图标）居中，下面一条短声波，读作「它在说话」。
-  // 不再在两端摆图标或文案端点。
-
-  /// 交流控制台（吉祥物 + 声波 + 三条玩法同一张卡）的内衬。
-  static const EdgeInsets consolePadding = EdgeInsets.fromLTRB(
-    PetSpacing.s4,
-    PetSpacing.s5,
-    PetSpacing.s4,
-    PetSpacing.s5,
-  );
-
-  /// 吉祥物显示高度（源图 640×640 透明底全身坐姿，按高度定尺，切语言不跳版）。
-  static const double mascotHeight = 150;
-
-  /// 吉祥物下方那条短声波的宽度 / 高度与两者的净距。
-  static const double mascotWaveWidth = 220;
-  static const double mascotWaveHeight = 32;
-  static const double mascotWaveGap = PetSpacing.s1;
-
-  // ---------------------------------------------------------------- 语音圆盘
-  //
-  // 录音台的白色圆盘底：白面 + 浅珊瑚发丝边 + xs 暖影。2026-11-27 收藏弹层下线后，
-  // 全流程只剩录音台这一处消费（结果页原声行改用珊瑚浅底图标位）。
-
-  static const Color voiceDiscBorder = Color(0xFFFFE6DA);
-
-  // ---------------------------------------------------------------- 录音台
-
-  /// 录音台卡片的内衬：左右松一档，给 10 秒进度环留呼吸。
-  static const EdgeInsets recordCardPadding = EdgeInsets.fromLTRB(
-    PetSpacing.s5,
-    PetSpacing.s4,
-    PetSpacing.s5,
-    PetSpacing.s5,
-  );
-
-  /// 10 秒进度环的外径、环宽与轨道色（轨道是压在浅珊瑚面上的浅珊瑚）。
-  static const double dialSize = 196;
-  static const double dialTrackWidth = 8;
-  static const Color dialTrackColor = Color(0xFFFFD9C8);
-
-  /// 环内白色圆盘直径：环与盘之间留一圈 24dp 的呼吸。
-  static const double dialDiscSize = 148;
-
-  /// 圆盘里「计时 / 暂停胶囊」的字号与两行之间的留白。
-  ///
-  /// 2026-11-27 用户口径（附表盘截图）：「去掉爪子，暂停和秒表加大」——盘内不再放
-  /// 语音图形，计时从 30 提到 38、暂停胶囊从 24 提到 32，整盘只剩这两块。
-  static const double dialTimerSize = 38;
-  static const double dialStackGap = PetSpacing.s2;
-
-  /// 圆盘最下方那颗「暂停 / 继续」胶囊：32dp 高，压在珊瑚浅底上。
-  static const double dialActionHeight = 32;
-  static const double dialActionIconSize = 14;
-  static const EdgeInsets dialActionPadding = EdgeInsets.symmetric(
-    horizontal: PetSpacing.s4,
-    vertical: 6,
-  );
-
-  /// 进度弧追到新进度所用的时长：页面每整秒才更新一次计时，弧用这一档平滑扫过去，
-  /// 读起来才像连续录音而不是一秒一跳。
-  static const Duration dialSweep = Duration(milliseconds: 900);
-
-  // ---------------------------------------------------------------- 识别中
-
-  /// 页内识别卡的宽度上限（居中，不铺满宽屏）。
-  static const double analyzingMaxWidth = 360;
-
-  // ---------------------------------------------------------------- 结果页
-
-  /// 结果大卡的内衬：比页内白卡更松，因为它承载一整句翻译。
-  ///
-  /// 2026-11-27 用户口径「上半部分的 UI 样式有点紧凑」：竖向由 s4 提到 s5，横向仍收在
-  /// s4——换向行的长说明在 390 宽要能整行放下，横向再放松就会被挤成省略号。
-  static const EdgeInsets resultHeroPadding = EdgeInsets.fromLTRB(
-    PetSpacing.s4,
-    PetSpacing.s5,
-    PetSpacing.s4,
-    PetSpacing.s5,
-  );
-
-  // ---------------------------------------------------------------- 交流页 · 声波带
-
-  /// 声波带的绘制高度（卡片内垂直居中，上下留白由 [bridgeHeight] 给）。
-  static const double waveHeight = 64;
-
-  /// 单根声波条的宽度。
-  static const double waveBarWidth = 4;
-
-  /// 声波条之间的**目标**净距：按可用宽度均分后夹在
-  /// [waveBarGapMin]~[waveBarGapMax] 之间，宽屏不会被拉成几条稀疏的竖线。
-  static const double waveBarGap = 6;
-  static const double waveBarGapMin = 3;
-  static const double waveBarGapMax = 10;
-
-  /// 声波条数量的上下限：窄屏（320）也有 7 根，宽屏最多 19 根。
-  static const int waveMinBars = 7;
-  static const int waveMaxBars = 19;
-
-  /// 最矮的一根：短到只剩一枚圆头，读作声音的余韵。
-  static const double waveMinBarHeight = 10;
-
-  /// 声波填充：全 App 唯一的品牌珊瑚渐变（与主行动按钮同一条），不另立色相。
-  static const LinearGradient waveGradient = PetFlatButtons.primaryFace;
-
-  // ---------------------------------------------------------------- 交流页 · 玩法图标底座
-
-  /// 玩法行左侧图标底座：36dp 圆角方块 + 浅珊瑚渐变 + 发丝边。
-  static const double guideTileSize = 36;
-  static const double guideTileRadius = PetRadius.sm;
-  static const double guideIconSize = 18;
-
-  /// 图标底座与文案之间的净距。
-  static const double guideIconToText = PetSpacing.s3;
-
-  /// 两条玩法行之间的净距。
-  static const double guideRowGap = PetSpacing.s3;
-
-  // ---------------------------------------------------------------- 交流页 · 录制操作
-
-  /// 录制圆钮直径（主 / 次同径，只差材质：珊瑚渐变面 vs 白面）。
-  static const double recordDiscSize = 84;
-
-  /// 圆钮内图形尺寸（狗 / 猫头图标与 [ComicIcon] 共用这一档）。
-  static const double recordIconSize = 36;
-
-  /// 识别中圆钮里的不确定进度圈直径（比图形收一档，外圈才留得出呼吸）。
-  static const double recordBusyIconSize = 28;
-
-  /// 圆钮与下方文案之间的净距。
-  static const double recordDiscToLabel = 10;
-
-  /// 两枚录制操作的最大总宽：更宽的屏上居中收窄，不把两枚圆钮拉开成两个角。
-  static const double recordMaxWidth = 300;
-
-  /// 两枚录制操作之间的净距。
-  static const double recordColumnGap = PetSpacing.s5;
-
-  // ---------------------------------------------------------------- 声音库 · 卡片宫格
-
-  // 2026-11-27 用户口径（附声音库截图）：「宠物声音界面一行放4个，然后每一个卡片的
-  // 圆角都优化一下，然后增加一下玻璃羽化效果。」
-
-  /// 声音库宫格的列数：一行 4 个（原 3 个）。
-  static const int soundsGridColumns = 4;
-
-  /// 单张声音卡片的圆角（dp）。
-  ///
-  /// 4 列后单卡只剩约 82dp（390 屏）/ 64dp（320 屏），原来的 [PetRadius.control]（16）
-  /// 在这个尺寸上读起来偏方；提一档到 18，四角的受光弧更长，和玻璃高光内缘同一条
-  /// 曲线，又没圆到「胶囊」那一档。
-  static const double soundsTileRadius = 18;
-
-  /// 玻璃羽化：沿卡片四沿那圈柔边的扩散半径（dp）。
-  static const double soundsTileFeather = 5;
-
-  /// 玻璃羽化柔边的颜色：半透明白，只提亮照片边缘、不把照片洗白
-  /// （压在明暗不可控的实拍照上，不透明的页底色会读成一条白色相框）。
-  static const Color soundsTileFeatherColor = Color(0x40FFFFFF);
-
-  /// 玻璃高光内缘宽度（dp）：柔边内侧那条受光白线。
-  static const double soundsTileRimWidth = 1.2;
-
-  /// 玻璃高光内缘的顶部不透明度（底部自动收到它的 35%）。
-  static const double soundsTileRimHighlight = 0.6;
-
-  /// 照片左上角话术名胶囊的底色（全部话术统一）。
-  ///
-  /// 2026-11-30 用户口径「标题的胶囊样式要跟时长的胶囊样式对齐」：底色 / 圆角 / 描边
-  /// 全部对齐左下角时长角标 `PetTranslatorDurationBadge`（`MediaViewerColors.videoBadgeBackground`
-  /// + `PetRadius.xs`、无描边），不再用原来那套「满圆角 + 65% 黑 + 白描边」。
-  ///
-  /// 同一天用户又要求「标题背景用红色的胶囊都改成黑色」，原来 `cluster=warning`
-  /// 换深珊瑚底的分支已下线，这里不再保留警示色 token。
-  static const Color soundsTitlePillFill =
-      MediaViewerColors.videoBadgeBackground;
 }
 
 /// 宠物聊天页（毛球小屋宠物卡「发消息」）的版式 token。

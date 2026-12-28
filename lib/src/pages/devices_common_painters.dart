@@ -350,60 +350,6 @@ class DeviceCheckPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// 设置页编辑设备名称的铅笔图标（对应 HTML `.device-settings-name-edit`）。
-class DeviceEditPencilPainter extends CustomPainter {
-  const DeviceEditPencilPainter({this.color = const Color(0xFF9C705B)});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final unit = size.width / 24;
-    canvas.drawPath(
-      Path()
-        ..moveTo(12 * unit, 20 * unit)
-        ..lineTo(21 * unit, 20 * unit),
-      paint,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(16.5 * unit, 3.5 * unit)
-        ..cubicTo(
-          17.1 * unit,
-          2.9 * unit,
-          18.4 * unit,
-          2.9 * unit,
-          19.1 * unit,
-          3.6 * unit,
-        )
-        ..cubicTo(
-          19.7 * unit,
-          4.3 * unit,
-          19.7 * unit,
-          5.6 * unit,
-          19.0 * unit,
-          6.3 * unit,
-        )
-        ..lineTo(7 * unit, 18.5 * unit)
-        ..lineTo(3 * unit, 19.5 * unit)
-        ..lineTo(4 * unit, 15.5 * unit)
-        ..lineTo(15.5 * unit, 4.0 * unit)
-        ..lineTo(16.5 * unit, 3.5 * unit),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant DeviceEditPencilPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
 /// 设置页复制设备信息的图标（对应 HTML `.device-info-copy`）。
 ///
 /// 2026-10-28 用户口径：「复制按钮可爱一点」→「大一些，然后可爱一点」——原来是纯线稿，

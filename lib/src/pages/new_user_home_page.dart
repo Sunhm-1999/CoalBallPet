@@ -5,12 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
-// 组2 已停用（home_idle_generation 专属待机形象，2026-10-04）：
-// import '../app/providers/digital_pet_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../data/pet_breed_catalog.dart';
@@ -70,13 +65,13 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
   /// 注册礼金额：弹窗是独立路由，不会跟着本页 `setState` 重建，所以金额用
   /// notifier 推给弹窗（注册礼数据 mount 之后才异步到手，见 `_loadOrdersAssets`）。
 
-  // 输入框预填值：宠物昵称与设备名是**文案**（用户可改，不是落库值），按语言取；
-  // Wi-Fi 名称 / 密码是 **SSID 与口令值**（见 `_WifiNetworkPickerOverlay._networks`
-  // 里那一份同样不译的网络名），任何语言下都保持原样。
+  // 宠物昵称由「添加爱宠」首屏填写（空态显示占位文案）。设备不再支持自定义名称，
+  // 官方产品名由 `device_product_names.dart` 统一提供。Wi-Fi 名称 / 密码是
+  // **SSID 与口令值**（见 `_WifiNetworkPickerOverlay._networks` 里那一份同样不译的
+  // 网络名），任何语言下都保持原样。
   late final TextEditingController _petName;
   final _wifiName = TextEditingController(text: '毛球的家');
   final _wifiPassword = TextEditingController(text: 'maoqiu2026');
-  late final TextEditingController _deviceName;
 
   /// 预览兜底订单数据源：这里的默认值只是 `didChangeDependencies` 之前的占位，
   /// 实际生效的是同方法里按当前语言取的赋值（`PreviewOrdersRepository(language:)`）。
@@ -146,26 +141,7 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
   @override
   void initState() {
     super.initState();
-    final messages = ref.read(firstUseMessagesProvider);
-    _petName = TextEditingController(text: messages.defaultPetName);
-    _deviceName = TextEditingController(text: messages.defaultDeviceName);
-    // 埋点：进首用首页（04-A §4 `guide_view`，页面型事件）。首帧之后上报，
-    // 避开 build 期间入队，也让公共属性（屏幕尺寸）先稳定。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.guideView,
-            etype: AnalyticsEtype.page,
-            pageId: AnalyticsPageId.onboardNewUserHome,
-            flowId: AnalyticsFlowId.onboardGuide,
-            params: <String, Object?>{
-              'hasPet': _petCreated,
-              'hasDevice': _deviceBound,
-            },
-          );
-    });
+    _petName = TextEditingController();
     final bridge = widget.tabShellBridge;
     if (bridge != null) {
       bridge.attach(
@@ -187,7 +163,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
     _petName.dispose();
     _wifiName.dispose();
     _wifiPassword.dispose();
-    _deviceName.dispose();
     super.dispose();
   }
 
@@ -215,17 +190,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
   Future<void> _openPetEditor() async {
     FocusScope.of(context).unfocus();
     hideFurballToast();
-    // 埋点：进创建宠物流程（04-A §10 `pet_create.start`，entry=guide）。本页是无宠物
-    // 账号的首用首页，两个入口（普通引导卡 / 注册引导遮罩）都走这一条。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.start,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.onboardNewUserHome,
-          flowId: AnalyticsFlowId.petCreate,
-          params: const <String, Object?>{'entry': 'guide'},
-        );
     final pet = await Navigator.of(context).push<FirstUsePet>(
       petSlideRoute<FirstUsePet>(
         pageBuilder: (_) => PetCreationFlowPage(
@@ -246,19 +210,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
     );
   }
 
-  /// 上报首用引导的步骤推进（04-A §4 `guide_step`）。
-  void _trackGuideStep(String step, {bool skipped = false}) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.guideStep,
-          etype: AnalyticsEtype.step,
-          pageId: AnalyticsPageId.onboardNewUserHome,
-          flowId: AnalyticsFlowId.onboardGuide,
-          params: <String, Object?>{'step': step, 'skipped': skipped},
-        );
-  }
-
   Future<void> _openHomeWithInitialPet(PetDemoProfile pet) {
     ref.read(homeInitialPetProvider.notifier).set(pet);
     return Navigator.of(context).pushReplacementNamed('/home');
@@ -267,16 +218,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
   void _openDeviceSetup() {
     FocusScope.of(context).unfocus();
     hideFurballToast();
-    // 埋点：首用引导里的「添加设备」（04-A §4 `guide_device_entry`）。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.guideDeviceEntry,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.onboardNewUserHome,
-          flowId: AnalyticsFlowId.onboardGuide,
-          params: const <String, Object?>{'entryPoint': 'guide'},
-        );
     _deviceFlowScope = Object();
     setState(() => _showDeviceSetup = true);
     _syncShellOverlay();
@@ -346,8 +287,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
       _showDeviceSetup = false;
     });
     _syncShellOverlay();
-    // 埋点：引导里的「绑定设备」这一步完成（04-A §4 `guide_step.device`）。
-    _trackGuideStep('device');
     // 设备列表是跨页共享的（设备 Tab 读同一份）：绑定成功后刷新，避免之前看过
     // 空态的设备页仍停在旧清单。预览 / 测试没有设备仓储时 refresh 是安全 no-op。
     unawaited(ref.read(deviceListStateProvider.notifier).refresh());
@@ -385,8 +324,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
     // 建档页里输入的昵称回填到这里：引导卡文案与后续「绑定设备」的默认宠物名
     // （`_devicePrimaryPet`）都读这个 controller。
     _petName.text = pet.name;
-    // 埋点：引导里的「创建宠物」这一步完成（04-A §4 `guide_step.pet`）。
-    _trackGuideStep('pet');
     if (widget.registrationEntry) {
       // 创建的确认已经在庆祝页给过（「创建好啦！」并以「带它回家」收尾，见
       // `PetCreationFlowPage.warmHomeOnSave`）；这里**不再**弹跨页 toast：
@@ -409,12 +346,13 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
         : PetBreedSpecies.dog.displayLabel(messages.language);
     final breedLabel = pet.breed?.trim();
     final avatarUrl = pet.avatarUrl?.trim();
-    final ageLabel = switch (pet.ageYears) {
-      0 => messages.ageYoungLabel,
-      6 when fallbackAgeLabel == messages.ageSixPlusLabel =>
+    final ageLabel = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => messages.petAgeMonthsLabel(months),
+      (null, 0) => messages.ageYoungLabel,
+      (null, 6) when fallbackAgeLabel == messages.ageSixPlusLabel =>
         messages.ageSixPlusLabel,
-      final years? => messages.ageYearsLabel(years),
-      null => fallbackAgeLabel ?? messages.ageUnknownLabel,
+      (null, final years?) => messages.ageYearsLabel(years),
+      (null, null) => fallbackAgeLabel ?? messages.ageUnknownLabel,
     };
     return PetDemoProfile(
       petId: pet.petId,
@@ -565,7 +503,6 @@ class _NewUserHomePageState extends ConsumerState<NewUserHomePage>
                             preview: preview,
                             wifiName: _wifiName,
                             wifiPassword: _wifiPassword,
-                            deviceName: _deviceName,
                             onBack: _handleDeviceBack,
                             onCancelExit: _cancelDeviceExitConfirmation,
                             onConfirmExit: _confirmDeviceExitConfirmation,

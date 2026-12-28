@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
-import '../data/content_safety.dart';
 import '../device/device_list_controller_notifier.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
@@ -326,62 +325,6 @@ class WaterSettingsPageState extends ConsumerState<WaterSettingsPage> {
   bool _unbindVisible = false;
   bool _firmwareVisible = false;
   String? _firmwareVersionOverride;
-  bool _nameEditorVisible = false;
-  String? _nameError;
-  late final TextEditingController _deviceNameController;
-  late String _committedDeviceName;
-
-  @override
-  void initState() {
-    super.initState();
-    _committedDeviceName = widget.device?.name ?? DeviceKind.water.name;
-    _deviceNameController = TextEditingController(text: _committedDeviceName);
-  }
-
-  @override
-  void dispose() {
-    _deviceNameController.dispose();
-    super.dispose();
-  }
-
-  String get _deviceName => _committedDeviceName;
-
-  void _openNameEditor() {
-    _deviceNameController.text = _deviceName;
-    setState(() {
-      _nameEditorVisible = true;
-      _nameError = null;
-    });
-  }
-
-  void _saveName() {
-    final messages = ref.read(deviceMessagesProvider);
-    final next = _deviceNameController.text.trim();
-    if (next.isEmpty) {
-      setState(() => _nameError = messages.deviceNameRequiredNotice);
-      return;
-    }
-    // 设备名称是公开展示的 UGC：命中内容安全词库就地提示并留在编辑态。
-    // 词库与宠物昵称 / 专属形象名字同一份（`data/content_safety.dart`）；
-    // 服务端 `device_rpc` 也会用同一套词表独立判定。
-    if (shortNameContainsSensitive(next)) {
-      setState(() => _nameError = messages.deviceNameSensitive);
-      return;
-    }
-    final clipped = next.characters.take(10).toString();
-    final changed = clipped != _committedDeviceName;
-    _committedDeviceName = clipped;
-    _deviceNameController.text = clipped;
-    setState(() {
-      _nameEditorVisible = false;
-      _nameError = null;
-    });
-    widget.onNotice(
-      changed
-          ? messages.deviceNameUpdatedNotice
-          : messages.deviceNameUnchangedNotice,
-    );
-  }
 
   Future<void> _copyInfo(String value) async {
     await Clipboard.setData(ClipboardData(text: value));
@@ -425,10 +368,11 @@ class WaterSettingsPageState extends ConsumerState<WaterSettingsPage> {
                   children: [
                     DeviceSettingsOverviewCard(
                       imageAsset: PetAssets.deviceWater,
-                      deviceName: _deviceName,
+                      productName: messages.productNameFor(
+                        DeviceType.waterFountain,
+                      ),
                       onlineStatus:
                           device?.onlineStatus ?? DeviceOnlineStatus.unknown,
-                      onEditName: _openNameEditor,
                       onCopy: _copyInfo,
                       keyPrefix: 'water',
                       messages: messages,
@@ -471,23 +415,11 @@ class WaterSettingsPageState extends ConsumerState<WaterSettingsPage> {
             ],
           ),
         ),
-        if (_nameEditorVisible)
-          Positioned.fill(
-            child: DeviceNameEditor(
-              keyPrefix: 'water',
-              controller: _deviceNameController,
-              error: _nameError,
-              saving: false,
-              messages: messages,
-              onCancel: () => setState(() => _nameEditorVisible = false),
-              onSave: _saveName,
-            ),
-          ),
         if (_unbindVisible)
           Positioned.fill(
             child: DeviceUnbindDialog(
               keyPrefix: 'water',
-              deviceName: _deviceName,
+              deviceName: messages.productNameFor(DeviceType.waterFountain),
               safeBottom: widget.safeBottom,
               leave: device?.isOwner == false,
               messages: messages,

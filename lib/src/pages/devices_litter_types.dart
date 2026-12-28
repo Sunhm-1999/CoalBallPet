@@ -5,7 +5,6 @@
 // 任何语言下都不翻译；只有兜底设备名按语言取（见 [LitterUiState.language]）。
 
 import '../config/app_config.dart';
-import 'devices_common_types.dart';
 
 final class LitterCleaningPlan {
   LitterCleaningPlan({
@@ -44,17 +43,13 @@ final class LitterCleaningPlan {
 
 final class LitterUiState {
   LitterUiState({
-    String? deviceName,
     this.language = AppLanguage.chinese,
     List<LitterCleaningPlan>? cleaningPlans,
-  }) : deviceName = deviceName ?? DeviceKind.litter.displayName(language),
-       cleaningPlans = List.unmodifiable(
+  }) : cleaningPlans = List.unmodifiable(
          cleaningPlans ?? _defaultCleaningPlans,
        );
 
-  final String deviceName;
-
-  /// 兜底设备名的语言；缺省 [AppLanguage.chinese]，默认输出与改造前逐字一致。
+  /// 演示数据的语言；缺省 [AppLanguage.chinese]，默认输出与改造前逐字一致。
   final AppLanguage language;
 
   final List<LitterCleaningPlan> cleaningPlans;
@@ -79,12 +74,8 @@ final class LitterUiState {
     ),
   ];
 
-  LitterUiState copyWith({
-    String? deviceName,
-    List<LitterCleaningPlan>? cleaningPlans,
-  }) {
+  LitterUiState copyWith({List<LitterCleaningPlan>? cleaningPlans}) {
     return LitterUiState(
-      deviceName: deviceName ?? this.deviceName,
       language: language,
       cleaningPlans: cleaningPlans ?? this.cleaningPlans,
     );

@@ -7,14 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/controller_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../app/providers/navigation_providers.dart';
-import '../app/providers/pet_walk_progress_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../app/providers/realtime_providers.dart';
 import '../app/screen_orientation.dart';
@@ -82,10 +78,8 @@ import 'devices_page_layers.dart';
 import 'devices_page_state_provider.dart';
 import 'devices_settings_widgets.dart';
 import 'device_home/device_home_board.dart';
-import 'device_home/device_home_copy.dart';
 import 'device_home/device_home_models.dart';
 import 'device_home/device_home_selection_provider.dart';
-import '../l10n/generated/app_localizations.dart';
 import 'home_detail_pages.dart';
 
 import '../theme/pet_typography.dart';
@@ -316,9 +310,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
         _ => false,
       };
       if (startsCameraLive) {
-        // 进摄像头设备 / 带摄像头能力的设备详情：提前把当前宠物的走姿素材
-        // 拉到本地，进卡回看时游标大概率已经就绪（失败静默，回看页会再试）。
-        prefetchPetWalkProgress(ref);
         unawaited(_startCameraLivePlayer());
         return;
       }
@@ -441,7 +432,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     if (next.devices.any(
           (device) => _deviceTypeFromDomain(device.type) == DeviceKind.collar,
         ) &&
-        ref.read(mapEnabledProvider)) {
+        ref.read(amapAvailableProvider)) {
       // 地图能力关闭时不预热原生地图：预热会提前创建地图容器，属于地图 SDK 调用。
       unawaited(NativeAmapPreloader.warmUp());
     }
@@ -614,54 +605,15 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     return delay > max ? max : delay;
   }
 
-  /// 设备管理域事件入口（04-A §15）。
-  void _trackManage(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    String pageId = AnalyticsPageId.deviceList,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: etype,
-          pageId: pageId,
-          flowId: AnalyticsFlowId.deviceManage,
-          params: params,
-        );
-  }
-
-  /// 刷新结果（04-A §15 `list_refresh_result`）。
-  void _trackRefreshResult({required bool ok, required DateTime startedAt}) {
-    _trackManage(
-      AnalyticsEventKey.listRefreshResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': ok,
-        'costMs': ref
-            .read(appClockProvider)()
-            .difference(startedAt)
-            .inMilliseconds,
-      },
-    );
-  }
-
   Future<void> _refreshDevices() async {
-    final startedAt = ref.read(appClockProvider)();
-    var ok = true;
     if (_usesProviderDeviceList) {
       final succeeded = await ref
           .read(deviceListStateProvider.notifier)
           .refresh();
       if (!succeeded) {
-        ok = false;
-        // 设备清单刷新结果（04-A §15 `list_refresh_result`）。
-        _trackRefreshResult(ok: false, startedAt: startedAt);
         throw const PrototypeRefreshFailure();
       }
     }
-    _trackRefreshResult(ok: ok, startedAt: startedAt);
     // 下拉刷新时一并刷新摄像头设备权益（全能 AI 徽标 / 云回看入口）。
     for (final device in _providerDeviceList()) {
       if (device.type != DeviceType.camera) continue;
@@ -703,8 +655,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   List<DeviceHomeDevice> _visibleDeviceCards({
     required List<DeviceSummary> devices,
     required int inventoryDeviceCount,
-    required String feederDeviceName,
-    required String litterDeviceName,
   }) {
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
     if (_usesProviderDeviceList) {
@@ -715,8 +665,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
             return DeviceHomeDevice(
               id: device.deviceId,
               type: type,
-              // 服务端 name 为空时的兜底设备名是值（保持中文），展示按语言映射。
-              displayName: _deviceMessages.sharedDeviceNameLabel(device.name),
               onlineStatus: device.onlineStatus,
               device: device,
             );
@@ -741,11 +689,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           (type) => DeviceHomeDevice(
             id: type.id,
             type: type,
-            displayName: type == DeviceKind.feeder
-                ? feederDeviceName
-                : type == DeviceKind.litter
-                ? litterDeviceName
-                : type.name,
             onlineStatus: DeviceOnlineStatus.online,
             device: null,
           ),
@@ -808,9 +751,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
       });
       return;
     }
-    // 进摄像头设备 / 带摄像头能力的设备详情：提前把当前宠物的走姿素材
-    // 拉到本地，进卡回看时游标大概率已经就绪（失败静默，回看页会再试）。
-    prefetchPetWalkProgress(ref);
     _refreshServicePackagesForActiveDevice();
     unawaited(_startCameraLivePlayer());
   }
@@ -866,12 +806,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     final device = pageState.activeDevice;
     final license = (device?.license ?? '').trim();
     final deviceId = (device?.deviceId ?? '').trim();
-    final resolvedName = (device?.name ?? '').trim();
-    final deviceName = resolvedName.isEmpty
-        ? DeviceKind.feeder.displayName(
-            ref.read(deviceMessagesProvider).language,
-          )
-        : resolvedName;
+    final deviceName = _deviceMessages.productNameFor(DeviceType.feeder);
     final messages = ref.read(cameraMessagesProvider);
     // 与摄像机消息列表同口径：进详情前按套餐台账解析云回看开通状态，
     // 台账未加载时回退页面本地状态，避免营销位与真实权益不符。
@@ -1191,10 +1126,9 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   /// 目标设备直接取当前主页设备，避免多设备时落到同类型的另一台设备。
   Future<void> _unbindHomeDevice(DeviceHomeDevice device) async {
     final DeviceType type = _domainTypeOf(device.type);
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String productName = deviceProductName(l10n, device.type);
-    final String rawName = device.displayName.trim();
-    final String name = rawName.isEmpty ? productName : rawName;
+    final String name = _deviceMessages.productNameFor(
+      _domainTypeOf(device.type),
+    );
     final bool leave = !device.isOwner;
     await showGeneralDialog<void>(
       context: context,
@@ -1222,17 +1156,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
 
   void _openFeature(DeviceKind type, String label, {DeviceSummary? device}) {
     hideFurballToast();
-    // 功能入口点击（04-A §15 `feature_click`）：标签来自页面词表，上报用稳定枚举名。
-    _trackManage(
-      AnalyticsEventKey.featureClick,
-      etype: AnalyticsEtype.click,
-      pageId: AnalyticsPageId.deviceDetail,
-      params: <String, Object?>{
-        'deviceType': type.name,
-        'feature': DeviceFeatureKind.fromLabel(label)?.name ?? 'other',
-        'entryPoint': 'devices_page',
-      },
-    );
     // 摄像头卡片快捷入口：消息 → 消息列表；回看 → 卡回看页。
     // 消息列表从卡片快速进入时不连接直播（只有进入实时视频界面才拉起直播）。
     if (type == DeviceKind.camera && label == '消息') {
@@ -1565,9 +1488,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     return _cameraDeviceSummary();
   }
 
-  String get _cameraDeviceName =>
-      _cameraDeviceSummary()?.name ?? DeviceKind.camera.name;
-
   void _closeFeature() {
     hideFurballToast();
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
@@ -1612,26 +1532,18 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     }
   }
 
-  Future<bool> _unbindFeeder() async {
-    final name =
-        ref
-            .read(devicesPageStateProvider(_scopeKey))
-            .activeFeature
-            ?.device
-            ?.name ??
-        ref.read(feederUiStateProvider).deviceName;
-    return _unbindDevice(DeviceType.feeder, name);
+  Future<bool> _unbindFeeder() {
+    return _unbindDevice(
+      DeviceType.feeder,
+      _deviceMessages.productNameFor(DeviceType.feeder),
+    );
   }
 
-  Future<bool> _unbindLitter() async {
-    final name =
-        ref
-            .read(devicesPageStateProvider(_scopeKey))
-            .activeFeature
-            ?.device
-            ?.name ??
-        ref.read(litterUiStateProvider).deviceName;
-    return _unbindDevice(DeviceType.litterBox, name);
+  Future<bool> _unbindLitter() {
+    return _unbindDevice(
+      DeviceType.litterBox,
+      _deviceMessages.productNameFor(DeviceType.litterBox),
+    );
   }
 
   Future<bool> _unbindCollar() {
@@ -1684,12 +1596,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   bool _finishUnbind(DeviceResult<DeviceUnbindResult> result, String? name) {
     switch (result) {
       case DeviceSucceeded<DeviceUnbindResult>():
-        _trackManage(
-          AnalyticsEventKey.unbindResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.deviceDetail,
-          params: const <String, Object?>{'ok': true},
-        );
         // 有名称的入口（喂食器/猫砂盆）由这里关闭详情；
         // 项圈/饮水机/摄像头由设置页自己负责关闭。
         //
@@ -1704,15 +1610,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
         _refreshDeviceListAfterMutation();
         return true;
       case DeviceFailed<DeviceUnbindResult>(failure: final failure):
-        _trackManage(
-          AnalyticsEventKey.unbindResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.deviceDetail,
-          params: <String, Object?>{
-            'ok': false,
-            'code': failure.serverCode ?? failure.kind.name,
-          },
-        );
         if (failure.kind == DeviceFailureKind.notFound) {
           // 服务端已经没有这条绑定关系：本地旧数据同样不能留。
           _clearDeviceDataCaches();
@@ -1838,10 +1735,9 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                 (pageState.activeDevice?.deviceId.trim().isNotEmpty ?? false)
                 ? pageState.activeDevice!.deviceId.trim()
                 : 'preview-camera',
-            deviceName:
-                (pageState.activeDevice?.name.trim().isNotEmpty ?? false)
-                ? pageState.activeDevice!.name
-                : _cameraDeviceName,
+            deviceName: _deviceMessages.productNameFor(
+              pageState.activeDevice?.type ?? DeviceType.camera,
+            ),
             cloudPlaybackActive: _cloudPlaybackActiveFor(license),
             // 分享成员只读：自定义关注编辑入口不授予管理权限；未知/预览态按可管理处理。
             canManage: pageState.activeDevice?.isOwner ?? true,
@@ -1869,9 +1765,9 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           deviceId: (target?.deviceId.trim().isNotEmpty ?? false)
               ? target!.deviceId.trim()
               : 'preview-camera',
-          deviceName: (target?.name.trim().isNotEmpty ?? false)
-              ? target!.name
-              : _cameraDeviceName,
+          deviceName: _deviceMessages.productNameFor(
+            target?.type ?? DeviceType.camera,
+          ),
           cloudPlaybackActive: _cloudPlaybackActiveFor(license),
           // 分享成员只读：自定义关注编辑入口不授予管理权限；未知/预览态按可管理处理。
           canManage: target?.isOwner ?? true,
@@ -1912,9 +1808,9 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     final deviceId = (target?.deviceId.trim().isNotEmpty ?? false)
         ? target!.deviceId.trim()
         : 'preview-camera';
-    final deviceName = (target?.name.trim().isNotEmpty ?? false)
-        ? target!.name
-        : _cameraDeviceName;
+    final deviceName = _deviceMessages.productNameFor(
+      target?.type ?? DeviceType.camera,
+    );
 
     final hasAi = await _deviceHasAllRoundAi(license);
     if (!mounted) return;
@@ -2251,12 +2147,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     final selectedTab = widget.tabShellBridge == null
         ? ref.watch(selectedTabProvider)
         : 0;
-    final feederDeviceName = ref.watch(
-      feederUiStateProvider.select((state) => state.deviceName),
-    );
-    final litterDeviceName = ref.watch(
-      litterUiStateProvider.select((state) => state.deviceName),
-    );
     // 设备列表数据（devices/phase/failure/inventory）的订阅下沉到列表子树
     // `_DevicesListArea`（§4 P2-5 第二步）：设备状态刷新/列表增删只重建列表
     // 区域（含顶部当前设备入口），不再重建详情/功能/横屏等浮层与页面外壳。
@@ -2322,8 +2212,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                       scrollController: _scrollController,
                       usesProviderDeviceList: _usesProviderDeviceList,
                       deviceMessages: deviceMessages,
-                      feederDeviceName: feederDeviceName,
-                      litterDeviceName: litterDeviceName,
                       onRefresh: _usesProviderDeviceList
                           ? _refreshDevices
                           : null,
@@ -2426,7 +2314,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                                           '',
                                       deviceLicense:
                                           pageState.activeDevice?.license ?? '',
-                                      cameraDeviceName: _cameraDeviceName,
                                       cameraDevice: pageState.activeDevice,
                                       videoReady: pageState.videoReady,
                                       videoControlsVisible:
@@ -2630,9 +2517,11 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                       Positioned.fill(
                         child: CameraLandscapeView(
                           type: pageState.activeDetail ?? DeviceKind.camera,
-                          title: pageState.activeDetail == DeviceKind.feeder
-                              ? feederDeviceName
-                              : _cameraDeviceName,
+                          title: _deviceMessages.productNameFor(
+                            pageState.activeDetail == DeviceKind.feeder
+                                ? DeviceType.feeder
+                                : DeviceType.camera,
+                          ),
                           quality: pageState.cameraQuality,
                           soundEnabled: pageState.cameraSoundEnabled,
                           talkActive: pageState.cameraLandscapeTalkActive,
@@ -2819,8 +2708,6 @@ class _DevicesListArea extends ConsumerWidget {
     required this.scrollController,
     required this.usesProviderDeviceList,
     required this.deviceMessages,
-    required this.feederDeviceName,
-    required this.litterDeviceName,
     required this.onRefresh,
     required this.buildCards,
     required this.collarPetIdFor,
@@ -2838,14 +2725,10 @@ class _DevicesListArea extends ConsumerWidget {
   final ScrollController scrollController;
   final bool usesProviderDeviceList;
   final DeviceMessageCatalog deviceMessages;
-  final String feederDeviceName;
-  final String litterDeviceName;
   final Future<void> Function()? onRefresh;
   final List<DeviceHomeDevice> Function({
     required List<DeviceSummary> devices,
     required int inventoryDeviceCount,
-    required String feederDeviceName,
-    required String litterDeviceName,
   })
   buildCards;
   final String Function(DeviceSummary? device) collarPetIdFor;
@@ -2875,8 +2758,6 @@ class _DevicesListArea extends ConsumerWidget {
     final visibleDevices = buildCards(
       devices: providerDevices,
       inventoryDeviceCount: inventoryDeviceCount,
-      feederDeviceName: feederDeviceName,
-      litterDeviceName: litterDeviceName,
     );
     final bool showsHeaderAdd = usesProviderDeviceList
         ? deviceListPhase != DeviceListPhase.empty

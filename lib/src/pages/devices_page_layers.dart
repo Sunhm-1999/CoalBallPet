@@ -4,9 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../data/camera_feed_mock_data.dart';
@@ -44,6 +41,7 @@ import 'devices_feeder_storage_controller_notifier.dart';
 import 'devices_feeding_summary_controller_notifier.dart';
 import 'devices_litter_pages.dart';
 import 'devices_page_state_provider.dart';
+import 'device_home/device_home_copy.dart';
 import 'devices_schedules_controller_notifier.dart';
 import 'devices_voice_intercom.dart';
 import 'devices_water_level_controller_notifier.dart';
@@ -63,7 +61,6 @@ class DeviceDetailLayer extends ConsumerStatefulWidget {
     required this.petId,
     this.deviceId = '',
     required this.deviceLicense,
-    required this.cameraDeviceName,
     this.cameraDevice,
     required this.onCameraMessages,
     required this.videoReady,
@@ -106,7 +103,6 @@ class DeviceDetailLayer extends ConsumerStatefulWidget {
 
   /// 设备物理标识（不是 deviceId）；项圈/喂食器等按 license 查询的接口使用。
   final String deviceLicense;
-  final String cameraDeviceName;
   final DeviceSummary? cameraDevice;
   final VoidCallback onCameraMessages;
   final bool videoReady;
@@ -501,12 +497,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
       child: Container(
         key: const ValueKey('feeder-player-card'),
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: PetColors.surface,
-          border: Border.all(color: PetColors.surfaceBorder),
-          borderRadius: BorderRadius.circular(PetRadius.card),
-          boxShadow: PetShadows.deviceCardShell,
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -631,7 +622,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
     final messages = ref.watch(deviceMessagesProvider);
     final language = messages.language;
     final feederState = ref.watch(feederUiStateProvider);
-    final litterState = ref.watch(litterUiStateProvider);
     final detailUi = ref.watch(devicesDetailUiStateProvider(_uiKey));
     // 播放器卡片底栏的「今日出粮 N 份」：与喂食记录 / 摘要同一份数据
     //（立即喂食关层后由 `DevicesPage._closeFeature` 刷新）。
@@ -1036,19 +1026,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                           planEntries: visiblePlanEntries,
                           messageEvents: visibleMessageEvents,
                           onTabSelected: (index) {
-                            // 详情 tab 切换（04-A §15 `tab_switch`）。
-                            ref
-                                .read(analyticsClientProvider)
-                                .track(
-                                  AnalyticsEventKey.tabSwitch2,
-                                  etype: AnalyticsEtype.click,
-                                  pageId: AnalyticsPageId.deviceDetail,
-                                  flowId: AnalyticsFlowId.deviceManage,
-                                  params: <String, Object?>{
-                                    'deviceType': widget.type.name,
-                                    'tab': index,
-                                  },
-                                );
                             ref
                                 .read(
                                   devicesDetailUiStateProvider(_uiKey).notifier,
@@ -1118,12 +1095,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                 DevicePrototypeBackButton(onTap: widget.onBack),
                 Expanded(
                   child: Text(
-                    switch (widget.type) {
-                      DeviceKind.feeder => feederState.deviceName,
-                      DeviceKind.litter => litterState.deviceName,
-                      DeviceKind.camera => widget.cameraDeviceName,
-                      _ => widget.type.displayName(language),
-                    },
+                    deviceProductName(messages, widget.type),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -1144,12 +1116,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                   child: DeviceTapTarget(
                     onTap: widget.onSettings,
                     semanticLabel: messages.deviceSettingsSemantics(
-                      switch (widget.type) {
-                        DeviceKind.feeder => feederState.deviceName,
-                        DeviceKind.litter => litterState.deviceName,
-                        DeviceKind.camera => widget.cameraDeviceName,
-                        _ => widget.type.displayName(language),
-                      },
+                      deviceProductName(messages, widget.type),
                     ),
                     borderRadius: 12,
                     pressedColor: const Color(0xFFF3F4F6),
@@ -1553,18 +1520,7 @@ class DeviceMessagesSection extends StatelessWidget {
           Container(
             key: const ValueKey('devices-detail-feed-card'),
             padding: const EdgeInsets.fromLTRB(13, 14, 13, 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0A0F172A),
-                  offset: Offset(0, 8),
-                  blurRadius: 20,
-                ),
-              ],
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Column(
               children: [
                 // 摄像机无动态时与 HTML 一致隐藏筛选 Tab 行。
@@ -2464,7 +2420,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
           onBack: onClose,
           onNotice: onNotice,
           onUnbound: onCollarUnbound,
-          initialDeviceName: request.device?.name,
           device: request.device,
         ),
         _ => _buildGenericFeature(),

@@ -1,5 +1,6 @@
 import '../config/app_config.dart';
 import '../orders/device_service_package_models.dart';
+import 'device_product_names.dart';
 import 'device_models.dart';
 import 'feeding_record_models.dart';
 import 'smart_feeding_models.dart';
@@ -69,6 +70,28 @@ final class DeviceMessageCatalog {
     DeviceOnlineStatus.sleep => _english ? 'Sleeping' : '休眠',
     DeviceOnlineStatus.unknown => _english ? 'Unavailable' : '状态未知',
   };
+
+  /// 设备官方产品名（来自唯一字典，不使用后端返回的自定义名称）。
+  String productNameFor(DeviceType type) => deviceProductName(type, language);
+
+  /// 信号图标的读屏文案。
+  String signalSemantics({required bool cellular, required int level}) {
+    final maxLevel = cellular ? 4 : 3;
+    if (_english) {
+      return '${cellular ? '4G' : 'Wi-Fi'} signal, $level of $maxLevel bars';
+    }
+    return '${cellular ? '4G' : 'Wi-Fi'} 信号，$level 格';
+  }
+
+  /// 电池组件的读屏文案。
+  String batterySemantics({required int? percent, required bool charging}) {
+    if (_english) {
+      final value = percent == null ? 'unknown' : '$percent%';
+      return 'Battery $value${charging ? ', charging' : ''}';
+    }
+    final value = percent == null ? '未知' : '$percent%';
+    return '电量 $value${charging ? '，充电中' : ''}';
+  }
 
   String get devicesSyncing => _english ? 'Syncing devices…' : '正在同步设备…';
 
@@ -1620,14 +1643,6 @@ final class DeviceMessageCatalog {
   /// 设备页空态「添加设备」卡副标题。
   String get deviceScanConnectHint =>
       _english ? 'Scan to connect a Furball device' : '扫描连接毛球智能设备';
-
-  /// 设备卡片边框样式弹层标题。
-  String get cardStyleTitle => _english ? 'Card style' : '卡片样式';
-
-  /// 设备卡片边框样式弹层说明。
-  String get cardStyleHint => _english
-      ? 'Long-press a device card to change its border style'
-      : '长按设备卡片可随时更换边框样式';
 
   String viewDeviceDetailSemantics(String name) =>
       _english ? 'View $name details' : '查看$name详情';
@@ -4237,7 +4252,14 @@ final class DeviceMessageCatalog {
 
   String get addDeviceStepConnectingTitle => _english ? 'Connecting' : '设备连接';
 
-  String get addDeviceStepNamingTitle => _english ? 'Name the device' : '命名设备';
+  String get addDeviceStepNamingTitle => _english ? 'Device added' : '添加完成';
+
+  /// 添加流程收尾页：设备已添加（不再有自定义名称输入）。
+  String get addFlowFinishTitle => _english ? 'Device added' : '设备已添加';
+
+  /// 添加流程收尾页：项圈选择绑定宠物提示。
+  String get addFlowCollarPetHint =>
+      _english ? 'Choose the pet to bind to this collar' : '为项圈选择要绑定的宠物';
 
   /// 配网下发按钮状态。
   String get addFlowWifiSendingLabel => _english ? 'Sending…' : '正在发送…';

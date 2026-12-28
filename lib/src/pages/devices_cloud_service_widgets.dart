@@ -10,8 +10,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../config/app_config.dart';
 import '../config/app_log.dart';
@@ -21,7 +19,6 @@ import '../device/device_models.dart';
 import '../device/device_repository.dart';
 import '../orders/device_service_package_models.dart';
 import '../orders/orders_models.dart';
-import '../payments/payment_analytics.dart';
 import '../payments/service_agreement_link.dart';
 import '../payments/service_payment_channels.dart';
 import '../theme/pet_page_transitions.dart';
@@ -407,14 +404,8 @@ class CloudServiceHero extends ConsumerWidget {
             PetColors.cloudServiceGradientDeep,
           ],
         ),
-        borderRadius: BorderRadius.circular(PetRadius.feature),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33D26C4D),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-          ),
-        ],
+        borderRadius: BorderRadius.circular(PetRadius.card),
+        boxShadow: PetShadows.card,
       ),
       child: Stack(
         children: [
@@ -725,12 +716,7 @@ class CloudStorageBenefits extends ConsumerWidget {
         // 不再各占一张卡。
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: PetColors.surface,
-            border: Border.all(color: PetColors.surfaceBorder),
-            borderRadius: BorderRadius.circular(PetRadius.card),
-            boxShadow: PetShadows.lookLibraryCard,
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -869,12 +855,7 @@ class _CloudWhyCarouselState extends ConsumerState<_CloudWhyCarousel> {
                         final item = items[index];
                         return Container(
                           padding: const EdgeInsets.all(cardPadding),
-                          decoration: BoxDecoration(
-                            color: PetColors.surface,
-                            border: Border.all(color: PetColors.surfaceBorder),
-                            borderRadius: BorderRadius.circular(PetRadius.card),
-                            boxShadow: PetShadows.lookLibraryCard,
-                          ),
+                          decoration: PetCardDecoration.surface(),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -1294,18 +1275,7 @@ class CloudPlanPicker extends ConsumerWidget {
     return Container(
       key: const ValueKey('devices-cloud-plan-picker'),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xEBFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         children: [
           _CloudServiceSectionHead(
@@ -2400,11 +2370,7 @@ class _ServiceInfoRowsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 5, 15, 5),
-      decoration: BoxDecoration(
-        color: const Color(0xE0FFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         children: [
           for (var index = 0; index < rows.length; index++)
@@ -3034,20 +3000,12 @@ class _CloudPlanSheetState extends ConsumerState<_CloudPlanSheet> {
   late String _cycle;
   late bool _agreed;
 
-  /// 支付埋点：面板曝光与选渠道（云回看 / 云存储属设备服务，业务流 `order_service`）。
-  PaymentAnalytics get _analytics => PaymentAnalytics(
-    ref.read(analyticsClientProvider),
-    businessFlowId: AnalyticsFlowId.orderService,
-  );
-
   @override
   void initState() {
     super.initState();
     _retention = widget.selectedRetention;
     _cycle = widget.selectedCycle;
     _agreed = widget.agreementAgreed;
-    // 漏斗第 1 段：云服务「选择套餐 + 支付方式」弹层曝光（一次弹层生命周期只发一次）。
-    _analytics.funnelView(entry: 'cloud_sheet');
   }
 
   void _pick(CloudComboOption option) {
@@ -3066,8 +3024,6 @@ class _CloudPlanSheetState extends ConsumerState<_CloudPlanSheet> {
       );
       return;
     }
-    // 漏斗第 2 段：用户选定渠道（尚未下单；未勾选协议被拦下的不算）。
-    _analytics.funnelChannelSelected(method.name);
     widget.onPay(method);
   }
 
@@ -3632,18 +3588,7 @@ class _CloudMarketingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: child,
     );
   }
@@ -3914,7 +3859,7 @@ class _CloudDevicePickerSheetState
       button: true,
       selected: selected,
       label:
-          '${deviceMessages.sharedDeviceNameLabel(device.name)}$separator'
+          '${deviceMessages.productNameFor(device.type)}$separator'
           '${deviceMessages.onlineStatus(device.onlineStatus)}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -3959,7 +3904,7 @@ class _CloudDevicePickerSheetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      deviceMessages.sharedDeviceNameLabel(device.name),
+                      deviceMessages.productNameFor(device.type),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textScaler: deviceTextScaler,

@@ -8,7 +8,6 @@
 //   * 其余演示数据（设备兜底名、动态、记录、成员加入时间）给英文并列表。
 
 import '../config/app_config.dart';
-import 'devices_common_types.dart';
 
 const feederWeekDays = <({String id, String label})>[
   (id: 'mon', label: '周一'),
@@ -99,7 +98,6 @@ final class FeederShareMember {
 
 final class FeederUiState {
   FeederUiState({
-    String? deviceName,
     this.todayFeedCount = 3,
     this.childLock = false,
     this.language = AppLanguage.chinese,
@@ -107,19 +105,17 @@ final class FeederUiState {
     List<FeederRecord>? records,
     List<FeederPlan>? plans,
     List<FeederShareMember>? shareMembers,
-  }) : deviceName = deviceName ?? DeviceKind.feeder.displayName(language),
-       events = List.unmodifiable(events ?? _defaultEventsFor(language)),
+  }) : events = List.unmodifiable(events ?? _defaultEventsFor(language)),
        records = List.unmodifiable(records ?? _defaultRecordsFor(language)),
        plans = List.unmodifiable(plans ?? _defaultPlans),
        shareMembers = List.unmodifiable(
          shareMembers ?? _defaultShareMembersFor(language),
        );
 
-  final String deviceName;
   final int todayFeedCount;
   final bool childLock;
 
-  /// 演示数据（兜底设备名 / 动态 / 记录 / 成员加入时间）按此语言取；
+  /// 演示数据（动态 / 记录 / 成员加入时间）按此语言取；
   /// 缺省 [AppLanguage.chinese]，默认输出与改造前逐字一致。
   final AppLanguage language;
 
@@ -303,7 +299,6 @@ final class FeederUiState {
       : _defaultShareMembers;
 
   FeederUiState copyWith({
-    String? deviceName,
     int? todayFeedCount,
     bool? childLock,
     List<FeederEvent>? events,
@@ -312,7 +307,6 @@ final class FeederUiState {
     List<FeederShareMember>? shareMembers,
   }) {
     return FeederUiState(
-      deviceName: deviceName ?? this.deviceName,
       todayFeedCount: todayFeedCount ?? this.todayFeedCount,
       childLock: childLock ?? this.childLock,
       language: language,

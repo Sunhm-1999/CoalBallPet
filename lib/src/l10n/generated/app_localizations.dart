@@ -382,12 +382,6 @@ abstract class AppLocalizations {
   /// **'全部设备'**
   String get deviceHomeAllDevices;
 
-  /// No description provided for @deviceHomeGeneration.
-  ///
-  /// In zh, this message translates to:
-  /// **'第 {generation} 代'**
-  String deviceHomeGeneration(int generation);
-
   /// No description provided for @deviceHomeCommon.
   ///
   /// In zh, this message translates to:
@@ -808,47 +802,11 @@ abstract class AppLocalizations {
   /// **'消息'**
   String get deviceHomeActionMessages;
 
-  /// No description provided for @deviceProductCollar.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球项圈'**
-  String get deviceProductCollar;
-
-  /// No description provided for @deviceProductFeeder.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球喂食器'**
-  String get deviceProductFeeder;
-
-  /// No description provided for @deviceProductFountain.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球饮水机'**
-  String get deviceProductFountain;
-
-  /// No description provided for @deviceProductLitter.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球猫砂盆'**
-  String get deviceProductLitter;
-
-  /// No description provided for @deviceProductCamera.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球摄像头'**
-  String get deviceProductCamera;
-
   /// No description provided for @deviceHomeNoFirmware.
   ///
   /// In zh, this message translates to:
   /// **'检查更新'**
   String get deviceHomeNoFirmware;
-
-  /// No description provided for @deviceProductUnknown.
-  ///
-  /// In zh, this message translates to:
-  /// **'毛球设备'**
-  String get deviceProductUnknown;
 
   /// No description provided for @deviceHomeUnitTimes.
   ///

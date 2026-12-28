@@ -8,11 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
-import '../data/content_safety.dart';
 import '../device/device_list_controller_notifier.dart';
 import '../device/device_models.dart';
 import '../device/camera_ptz_repository.dart';
-import '../device/device_repository.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/comic_icon.dart';
 import '../widgets/maoqiu_butler_orb.dart';
@@ -1178,8 +1176,8 @@ class _CameraMicrophonePainter extends CustomPainter {
 
 /// 摄像机设备设置二级页：按 HTML 原型 1:1 还原（概览卡、状态开关、信息与解绑）。
 ///
-/// 设备名称编辑已接入后端 `UpdateDeviceName`（见 docs/device-settings.md）；
-/// 三个开关仍为本地 mock 成功效果；分享设备、解绑设备与设备编号沿用原有真实链路。
+/// 设备仅展示官方产品名（不再支持自定义名称）；三个开关仍为本地 mock 成功效果；
+/// 分享设备、解绑设备与设备编号沿用原有真实链路。
 class CameraSettingsPage extends ConsumerStatefulWidget {
   const CameraSettingsPage({
     super.key,
@@ -1201,126 +1199,13 @@ class CameraSettingsPage extends ConsumerStatefulWidget {
 }
 
 class CameraSettingsPageState extends ConsumerState<CameraSettingsPage> {
-  late final TextEditingController _deviceNameController;
-  late String _committedDeviceName;
-  bool _nameEditorVisible = false;
   bool _unbindVisible = false;
   bool _firmwareVisible = false;
   String? _firmwareVersionOverride;
-  bool _savingName = false;
-  String? _nameError;
 
   // 以下两项为 mock 开关状态（docs/device-settings.md），点击只切换本地状态。
   bool _motionDetect = true;
   bool _privacyMode = false;
-
-  String get _deviceName => _committedDeviceName;
-
-  @override
-  void initState() {
-    super.initState();
-    _committedDeviceName = widget.device?.name ?? DeviceKind.camera.name;
-    _deviceNameController = TextEditingController(text: _committedDeviceName);
-  }
-
-  @override
-  void dispose() {
-    _deviceNameController.dispose();
-    super.dispose();
-  }
-
-  void _openNameEditor() {
-    _deviceNameController.text = _deviceName;
-    setState(() {
-      _nameEditorVisible = true;
-      _nameError = null;
-    });
-  }
-
-  /// 保存设备名称：真实链路调用 `UpdateDeviceName`；预览模式（未注入
-  /// Repository）保持原有本地展示效果。
-  Future<void> _saveName() async {
-    final messages = ref.read(deviceMessagesProvider);
-    final next = _deviceNameController.text.trim();
-    if (next.isEmpty) {
-      setState(() => _nameError = messages.deviceNameRequiredNotice);
-      return;
-    }
-    // 设备名称是公开展示的 UGC：命中内容安全词库就地提示并留在编辑态，**不发请求**。
-    // 词库与宠物昵称 / 专属形象名字同一份（`data/content_safety.dart`）；服务端
-    // `device_rpc` 会用同一套词表独立判定，客户端预检只是即时反馈。
-    if (shortNameContainsSensitive(next)) {
-      setState(() => _nameError = messages.deviceNameSensitive);
-      return;
-    }
-    final repository = ref.read(deviceRepositoryProvider);
-    if (repository == null) {
-      _saveNameLocally(next);
-      return;
-    }
-    final device = widget.device;
-    final license = device?.license ?? '';
-    if (license.isEmpty || !(device?.isOwner ?? true)) {
-      widget.onNotice(
-        ref
-            .read(deviceMessagesProvider)
-            .deviceRenameFailureMessage(
-              const DeviceFailure(kind: DeviceFailureKind.permissionDenied),
-            ),
-      );
-      return;
-    }
-    if (_savingName) return;
-    setState(() => _savingName = true);
-    final result = await repository.updateDeviceName(
-      license: license,
-      name: next,
-    );
-    if (!mounted) return;
-    setState(() => _savingName = false);
-    switch (result) {
-      case DeviceSucceeded<DeviceRenameResult>(:final value):
-        final changed = value.name != _committedDeviceName;
-        _committedDeviceName = value.name;
-        _deviceNameController.text = value.name;
-        setState(() {
-          _nameEditorVisible = false;
-          _nameError = null;
-        });
-        widget.onNotice(
-          changed
-              ? messages.deviceNameUpdatedNotice
-              : messages.deviceNameUnchangedNotice,
-        );
-        unawaited(ref.read(deviceListStateProvider.notifier).refresh());
-      case DeviceFailed<DeviceRenameResult>(:final failure):
-        if (failure.kind == DeviceFailureKind.cancelled) return;
-        widget.onNotice(
-          ref.read(deviceMessagesProvider).deviceRenameFailureMessage(failure),
-        );
-    }
-  }
-
-  /// 预览/未注入数据源时的本地改名效果（沿用原 mock 语义）。
-  void _saveNameLocally(String next) {
-    final messages = ref.read(deviceMessagesProvider);
-    final clipped = next.characters.take(10).toString();
-    final changed = clipped != _committedDeviceName;
-    _committedDeviceName = clipped;
-    _deviceNameController.text = clipped;
-    ref
-        .read(deviceListStateProvider.notifier)
-        .renameDevice(widget.device?.deviceId ?? '', clipped);
-    setState(() {
-      _nameEditorVisible = false;
-      _nameError = null;
-    });
-    widget.onNotice(
-      changed
-          ? messages.deviceNameUpdatedNotice
-          : messages.deviceNameUnchangedNotice,
-    );
-  }
 
   Future<void> _copyDeviceInfo(String value) async {
     await Clipboard.setData(ClipboardData(text: value));
@@ -1374,11 +1259,10 @@ class CameraSettingsPageState extends ConsumerState<CameraSettingsPage> {
                   children: [
                     DeviceSettingsOverviewCard(
                       imageAsset: PetAssets.deviceCamera,
-                      deviceName: _deviceName,
+                      productName: messages.productNameFor(DeviceType.camera),
                       onlineStatus:
                           widget.device?.onlineStatus ??
                           DeviceOnlineStatus.unknown,
-                      onEditName: _openNameEditor,
                       onCopy: _copyDeviceInfo,
                       keyPrefix: 'camera',
                       infoRows: [
@@ -1450,22 +1334,11 @@ class CameraSettingsPageState extends ConsumerState<CameraSettingsPage> {
             ],
           ),
         ),
-        if (_nameEditorVisible)
-          Positioned.fill(
-            child: DeviceNameEditor(
-              keyPrefix: 'camera',
-              controller: _deviceNameController,
-              error: _nameError,
-              saving: _savingName,
-              onCancel: () => setState(() => _nameEditorVisible = false),
-              onSave: _saveName,
-            ),
-          ),
         if (_unbindVisible)
           Positioned.fill(
             child: DeviceUnbindDialog(
               keyPrefix: 'camera',
-              deviceName: _deviceName,
+              deviceName: messages.productNameFor(DeviceType.camera),
               safeBottom: widget.safeBottom,
               leave: false,
               onCancel: () => setState(() => _unbindVisible = false),

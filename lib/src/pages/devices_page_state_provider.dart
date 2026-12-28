@@ -4,7 +4,6 @@ import '../data/camera_feed_mock_data.dart';
 import '../device/device_models.dart';
 import '../device/device_repository.dart';
 import 'devices_common_types.dart';
-import 'devices_feeder_litter_providers.dart';
 
 typedef DeviceMessageDetailRecord = ({
   DeviceKind type,
@@ -185,7 +184,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
       collarDetailInitialLocation: collarInitialLocation,
       collarDetailInitialLocationFailure: collarInitialLocationFailure,
     );
-    _syncDeviceUiState(type, state.activeDevice);
   }
 
   void closeDetail() {
@@ -309,7 +307,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
         device: nextDevice,
       ),
     );
-    _syncDeviceUiState(type, nextDevice);
   }
 
   void openFeature(
@@ -332,7 +329,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
         deviceId: nextDevice?.deviceId ?? '',
       ),
     );
-    _syncDeviceUiState(type, nextDevice);
   }
 
   void closeFeature() {
@@ -344,8 +340,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
 
   void resolveActiveDevice(DeviceSummary device) {
     state = state.copyWith(activeDevice: device);
-    final detail = state.activeDetail;
-    if (detail != null) _syncDeviceUiState(detail, state.activeDevice);
   }
 
   void markUnbound(DeviceType type) {
@@ -362,17 +356,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
       activeDevice: null,
       activeMessageDetail: null,
     );
-  }
-
-  void _syncDeviceUiState(DeviceKind type, DeviceSummary? device) {
-    final name = device?.name;
-    if (name == null || name.isEmpty) return;
-    if (type == DeviceKind.feeder) {
-      ref.read(feederUiStateProvider.notifier).syncDeviceName(name);
-    }
-    if (type == DeviceKind.litter) {
-      ref.read(litterUiStateProvider.notifier).syncDeviceName(name);
-    }
   }
 }
 

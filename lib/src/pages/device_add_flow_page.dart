@@ -5,16 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../device/ble_device_scanner.dart';
 import '../device/device_add_flow_controller_notifier.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
+import '../device/device_product_names.dart';
 import '../app/providers/app_providers.dart';
-import '../data/content_safety.dart';
 import '../home/home_models.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/pet_app_background.dart';
@@ -72,7 +68,6 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
   late final AnimationController _pulseController;
   late final TextEditingController _wifiName;
   late final TextEditingController _wifiPassword;
-  late final TextEditingController _deviceName;
   bool _exitConfirmationOpen = false;
 
   /// 扫码首页：相机权限是否被拒（由 `DeviceAddScanHomePanel` 回调上来）。
@@ -83,27 +78,12 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
 
   bool _wifiNetworkPickerOpen = false;
 
-  /// 当前正在计时的内层步骤 pageId（wifi / 扫码 / 连接 / 命名）。
-  String? _trackedStepPageId;
-
-  late final AnalyticsClient _analytics;
-
-  /// 命名页自动生成名称的最近一次取值：用来区分「还是自动名」与「用户手改过」。
-  String? _autoDeviceName;
-
-  /// 用户是否手动改过设备名；手改后不再被宠物切换覆盖。
-  bool _deviceNameEdited = false;
-
-  /// 正在程序化写入自动名（避免被当成用户编辑）。
-  bool _applyingAutoDeviceName = false;
-
   DeviceAddFlowControllerNotifier get _flow =>
       ref.read(deviceAddFlowStateProvider.notifier);
 
   @override
   void initState() {
     super.initState();
-    _analytics = ref.read(analyticsClientProvider);
     _scanController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1850),
@@ -118,13 +98,6 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
     );
     _wifiName = TextEditingController();
     _wifiPassword = TextEditingController();
-    // 命名页输入框预填默认设备名（用户口径 2026-10-12：原来是空白，用户得自己从零输入）。
-    // 文案走目录，`initState` 里用 `ref.read`（与建档流程的默认宠物名同款做法）。
-    _deviceName = TextEditingController(
-      text: ref.read(deviceMessagesProvider).addFlowDefaultDeviceName,
-    );
-    _autoDeviceName = _deviceName.text;
-    _deviceName.addListener(_handleDeviceNameChanged);
   }
 
   @override
@@ -192,51 +165,13 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
 
   @override
   void dispose() {
-    final String? stepPageId = _trackedStepPageId;
-    if (stepPageId != null) {
-      _analytics.pageLeave(stepPageId, leave: 'back');
-      _trackedStepPageId = null;
-    }
     _scanController.dispose();
     _floatController.dispose();
     _pulseController.dispose();
     _wifiName.dispose();
     _wifiPassword.dispose();
-    _deviceName.dispose();
     super.dispose();
   }
-
-  /// 添加设备流程内的步骤曝光：wifi / 扫码 / 连接 / 命名各自是一段独立页面，
-  /// 只靠外层 `device.add_flow` 会把用户停在失败页的时间全算到流程首页。
-  ///
-  /// 扫码首页与搜索/选择联网方式仍归外层 `device.add_flow`，不重复上报。
-  void _trackStepChange(DeviceAddStep step) {
-    final String? next = _stepPageId(step);
-    final String? previous = _trackedStepPageId;
-    if (previous == next) return;
-    if (previous != null) {
-      _analytics.pageLeave(previous, leave: 'push');
-    }
-    _trackedStepPageId = next;
-    if (next != null) {
-      _analytics.pageView(
-        next,
-        entry: 'push',
-        flowId: AnalyticsFlowId.deviceAdd,
-      );
-    }
-  }
-
-  /// 步骤 → 内层 pageId；不单独登记的步骤返回 null（计入外层流程页）。
-  String? _stepPageId(DeviceAddStep step) => switch (step) {
-    DeviceAddStep.wifiConfig => AnalyticsPageId.deviceWifiConfig,
-    DeviceAddStep.phoneQr => AnalyticsPageId.devicePhoneQr,
-    DeviceAddStep.connecting => AnalyticsPageId.deviceConnecting,
-    DeviceAddStep.naming => AnalyticsPageId.deviceNaming,
-    DeviceAddStep.scanHome ||
-    DeviceAddStep.bluetoothSearching ||
-    DeviceAddStep.connectionType => null,
-  };
 
   /// 分步标题：`DeviceAddStep` 是页面层枚举，映射留在页面里（值不动），
   /// 展示文案按当前语言从词表取。
@@ -283,12 +218,6 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
     _setExitConfirmationOpen(false);
     _wifiName.clear();
     _wifiPassword.clear();
-    _deviceName.clear();
-    // 输入框已清空，自动名的「上一次取值」也要一起复位：否则再次添加同类设备时
-    // `_syncAutoDeviceName` 会因为自动名没变而提前返回，命名页停在空白（2026-12-02
-    // 用户反馈：没有宠物时添加项圈，默认名没有出现）。
-    _autoDeviceName = null;
-    _deviceNameEdited = false;
     _flow.cancelAddAndReturnToScanHome();
   }
 
@@ -296,21 +225,7 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
     showFurballToast(context, message: message);
   }
 
-  /// 添加方式分流分母（04-A §14 `method_select`）。
-  void _trackMethod(String method) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.methodSelect,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.deviceAddFlow,
-          flowId: AnalyticsFlowId.deviceAdd,
-          params: <String, Object?>{'method': method},
-        );
-  }
-
   void _startBluetooth() {
-    _trackMethod('ble');
     unawaited(_flow.startBluetoothScan());
   }
 
@@ -336,24 +251,17 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
 
   void _submitBinding() {
     FocusScope.of(context).unfocus();
-    final name = _deviceName.text.trim();
-    // 设备名称是公开展示的 UGC：命中内容安全词库时不提交（不发请求）。
-    // 词库与宠物昵称 / 专属形象名字同一份（`data/content_safety.dart`）；
-    // 服务端 `device_rpc` 会用同一套词表独立判定。
-    if (shortNameContainsSensitive(name)) {
-      _showToast(ref.read(deviceMessagesProvider).deviceNameSensitive);
-      return;
-    }
-    unawaited(_flow.submitBinding(name: name));
+    // 设备不再支持自定义名称：绑定接口的 name 直接提交紧凑官方名占位，
+    // 界面展示统一取官方产品名（见 device_product_names.dart）。
+    final DeviceType type = ref.read(deviceAddFlowStateProvider).deviceType;
+    unawaited(_flow.submitBinding(name: deviceBindName(type)));
   }
 
   void _openPhoneQrNetworkChoice() {
-    _trackMethod('phone_qr');
     _flow.openPhoneQrNetworkChoice();
   }
 
   void _selectWifiNetworkType() {
-    _trackMethod('wifi');
     _flow.selectWifiNetworkType();
   }
 
@@ -401,56 +309,9 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
     unawaited(_flow.handleDeviceScanned());
   }
 
-  /// 用户手改设备名时记下来：之后切换宠物不再覆盖用户输入。
-  void _handleDeviceNameChanged() {
-    if (_applyingAutoDeviceName) return;
-    final text = _deviceName.text;
-    if (text == _autoDeviceName) {
-      _deviceNameEdited = false;
-      return;
-    }
-    // 清空视为「还没起名」，允许下一次自动命名补上。
-    _deviceNameEdited = text.trim().isNotEmpty;
-  }
-
-  /// 当前状态下的自动设备名：项圈按「绑定宠物」生成，其余设备沿用通用默认名。
-  String _autoNameFor(DeviceAddFlowState state) {
-    final messages = ref.read(deviceMessagesProvider);
-    if (state.deviceType != DeviceType.collar) {
-      return messages.addFlowDefaultDeviceName;
-    }
-    final pet = _selectedPet(state.pets, state.selectedPetId);
-    if (pet == null) return messages.addFlowDefaultCollarName;
-    return messages.addFlowCollarNameForPet(pet.name);
-  }
-
-  /// 同步命名页输入框：还没手改（或已清空）时写入自动名，手改过则保持原样。
-  void _syncAutoDeviceName(DeviceAddFlowState state) {
-    final autoName = _autoNameFor(state);
-    if (autoName == _autoDeviceName) return;
-    final canApply = !_deviceNameEdited || _deviceName.text.trim().isEmpty;
-    _autoDeviceName = autoName;
-    if (!canApply) return;
-    _applyingAutoDeviceName = true;
-    _deviceName.value = TextEditingValue(
-      text: autoName,
-      selection: TextSelection.collapsed(offset: autoName.length),
-    );
-    _applyingAutoDeviceName = false;
-  }
-
   /// 把流程状态收口成宿主页消费的结果。
   DeviceAddFlowResult _resultFor(DeviceAddFlowState state) =>
       const DeviceAddFlowResult(added: true);
-
-  /// 找出本次绑定选中的宠物：告警卡片主视觉用它（项圈未绑宠物时为 null）。
-  HomePet? _selectedPet(List<HomePet> pets, String? petId) {
-    if (petId == null) return null;
-    for (final pet in pets) {
-      if (pet.petId == petId) return pet;
-    }
-    return null;
-  }
 
   void _retryConnection() {
     if (ref.read(deviceAddFlowStateProvider).polling) return;
@@ -497,20 +358,9 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
       previous,
       next,
     ) {
-      if (previous != null && previous.step != next.step) {
-        _trackStepChange(next.step);
-      }
       if (next.noticeSequence != (previous?.noticeSequence ?? 0) &&
           next.notice != null) {
         _showToast(next.notice!.message);
-      }
-      // 命名页自动名称：进入命名页、确认设备是项圈、换了绑定宠物时同步
-      // （用户手改过的名字不覆盖）。
-      if (next.step == DeviceAddStep.naming &&
-          (previous?.step != DeviceAddStep.naming ||
-              previous?.deviceType != next.deviceType ||
-              previous?.selectedPetId != next.selectedPetId)) {
-        _syncAutoDeviceName(next);
       }
       if (next.popSequence != (previous?.popSequence ?? 0)) {
         Navigator.of(context).pop(_resultFor(next));
@@ -824,8 +674,6 @@ class _DeviceAddFlowPageState extends ConsumerState<DeviceAddFlowPage>
             : null,
       ),
       DeviceAddStep.naming => DeviceAddDeviceNamePanel(
-        controller: _deviceName,
-        binding: flow.binding,
         deviceType: flow.deviceType,
         pets: flow.pets,
         petsLoading: flow.petsLoading,

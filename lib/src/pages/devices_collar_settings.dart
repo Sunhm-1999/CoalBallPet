@@ -32,7 +32,6 @@ class CollarSettingsPage extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onNotice,
     required this.onUnbound,
-    this.initialDeviceName,
     this.device,
   });
 
@@ -40,7 +39,6 @@ class CollarSettingsPage extends ConsumerStatefulWidget {
   final VoidCallback onBack;
   final ValueChanged<String> onNotice;
   final Future<bool> Function() onUnbound;
-  final String? initialDeviceName;
   final DeviceSummary? device;
 
   @override
@@ -48,15 +46,13 @@ class CollarSettingsPage extends ConsumerStatefulWidget {
 }
 
 class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
-  late final TextEditingController _nameController;
   late final Object _scopeKey;
   int _handledNoticeSequence = 0;
   bool _listening = false;
   bool _firmwareVisible = false;
   String? _firmwareVersionOverride;
 
-  CollarSettingsArgs get _args =>
-      (initialDeviceName: widget.initialDeviceName, device: widget.device);
+  CollarSettingsArgs get _args => (device: widget.device);
 
   (Object, CollarSettingsArgs) get _providerKey => (_scopeKey, _args);
 
@@ -64,9 +60,6 @@ class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
   void initState() {
     super.initState();
     _scopeKey = Object();
-    _nameController = TextEditingController(
-      text: widget.device?.name ?? widget.initialDeviceName ?? '毛球项圈',
-    );
   }
 
   @override
@@ -81,12 +74,6 @@ class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
     );
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
   void _handleStateChanged(
     CollarSettingsState? previous,
     CollarSettingsState next,
@@ -97,22 +84,6 @@ class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
       _handledNoticeSequence = next.noticeSequence;
       widget.onNotice(notice);
     }
-  }
-
-  void _openNameEditor() {
-    final state = ref.read(collarSettingsStateProvider(_providerKey));
-    _nameController.text = state.deviceName;
-    ref
-        .read(collarSettingsStateProvider(_providerKey).notifier)
-        .openNameEditor();
-  }
-
-  void _saveName() {
-    unawaited(
-      ref
-          .read(collarSettingsStateProvider(_providerKey).notifier)
-          .saveName(_nameController.text),
-    );
   }
 
   // 概览卡「分享设备」入口已下线：项圈不做设备分享
@@ -158,11 +129,10 @@ class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
                   children: [
                     DeviceSettingsOverviewCard(
                       imageAsset: PetAssets.deviceCollar,
-                      deviceName: state.deviceName,
+                      productName: messages.productNameFor(DeviceType.collar),
                       onlineStatus:
                           widget.device?.onlineStatus ??
                           DeviceOnlineStatus.unknown,
-                      onEditName: _openNameEditor,
                       onCopy: _copyInfo,
                       keyPrefix: 'collar',
                       messages: messages,
@@ -237,23 +207,10 @@ class CollarSettingsPageState extends ConsumerState<CollarSettingsPage> {
             ],
           ),
         ),
-        if (state.nameEditorVisible)
-          Positioned.fill(
-            child: DeviceNameEditor(
-              controller: _nameController,
-              error: state.nameError,
-              saving: state.savingName,
-              messages: messages,
-              onCancel: ref
-                  .read(collarSettingsStateProvider(_providerKey).notifier)
-                  .closeNameEditor,
-              onSave: _saveName,
-            ),
-          ),
         if (state.unbindVisible)
           Positioned.fill(
             child: DeviceUnbindDialog(
-              deviceName: state.deviceName,
+              deviceName: messages.productNameFor(DeviceType.collar),
               safeBottom: widget.safeBottom,
               leave: widget.device?.isOwner == false,
               messages: messages,

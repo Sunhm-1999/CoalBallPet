@@ -8,10 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../data/content_safety.dart';
@@ -154,10 +150,8 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   bool _smartFeedingAfterPlanPrompted = false;
 
   String? _firmwareVersionOverride;
-  bool _renameVisible = false;
   bool _unbindVisible = false;
   bool _unbinding = false;
-  bool _savingName = false;
 
   /// 喂食记录列表的滚动控制器：滑到接近底部时自动翻页。
   ///
@@ -166,10 +160,12 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   /// 失败时那一行仍可点重试，未加载时只留一行「上滑加载更多」的提示。
   ScrollController? _recordsScrollController;
 
-  late final TextEditingController _renameController;
-
   /// 当前设备业务 ID；原型/预览模式为空。
   String get _deviceId => widget.device?.deviceId.trim() ?? '';
+
+  /// 官方产品名（设备不再支持自定义名称）。
+  String get _productName =>
+      ref.read(deviceMessagesProvider).productNameFor(DeviceType.feeder);
 
   /// 当前设备物理标识（不是 deviceId）；预览/演示态为空串。
   String get _feederLicense => widget.device?.license ?? '';
@@ -194,9 +190,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     // ——控制器先建空；2026-11-17 起新建计划在 `_openPlanEditor` 里按当前时间
     // 预填默认名（早餐 / 午餐 / 晚餐 / 加餐），编辑仍沿用该计划自己的名称。
     _planNameController = TextEditingController();
-    _renameController = TextEditingController(
-      text: widget.device?.name ?? ref.read(feederUiStateProvider).deviceName,
-    );
     // 计划页打开时按 kind 拉一次云端计划；无数据源时保持本地演示状态。
     if (widget.kind == DeviceFeatureKind.feedingPlan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -226,7 +219,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   void dispose() {
     _timer?.cancel();
     _planNameController.dispose();
-    _renameController.dispose();
     _hourController?.dispose();
     _minuteController?.dispose();
     _recordsScrollController?.dispose();
@@ -235,19 +227,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   }
 
   void _startFeed() {
-    // 控制按钮点击（04-A §16 `action_click`）：离线/无权限拦截也算一次点击。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.actionClick,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.deviceDetail,
-          flowId: AnalyticsFlowId.deviceControl,
-          params: const <String, Object?>{
-            'deviceType': 'feeder',
-            'action': 'feed',
-          },
-        );
     if (_feedStage != DeviceFeatureProgressStage.idle) return;
     final messages = ref.read(deviceMessagesProvider);
     final gateway = ref.read(deviceGatewayRepositoryProvider);
@@ -314,14 +293,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   ) async {
     final portions = _feedPortions;
     setState(() => _feedStage = DeviceFeatureProgressStage.working);
-    final AnalyticsOperation op = ref
-        .read(analyticsClientProvider)
-        .begin(
-          AnalyticsEventKey.submit2,
-          pageId: AnalyticsPageId.deviceDetail,
-          flowId: AnalyticsFlowId.deviceControl,
-          params: <String, Object?>{'action': 'feed', 'amount': portions},
-        );
     final result = await gateway.feedNow(
       userId: target.userId,
       companyId: target.companyId,
@@ -330,13 +301,11 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
       portion: portions,
     );
     if (!mounted) {
-      op.cancel();
       return;
     }
     final messages = ref.read(deviceMessagesProvider);
     switch (result) {
       case DeviceSucceeded<ManualFeedReceipt>(:final value):
-        op.ok();
         // 2026-11-11 用户口径：成功后不再切成功页，回待机态（按钮恢复「确认喂食」）
         // 并弹一条居中 toast。
         setState(() => _feedStage = DeviceFeatureProgressStage.idle);
@@ -347,7 +316,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
         // 失败不影响出粮结果。
         unawaited(_reportManualFeedRecord(value));
       case DeviceFailed<ManualFeedReceipt>(:final failure):
-        op.fail(code: failure.serverCode ?? failure.kind.name);
         // 设备清单的在线状态可能陈旧（刚才还显示在线、实际已掉线）：网关失败后
         // 按 license 再查一次实时状态，确认离线时优先提示「设备离线」，不把
         // 笼统的「设备服务暂时不可用」甩给用户。状态查询本身失败时保留原错误。
@@ -651,7 +619,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     if (_smartFeedingAfterPlanPrompted) return;
     final license = _feederLicense.trim();
     final deviceId = _deviceId;
-    final deviceName = widget.device?.name ?? '';
+    final deviceName = _productName;
     if (!_canControlDevice ||
         license.isEmpty ||
         deviceId.isEmpty ||
@@ -774,83 +742,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
           '${_pickerHour.toString().padLeft(2, '0')}:${_pickerMinute.toString().padLeft(2, '0')}';
       _timePickerVisible = false;
     });
-  }
-
-  Future<void> _saveDeviceName() async {
-    final nextName = _renameController.text.trim();
-    if (nextName.isEmpty) {
-      widget.onNotice(
-        ref.read(deviceMessagesProvider).deviceNameRequiredNotice,
-      );
-      return;
-    }
-    // 设备名称是公开展示的 UGC：命中内容安全词库提示并留在编辑态，**不发请求**。
-    // 词库与宠物昵称 / 专属形象名字同一份（`data/content_safety.dart`）；
-    // 服务端 `device_rpc` 会用同一套词表独立判定。
-    if (shortNameContainsSensitive(nextName)) {
-      widget.onNotice(ref.read(deviceMessagesProvider).deviceNameSensitive);
-      return;
-    }
-    final repository = ref.read(deviceRepositoryProvider);
-    if (repository == null) {
-      _saveDeviceNameLocally(nextName);
-      return;
-    }
-    final device = widget.device;
-    final license = device?.license ?? '';
-    if (license.isEmpty || !(device?.isOwner ?? true)) {
-      widget.onNotice(
-        ref
-            .read(deviceMessagesProvider)
-            .deviceRenameFailureMessage(
-              const DeviceFailure(kind: DeviceFailureKind.permissionDenied),
-            ),
-      );
-      return;
-    }
-    if (_savingName) return;
-    setState(() => _savingName = true);
-    final result = await repository.updateDeviceName(
-      license: license,
-      name: nextName,
-    );
-    if (!mounted) return;
-    setState(() => _savingName = false);
-    switch (result) {
-      case DeviceSucceeded<DeviceRenameResult>(:final value):
-        final previous = ref.read(feederUiStateProvider).deviceName;
-        ref.read(feederUiStateProvider.notifier).saveDeviceName(value.name);
-        setState(() => _renameVisible = false);
-        final messages = ref.read(deviceMessagesProvider);
-        widget.onNotice(
-          value.name == previous
-              ? messages.deviceNameUnchangedNotice
-              : messages.deviceNameUpdatedNotice,
-        );
-        unawaited(ref.read(deviceListStateProvider.notifier).refresh());
-      case DeviceFailed<DeviceRenameResult>(:final failure):
-        if (failure.kind == DeviceFailureKind.cancelled) return;
-        widget.onNotice(
-          ref.read(deviceMessagesProvider).deviceRenameFailureMessage(failure),
-        );
-    }
-  }
-
-  /// 预览/未注入数据源时的本地改名效果（沿用原语义）。
-  void _saveDeviceNameLocally(String nextName) {
-    final previous = ref.read(feederUiStateProvider).deviceName;
-    final clipped = nextName.characters.take(10).toString();
-    ref.read(feederUiStateProvider.notifier).saveDeviceName(clipped);
-    ref
-        .read(deviceListStateProvider.notifier)
-        .renameDevice(widget.device?.deviceId ?? '', clipped);
-    setState(() => _renameVisible = false);
-    final messages = ref.read(deviceMessagesProvider);
-    widget.onNotice(
-      previous == clipped
-          ? messages.deviceNameUnchangedNotice
-          : messages.deviceNameUpdatedNotice,
-    );
   }
 
   @override
@@ -1012,7 +903,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
             SmartFeedingPlanCard(
               license: smartFeedingLicense,
               deviceId: smartFeedingDeviceId,
-              deviceName: widget.device?.name ?? '',
+              deviceName: _productName,
               canPurchase: widget.device?.isOwner ?? true,
             ),
             const SizedBox(height: 14),
@@ -1029,18 +920,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: const Color(0xE6FFFFFF),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0A0F172A),
-                  offset: Offset(0, 10),
-                  blurRadius: 22,
-                ),
-              ],
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Column(
               children: [
                 // 2026-11-13 用户口径（逐字）：「删除周一计划的左边的多少项那个文案」
@@ -1908,14 +1788,10 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
                   children: [
                     DeviceSettingsOverviewCard(
                       imageAsset: PetAssets.deviceFeeder,
-                      deviceName: widget.device?.name ?? state.deviceName,
+                      productName: _productName,
                       onlineStatus:
                           widget.device?.onlineStatus ??
                           DeviceOnlineStatus.unknown,
-                      onEditName: () {
-                        _renameController.text = state.deviceName;
-                        setState(() => _renameVisible = true);
-                      },
                       onCopy: _copyInfo,
                       keyPrefix: 'feeder',
                       messages: messages,
@@ -1972,8 +1848,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
             ],
           ),
         ),
-        if (_renameVisible) _buildRenameDialog(messages),
-        if (_unbindVisible) _buildUnbindDialog(state.deviceName, messages),
+        if (_unbindVisible) _buildUnbindDialog(_productName, messages),
       ],
     );
   }
@@ -2006,164 +1881,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     if (mounted) {
       widget.onNotice(ref.read(deviceMessagesProvider).infoCopiedNotice);
     }
-  }
-
-  Widget _buildRenameDialog(DeviceMessageCatalog messages) {
-    return Positioned.fill(
-      key: const ValueKey('feeder-rename-dialog'),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _renameVisible = false),
-              child: const ColoredBox(color: Color(0x6B111827)),
-            ),
-          ),
-          // 2026-10-26 用户口径「不应该跟着底部移动出来，应该是固定在上方的」：
-          // 与 `DeviceNameEditor` 同口径——固定在顶部安全区下方，键盘弹出时不再跟随
-          // `viewInsets` 上下移动。
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 76,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F8FC),
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x290F172A),
-                        offset: Offset(0, 18),
-                        blurRadius: 46,
-                      ),
-                    ],
-                  ),
-                  // 2026-11-12 用户口径（逐字）：「修改设备名称，输入框应该在弹窗
-                  // 上下居中」——弹窗固定高度，输入框用 Expanded + Center 垂直居中。
-                  child: SizedBox(
-                    height: 200,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        Row(
-                          children: [
-                            const SizedBox.square(dimension: 40),
-                            Expanded(
-                              child: Text(
-                                messages.renameDeviceTitle,
-                                textAlign: TextAlign.center,
-                                textScaler: deviceTextScaler,
-                                style: const TextStyle(
-                                  color: PetColors.text,
-                                  fontSize: PetTextSize.section,
-                                  fontWeight: PetTextWeight.bold,
-                                ),
-                              ),
-                            ),
-                            PrototypeDialogCloseButton(
-                              semanticLabel:
-                                  messages.closeRenameDeviceSemantics,
-                              onPressed: () =>
-                                  setState(() => _renameVisible = false),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // 2026-11-12 用户口径（逐字）：「输入框的左上角还有设备名称的
-                        // 标题，删除」。
-                        Expanded(
-                          child: Center(
-                            child: Container(
-                              height: 52,
-                              padding: const EdgeInsets.only(left: 14),
-                              decoration: BoxDecoration(
-                                color: PetColors.surface,
-                                border: Border.all(
-                                  color: const Color(0xFFE5E7EB),
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      key: const ValueKey(
-                                        'feeder-device-name-input',
-                                      ),
-                                      controller: _renameController,
-                                      autofocus: true,
-                                      maxLines: 1,
-                                      inputFormatters: [
-                                        LengthLimitingTextInputFormatter(10),
-                                      ],
-                                      onChanged: (_) => setState(() {}),
-                                      style: const TextStyle(
-                                        color: PetColors.text,
-                                        fontSize: PetTextSize.cardTitle,
-                                        fontWeight: PetTextWeight.bold,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        border: InputBorder.none,
-                                        isCollapsed: true,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_renameController.text.characters.length}/10',
-                                    textScaler: deviceTextScaler,
-                                    style: const TextStyle(
-                                      color: Color(0xFF4B5563),
-                                      fontSize: PetTextSize.micro,
-                                      fontWeight: PetTextWeight.bold,
-                                    ),
-                                  ),
-                                  // 2026-11-12 用户口径（逐字）：「输入框右边的一键清除按钮
-                                  // 删掉」——保留右侧字数的 12dp 呼吸。
-                                  const SizedBox(width: 12),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FeederNeutralButton(
-                                label: messages.cancelLabel,
-                                onTap: () =>
-                                    setState(() => _renameVisible = false),
-                              ),
-                            ),
-                            const SizedBox(width: 9),
-                            // 2026-11-12 用户口径（逐字）：「取消和保存按钮不一样大」。
-                            Expanded(
-                              child: FeederPrimaryButton(
-                                label: messages.saveLabel,
-                                loading: _savingName,
-                                onTap: _saveDeviceName,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildUnbindDialog(String deviceName, DeviceMessageCatalog messages) {

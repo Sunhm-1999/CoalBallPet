@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers/app_providers.dart';
 import '../../device/device_messages.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_header_identity_tokens.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
@@ -90,11 +89,8 @@ class _DeviceHomeHeaderSwitcherState
     final DeviceHomeDevice? selected = _resolveSelected(selectedId);
     if (selected == null) return const SizedBox.shrink();
 
-    final AppLocalizations l10n = AppLocalizations.of(context);
     final DeviceMessageCatalog messages = ref.watch(deviceMessagesProvider);
-    final String productName = deviceProductName(l10n, selected.type);
-    final String rawName = selected.displayName.trim();
-    final String title = rawName.isEmpty ? productName : rawName;
+    final String title = deviceProductName(messages, selected.type);
 
     return SizedBox(
       height: DeviceHomeHeaderSwitcher.height,
@@ -345,11 +341,7 @@ class _DeviceSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String productName = deviceProductName(l10n, device.type);
-    final String rawName = device.displayName.trim();
-    final String title = rawName.isEmpty ? productName : rawName;
-    final bool showProduct = !deviceIsDefaultProductName(title, productName);
+    final String title = deviceProductName(messages, device.type);
     return Semantics(
       selected: selected,
       child: PetPressable(
@@ -388,23 +380,6 @@ class _DeviceSwitchRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: <Widget>[
-                        if (showProduct) ...<Widget>[
-                          Flexible(
-                            child: Text(
-                              productName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textScaler: PetType.fixedTextScaler,
-                              style: const TextStyle(
-                                color: PetColors.textSecondary,
-                                fontSize: PetTextSize.caption,
-                                height: PetTextHeight.title,
-                                fontWeight: PetTextWeight.regular,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: PetSpacing.s1),
-                        ],
                         DeviceStatusDot(status: device.onlineStatus, size: 6),
                         const SizedBox(width: PetSpacing.s1),
                         Expanded(

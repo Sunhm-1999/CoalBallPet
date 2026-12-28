@@ -177,11 +177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceHomeAllDevices => 'All devices';
 
   @override
-  String deviceHomeGeneration(int generation) {
-    return 'Gen $generation';
-  }
-
-  @override
   String get deviceHomeCommon => 'Features';
 
   @override
@@ -213,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deviceHomeStatusWithTime(String status, String time) {
-    return '$status, $time reported';
+    return '$status, last seen $time';
   }
 
   @override
@@ -407,25 +402,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceHomeActionMessages => 'Messages';
 
   @override
-  String get deviceProductCollar => 'Furball collar';
-
-  @override
-  String get deviceProductFeeder => 'Furball feeder';
-
-  @override
-  String get deviceProductFountain => 'Furball fountain';
-
-  @override
-  String get deviceProductLitter => 'Furball litter box';
-
-  @override
-  String get deviceProductCamera => 'Furball camera';
-
-  @override
   String get deviceHomeNoFirmware => 'Check update';
-
-  @override
-  String get deviceProductUnknown => 'Furball device';
 
   @override
   String get deviceHomeUnitTimes => 'times';

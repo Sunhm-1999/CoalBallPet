@@ -12,14 +12,14 @@ import 'device_add_flow_types.dart';
 
 import '../theme/pet_typography.dart';
 
-/// 命名页底部浮动主按钮的高度（与 `device_add_flow_page.dart` 命名步骤的
-/// `DeviceAddPrimaryButton` 占位一致）。
+/// 添加流程收尾页（设备已添加）底部浮动主按钮的高度（与 `device_add_flow_page.dart`
+/// 收尾步骤的 `DeviceAddPrimaryButton` 占位一致）。
 const double deviceAddNamingPrimaryButtonHeight = 52;
 
 /// 宠物卡与底部浮动主按钮之间的最小留白。
 const double deviceAddNamingFooterGap = 12;
 
-/// 命名页底部为浮动「完成」按钮预留的高度：按钮 + 留白。
+/// 添加流程收尾页底部为浮动「完成」按钮预留的高度：按钮 + 留白。
 ///
 /// 宠物卡按这段高度上收（卡片底边始终高于按钮顶边）；宠物多到放不下时，
 /// 卡片内部滚动，最后一只宠物不会再被按钮压住。
@@ -28,8 +28,6 @@ const double deviceAddNamingFooterReserve =
 
 class DeviceAddDeviceNamePanel extends StatelessWidget {
   const DeviceAddDeviceNamePanel({
-    required this.controller,
-    required this.binding,
     required this.deviceType,
     required this.pets,
     required this.petsLoading,
@@ -41,8 +39,6 @@ class DeviceAddDeviceNamePanel extends StatelessWidget {
     super.key,
   });
 
-  final TextEditingController controller;
-  final bool binding;
   final DeviceType deviceType;
   final List<HomePet> pets;
   final bool petsLoading;
@@ -54,15 +50,13 @@ class DeviceAddDeviceNamePanel extends StatelessWidget {
   /// 选中 / 取消选中绑定宠物：传 `null` 表示这次不绑定宠物。
   final ValueChanged<String?> onSelectPet;
   final VoidCallback onRetryPets;
-
-  /// 文案目录：只用于空输入时的占位提示。
   final DeviceMessageCatalog messages;
 
   @override
   Widget build(BuildContext context) {
     final showPetBinding = deviceType == DeviceType.collar;
     return Stack(
-      key: const ValueKey('device-add-name-panel'),
+      key: const ValueKey('device-add-finish-panel'),
       children: [
         const Positioned(
           left: 0,
@@ -76,17 +70,17 @@ class DeviceAddDeviceNamePanel extends StatelessWidget {
             ),
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           top: 176,
           height: 30,
           child: Center(
             child: Text(
-              '设备已添加',
+              messages.addFlowFinishTitle,
               textAlign: TextAlign.center,
               textScaler: deviceAddTextScaler,
-              style: TextStyle(
+              style: const TextStyle(
                 color: PetColors.text,
                 fontSize: PetTextSize.pageTitle,
                 height: PetTextHeight.body,
@@ -95,160 +89,29 @@ class DeviceAddDeviceNamePanel extends StatelessWidget {
             ),
           ),
         ),
-        const Positioned(
-          left: 0,
-          right: 0,
-          top: 213,
-          height: 18,
-          child: Center(
-            child: Text(
-              '为设备设置一个好记的名称',
-              textAlign: TextAlign.center,
-              textScaler: deviceAddTextScaler,
-              style: TextStyle(
-                color: PetColors.textWarmMuted,
-                fontSize: PetTextSize.caption,
-                height: PetTextHeight.body,
-              ),
-            ),
-          ),
-        ),
-        const Positioned(
-          left: 0,
-          right: 0,
-          top: 259,
-          height: 18.85,
-          child: Text(
-            '设备名称',
-            textScaler: deviceAddTextScaler,
-            style: TextStyle(
-              color: PetColors.textWarmMuted,
-              fontSize: PetTextSize.label,
-              height: PetTextHeight.body,
-              fontWeight: PetTextWeight.heavy,
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 294.5,
-          height: 53,
-          child: DecoratedBox(
-            key: const ValueKey('device-add-name-frame'),
-            decoration: BoxDecoration(
-              color: PetColors.surface,
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) => Stack(
-                children: [
-                  Positioned.fill(
-                    left: 15,
-                    right: 15,
-                    top: 1,
-                    bottom: 1,
-                    child: MediaQuery(
-                      data: MediaQuery.of(
-                        context,
-                      ).copyWith(textScaler: deviceAddTextScaler),
-                      child: TextField(
-                        key: const ValueKey('device-add-name-field'),
-                        controller: controller,
-                        enabled: !binding,
-                        maxLength: 10,
-                        maxLines: 1,
-                        // 不要设置 autocorrect/enableSuggestions=false，否则 Android 会把
-                        // 输入类型映射成密码变体，小米会强制弹出无法输入中文拼音的安全键盘。
-                        keyboardType: TextInputType.text,
-                        textInputAction: TextInputAction.done,
-                        textAlignVertical: TextAlignVertical.center,
-                        cursorColor: const Color(0xFF111827),
-                        style: const TextStyle(
-                          color: PetColors.text,
-                          fontSize: PetTextSize.bodyLarge,
-                          height: PetTextHeight.body,
-                          fontWeight: PetTextWeight.regular,
-                        ),
-                        decoration: InputDecoration(
-                          isCollapsed: true,
-                          counterText: '',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          errorBorder: InputBorder.none,
-                          focusedErrorBorder: InputBorder.none,
-                          // 删空后显示提示（用户口径 2026-10-23：「是我删完后，你应该
-                          // 显示请输入设备名称的提示」）。
-                          hintText: messages.deviceNameRequiredNotice,
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontSize: PetTextSize.bodyLarge,
-                            height: PetTextHeight.body,
-                            fontWeight: PetTextWeight.regular,
-                          ),
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            0,
-                            13.5,
-                            78,
-                            13.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: value.text.isEmpty ? 15 : 47,
-                    top: 0,
-                    bottom: 0,
-                    child: Center(
-                      child: Text(
-                        '${value.text.characters.length}/10',
-                        key: const ValueKey('device-add-name-count'),
-                        textScaler: deviceAddTextScaler,
-                        style: const TextStyle(
-                          color: Color(0xFF4B5563),
-                          fontSize: PetTextSize.micro,
-                          height: PetTextHeight.fixed,
-                          fontWeight: PetTextWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (value.text.isNotEmpty)
-                    Positioned(
-                      right: 3,
-                      top: 4.5,
-                      child: GestureDetector(
-                        key: const ValueKey('device-add-name-clear'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: controller.clear,
-                        child: const SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: ComicIcon(
-                              LucideIcons.x,
-                              color: Color(0xFF4B5563),
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (showPetBinding)
+        if (showPetBinding) ...<Widget>[
           Positioned(
             left: 0,
             right: 0,
-            top: 372,
+            top: 213,
+            height: 18,
+            child: Center(
+              child: Text(
+                messages.addFlowCollarPetHint,
+                textAlign: TextAlign.center,
+                textScaler: deviceAddTextScaler,
+                style: const TextStyle(
+                  color: PetColors.textWarmMuted,
+                  fontSize: PetTextSize.caption,
+                  height: PetTextHeight.body,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 252,
             // 底部预留给浮动的「完成」按钮：卡片在这段空间内收口，放不下的宠物
             // 在卡片内部滚动，不会再被按钮遮住（见 `deviceAddNamingFooterReserve`）。
             bottom: deviceAddNamingFooterReserve,
@@ -265,6 +128,7 @@ class DeviceAddDeviceNamePanel extends StatelessWidget {
               ),
             ),
           ),
+        ],
       ],
     );
   }
@@ -318,11 +182,7 @@ class DeviceAddCollarPetBindingCard extends StatelessWidget {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: BoxDecoration(
-              color: PetColors.surface,
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: PetCardDecoration.surface(),
             child: _petBindingContent(),
           ),
         ),

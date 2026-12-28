@@ -210,7 +210,7 @@ class _CollarFunctionPageState extends ConsumerState<CollarFunctionPage> {
                           face: PetColors.iconFaceStone,
                           imageAsset: PetAssets.settingsGear,
                           semanticLabel: messages.deviceSettingsEntrySemantics(
-                            widget.device?.name ?? '毛球项圈',
+                            messages.productNameFor(DeviceType.collar),
                           ),
                           onTap: onOpenSettings,
                         ),
@@ -316,12 +316,9 @@ class _CollarFunctionEntryCard extends StatelessWidget {
 }
 
 final _collarCardDecoration = BoxDecoration(
-  color: const Color(0xFFFFFFFF),
-  border: Border.all(color: const Color(0xFFE5E7EB)),
-  borderRadius: BorderRadius.circular(18),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0C0F172A), offset: Offset(0, 10), blurRadius: 24),
-  ],
+  color: PetColors.surface,
+  borderRadius: BorderRadius.circular(PetRadius.card),
+  boxShadow: PetShadows.card,
 );
 
 /// 声光报警操作卡：说明文案 + 一键播放按钮，点击即下发一次报警音。

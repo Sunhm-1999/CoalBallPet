@@ -9,7 +9,6 @@ final class DeviceHomeDevice {
   const DeviceHomeDevice({
     required this.id,
     required this.type,
-    required this.displayName,
     required this.onlineStatus,
     this.device,
   });
@@ -17,7 +16,6 @@ final class DeviceHomeDevice {
   /// 稳定 id（真实设备 = deviceId；预览态 = 设备类型 id）。
   final String id;
   final DeviceKind type;
-  final String displayName;
   final DeviceOnlineStatus onlineStatus;
   final DeviceSummary? device;
 

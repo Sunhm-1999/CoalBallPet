@@ -11,9 +11,9 @@ import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
 import '../camera/qr_scanner.dart';
 import '../config/app_log.dart';
-import '../data/content_safety.dart';
 import '../device/ble_device_scanner.dart';
 import '../device/device_models.dart';
+import '../device/device_product_names.dart';
 import '../first_use/first_use_messages.dart';
 import '../theme/pet_tokens.dart';
 import '../tracker/tracker_models.dart';
@@ -42,18 +42,11 @@ export 'new_user_device_setup_types.dart'
     show DeviceNamingSubmitState, DeviceSetupFlowStage;
 
 class DeviceSetupFlowPage extends ConsumerStatefulWidget {
-  const DeviceSetupFlowPage({
-    this.primaryPet,
-    this.initialDeviceName,
-    super.key,
-  });
+  const DeviceSetupFlowPage({this.primaryPet, super.key});
 
   /// 绑定设备时默认选中的宠物名；为空时用目录里的默认昵称
   /// （`毛球` / `Furball`，见 `FirstUseMessageCatalog.defaultPetName`）。
   final String? primaryPet;
-
-  /// 设备命名页输入框的预填值；为空时用目录里的默认设备名。
-  final String? initialDeviceName;
 
   @override
   ConsumerState<DeviceSetupFlowPage> createState() =>
@@ -68,7 +61,6 @@ class _DeviceSetupFlowPageState extends ConsumerState<DeviceSetupFlowPage> {
   final _wifiName = TextEditingController(text: '毛球的家');
   final _wifiPassword = TextEditingController(text: 'maoqiu2026');
   late final String _primaryPet;
-  late final TextEditingController _deviceName;
   late final Object _scopeKey = Object();
   int _handledNoticeSequence = 0;
   int _handledPopSequence = 0;
@@ -81,13 +73,10 @@ class _DeviceSetupFlowPageState extends ConsumerState<DeviceSetupFlowPage> {
   @override
   void initState() {
     super.initState();
-    // 默认宠物名 / 设备名是**文案**（用户可改），按当前语言取一次；语言变化不改写
-    // 用户已经看到 / 改过的输入框内容。
+    // 默认宠物名是**文案**（用户可改），按当前语言取一次；语言变化不改写
+    // 用户已经看到 / 改过的选择。
     final messages = ref.read(firstUseMessagesProvider);
     _primaryPet = widget.primaryPet ?? messages.defaultPetName;
-    _deviceName = TextEditingController(
-      text: widget.initialDeviceName ?? messages.defaultDeviceName,
-    );
   }
 
   @override
@@ -106,7 +95,6 @@ class _DeviceSetupFlowPageState extends ConsumerState<DeviceSetupFlowPage> {
   void dispose() {
     _wifiName.dispose();
     _wifiPassword.dispose();
-    _deviceName.dispose();
     super.dispose();
   }
 
@@ -200,24 +188,14 @@ class _DeviceSetupFlowPageState extends ConsumerState<DeviceSetupFlowPage> {
       _toast(messages.scanLicenseFirst);
       return;
     }
-    if (_deviceName.text.trim().isEmpty) {
-      _toast(messages.enterDeviceName);
-      return;
-    }
-    final name = _deviceName.text.trim();
-    if (name.length > 10) {
-      _toast(messages.deviceNameLength);
-      return;
-    }
-    // 设备名称是公开展示的 UGC：命中内容安全词库时不提交（不发请求）。
-    // 词库与宠物昵称 / 专属形象名字同一份（`data/content_safety.dart`）；
-    // 服务端 `device_rpc` 会用同一套词表独立判定。
-    if (shortNameContainsSensitive(name)) {
-      _toast(messages.deviceNameSensitive);
-      return;
-    }
     if (_state.namingSubmit == DeviceNamingSubmitState.loading) return;
-    unawaited(_notifier.submitBinding(license: license, name: name));
+    // 设备不再支持自定义名称：绑定接口提交紧凑官方名占位，展示统一取官方产品名。
+    unawaited(
+      _notifier.submitBinding(
+        license: license,
+        name: deviceBindName(DeviceType.unknown),
+      ),
+    );
   }
 
   @override
@@ -259,7 +237,6 @@ class _DeviceSetupFlowPageState extends ConsumerState<DeviceSetupFlowPage> {
                     flow: state.flow,
                     wifiName: _wifiName,
                     wifiPassword: _wifiPassword,
-                    deviceName: _deviceName,
                     boundPet: state.boundPet,
                     primaryPet: _primaryPet,
                     petPickerOpen: state.petPickerOpen,
@@ -322,7 +299,6 @@ class NewUserDeviceSetupPage extends ConsumerStatefulWidget {
     required this.flow,
     required this.wifiName,
     required this.wifiPassword,
-    required this.deviceName,
     required this.boundPet,
     required this.primaryPet,
     required this.petPickerOpen,
@@ -367,7 +343,6 @@ class NewUserDeviceSetupPage extends ConsumerStatefulWidget {
   final DeviceSetupFlowStage flow;
   final TextEditingController wifiName;
   final TextEditingController wifiPassword;
-  final TextEditingController deviceName;
   final String boundPet;
   final String primaryPet;
   final bool petPickerOpen;
@@ -661,7 +636,6 @@ class _NewUserDeviceSetupPageState extends ConsumerState<NewUserDeviceSetupPage>
                             bottom: 20 + widget.safeBottom,
                             child: _DeviceNamePanel(
                               messages: messages,
-                              deviceName: widget.deviceName,
                               onFinish: widget.onFinish,
                               submitState: widget.namingSubmit,
                             ),
@@ -1690,18 +1664,7 @@ class _DeviceStatusCard extends StatelessWidget {
     return Container(
       key: const ValueKey('new-user-device-status'),
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F8FC),
-        border: Border.all(color: const Color(0xFFF2DDD3)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0C0F172A),
-            offset: Offset(0, 10),
-            blurRadius: 22,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         children: [
           Container(
@@ -1921,20 +1884,18 @@ class _ConnectionProgress extends StatelessWidget {
 class _DeviceNamePanel extends StatelessWidget {
   const _DeviceNamePanel({
     required this.messages,
-    required this.deviceName,
     required this.onFinish,
     required this.submitState,
   });
 
   final FirstUseMessageCatalog messages;
-  final TextEditingController deviceName;
   final VoidCallback onFinish;
   final DeviceNamingSubmitState submitState;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox.expand(
-      key: const ValueKey('new-user-device-name-panel'),
+      key: const ValueKey('new-user-device-finish-panel'),
       child: Stack(
         children: [
           const Positioned(
@@ -1982,134 +1943,12 @@ class _DeviceNamePanel extends StatelessWidget {
             height: 18,
             child: Center(
               child: Text(
-                messages.giveDeviceNameHint,
+                messages.deviceSetupFinishHint,
                 textScaler: _deviceSetupTextScaler,
                 style: const TextStyle(
                   color: PetColors.textWarmMuted,
                   fontSize: PetTextSize.caption,
                   height: PetTextHeight.body,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 259,
-            height: 18.85,
-            child: Text(
-              messages.deviceNameField,
-              textScaler: _deviceSetupTextScaler,
-              style: const TextStyle(
-                color: PetColors.textWarmMuted,
-                fontSize: PetTextSize.label,
-                height: PetTextHeight.body,
-                fontWeight: PetTextWeight.heavy,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 294.5,
-            height: 53,
-            child: DecoratedBox(
-              key: const ValueKey('new-user-device-name-frame'),
-              decoration: BoxDecoration(
-                color: PetColors.surface,
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: deviceName,
-                builder: (context, value, _) => Stack(
-                  children: [
-                    Positioned.fill(
-                      left: 15,
-                      right: 15,
-                      top: 1,
-                      bottom: 1,
-                      child: MediaQuery(
-                        data: MediaQuery.of(
-                          context,
-                        ).copyWith(textScaler: _deviceSetupTextScaler),
-                        child: TextField(
-                          key: const ValueKey('new-user-device-name-input'),
-                          controller: deviceName,
-                          maxLength: 10,
-                          maxLines: 1,
-                          // 不要设置 autocorrect/enableSuggestions=false，否则 Android 会把
-                          // 输入类型映射成密码变体，小米会强制弹出无法输入中文拼音的安全键盘。
-                          keyboardType: TextInputType.text,
-                          textAlignVertical: TextAlignVertical.center,
-                          cursorColor: const Color(0xFF111827),
-                          style: const TextStyle(
-                            color: PetColors.text,
-                            fontSize: PetTextSize.bodyLarge,
-                            height: PetTextHeight.body,
-                            fontWeight: PetTextWeight.regular,
-                          ),
-                          decoration: const InputDecoration(
-                            isCollapsed: true,
-                            counterText: '',
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.fromLTRB(
-                              0,
-                              13.5,
-                              78,
-                              13.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: value.text.isEmpty ? 15 : 47,
-                      top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: Text(
-                          '${value.text.characters.length}/10',
-                          key: const ValueKey('new-user-device-name-count'),
-                          textScaler: _deviceSetupTextScaler,
-                          style: const TextStyle(
-                            color: Color(0xFF4B5563),
-                            fontSize: PetTextSize.micro,
-                            height: PetTextHeight.fixed,
-                            fontWeight: PetTextWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (value.text.isNotEmpty)
-                      Positioned(
-                        right: 3,
-                        top: 4.5,
-                        child: GestureDetector(
-                          key: const ValueKey('new-user-device-name-clear'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: deviceName.clear,
-                          child: const SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CustomPaint(
-                                  painter: DeviceClearPainter(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
               ),
             ),

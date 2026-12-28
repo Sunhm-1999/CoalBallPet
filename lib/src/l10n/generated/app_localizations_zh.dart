@@ -175,11 +175,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceHomeAllDevices => '全部设备';
 
   @override
-  String deviceHomeGeneration(int generation) {
-    return '第 $generation 代';
-  }
-
-  @override
   String get deviceHomeCommon => '常用功能';
 
   @override
@@ -211,7 +206,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String deviceHomeStatusWithTime(String status, String time) {
-    return '$status，$time上报';
+    return '$status，$time在线';
   }
 
   @override
@@ -400,25 +395,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deviceHomeActionMessages => '消息';
 
   @override
-  String get deviceProductCollar => '毛球项圈';
-
-  @override
-  String get deviceProductFeeder => '毛球喂食器';
-
-  @override
-  String get deviceProductFountain => '毛球饮水机';
-
-  @override
-  String get deviceProductLitter => '毛球猫砂盆';
-
-  @override
-  String get deviceProductCamera => '毛球摄像头';
-
-  @override
   String get deviceHomeNoFirmware => '检查更新';
-
-  @override
-  String get deviceProductUnknown => '毛球设备';
 
   @override
   String get deviceHomeUnitTimes => '次';

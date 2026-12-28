@@ -3,7 +3,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
@@ -11,7 +10,6 @@ import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/prototype_dialog_close_button.dart';
 import 'devices_common.dart';
 
 const deviceSettingsTextColor = Color(0xFF111827);
@@ -89,18 +87,7 @@ class DeviceSettingsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 9),
-            blurRadius: 20,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: child,
     );
   }
@@ -124,7 +111,7 @@ final class DeviceSettingsOverviewInfo {
   final bool showDivider;
 }
 
-/// 设置页顶部设备概览卡：设备图、名称编辑、在线状态与可复制的设备信息行。
+/// 设置页顶部设备概览卡：设备图、官方产品名、在线状态与可复制的设备信息行。
 /// 各设备设置页共用，保持与摄像机设置页一致的头部布局。
 ///
 /// 「分享设备」入口**不在这张卡里**：按用户口径 2026-10-14（「分享设备按钮放在设备信息
@@ -137,9 +124,8 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
   const DeviceSettingsOverviewCard({
     super.key,
     required this.imageAsset,
-    required this.deviceName,
+    required this.productName,
     required this.onlineStatus,
-    required this.onEditName,
     required this.onCopy,
     this.infoRows = const [],
     this.keyPrefix = 'camera',
@@ -147,9 +133,8 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
   });
 
   final String imageAsset;
-  final String deviceName;
+  final String productName;
   final DeviceOnlineStatus onlineStatus;
-  final VoidCallback onEditName;
   final ValueChanged<String> onCopy;
   final List<DeviceSettingsOverviewInfo> infoRows;
   final String keyPrefix;
@@ -169,18 +154,7 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
     return Container(
       key: ValueKey('$keyPrefix-settings-overview'),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x070F172A),
-            offset: Offset(0, 8),
-            blurRadius: 18,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         children: [
           Row(
@@ -228,7 +202,7 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            deviceName,
+                            productName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textScaler: deviceTextScaler,
@@ -237,32 +211,6 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
                               fontSize: PetTextSize.section,
                               height: PetTextHeight.single,
                               fontWeight: PetTextWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        SizedBox.square(
-                          dimension: 26,
-                          child: DeviceTapTarget(
-                            onTap: onEditName,
-                            semanticLabel: messages.editDeviceNameSemantics(
-                              deviceName,
-                            ),
-                            // 扁平口径：按压回执统一取暖桃 token（无面片，只有按压色）。
-                            pressedColor: PetColors.peach,
-                            borderRadius: 10,
-                            // 2026-10-28 用户口径（附 `icon-pencil.png`）：「设备设置的
-                            // 设备名称右边的修改按钮图标替换」——这里原来是一枚 12dp 的
-                            // 自绘线条铅笔（`DeviceEditPencilPainter`，细描边），换成
-                            // 成品 3D 贴纸 `deviceNameEditIcon`；贴纸自带透明留白，
-                            // 18dp 才与原来那枚线条铅笔的墨迹体量对齐。
-                            child: Image.asset(
-                              PetAssets.deviceNameEditIcon,
-                              width: 18,
-                              height: 18,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.high,
-                              excludeFromSemantics: true,
                             ),
                           ),
                         ),
@@ -398,74 +346,6 @@ class _DeviceSettingsCopyRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class DeviceSettingsNameRow extends StatelessWidget {
-  const DeviceSettingsNameRow({
-    super.key,
-    required this.name,
-    required this.onTap,
-    this.messages = const DeviceMessageCatalog.chinese(),
-  });
-
-  final String name;
-  final VoidCallback onTap;
-  final DeviceMessageCatalog messages;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 64,
-      child: DeviceTapTarget(
-        onTap: onTap,
-        semanticLabel: messages.editDeviceNameSemantics(name),
-        borderRadius: 12,
-        pressedColor: PetColors.peach,
-        child: Row(
-          children: [
-            Text(
-              messages.deviceNameLabel,
-              textScaler: deviceTextScaler,
-              style: const TextStyle(
-                color: deviceSettingsTextColor,
-                fontSize: PetTextSize.label,
-                fontWeight: PetTextWeight.heavy,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                textScaler: deviceTextScaler,
-                style: const TextStyle(
-                  color: Color(0xFF4B5563),
-                  fontSize: PetTextSize.label,
-                  fontWeight: PetTextWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            // 用户口径 2026-10-28（附 `icon-pencil.png`）：「替换设备设置的设备名称的
-            // 右边的图标」——原来那枚 18dp 的右箭头（`_SettingsChevronPainter`）换成
-            // 铅笔贴纸：这一行点进去就是"改名"，铅笔比箭头更直达。
-            //
-            // 尺寸 20dp（比原箭头大 2dp，贴纸自带 4% 透明留白），右侧间距仍 12dp；
-            // chevron painter 保留给本文件另一处通用可点行（那里仍是箭头）。
-            Image.asset(
-              PetAssets.deviceNameEditIcon,
-              width: 20,
-              height: 20,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -804,233 +684,6 @@ class DeviceSettingsBottomActions extends StatelessWidget {
       fontSize: PetTextSize.body / PetType.fixedScale,
       fontWeight: PetTextWeight.heavy,
       feedback: PetPressFeedback.none,
-    );
-  }
-}
-
-class DeviceNameEditor extends StatefulWidget {
-  const DeviceNameEditor({
-    super.key,
-    required this.controller,
-    required this.error,
-    required this.onCancel,
-    required this.onSave,
-    this.title,
-    this.keyPrefix = 'collar',
-    this.saving = false,
-    this.messages = const DeviceMessageCatalog.chinese(),
-  });
-
-  final TextEditingController controller;
-  final String? error;
-  final VoidCallback onCancel;
-  final VoidCallback onSave;
-
-  /// 弹窗标题；为空时用「修改设备名称」。
-  ///
-  /// 2026-11-12：新增喂食计划页的「计划名称」复用本弹窗，标题传「计划名称」。
-  final String? title;
-  final String keyPrefix;
-  final bool saving;
-  final DeviceMessageCatalog messages;
-
-  @override
-  State<DeviceNameEditor> createState() => DeviceNameEditorState();
-}
-
-class DeviceNameEditorState extends State<DeviceNameEditor> {
-  @override
-  Widget build(BuildContext context) {
-    final messages = widget.messages;
-    // 整个浮层单独成层：键盘弹出、页面其它区域重绘时，弹窗这一层可以直接复用
-    // 缓存纹理，不必跟着整页重新合成（配合"弹窗固定顶部、不再随键盘每帧重建"，
-    // 这是 2026-10-26「键盘出来很卡」那轮的第二步收口）。
-    return RepaintBoundary(
-      child: Stack(
-        key: ValueKey('${widget.keyPrefix}-device-name-editor'),
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onCancel,
-              child: const ColoredBox(color: Color(0x6B111827)),
-            ),
-          ),
-          // 2026-10-26 用户口径（逐字）：「不应该跟着底部移动出来，应该是固定在上方的」——
-          // 原来用 `Center` + `viewInsets.bottom` 把整块内容抬到输入法上方，弹窗会跟着键盘
-          // 从屏幕下方"移动出来"；现在固定在**顶部安全区下方**，键盘弹出时位置不动
-          // （输入框本来就在屏幕上半部分，不会被遮住）。
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 76,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Container(
-                margin: const EdgeInsets.all(18),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5F8FC),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x290F172A),
-                      offset: Offset(0, 18),
-                      blurRadius: 46,
-                    ),
-                  ],
-                ),
-                // 2026-11-12 用户口径（逐字）：「修改设备名称，输入框应该在弹窗上下
-                // 居中」——弹窗固定高度，标题与输入框之间用 Expanded + Center 吸收，
-                // 输入框垂直居中。
-                child: SizedBox(
-                  height: 200,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.max,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        height: 44,
-                        child: Row(
-                          children: [
-                            const SizedBox.square(dimension: 40),
-                            Expanded(
-                              child: Text(
-                                messages.renameDeviceTitle,
-                                textAlign: TextAlign.center,
-                                textScaler: deviceTextScaler,
-                                style: const TextStyle(
-                                  color: deviceSettingsTextColor,
-                                  fontSize: PetTextSize.pageTitle,
-                                  fontWeight: PetTextWeight.bold,
-                                ),
-                              ),
-                            ),
-                            PrototypeDialogCloseButton(
-                              semanticLabel:
-                                  messages.closeRenameDeviceSemantics,
-                              onPressed: widget.onCancel,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // 2026-11-12 用户口径（逐字）：「输入框的左上角还有设备名称的
-                      // 标题，删除」——输入框上方那行「设备名称」标签整行下线。
-                      Expanded(
-                        child: Center(
-                          child: Container(
-                            height: 52,
-                            padding: const EdgeInsets.only(left: 14),
-                            decoration: BoxDecoration(
-                              color: PetColors.surface,
-                              border: Border.all(
-                                color: const Color(0xFFE5E7EB),
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: PetType.withFixedTextScaling(
-                                    context: context,
-                                    child: TextField(
-                                      key: ValueKey(
-                                        '${widget.keyPrefix}-device-name-input',
-                                      ),
-                                      controller: widget.controller,
-                                      // 2026-11-12 用户口径（逐字）：「怎么没有
-                                      // 点击输入框自动拉起键盘」——打开弹窗即聚焦、
-                                      // 键盘自动弹起。
-                                      autofocus: true,
-                                      maxLines: 1,
-                                      inputFormatters: [
-                                        LengthLimitingTextInputFormatter(10),
-                                      ],
-                                      onSubmitted: (_) => widget.onSave(),
-                                      style: const TextStyle(
-                                        color: deviceSettingsTextColor,
-                                        fontSize: PetTextSize.cardTitle,
-                                        fontWeight: PetTextWeight.bold,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.zero,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // 字数与清空按钮只依赖输入框内容：用 [ValueListenableBuilder]
-                                // 局部重建（原先 controller 监听里 `setState(() {})` 会按每次
-                                // 按键重建整个重命名弹窗）。
-                                ValueListenableBuilder<TextEditingValue>(
-                                  valueListenable: widget.controller,
-                                  builder: (context, value, _) => Text(
-                                    '${value.text.characters.length}/10',
-                                    textScaler: deviceTextScaler,
-                                    style: const TextStyle(
-                                      color: Color(0xFF4B5563),
-                                      fontSize: PetTextSize.micro,
-                                      fontWeight: PetTextWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                // 2026-11-12 用户口径（逐字）：「输入框右边的一键清除按钮
-                                // 删掉」——保留右侧字数的 12dp 呼吸。
-                                const SizedBox(width: 12),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        height: 20,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 7, left: 2),
-                          child: Text(
-                            widget.error ?? '',
-                            textScaler: deviceTextScaler,
-                            style: const TextStyle(
-                              color: Color(0xFF135DB3),
-                              fontSize: PetTextSize.caption,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          // 2026-11-12 用户口径（逐字）：「取消和保存按钮不一样大」——
-                          // 两枚按钮等宽（原 10 : 12）。
-                          Expanded(
-                            child: DeviceSettingsDialogButton(
-                              label: messages.cancelLabel,
-                              onTap: widget.onCancel,
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: DeviceSettingsDialogButton(
-                              label: messages.saveLabel,
-                              primary: true,
-                              loading: widget.saving,
-                              onTap: widget.saving ? null : widget.onSave,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

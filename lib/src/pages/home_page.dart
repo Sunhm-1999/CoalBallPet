@@ -34,11 +34,9 @@ import '../home/home_repository.dart';
 import '../orders/device_service_package_controller_notifier.dart';
 import '../pet_archive_calendar/care_archive_actions.dart';
 import '../pet_guide/pet_guide_models.dart';
-import '../theme/pet_home_liquid_glass_tokens.dart';
 import '../theme/pet_header_identity_tokens.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
-import '../widgets/home_card_frame.dart';
 import '../widgets/home_dashboard.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sheets.dart';
@@ -1042,15 +1040,15 @@ class _HomePageState extends ConsumerState<HomePage>
     );
     final ledger = ref.read(deviceServicePackageStateProvider(license)).ledger;
     final deviceId = device.deviceId.trim();
-    final deviceName = device.name.trim();
+    final deviceName = ref
+        .read(deviceMessagesProvider)
+        .productNameFor(device.type);
     unawaited(
       _openHomeDetail(
         CameraMessagesPage(
           license: license,
           deviceId: deviceId.isNotEmpty ? deviceId : 'preview-camera',
-          deviceName: deviceName.isNotEmpty
-              ? deviceName
-              : _homeMessages.cameraDeviceName,
+          deviceName: deviceName,
           cloudPlaybackActive: ledger?.hasCloudPlayback ?? false,
           canManage: device.isOwner,
         ),
@@ -1205,12 +1203,9 @@ class _HomePageState extends ConsumerState<HomePage>
                             key: const PageStorageKey('home-scroll'),
                             controller: _scrollController,
                             // 预取 / 保留范围：默认 250dp 会让「滑下去再滑回来」把
-                            // 同一批玻璃卡反复销毁重建，而单张卡的首次栅格极贵
-                            // （σ22 离屏模糊 + 3 次 mask 模糊 + saveLayer，见
-                            // `widgets/home_card_frame.dart`），这就是上下滑周期
-                            // 性卡一下的直接来源。600dp ≈ 一屏半：覆盖用户典型
-                            // 的「宠物卡 ↔ 快乐时光」来回滑，又不至于把整张地图卡
-                            // （惰性列表里的原生平台视图）长期挂在预取区里。
+                            // 同一批卡片反复销毁重建。600dp ≈ 一屏半：覆盖用户
+                            // 典型的「宠物卡 ↔ 快乐时光」来回滑，又不至于把整张
+                            // 地图卡（惰性列表里的原生平台视图）长期挂在预取区里。
                             // 只影响预取/保留范围，不改布局、命中、语义与滚动范围。
                             //
                             // 注意：Flutter 3.41 起 `cacheExtent` 已废弃，像素口径的
@@ -1240,17 +1235,8 @@ class _HomePageState extends ConsumerState<HomePage>
                                   // 各段间距数值一字未改——原来独立的 `SizedBox`
                                   // 换成同值的尾随 `Padding`，列表末尾那块不带尾随间距。
                                   children: [
-                                    // 首张宠物卡**不做顶边渐隐**。
-                                    //
-                                    // 用户口径（2026-10-12，附首页截图两个红框圈住卡片两个顶角）：
-                                    // 「这个角不对，要高光高透，圆角」。卡面自换成高透玻璃之后，卡片
-                                    // 的边界全靠 `HomeCardFrame` 那一圈白高光边 + 四角高光晕给；再在
-                                    // 首项上罩一层渐隐，等于把这道边界连同两个圆角一起擦掉——于是卡片
-                                    // 左 / 右边线从半空中冒出一截直边，读起来就是「这边没有圆角」。
-                                    //
-                                    // 渐隐当初（2026-10-10）是为了盖住「顶部实面下沿那道硬切边」：
-                                    // 那时的卡面是近乎不透明的暖白卡纸，顶边是一条实线；现在卡面已是
-                                    // 高透玻璃，顶边自己就是一条柔和的白高光边，不再需要遮罩（§33）。
+                                    // 首张宠物卡不做顶边渐隐：卡片边界由白卡、圆角与
+                                    // 统一轻阴影给出，渐隐会擦掉顶部两个圆角。
                                     Padding(
                                       padding: const EdgeInsets.only(
                                         bottom: PetSpacing.homeCardStack,
@@ -1264,11 +1250,6 @@ class _HomePageState extends ConsumerState<HomePage>
                                               loadedPet?.hasIncompleteProfile ??
                                               false;
                                           final card = HomePlayCard(
-                                            frosted: kHomeCardFrosted,
-                                            edgeStyle:
-                                                HomeCardEdgeStyle.glassUiKit,
-                                            liquidGlass:
-                                                PetHomeLiquidGlass.standard,
                                             animationAsset: petMotion.animation,
                                             stillAsset: petMotion.still,
                                             messages: _homeMessages,
@@ -1301,8 +1282,6 @@ class _HomePageState extends ConsumerState<HomePage>
                                         bottom: PetSpacing.homeCardStack,
                                       ),
                                       child: HomeQuickEntries(
-                                        frosted: kHomeCardFrosted,
-                                        edgeStyle: HomeCardEdgeStyle.glassUiKit,
                                         items: [
                                           HomeQuickEntry(
                                             kind: HomeQuickEntryKind.guide,

@@ -190,7 +190,7 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
         key: const ValueKey('collar-map-settings'),
         onTap: widget.onSettings,
         semanticLabel: messages.deviceSettingsEntrySemantics(
-          widget.device?.name ?? '毛球项圈',
+          messages.productNameFor(DeviceType.collar),
         ),
         borderRadius: 12,
         color: Colors.transparent,
