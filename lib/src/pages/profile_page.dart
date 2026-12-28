@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
@@ -41,6 +42,7 @@ import '../profile/profile_center_notifier.dart';
 import '../profile/profile_messages.dart';
 import '../profile/profile_orders_controller_notifier.dart';
 import '../profile/profile_page_controller_notifier.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/profile_center_tokens.dart';
@@ -2423,6 +2425,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                               countLabel: _messages.deviceCountLabel(
                                 deviceCount,
                               ),
+                              icon: LucideIcons.monitorSmartphone,
+                              tone: PetIconTones.blue,
                               onTap: _openDevices,
                             ),
                           ),
@@ -2434,6 +2438,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                               countLabel: _messages.petCountLabel(
                                 _profilePets.length,
                               ),
+                              icon: LucideIcons.pawPrint,
+                              tone: PetIconTones.orange,
                               onTap: _profilePets.isEmpty
                                   ? _showPetEntryChoice
                                   : () => _open(_ProfileSurface.pets),

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../device/device_messages.dart';
 import '../../device/device_models.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../theme/pet_icon_tones.dart';
 import '../devices_common_types.dart';
 import 'device_home_models.dart';
 import 'device_home_sections.dart';
@@ -27,21 +28,28 @@ List<DeviceHomeAction> buildDeviceHomeActions({
   final AppLocalizations l10n = AppLocalizations.of(context);
   final List<DeviceHomeAction> actions = <DeviceHomeAction>[];
 
-  void feature(String featureLabel, IconData icon, String displayLabel) {
+  void feature(
+    String featureLabel,
+    IconData icon,
+    String displayLabel,
+    PetIconTone tone,
+  ) {
     actions.add(
       DeviceHomeAction(
         icon: icon,
         label: displayLabel,
+        tone: tone,
         onTap: () => onOpenFeature(device.type, featureLabel, device.device),
       ),
     );
   }
 
-  void detail(IconData icon, String displayLabel) {
+  void detail(IconData icon, String displayLabel, PetIconTone tone) {
     actions.add(
       DeviceHomeAction(
         icon: icon,
         label: displayLabel,
+        tone: tone,
         onTap: () => onOpenDetail(device.type, device.device),
       ),
     );
@@ -49,49 +57,102 @@ List<DeviceHomeAction> buildDeviceHomeActions({
 
   switch (device.type) {
     case DeviceKind.collar:
-      feature('实时定位', LucideIcons.mapPin, l10n.deviceHomeActionLocate);
-      feature('运动轨迹', LucideIcons.route, l10n.deviceHomeActionTrack);
-      feature('安全围栏', LucideIcons.fence, l10n.deviceHomeActionFence);
-      detail(LucideIcons.thermometer, l10n.deviceHomeActionTemperature);
+      feature(
+        '实时定位',
+        LucideIcons.mapPin,
+        l10n.deviceHomeActionLocate,
+        PetIconTones.blue,
+      );
+      feature(
+        '运动轨迹',
+        LucideIcons.route,
+        l10n.deviceHomeActionTrack,
+        PetIconTones.blue,
+      );
+      feature(
+        '安全围栏',
+        LucideIcons.fence,
+        l10n.deviceHomeActionFence,
+        PetIconTones.green,
+      );
+      detail(
+        LucideIcons.thermometer,
+        l10n.deviceHomeActionTemperature,
+        PetIconTones.green,
+      );
     case DeviceKind.feeder:
-      feature('立即喂食', LucideIcons.utensils, l10n.deviceHomeActionFeedNow);
-      feature('喂食计划', LucideIcons.calendar, l10n.deviceHomeActionFeedPlan);
+      feature(
+        '立即喂食',
+        LucideIcons.utensils,
+        l10n.deviceHomeActionFeedNow,
+        PetIconTones.orange,
+      );
+      feature(
+        '喂食计划',
+        LucideIcons.calendar,
+        l10n.deviceHomeActionFeedPlan,
+        PetIconTones.amber,
+      );
       feature(
         '喂食记录',
         LucideIcons.receiptText,
         l10n.deviceHomeActionFeedRecords,
+        PetIconTones.blue,
       );
       if (device.hasCamera) {
-        detail(LucideIcons.video, l10n.deviceHomeActionLive);
+        detail(LucideIcons.video, l10n.deviceHomeActionLive, PetIconTones.blue);
       }
     case DeviceKind.water:
-      detail(LucideIcons.droplet, l10n.deviceHomeActionWaterDetail);
+      detail(
+        LucideIcons.droplet,
+        l10n.deviceHomeActionWaterDetail,
+        PetIconTones.blue,
+      );
       feature(
         '饮水记录',
         LucideIcons.receiptText,
         l10n.deviceHomeActionWaterRecords,
+        PetIconTones.blue,
       );
     case DeviceKind.litter:
       feature(
         '立即清理',
         LucideIcons.brushCleaning,
         l10n.deviceHomeActionLitterClean,
+        PetIconTones.green,
       );
       feature(
         '清理计划',
         LucideIcons.notebookPen,
         l10n.deviceHomeActionLitterPlans,
+        PetIconTones.amber,
       );
       feature(
         '如厕记录',
         LucideIcons.receiptText,
         l10n.deviceHomeActionLitterRecords,
+        PetIconTones.blue,
       );
     case DeviceKind.camera:
-      detail(LucideIcons.video, l10n.deviceHomeActionLive);
-      feature('消息', LucideIcons.bell, l10n.deviceHomeActionMessages);
-      feature('回看', LucideIcons.history, l10n.deviceHomeActionPlayback);
-      feature('全能AI', LucideIcons.sparkles, l10n.deviceHomeActionAi);
+      detail(LucideIcons.video, l10n.deviceHomeActionLive, PetIconTones.blue);
+      feature(
+        '消息',
+        LucideIcons.bell,
+        l10n.deviceHomeActionMessages,
+        PetIconTones.amber,
+      );
+      feature(
+        '回看',
+        LucideIcons.history,
+        l10n.deviceHomeActionPlayback,
+        PetIconTones.blue,
+      );
+      feature(
+        '全能AI',
+        LucideIcons.sparkles,
+        l10n.deviceHomeActionAi,
+        PetIconTones.violet,
+      );
   }
 
   // 设置固定在最后一格，与功能格同款。
@@ -99,6 +160,7 @@ List<DeviceHomeAction> buildDeviceHomeActions({
     DeviceHomeAction(
       icon: LucideIcons.slidersHorizontal,
       label: l10n.deviceHomeActionSettings,
+      tone: PetIconTones.stone,
       onTap: () => onOpenSettings(device.type, device.device),
     ),
   );
@@ -108,6 +170,7 @@ List<DeviceHomeAction> buildDeviceHomeActions({
       label: device.isOwner
           ? messages.unbindDeviceAction
           : messages.leaveShareAction,
+      tone: PetIconTones.stone,
       onTap: () => onUnbind(device),
     ),
   );

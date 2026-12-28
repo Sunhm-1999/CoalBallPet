@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/profile_center_tokens.dart';
 import 'furball_toast.dart';
 import 'pet_pressable.dart';
+import 'pet_soft_icon_badge.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -25,7 +27,8 @@ enum SupportGlyph {
 /// 「我的」页菜单入口共用的标准矢量图标。
 ///
 /// 订单、帮助与反馈、检查更新、关于煤球等服务入口统一用线性图形，不再使用位图
-/// 贴纸或渐变底板；图标位固定、尺寸与颜色由 [ProfileMenuIconStyle] 统一约束。
+/// 贴纸或渐变底板；图标位与尺寸由 [ProfileMenuIconStyle] 统一约束，颜色按入口
+/// 语义取 [PetIconTones]。
 MiuixVectorIcon supportGlyphIcon(SupportGlyph kind) => switch (kind) {
   SupportGlyph.orders => MiuixIcons.os4.tasks,
   SupportGlyph.help => MiuixIcons.os4.help,
@@ -34,6 +37,16 @@ MiuixVectorIcon supportGlyphIcon(SupportGlyph kind) => switch (kind) {
   SupportGlyph.privacy => MiuixIcons.os4.lock,
   SupportGlyph.update => MiuixIcons.os4.update,
   SupportGlyph.furball => MiuixIcons.os4.starred,
+};
+
+/// 菜单入口的图标配色：业务入口按语义分色，协议 / 隐私保持中性。
+PetIconTone supportGlyphTone(SupportGlyph kind) => switch (kind) {
+  SupportGlyph.orders => PetIconTones.amber,
+  SupportGlyph.help => PetIconTones.green,
+  SupportGlyph.update => PetIconTones.blue,
+  SupportGlyph.about => PetIconTones.violet,
+  SupportGlyph.furball => PetIconTones.orange,
+  SupportGlyph.agreement || SupportGlyph.privacy => PetIconTones.stone,
 };
 
 /// 我的页底部统一菜单卡片壳：竖向排列若干 [rows]（通常为 [SupportRow]），
@@ -70,12 +83,16 @@ class ProfileQuickEntryCard extends StatelessWidget {
   const ProfileQuickEntryCard({
     required this.label,
     required this.countLabel,
+    required this.icon,
+    required this.tone,
     required this.onTap,
     super.key,
   });
 
   final String label;
   final String countLabel;
+  final IconData icon;
+  final PetIconTone tone;
   final VoidCallback onTap;
 
   @override
@@ -100,12 +117,26 @@ class ProfileQuickEntryCard extends StatelessWidget {
               style: ProfileQuickEntryStyle.titleStyle,
             ),
             const SizedBox(height: ProfileQuickEntryStyle.countGap),
-            Text(
-              countLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.noScaling,
-              style: ProfileQuickEntryStyle.countStyle,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    countLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: TextScaler.noScaling,
+                    style: ProfileQuickEntryStyle.countStyle,
+                  ),
+                ),
+                const SizedBox(width: PetSpacing.s1),
+                PetSoftIconBadge(
+                  icon: icon,
+                  tone: tone,
+                  size: ProfileQuickEntryStyle.iconSize,
+                  glyphSize: ProfileQuickEntryStyle.glyphSize,
+                  radius: ProfileQuickEntryStyle.iconRadius,
+                ),
+              ],
             ),
           ],
         ),
@@ -162,7 +193,7 @@ class _ProfileCheckUpdateRowState extends State<ProfileCheckUpdateRow> {
   static void _ignoreTap() {}
 }
 
-/// 「我的」页菜单入口的标准图标：固定 36dp 版位内居中绘制 24dp 线性图形，
+/// 「我的」页菜单入口的标准图标：固定 36dp 浅底版位内居中绘制 20dp 线性图形，
 /// 保证所有入口的视觉中心落在同一条竖线上。
 class SupportGlyphIcon extends StatelessWidget {
   const SupportGlyphIcon({required this.kind, super.key});
@@ -171,15 +202,12 @@ class SupportGlyphIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: ProfileMenuIconStyle.slotSize,
-      child: Center(
-        child: MiuixIcon(
-          vector: supportGlyphIcon(kind),
-          size: ProfileMenuIconStyle.iconSize,
-          tint: ProfileMenuIconStyle.iconColor,
-        ),
-      ),
+    return PetSoftIconBadge(
+      vector: supportGlyphIcon(kind),
+      tone: supportGlyphTone(kind),
+      size: ProfileMenuIconStyle.slotSize,
+      glyphSize: ProfileMenuIconStyle.iconSize,
+      radius: ProfileMenuIconStyle.iconRadius,
     );
   }
 }

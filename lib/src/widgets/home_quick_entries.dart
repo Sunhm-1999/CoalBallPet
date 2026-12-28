@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
+import '../theme/pet_icon_tones.dart';
 import 'entry_badge_dot.dart';
-import 'home_card_frame.dart';
+import 'pet_soft_icon_badge.dart';
 import 'pet_pressable.dart';
 
 import '../theme/pet_typography.dart';
@@ -54,19 +55,7 @@ final class HomeQuickEntry {
 /// 版式照参考图：一张整宽白卡里**四等分**，每份是一枚「浅色圆角底 + 同色图形」的图标
 /// 加一行 12dp 文案；第一个入口右上角可带一枚未读红点。
 /// 四枚图标现为 **40dp** 的平色圆角底 + 22dp 同色线性图形（见 [_HomeQuickEntryIcon]）。
-/// 卡面不另画：走首页唯一那份 [HomeCardFrame]（与宠物卡、宫格同一套玻璃/落影口径；
-/// 卡面档位已在 2026-12-03 按下面那条口径换成偏白实色，边缘与圆角仍是同一份实现）。
-///
-/// **卡面档位**（用户口径 2026-12-03，附首页截图）：「宠物卡片下面的四个按钮的背景卡片
-/// 太暗了，换为偏白色的」。原先这里与宠物卡取同一档半透玻璃，页面那条暖米极光底从卡面
-/// 透上来又被糊开，卡面读起来是一块灰暖色。本轮换成 [HomeCardFrame] 已有的**「不透明
-/// 卡面」档**（`glassSurfaceOpacity` 拉满 + 极光层不挂 + 实色近白渐变），卡面因此是一块
-/// 干净的偏白底；玻璃高光边与圆角仍由同一份 [HomeLiquidGlassRim] 给，与相邻卡同一套卡面
-/// 语言。取值与取舍见 [PetColors.homeQuickCardSurfaceStart] 一组。
-///
-/// 卡外投影**不落**：同一组影铺在半透卡底下时会从卡面透上来把卡压暗（这正是本卡原先
-/// 「暗」的一部分），而这一档的卡面已经不透明，影只剩「卡底下压着一块灰」的观感——
-/// 与首页「问问毛球」卡（`home_feature_grid.dart`）同一条口径：边界交给玻璃高光边。
+/// 卡面统一为纯白卡面、16dp 圆角、同一档轻阴影。
 ///
 /// 四项都已接入真页面：「新手指南」（`pages/pet_guide_page.dart`，走 `_openPetGuide`）、
 /// 「能不能吃」（`pages/pet_food_safety_page.dart`，走 `_openPetFoodSafety`）、
@@ -74,40 +63,15 @@ final class HomeQuickEntry {
 /// （`pages/pet_breed_wiki_page.dart`，走 `_openBreedWiki`）。组件本身不承担路由，
 /// [HomeQuickEntry.onTap] 由首页统一装配。
 class HomeQuickEntries extends StatelessWidget {
-  const HomeQuickEntries({
-    required this.items,
-    this.frosted = false,
-    this.edgeStyle = HomeCardEdgeStyle.glassUiKit,
-    super.key,
-  });
+  const HomeQuickEntries({required this.items, super.key});
 
   final List<HomeQuickEntry> items;
-  final bool frosted;
-  final HomeCardEdgeStyle edgeStyle;
 
   @override
   Widget build(BuildContext context) {
-    return HomeCardFrame(
-      radius: PetRadius.card,
-      // 与相邻卡同一档边缘：实验版毛玻璃（首页其余卡片同样由调用方传档位）。
-      style: edgeStyle,
-      glassSurface: frosted,
-      // 卡面＝偏白实色（用户口径 2026-12-03「背景卡片太暗了，换为偏白色的」）：
-      // 白釉拉满 ⇒ 走 HomeCardFrame 的**不透明卡面档**，色相层与实时背景模糊整块
-      // 不挂；面本身取下面这条近白渐变。调用方恒传 `frosted: true`（见
-      // `home_page.dart`），所以生产路径就是这一档。
-      glassSurfaceOpacity: PetColors.homeCardWhiteSurfaceOpacity,
-      glassAuroraAlpha: PetColors.homeCardWhiteAuroraAlpha,
-      gradient: const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          PetColors.homeQuickCardSurfaceStart,
-          PetColors.homeQuickCardSurfaceEnd,
-        ],
-      ),
-      // 卡外不留影：见类文档末段（影会把这张卡读成「底下一块灰」）。
-      baseShadows: const [],
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
       child: Padding(
         // 上下 12 / 左右 6：四等分之后每份的内侧留白一致，图标不会贴到卡片圆角上。
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
@@ -203,35 +167,21 @@ class _HomeQuickEntryIcon extends StatelessWidget {
     HomeQuickEntryKind.breedWiki => LucideIcons.pawPrint,
   };
 
-  /// 图形实色（压在各自的浅色底上）。
-  static Color _deepOf(HomeQuickEntryKind kind) => switch (kind) {
-    HomeQuickEntryKind.guide => PetColors.homeQuickGuideDeep,
-    HomeQuickEntryKind.canEat => PetColors.homeQuickEatDeep,
-    HomeQuickEntryKind.policy => PetColors.homeQuickPolicyDeep,
-    HomeQuickEntryKind.breedWiki => PetColors.homeQuickBreedDeep,
-  };
-
-  /// 圆角底浅色。
-  static Color _softOf(HomeQuickEntryKind kind) => switch (kind) {
-    HomeQuickEntryKind.guide => PetColors.homeQuickGuideSoft,
-    HomeQuickEntryKind.canEat => PetColors.homeQuickEatSoft,
-    HomeQuickEntryKind.policy => PetColors.homeQuickPolicySoft,
-    HomeQuickEntryKind.breedWiki => PetColors.homeQuickBreedSoft,
+  /// 入口配色（浅底 + 深图形）。
+  static PetIconTone _toneOf(HomeQuickEntryKind kind) => switch (kind) {
+    HomeQuickEntryKind.guide => PetIconTones.orange,
+    HomeQuickEntryKind.canEat => PetIconTones.green,
+    HomeQuickEntryKind.policy => PetIconTones.blue,
+    HomeQuickEntryKind.breedWiki => PetIconTones.violet,
   };
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: _size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _softOf(kind),
-          borderRadius: BorderRadius.circular(PetRadius.sm),
-        ),
-        child: Center(
-          child: Icon(_iconOf(kind), size: _glyphSize, color: _deepOf(kind)),
-        ),
-      ),
+    return PetSoftIconBadge(
+      icon: _iconOf(kind),
+      tone: _toneOf(kind),
+      size: _size,
+      glyphSize: _glyphSize,
     );
   }
 }

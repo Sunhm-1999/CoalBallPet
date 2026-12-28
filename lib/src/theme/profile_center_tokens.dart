@@ -237,17 +237,20 @@ abstract final class ProfileQuickEntryStyle {
     fontSize: PetTextSize.label,
     height: PetTextHeight.title,
   );
+  static const iconSize = 24.0;
+  static const glyphSize = PetIconSize.inline;
+  static const iconRadius = PetRadius.xs;
   static const updateSpinnerSize = 18.0;
   static const updateSpinnerStrokeWidth = 2.0;
   static const updateSpinnerColor = PetColors.coralDeep;
   static const updateCheckDuration = Duration(milliseconds: 1500);
 }
 
-/// 「我的」页菜单入口的标准图标：统一 24dp、中性灰、固定 36dp 图标位。
+/// 「我的」页菜单入口的标准图标：统一 20dp 图形、36dp 浅底图标位。
 abstract final class ProfileMenuIconStyle {
   static const slotSize = 36.0;
-  static const iconSize = PetIconSize.base;
-  static const iconColor = PetColors.textSecondary;
+  static const iconSize = PetIconSize.small;
+  static const iconRadius = PetRadius.xs;
 }
 
 /// 「关于煤球」页的商标、版本与底部备案信息。

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/pet_icon_tones.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
+import '../../widgets/pet_soft_icon_badge.dart';
 
 /// 设备主页功能格的一项：图标 + 文案 + 跳转。
 final class DeviceHomeAction {
@@ -9,11 +11,15 @@ final class DeviceHomeAction {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.tone,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// 功能格图标的浅底 / 深图形配色。
+  final PetIconTone tone;
 }
 
 /// 「常用功能」小标题。
@@ -39,7 +45,7 @@ class DeviceHomeSectionLabel extends StatelessWidget {
   }
 }
 
-/// 3–5 列功能盘：白底发丝线圆角块 + 近黑线性图标，不按功能换色。
+/// 3–5 列功能盘：浅色圆角底 + 同色深线性图形，按功能语义取色。
 class DeviceHomeFunctionGrid extends StatelessWidget {
   const DeviceHomeFunctionGrid({super.key, required this.actions});
 
@@ -93,19 +99,11 @@ class _FunctionCell extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Container(
-                width: 43,
-                height: 43,
-                decoration: BoxDecoration(
-                  color: PetColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: PetColors.surfaceBorder),
-                ),
-                child: Icon(
-                  action.icon,
-                  size: PetIconSize.small,
-                  color: PetColors.text,
-                ),
+              PetSoftIconBadge(
+                icon: action.icon,
+                tone: action.tone,
+                size: 43,
+                glyphSize: PetIconSize.small,
               ),
               const SizedBox(height: 5),
               Text(
