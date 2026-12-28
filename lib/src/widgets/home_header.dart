@@ -62,6 +62,12 @@ class HomeHeader extends StatelessWidget {
   /// 一起撑高，避免文案被裁切。
   static const double height = PetHeaderSwitcher.height;
 
+  /// 顶栏右侧两枚操作图标的本体尺寸。
+  ///
+  /// 按钮面片与触控区保持原尺寸，只把 20dp 的图形收到 16dp 档，让图标在
+  /// 42dp / 40dp 面片里更轻、更克制。
+  static const double _actionIconSize = PetIconSize.inline;
+
   /// 当前系统字号下的实际顶栏高度。
   static double heightFor(BuildContext context) =>
       PetHeaderSwitcher.heightFor(context);
@@ -96,9 +102,10 @@ class HomeHeader extends StatelessWidget {
               semanticLabel: messages.careCalendarSemantic,
               tooltip: messages.careCalendarSemantic,
               onPressed: onCareCalendarTap,
+              contentSize: _actionIconSize,
               child: const Icon(
                 LucideIcons.calendarClock,
-                size: PetGlassIconButton.iconSize,
+                size: _actionIconSize,
                 color: PetColors.text,
               ),
             ),
@@ -109,6 +116,7 @@ class HomeHeader extends StatelessWidget {
                 semanticLabel: messages.addOrSharePetSemantic,
                 faceKey: const ValueKey('home-header-action-face'),
                 depth: 4,
+                iconSize: _actionIconSize,
                 onTap: onAddTap,
               ),
             ],

@@ -23,7 +23,7 @@ import 'pet_header_press_feedback.dart';
 ///   亮边、顶缘受光与两端内暗）；
 /// - 历史兼容参数（`endShadeFactor: 0` 等）在扁平材质下已不参与绘制，保留只为
 ///   不动调用点与几何；
-/// - 「+」压在珊瑚实色上，笔画取白 [PetColors.onCoral]，图标盒 20dp，
+/// - 「+」压在珊瑚实色上，笔画取白 [PetColors.onCoral]，图标盒默认 20dp，
 ///   线宽 2、两笔各 18dp 长（笔形见 [PetHeaderPlusPainter]）；
 /// - 面片**不吃横向内边距**（`contentPadding: EdgeInsets.zero`）：40dp 见方是钉死的
 ///   几何，而面片默认按高度取 `paddingFor(40)` = 左右各 16dp，会把 20dp 的图标盒压成
@@ -37,6 +37,7 @@ class PetHeaderAddButton extends StatelessWidget {
     this.faceKey,
     this.imageAsset,
     this.depth = 0,
+    this.iconSize = PetHeaderAddButton.defaultIconSize,
     super.key,
   });
 
@@ -59,6 +60,9 @@ class PetHeaderAddButton extends StatelessWidget {
   /// 走全 App 统一的 3D 珊瑚按钮 + 白色加号；其它调用点默认 0，行为一字不变。
   final double depth;
 
+  /// 「+」图标盒边长；默认保持原有 20dp，只有需要更轻的顶栏入口才覆盖。
+  final double iconSize;
+
   /// 可见边长。
   static const double size = 40;
 
@@ -69,7 +73,7 @@ class PetHeaderAddButton extends StatelessWidget {
   static const double radius = PetRadius.glassControl;
 
   /// 「+」图标盒边长。
-  static const double iconSize = 20;
+  static const double defaultIconSize = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +101,7 @@ class PetHeaderAddButton extends StatelessWidget {
                 endShadeFactor: 0,
                 // 钉死的方面片 + 定尺寸图标：横向留白只会挤扁「+」（见类注释）。
                 contentPadding: EdgeInsets.zero,
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: iconSize,
                   child: Icon(
                     LucideIcons.plus,
