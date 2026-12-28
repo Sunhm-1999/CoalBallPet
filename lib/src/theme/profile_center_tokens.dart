@@ -231,6 +231,13 @@ abstract final class ProfileQuickEntryStyle {
   static const updateCheckDuration = Duration(milliseconds: 1500);
 }
 
+/// 「我的」页菜单入口的标准图标：统一 24dp、中性灰、固定 36dp 图标位。
+abstract final class ProfileMenuIconStyle {
+  static const slotSize = 36.0;
+  static const iconSize = PetIconSize.base;
+  static const iconColor = PetColors.textSecondary;
+}
+
 /// 「关于煤球」页的商标、版本与底部备案信息。
 abstract final class ProfileAboutStyle {
   static const topGap = PetSpacing.s6;

@@ -5486,17 +5486,8 @@ abstract final class PetAssets {
   static const navGift = 'assets/pet_app/nav-gift.png';
   static const navProfile = 'assets/pet_app/nav-profile.png';
 
-  /// 「我的」页菜单（我的订单 → 隐私协议）的**成品位图**（2026-10-26 入包，用户提供
-  /// 1024×1024 白底 3D 插画）。
-  ///
-  /// 处理口径：从四角 flood fill 去掉白底、裁内容边界、等比缩到 296 后居中放进
-  /// **320×320** 透明画布（内容约占 92.5%，与旧 `ComicIcon` 底板在 32dp 方框里的
-  /// 视觉体量对齐）；行内按 32dp 展示、3x 解码 96px。
-  static const profileMenuOrders = 'assets/pet_app/profile-menu-orders.png';
-  static const profileMenuAssets = 'assets/pet_app/profile-menu-assets.png';
   static const profileMenuPurchases =
       'assets/pet_app/profile-menu-purchases.png';
-  static const profileMenuHelp = 'assets/pet_app/profile-menu-help.png';
 
   /// 「我的 → 还没有宠物」卡片左侧那枚入口图标（狗头 + 珊瑚加号贴纸）。
   ///
@@ -5505,10 +5496,6 @@ abstract final class PetAssets {
   /// 1.23；卡片里按 34dp 宽显示，3x 屏下仍清晰）。
   static const profileEmptyPetAddIcon =
       'assets/pet_app/profile-empty-pet-add.png';
-  static const profileMenuAbout = 'assets/pet_app/profile-menu-about.png';
-  static const profileMenuAgreement =
-      'assets/pet_app/profile-menu-agreement.png';
-  static const profileMenuPrivacy = 'assets/pet_app/profile-menu-privacy.png';
 
   /// 「申请注销账号」二次确认弹窗的**插画告示牌**（2026-10-26 入包，用户提供
   /// 1254×1254 透明底图：微笑的猫咪 + 狗狗趴在白色告示牌上）。
