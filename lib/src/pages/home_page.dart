@@ -443,10 +443,12 @@ class _HomePageState extends ConsumerState<HomePage>
       // decodeWidth 都是 108）。
       (asset: PetAssets.petSamoyed, width: 108),
       (asset: PetAssets.petCat, width: 108),
-      // 顶部当前宠物入口与切换弹层（`PetHeaderSwitcher` 头像 48dp，
-      // 统一按尺寸 ×2 解码）。
+      // 切换弹层里的宠物行（`PetRowAvatar` 48dp，按尺寸 ×2 解码）。
       (asset: PetAssets.petSamoyed, width: 96),
       (asset: PetAssets.petCat, width: 96),
+      // 顶部当前宠物入口（`PetHeaderSwitcher` 头像 44dp，按尺寸 ×2 解码）。
+      (asset: PetAssets.petSamoyed, width: 88),
+      (asset: PetAssets.petCat, width: 88),
       // 新用户宠物立绘（`pet_create_hero.dart` 的 `cacheWidth: 144`）。
       (asset: PetAssets.newUserNavPets, width: 144),
     ]) {
