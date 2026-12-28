@@ -304,64 +304,83 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.5);
     final rowCount = (_domains.length + 1) ~/ 2;
-    return CustomScrollView(
-      controller: _scrollController,
-      key: ValueKey<String>('health-scroll-${pet.petId}'),
-      // 八张卡都是固定数量；给一点点预取区，顶部“查看”和底部“查看详情”
-      // 都能立即定位到已经挂载的目标卡，滚动路径不会因为 Sliver 回收而落空。
-      scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: ClampingScrollPhysics(),
-      ),
-      slivers: <Widget>[
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
-          sliver: SliverToBoxAdapter(
-            child: HealthHeroCard(
-              overview: overview,
-              goals: goals,
-              lens: _lens,
-              messages: messages,
-              onLensChanged: _selectLens,
-              onEditGoals: () =>
-                  unawaited(_openGoalSheet(pet, goals, messages)),
-              onOpenDomain: _scrollToDomain,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth =
+            (constraints.maxWidth -
+                PetSizes.pageGutter * 2 -
+                HealthDashboardSpacing.domainCardGap) /
+            2;
+        final dataCardExtent =
+            math.max(
+              cardWidth * HealthDashboardSpacing.domainCardHeightRatio,
+              HealthDashboardSpacing.domainCardMinHeight,
+            ) +
+            HealthDashboardSpacing.domainCardTextGrowth * (textScale - 1);
+        return CustomScrollView(
+          controller: _scrollController,
+          key: ValueKey<String>('health-scroll-${pet.petId}'),
+          // 八张卡都是固定数量；给一点点预取区，顶部“查看”和底部“查看详情”
+          // 都能立即定位到已经挂载的目标卡，滚动路径不会因为 Sliver 回收而落空。
+          scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 14)),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
-          sliver: SliverList.builder(
-            itemCount: rowCount,
-            itemBuilder: (context, rowIndex) {
-              final start = rowIndex * 2;
-              final rowDomains = _domains
-                  .skip(start)
-                  .take(2)
-                  .toList(growable: false);
-              final rowExtent = rowDomains
-                  .map(
-                    (domain) => _domainCardExtent(overview, domain, textScale),
-                  )
-                  .reduce(math.max);
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: rowIndex == rowCount - 1
-                      ? 0
-                      : HealthDashboardSpacing.domainCardGap,
+          slivers: <Widget>[
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PetSizes.pageGutter,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: HealthHeroCard(
+                  overview: overview,
+                  goals: goals,
+                  lens: _lens,
+                  messages: messages,
+                  onLensChanged: _selectLens,
+                  onEditGoals: () =>
+                      unawaited(_openGoalSheet(pet, goals, messages)),
+                  onOpenDomain: _scrollToDomain,
                 ),
-                child: SizedBox(
-                  height: rowExtent,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (var i = 0; i < rowDomains.length; i++) ...<Widget>[
-                        if (i > 0)
-                          const SizedBox(
-                            width: HealthDashboardSpacing.domainCardGap,
-                          ),
-                        Expanded(
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PetSizes.pageGutter,
+              ),
+              sliver: SliverList.builder(
+                itemCount: rowCount,
+                itemBuilder: (context, rowIndex) {
+                  final start = rowIndex * 2;
+                  final rowDomains = _domains
+                      .skip(start)
+                      .take(2)
+                      .toList(growable: false);
+                  final extents = rowDomains
+                      .map(
+                        (domain) => _domainCardExtent(
+                          overview,
+                          domain,
+                          textScale,
+                          dataCardExtent,
+                        ),
+                      )
+                      .toList(growable: false);
+                  final rowExtent = extents.reduce(math.max);
+                  final children = <Widget>[];
+                  for (var i = 0; i < rowDomains.length; i++) {
+                    if (i > 0) {
+                      children.add(
+                        const SizedBox(
+                          width: HealthDashboardSpacing.domainCardGap,
+                        ),
+                      );
+                    }
+                    children.add(
+                      Expanded(
+                        child: SizedBox(
+                          height: extents[i],
                           child: HealthDomainCard(
                             key: _domainKeys[rowDomains[i]],
                             domain: rowDomains[i],
@@ -370,42 +389,60 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                             onAddDevice: _openDevices,
                           ),
                         ),
-                      ],
-                      if (rowDomains.length == 1) ...<Widget>[
-                        const SizedBox(
-                          width: HealthDashboardSpacing.domainCardGap,
-                        ),
-                        const Expanded(child: SizedBox.shrink()),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
-          sliver: SliverToBoxAdapter(
-            child: HealthSummarySection(
-              overview: overview,
-              petName: pet.name,
-              messages: messages,
-              onViewDetails: () => _scrollToDomain(HealthDomain.exercise),
+                      ),
+                    );
+                  }
+                  if (rowDomains.length == 1) {
+                    children.add(
+                      const SizedBox(
+                        width: HealthDashboardSpacing.domainCardGap,
+                      ),
+                    );
+                    children.add(const Expanded(child: SizedBox.shrink()));
+                  }
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: rowIndex == rowCount - 1
+                          ? 0
+                          : HealthDashboardSpacing.domainCardGap,
+                    ),
+                    child: SizedBox(
+                      height: rowExtent,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: children,
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height:
-                PetSizes.bottomNavigationFloatingExtent +
-                PetSizes.dockedBottomNavigationClearance +
-                bottomInset +
-                PetSpacing.s4,
-          ),
-        ),
-      ],
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PetSizes.pageGutter,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: HealthSummarySection(
+                  overview: overview,
+                  petName: pet.name,
+                  messages: messages,
+                  onViewDetails: () => _scrollToDomain(HealthDomain.exercise),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height:
+                    PetSizes.bottomNavigationFloatingExtent +
+                    PetSizes.dockedBottomNavigationClearance +
+                    bottomInset +
+                    PetSpacing.s4,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -413,13 +450,15 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     HealthOverview overview,
     HealthDomain domain,
     double textScale,
+    double dataCardExtent,
   ) {
     if (overview.showsPromoFor(domain)) {
-      return HealthDashboardSpacing.domainPromoCardMinHeight +
+      final promoExtent =
+          HealthDashboardSpacing.domainPromoCardMinHeight +
           HealthDashboardSpacing.domainPromoCardTextGrowth * (textScale - 1);
+      return math.max(promoExtent, dataCardExtent);
     }
-    return HealthDashboardSpacing.domainCardMinHeight +
-        HealthDashboardSpacing.domainCardTextGrowth * (textScale - 1);
+    return dataCardExtent;
   }
 }
 

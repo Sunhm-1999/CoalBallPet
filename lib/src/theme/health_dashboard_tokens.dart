@@ -51,6 +51,9 @@ abstract final class HealthDashboardSpacing {
   static const heroRadius = 28.0;
   static const domainCardRadius = 24.0;
   static const domainCardGap = 12.0;
+
+  /// 数据卡高度约为卡片宽度的 0.97，对齐华为健康参考图的近正方形卡片。
+  static const domainCardHeightRatio = 0.97;
   static const domainCardMinHeight = 132.0;
   static const domainCardTextGrowth = 320.0;
   static const domainCardPadding = 14.0;
