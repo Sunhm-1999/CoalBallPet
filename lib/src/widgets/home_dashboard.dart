@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/feature_flags.dart';
@@ -14,7 +15,6 @@ export 'home_image.dart';
 import 'home_card_frame.dart';
 import 'home_pet_identity_entry.dart';
 import 'pet_animated_frame_pause.dart';
-import 'pet_sticker_icon.dart';
 import 'photo_backdrop_carousel.dart';
 import 'viewport_visibility.dart';
 
@@ -368,10 +368,18 @@ class _ConnectedFamilyMoment extends StatelessWidget {
           right: 18,
           child: Row(
             children: [
-              const PetStickerIcon(
-                PetAssets.happyTimeEntryIcon,
-                key: ValueKey('home-family-moment-entry-icon'),
-                size: 40,
+              // 2026-12-28 用户口径（「把这个图片图标换成icon图标」）：
+              // 标题行图标改为单色矢量图标，40dp 图标位与标题起点保持不动。
+              SizedBox.square(
+                key: const ValueKey('home-family-moment-entry-icon'),
+                dimension: 40,
+                child: Center(
+                  child: MiuixIcon(
+                    vector: MiuixIcons.os4.favorites,
+                    size: 32,
+                    tint: PetColors.coralDeep,
+                  ),
+                ),
               ),
               const SizedBox(width: PetSpacing.s1),
               Flexible(

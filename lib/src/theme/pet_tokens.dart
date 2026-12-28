@@ -4793,13 +4793,6 @@ abstract final class PetAssets {
   static const profileDeactivateIcon = 'assets/pet_app/profile-deactivate.png';
   static const profileLogoutIcon = 'assets/pet_app/profile-logout.png';
 
-  /// 毛球小屋**「养宠问答」入口胶囊前**的成品贴纸（2026-10-26 用户口径，附
-  /// `icon-help.png`：「养宠问答入口前面也增加图标」）。
-  ///
-  /// 源图 1024×1024、透明底 3D 贴纸（珊瑚问号气泡 + 奶油爪印气泡）。按 alpha 内容
-  /// 裁切（778×646）→ 补 4% 留白成方形 → 256×256；胶囊里按 14dp 显示。
-  static const homeAskEntryIcon = 'assets/pet_app/home-ask-entry-icon.png';
-
   /// 「账号与安全」页**手机号 / 修改密码**两行的成品贴纸（2026-10-26 用户口径，附
   /// `icon-phone.png` / `icon-lock.png`：「手机号和修改密码的图标我给你了」）。
   ///
@@ -5009,15 +5002,6 @@ abstract final class PetAssets {
   /// 行内图标位按 30dp 贴上，与背景音乐行一样不再铺浅珊瑚色圆角底卡片。
   static const happyTimeTemplateIcon =
       'assets/pet_app/happy-time-template-icon.png';
-
-  /// 毛球小屋首页「快乐时光」入口卡标题行左侧的成品贴纸（2026-11-11 用户口径，
-  /// 附 `宠物-高兴.png`：「快乐时光的入口改为跟上面的一样的图标加快乐时光的
-  /// 标题，图标大小差不多，然后左对齐」）。
-  ///
-  /// 源图 1024×1024、透明底 3D 贴纸（开心大笑的奶油橘白小狗抱着蓝色爪印球 +
-  /// 一颗珊瑚爱心）。按 alpha 内容包围盒裁切（780×800）→ 补 4% 留白成方形 →
-  /// **256×256 PNG**；卡面标题行按 **40dp** 贴出，标题文字紧随其右。
-  static const happyTimeEntryIcon = 'assets/pet_app/happy-time-entry-icon.png';
 
   /// 快乐时光内**所有播放三角**的成品贴纸（2026-11-11 用户口径，附
   /// `播放.png`：「播放都换为这个看看」）。

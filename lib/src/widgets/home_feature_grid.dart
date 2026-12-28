@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -249,15 +250,17 @@ class _AskEntryCard extends StatelessWidget {
                 child: Row(
                   key: ValueKey('home-feature-ask-title-${entry.id}'),
                   children: [
-                    Image.asset(
-                      PetAssets.homeAskEntryIcon,
-                      // 用户口径 2026-10-26「养宠问答前面的图标也再大一些」：28 → 34dp。
-                      width: 34,
-                      height: 34,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                      cacheWidth: 102,
-                      excludeFromSemantics: true,
+                    // 2026-12-28 用户口径（「把这个图片图标换成icon图标」）：
+                    // 标题行图标改为单色矢量图标，34dp 图标位与标题起点保持不动。
+                    SizedBox.square(
+                      dimension: 34,
+                      child: Center(
+                        child: MiuixIcon(
+                          vector: MiuixIcons.os4.help,
+                          size: 30,
+                          tint: PetColors.homeEntryAskDeep,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Flexible(
