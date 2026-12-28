@@ -16,7 +16,6 @@ import 'home_pet_identity_entry.dart';
 import 'pet_animated_frame_pause.dart';
 import 'pet_sticker_icon.dart';
 import 'photo_backdrop_carousel.dart';
-import 'soft_edge_feather.dart';
 import 'viewport_visibility.dart';
 
 /// 首页宠物舞台卡。
@@ -215,11 +214,6 @@ class HomeFamilyMomentCard extends StatelessWidget {
               messages: messages,
               species: species,
               breed: breed,
-            ),
-            // 柔边颜色跟随首页纯白底：默认的暖白（canvas）会在白底上留下一圈
-            // 看得见的暖色晕。
-            const Positioned.fill(
-              child: SoftEdgeFeather(radius: 30, color: PetColors.homeCanvas),
             ),
           ],
         ),
