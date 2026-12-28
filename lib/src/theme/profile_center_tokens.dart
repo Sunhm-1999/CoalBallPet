@@ -51,10 +51,7 @@ abstract final class ProfileCenterStyle {
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.regular,
   );
-  static const valueMaxWidth = 240.0;
   static const valueGap = PetSpacing.s2;
-  static const chevronSize = 18.0;
-  static const chevronGap = PetSpacing.s1;
   static const dividerThickness = 0.5;
   static const dividerPadding = EdgeInsets.symmetric(horizontal: PetSpacing.s4);
   static const dividerColor = PetColors.surfaceBorder;

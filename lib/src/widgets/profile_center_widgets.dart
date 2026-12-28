@@ -45,18 +45,15 @@ class ProfileCenterRow extends StatelessWidget {
     required this.label,
     this.value,
     this.onTap,
-    this.showChevron,
     super.key,
   });
 
   final String label;
   final String? value;
   final VoidCallback? onTap;
-  final bool? showChevron;
 
   @override
   Widget build(BuildContext context) {
-    final chevron = showChevron ?? onTap != null;
     final displayValue = value?.trim() ?? '';
     final content = ConstrainedBox(
       constraints: const BoxConstraints(
@@ -77,28 +74,15 @@ class ProfileCenterRow extends StatelessWidget {
             ),
             if (displayValue.isNotEmpty) ...[
               const SizedBox(width: ProfileCenterStyle.valueGap),
-              Flexible(
+              Expanded(
                 flex: 5,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: ProfileCenterStyle.valueMaxWidth,
-                  ),
-                  child: Text(
-                    displayValue,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: ProfileCenterStyle.valueStyle,
-                  ),
+                child: Text(
+                  displayValue,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: ProfileCenterStyle.valueStyle,
                 ),
-              ),
-            ],
-            if (chevron) ...[
-              const SizedBox(width: ProfileCenterStyle.chevronGap),
-              MiuixIcon(
-                vector: MiuixIcons.os4.chevronForward,
-                size: ProfileCenterStyle.chevronSize,
-                tint: PetColors.textTertiary,
               ),
             ],
           ],

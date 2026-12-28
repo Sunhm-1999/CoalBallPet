@@ -118,7 +118,6 @@ class _ProfilePersonalCenterContentState
               key: const ValueKey('profile-center-user-id'),
               label: _messages.userIdLabel,
               value: userId.isEmpty ? _messages.notSetLabel : userId,
-              showChevron: false,
             ),
             ProfileCenterRow(
               key: const ValueKey('profile-center-phone'),
