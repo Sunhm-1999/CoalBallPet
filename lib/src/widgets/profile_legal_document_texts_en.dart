@@ -15,7 +15,7 @@
 ///   （见 `_parseTableRows`）。中文真源用全角竖线 `｜`（U+FF5C），本英文对照表用
 ///   **半角竖线 `|`**（英文正文里全角竖线是异体字符）；解析器两种都认，列数与中文表一致。
 /// - 主体名称保留**中文法定名称并附英文**（法定主体名以中文登记名为准），
-///   如 `南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.)`。
+///   如 `南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)`。
 /// - 日期、期限、条款编号、邮箱里的**数字与中文版严格一致**。
 ///
 /// ## 上线前必须经法务复核
@@ -40,7 +40,7 @@ const profilePrivacyUpdateDateEn = 'Published / updated: August 5, 2026';
 /// 用户协议 → 导语段（标题 + 主体 + 重要提示）。
 const profileUserAgreementLeadEn =
     'Meiqiu Pet User Agreement\n'
-    '南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.)\n\n'
+    '南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n\n'
     'Important notice\n'
     'Please read this agreement carefully before you register, sign in or use Meiqiu Pet and related services, and pay particular attention to the clauses on limitation of liability, payment rules, account handling, governing law and dispute resolution, which are highlighted in bold. By ticking the consent box, completing registration or actually using the service, you confirm that you have read this agreement and agree to it; if you do not agree, please stop registering or using the service. Where the law requires your separate consent for a matter, we will ask for it separately on the relevant page.\n\n'
     'This agreement does not exclude or limit the consumer rights you have under laws and regulations, and does not release us from the responsibilities we bear by law. Meiqiu Pet is not an emergency rescue, professional medical or personal/property safety service; please do not treat device alerts, AI results or pet health analysis as the only basis for your decisions.';
@@ -48,16 +48,16 @@ const profileUserAgreementLeadEn =
 /// 隐私政策 → 导语段（标题 + 主体 + 生效日期 + 邮箱 + 提示）。
 const profilePrivacyLeadEn =
     'Meiqiu Pet Privacy Policy\n'
-    '南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.)\n'
+    '南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
     'Effective Date: August 5, 2026\n'
     'Privacy contact email: zhushidevelop@zhushiai.com\n\n'
-    'Note: this policy applies to the "Meiqiu Pet" app and the related services operated by 南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.). Please read it carefully before use, and pay particular attention to the clauses on sensitive personal information, system permissions, third-party sharing and your rights, which are highlighted in bold.';
+    'Note: this policy applies to the "Meiqiu Pet" app and the related services operated by 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.). Please read it carefully before use, and pay particular attention to the clauses on sensitive personal information, system permissions, third-party sharing and your rights, which are highlighted in bold.';
 
 /// 用户协议 → 末尾「联系我们」段。
 const profileUserAgreementContactEn =
     'Contact us\n\n'
     'If you have questions, complaints or suggestions about this agreement, your account, orders, devices, membership, "Furballs" or other services, you can contact us in the following ways:\n\n'
-    'Operating entity: 南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.)\n'
+    'Operating entity: 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
     'Contact email: zhushidevelop@zhushiai.com\n\n'
     'We will deal with it as soon as possible after verifying the necessary information. The handling period for requests concerning personal information rights is governed by the Meiqiu Pet Privacy Policy and applicable law.';
 
@@ -71,7 +71,7 @@ const profilePrivacyContactEn =
 const profileUserAgreementSectionsEn = <(String, String)>[
   (
     'Parties and scope',
-    'This agreement is made between you and 南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.) (referred to below as "we", "us" or "our"), and applies to the "Meiqiu Pet" application, website, smart device connection features and the related services we provide. Different devices, membership plans, shop products or third-party services may be subject to specific rules shown on the relevant page; where those specific rules are inconsistent with this agreement, the specific rules prevail for that particular service, but they may not reduce the rights you enjoy under the law.\n\n'
+    'This agreement is made between you and 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.) (referred to below as "we", "us" or "our"), and applies to the "Meiqiu Pet" application, website, smart device connection features and the related services we provide. Different devices, membership plans, shop products or third-party services may be subject to specific rules shown on the relevant page; where those specific rules are inconsistent with this agreement, the specific rules prevail for that particular service, but they may not reduce the rights you enjoy under the law.\n\n'
         'We may release or adjust features step by step according to how the product is operated. The features actually available, the supported devices, the prices, the scope of benefits and the technical conditions are those shown on the page and actually provided when you use the service.',
   ),
   (
@@ -177,7 +177,7 @@ const profileUserAgreementSectionsEn = <(String, String)>[
 const profilePrivacySectionsEn = <(String, String)>[
   (
     '1. Scope and operator',
-    '"Meiqiu Pet" is operated by 南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.) (referred to below as "we", "us" or "our"). This policy explains how we handle personal information when you use features such as your account, pet profiles, smart devices, health care, family sharing, content, membership and the shop.\n\n'
+    '"Meiqiu Pet" is operated by 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.) (referred to below as "we", "us" or "our"). This policy explains how we handle personal information when you use features such as your account, pet profiles, smart devices, health care, family sharing, content, membership and the shop.\n\n'
         'This policy does not apply to products or services provided independently by third parties. Where a third party handles personal information on its own, please also read its privacy policy or the description on its page.',
   ),
   (
@@ -304,7 +304,7 @@ const profilePrivacySectionsEn = <(String, String)>[
   ),
   (
     '13. Contact us',
-    'Operator: 南京逐时科技有限公司 (Nanjing Zhushi Technology Co., Ltd.)\n'
+    'Operator: 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
         'Privacy contact email: zhushidevelop@zhushiai.com',
   ),
 ];

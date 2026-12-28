@@ -226,8 +226,8 @@ final class ProfileMessageCatalog {
       _t('苏ICP备00000000号-1A', 'ICP Filing No. 00000000-1A');
 
   String get aboutCopyrightNotice => _t(
-    '©2026 南京逐时科技有限公司 版权所有',
-    '©2026 Nanjing Zhushi Technology Co., Ltd. All rights reserved.',
+    '©2026 南京煤球科技有限公司 版权所有',
+    '©2026 Nanjing Meiqiu Technology Co., Ltd. All rights reserved.',
   );
 
   String get aboutIntro => _t(
@@ -254,7 +254,7 @@ final class ProfileMessageCatalog {
       _t('记录共同生活的日常', 'A record of life together');
 
   String get companyName =>
-      _t('南京逐时科技有限公司', 'Nanjing Zhushi Technology Co., Ltd.');
+      _t('南京煤球科技有限公司', 'Nanjing Meiqiu Technology Co., Ltd.');
 
   // ---------- 我的页头部 ----------
 
