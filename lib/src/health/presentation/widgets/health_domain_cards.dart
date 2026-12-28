@@ -115,16 +115,7 @@ final class _DomainDataCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              primaryLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: PetTypography.caption.copyWith(
-                color: PetColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 1),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: HealthUnitValue(
@@ -143,33 +134,6 @@ final class _DomainDataCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (lastLabel.isNotEmpty)
-              Text(
-                lastLabel,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: PetTypography.caption.copyWith(
-                  color: PetColors.textTertiary,
-                ),
-              ),
-            if (lastLabel.isNotEmpty && stats.isNotEmpty)
-              const SizedBox(height: 2),
-            if (stats.isNotEmpty)
-              Wrap(
-                spacing: 7,
-                runSpacing: 2,
-                children: <Widget>[
-                  for (final stat in stats)
-                    Text(
-                      stat,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PetTypography.caption.copyWith(
-                        color: PetColors.textSecondary,
-                      ),
-                    ),
-                ],
-              ),
           ],
         ),
       ),

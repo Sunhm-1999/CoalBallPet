@@ -15,7 +15,6 @@ import '../../../home/home_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/health_dashboard_tokens.dart';
 import '../../../theme/pet_tokens.dart';
-import '../../../theme/pet_typography.dart';
 import '../../../widgets/pet_header_switcher.dart';
 import '../../../widgets/tab_shell_bridge.dart';
 import '../../domain/health_goals.dart';
@@ -60,8 +59,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
     for (final domain in _domains) domain: GlobalKey(),
   };
 
-  bool _expanded = false;
-  HealthHeroLens _lens = HealthHeroLens.petals;
+  HealthHeroLens _lens = HealthHeroLens.rings;
   DateTime? _lastRefreshDay;
   Timer? _midnightTimer;
 
@@ -98,8 +96,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
       if (previous?.petId == next?.petId) return;
       if (!mounted) return;
       setState(() {
-        _expanded = false;
-        _lens = HealthHeroLens.petals;
+        _lens = HealthHeroLens.rings;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _scrollController.hasClients) {
@@ -295,59 +292,14 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
         parent: ClampingScrollPhysics(),
       ),
       slivers: <Widget>[
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PetSizes.pageGutter,
-              8,
-              PetSizes.pageGutter,
-              14,
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(messages.today, style: PetTypography.display),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: HealthDashboardColors.surface.withValues(
-                      alpha: 0.72,
-                    ),
-                    borderRadius: BorderRadius.circular(
-                      HealthDashboardSpacing.radiusFull,
-                    ),
-                    border: Border.all(
-                      color: HealthDashboardColors.border.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    messages.dailyUpdate,
-                    style: PetTypography.caption.copyWith(
-                      color: PetColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
           sliver: SliverToBoxAdapter(
             child: HealthHeroCard(
               overview: overview,
               goals: goals,
-              expanded: _expanded,
               lens: _lens,
               messages: messages,
-              onExpand: () => setState(() => _expanded = true),
-              onCollapse: () => setState(() => _expanded = false),
               onLensChanged: (lens) {
                 if (lens == _lens) return;
                 setState(() => _lens = lens);

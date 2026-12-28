@@ -25,7 +25,7 @@ final class HealthGoalsNotifier extends Notifier<HealthGoals> {
 
   bool _edited = false;
 
-  String get _prefsKey => 'health_goals_v1_${key.petId}';
+  String get _prefsKey => 'health_goals_v2_${key.petId}';
 
   @override
   HealthGoals build() {

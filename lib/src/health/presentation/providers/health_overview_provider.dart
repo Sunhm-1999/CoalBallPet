@@ -54,6 +54,7 @@ final healthOverviewProvider = Provider.autoDispose<HealthOverview>((ref) {
       steps: steps,
       distanceKm: distanceKm,
       activeMinutes: activeMinutes,
+      calories: activity?.calories ?? 0,
       foodGrams: foodGrams,
       waterMl: waterMl,
       sleepMinutes: 0,

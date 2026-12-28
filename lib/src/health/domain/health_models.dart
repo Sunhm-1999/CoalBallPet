@@ -62,6 +62,7 @@ final class HealthTodayMetrics {
     this.steps = 0,
     this.distanceKm = 0,
     this.activeMinutes = 0,
+    this.calories = 0,
     this.foodGrams = 0,
     this.waterMl = 0,
     this.sleepMinutes = 0,
@@ -72,6 +73,7 @@ final class HealthTodayMetrics {
   final int steps;
   final double distanceKm;
   final int activeMinutes;
+  final double calories;
   final double foodGrams;
   final int waterMl;
   final int sleepMinutes;

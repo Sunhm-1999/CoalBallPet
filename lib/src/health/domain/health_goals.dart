@@ -5,71 +5,75 @@ import '../../home/home_models.dart';
 /// 目标只是用户自己的记录尺度，不参与健康状态判断。
 final class HealthGoals {
   const HealthGoals({
-    required this.steps,
+    required this.calories,
     required this.distanceKm,
-    required this.activeMinutes,
+    required this.activeHours,
   });
 
-  final int steps;
+  final int calories;
   final double distanceKm;
-  final int activeMinutes;
+  final double activeHours;
 
   static HealthGoals defaultsFor(HomePetSpecies species) {
     if (species == HomePetSpecies.dog) {
-      return const HealthGoals(steps: 10000, distanceKm: 4, activeMinutes: 60);
+      return const HealthGoals(calories: 400, distanceKm: 4, activeHours: 1.5);
     }
-    return const HealthGoals(steps: 8000, distanceKm: 1.5, activeMinutes: 45);
+    return const HealthGoals(calories: 200, distanceKm: 1.5, activeHours: 0.75);
   }
 
-  HealthGoals copyWith({int? steps, double? distanceKm, int? activeMinutes}) {
+  HealthGoals copyWith({
+    int? calories,
+    double? distanceKm,
+    double? activeHours,
+  }) {
     return HealthGoals(
-      steps: steps ?? this.steps,
+      calories: calories ?? this.calories,
       distanceKm: distanceKm ?? this.distanceKm,
-      activeMinutes: activeMinutes ?? this.activeMinutes,
+      activeHours: activeHours ?? this.activeHours,
     );
   }
 
   Map<String, Object> toJson() => <String, Object>{
-    'steps': steps,
+    'calories': calories,
     'distanceKm': distanceKm,
-    'activeMinutes': activeMinutes,
+    'activeHours': activeHours,
   };
 
   /// 读取已保存目标；任一字段非法时整份回退，不使用半份脏数据。
   static HealthGoals? tryFromJson(Object? raw) {
     if (raw is! Map) return null;
-    final steps = raw['steps'];
+    final calories = raw['calories'];
     final distanceKm = raw['distanceKm'];
-    final activeMinutes = raw['activeMinutes'];
-    if (steps is! num || distanceKm is! num || activeMinutes is! num) {
+    final activeHours = raw['activeHours'];
+    if (calories is! num || distanceKm is! num || activeHours is! num) {
       return null;
     }
-    final parsedSteps = steps.toInt();
+    final parsedCalories = calories.toInt();
     final parsedDistance = distanceKm.toDouble();
-    final parsedMinutes = activeMinutes.toInt();
-    if (parsedSteps <= 0 ||
-        parsedSteps > 1000000 ||
+    final parsedHours = activeHours.toDouble();
+    if (parsedCalories <= 0 ||
+        parsedCalories > 100000 ||
         parsedDistance <= 0 ||
         parsedDistance > 1000 ||
-        parsedMinutes <= 0 ||
-        parsedMinutes > 1440) {
+        parsedHours <= 0 ||
+        parsedHours > 24) {
       return null;
     }
     return HealthGoals(
-      steps: parsedSteps,
+      calories: parsedCalories,
       distanceKm: parsedDistance,
-      activeMinutes: parsedMinutes,
+      activeHours: parsedHours,
     );
   }
 
   @override
   bool operator ==(Object other) {
     return other is HealthGoals &&
-        other.steps == steps &&
+        other.calories == calories &&
         other.distanceKm == distanceKm &&
-        other.activeMinutes == activeMinutes;
+        other.activeHours == activeHours;
   }
 
   @override
-  int get hashCode => Object.hash(steps, distanceKm, activeMinutes);
+  int get hashCode => Object.hash(calories, distanceKm, activeHours);
 }

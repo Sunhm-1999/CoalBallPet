@@ -12,8 +12,6 @@ final class HealthMessages {
 
   bool get _en => language == AppLanguage.english;
 
-  String get today => _en ? 'Today' : '今日';
-  String get dailyUpdate => _en ? 'Daily data' : '每日更新';
   String get healthSummary => _en ? 'Health summary' : '健康摘要';
   String get viewDetails => _en ? 'View details' : '查看详情';
   String get dataSummary => _en ? 'Data summary' : '数据汇总';
@@ -44,12 +42,12 @@ final class HealthMessages {
   String get gaitSigns => _en ? 'Gait · lameness' : '体征（跛行）';
 
   String get activeMinutes => _en ? 'Active time' : '活动时长';
-  String get steps => _en ? 'Steps' : '步数';
+  String get activeHours => _en ? 'Active hours' : '活动小时数';
   String get distance => _en ? 'Distance' : '运动距离';
   String get foodIntake => _en ? 'Food intake' : '进食量';
   String get waterIntake => _en ? 'Water intake' : '饮水量';
   String get sleepDuration => _en ? 'Sleep duration' : '睡眠时长';
-  String get calories => _en ? 'Calories' : '活动消耗';
+  String get calories => _en ? 'Active calories' : '活动热量';
   String get mealCount => _en ? 'Meals' : '喂食次数';
   String get feedingSpeed => _en ? 'Eating speed' : '进食速度';
   String get nightAwakenings => _en ? 'Night waking' : '夜醒次数';
@@ -78,7 +76,6 @@ final class HealthMessages {
   String get shortSoftStool => _en ? 'Soft stool' : '软便';
 
   String get minuteUnit => _en ? 'min' : '分钟';
-  String get shortMinuteUnit => _en ? 'm' : '分';
   String get hourUnit => _en ? 'h' : '小时';
   String get stepUnit => _en ? 'steps' : '步';
   String get kmUnit => 'km';
@@ -93,8 +90,6 @@ final class HealthMessages {
   String get speedUnit => _en ? 'g/min' : '克/分';
 
   String get view => _en ? 'View' : '查看';
-  String get collapse => _en ? 'Collapse' : '收起';
-  String get expand => _en ? 'Expand' : '展开';
   String get setGoals => _en ? 'Set goals' : '设置目标';
   String get flowerLens => _en ? 'Daily overview' : '今日摘要';
   String get ringsLens => _en ? 'Goal rings' : '目标三环';
@@ -105,18 +100,17 @@ final class HealthMessages {
   String get goalsSubtitle => _en
       ? 'Goals only set the ring scale. They never judge your pet\'s health.'
       : '目标只决定三环的进度比例，不判断宠物健康状态。';
-  String get stepsGoal => _en ? 'Step goal' : '步数目标';
+  String get caloriesGoal => _en ? 'Active-calorie goal' : '活动热量目标';
   String get distanceGoal => _en ? 'Distance goal' : '运动距离目标';
-  String get activeMinutesGoal => _en ? 'Active-time goal' : '活动时长目标';
+  String get activeHoursGoal => _en ? 'Active-hours goal' : '活动小时数目标';
   String get resetDefaults => _en ? 'Use defaults' : '恢复默认';
   String get save => _en ? 'Save' : '保存';
-  String get invalidSteps => _en
-      ? 'Enter a whole number from 1 to 1,000,000.'
-      : '请输入 1–1,000,000 的整数。';
+  String get invalidCalories =>
+      _en ? 'Enter a whole number from 1 to 100,000.' : '请输入 1–100,000 的整数。';
   String get invalidDistance =>
       _en ? 'Enter a value from 0.1 to 1,000 km.' : '请输入 0.1–1,000 之间的距离。';
-  String get invalidMinutes =>
-      _en ? 'Enter a whole number from 1 to 1,440.' : '请输入 1–1,440 的整数。';
+  String get invalidHours =>
+      _en ? 'Enter a value from 0.1 to 24 hours.' : '请输入 0.1–24 之间的小时数。';
 
   String get promoCollarTitle => _en ? 'Add a smart collar' : '添加智能项圈';
   String get promoCollarBody =>
@@ -186,6 +180,13 @@ final class HealthMessages {
   }
 
   String formatDistance(double value) => value.toStringAsFixed(1);
+
+  String formatHours(int minutes) => (minutes / 60).toStringAsFixed(1);
+
+  String formatGoalHours(double value) {
+    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
+    return value.toStringAsFixed(1);
+  }
 
   String formatFood(double value) {
     if (value == value.roundToDouble()) return value.toStringAsFixed(0);

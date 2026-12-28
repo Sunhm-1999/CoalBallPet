@@ -22,8 +22,9 @@ abstract final class HealthDashboardColors {
 
   /// 健康指标分类色：只用于区分领域，不代表正常 / 关注 / 异常。
   static const move = PetColors.coral;
-  static const distance = PetColors.iconFaceSky;
-  static const activeMinutes = PetColors.iconFaceAmber;
+  static const calories = PetColors.coral;
+  static const distance = PetColors.iconFaceAmber;
+  static const activeHours = PetColors.iconFaceSky;
   static const feeding = PetColors.iconFaceAmber;
   static const water = PetColors.iconFaceSky;
   static const sleep = PetColors.iconFaceViolet;
@@ -32,9 +33,6 @@ abstract final class HealthDashboardColors {
   static const toilet = PetColors.iconFaceSky;
   static const camera = PetColors.iconFaceViolet;
   static const gait = PetColors.coral;
-
-  /// 展开态主卡的半透明底：花瓣仍压在画布上，但和下方内容分层。
-  static const heroSurface = Color(0xB8FFFFFF);
 }
 
 abstract final class HealthDashboardSpacing {
@@ -45,5 +43,4 @@ abstract final class HealthDashboardSpacing {
   static const domainCardMinHeight = 244.0;
   static const domainCardTextGrowth = 320.0;
   static const domainCardPadding = 14.0;
-  static const heroCollapsedHeight = 62.0;
 }

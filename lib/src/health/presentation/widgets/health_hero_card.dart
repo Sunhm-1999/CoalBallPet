@@ -13,17 +13,13 @@ import 'health_common.dart';
 
 /// 健康概览主卡。
 ///
-/// 折叠态是一条紧凑摘要；展开后在同一位置呈现花瓣 / 三环两个“镜头”。
-/// 花瓣镜头延续视频的“中心主值 + 两侧入口”，三环显示今日实际值 / 目标值。
+/// 默认呈现三环，可切换为花瓣镜头。两种镜头都直接绘制在页面背景上。
 final class HealthHeroCard extends StatelessWidget {
   const HealthHeroCard({
     required this.overview,
     required this.goals,
-    required this.expanded,
     required this.lens,
     required this.messages,
-    required this.onExpand,
-    required this.onCollapse,
     required this.onLensChanged,
     required this.onEditGoals,
     required this.onOpenDomain,
@@ -32,213 +28,22 @@ final class HealthHeroCard extends StatelessWidget {
 
   final HealthOverview overview;
   final HealthGoals goals;
-  final bool expanded;
   final HealthHeroLens lens;
   final HealthMessages messages;
-  final VoidCallback onExpand;
-  final VoidCallback onCollapse;
   final ValueChanged<HealthHeroLens> onLensChanged;
   final VoidCallback onEditGoals;
   final ValueChanged<HealthDomain> onOpenDomain;
 
   @override
   Widget build(BuildContext context) {
-    final disableMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = disableMotion ? Duration.zero : PetMotion.slow;
-
-    return AnimatedSize(
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: AnimatedSwitcher(
-        duration: duration,
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
-        child: expanded
-            ? _ExpandedHero(
-                key: const ValueKey<String>('health-hero-expanded'),
-                overview: overview,
-                goals: goals,
-                lens: lens,
-                messages: messages,
-                onCollapse: onCollapse,
-                onLensChanged: onLensChanged,
-                onEditGoals: onEditGoals,
-                onOpenDomain: onOpenDomain,
-              )
-            : _CollapsedHero(
-                key: const ValueKey<String>('health-hero-collapsed'),
-                metrics: overview.today,
-                messages: messages,
-                onExpand: onExpand,
-              ),
-      ),
-    );
-  }
-}
-
-final class _CollapsedHero extends StatelessWidget {
-  const _CollapsedHero({
-    required this.metrics,
-    required this.messages,
-    required this.onExpand,
-    super.key,
-  });
-
-  final HealthTodayMetrics metrics;
-  final HealthMessages messages;
-  final VoidCallback onExpand;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(HealthDashboardSpacing.heroRadius),
-        boxShadow: HealthDashboardColors.homeCardShadowSoft,
-      ),
-      child: Material(
-        color: HealthDashboardColors.surface,
-        borderRadius: BorderRadius.circular(HealthDashboardSpacing.heroRadius),
-        clipBehavior: Clip.antiAlias,
-        child: Semantics(
-          button: true,
-          excludeSemantics: true,
-          label:
-              '${messages.expand}，${messages.activeMinutes} ${messages.formatDuration(metrics.activeMinutes)}，'
-              '${messages.foodIntake} ${messages.formatFood(metrics.foodGrams)}${messages.gramUnit}，'
-              '${messages.waterIntake} ${metrics.waterMl}${messages.milliliterUnit}',
-          child: InkWell(
-            onTap: onExpand,
-            child: Container(
-              constraints: const BoxConstraints(
-                minHeight: HealthDashboardSpacing.heroCollapsedHeight,
-              ),
-              padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(
-                  HealthDashboardSpacing.heroRadius,
-                ),
-                border: Border.all(
-                  color: HealthDashboardColors.border.withValues(alpha: 0.72),
-                ),
-              ),
-              child: Row(
-                children: <Widget>[
-                  const _MiniFlower(size: 38),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: _CompactMetrics(
-                      metrics: metrics,
-                      messages: messages,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const SizedBox(
-                    width: 38,
-                    height: 38,
-                    child: Icon(
-                      LucideIcons.scan,
-                      size: 20,
-                      color: PetColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _CompactMetrics extends StatelessWidget {
-  const _CompactMetrics({required this.metrics, required this.messages});
-
-  final HealthTodayMetrics metrics;
-  final HealthMessages messages;
-
-  @override
-  Widget build(BuildContext context) {
-    final labelStyle = PetTypography.caption.copyWith(
-      color: PetColors.textSecondary,
-      height: PetTextHeight.single,
-    );
-    final sideStyle = PetTypography.bodyLarge.copyWith(
-      fontWeight: PetTextWeight.heavy,
-      height: PetTextHeight.fixed,
-    );
-    return Row(
-      children: <Widget>[
-        Expanded(
-          flex: 10,
-          child: _CompactMetric(
-            label: messages.activeMinutes,
-            labelStyle: labelStyle,
-            child: HealthUnitValue(
-              value: messages.formatDuration(metrics.activeMinutes),
-              unit: '',
-              valueStyle: sideStyle,
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 12,
-          child: _CompactMetric(
-            label: messages.foodIntake,
-            labelStyle: labelStyle,
-            child: HealthUnitValue(
-              value: messages.formatFood(metrics.foodGrams),
-              unit: messages.gramUnit,
-              valueStyle: PetTypography.number,
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 10,
-          child: _CompactMetric(
-            label: messages.waterIntake,
-            labelStyle: labelStyle,
-            child: HealthUnitValue(
-              value: '${metrics.waterMl}',
-              unit: messages.milliliterUnit,
-              valueStyle: sideStyle,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-final class _CompactMetric extends StatelessWidget {
-  const _CompactMetric({
-    required this.label,
-    required this.labelStyle,
-    required this.child,
-  });
-
-  final String label;
-  final TextStyle labelStyle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        Text(
-          label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: labelStyle,
-        ),
-        const SizedBox(height: 4),
-        child,
-      ],
+    return _ExpandedHero(
+      overview: overview,
+      goals: goals,
+      lens: lens,
+      messages: messages,
+      onLensChanged: onLensChanged,
+      onEditGoals: onEditGoals,
+      onOpenDomain: onOpenDomain,
     );
   }
 }
@@ -249,18 +54,15 @@ final class _ExpandedHero extends StatelessWidget {
     required this.goals,
     required this.lens,
     required this.messages,
-    required this.onCollapse,
     required this.onLensChanged,
     required this.onEditGoals,
     required this.onOpenDomain,
-    super.key,
   });
 
   final HealthOverview overview;
   final HealthGoals goals;
   final HealthHeroLens lens;
   final HealthMessages messages;
-  final VoidCallback onCollapse;
   final ValueChanged<HealthHeroLens> onLensChanged;
   final VoidCallback onEditGoals;
   final ValueChanged<HealthDomain> onOpenDomain;
@@ -271,132 +73,105 @@ final class _ExpandedHero extends StatelessWidget {
     final switchDuration = disableMotion ? Duration.zero : PetMotion.normal;
     final sceneHeight = MediaQuery.sizeOf(context).width < 360 ? 174.0 : 190.0;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(HealthDashboardSpacing.heroRadius),
-        border: Border.all(
-          color: HealthDashboardColors.surface.withValues(alpha: 0.7),
-        ),
-      ),
-      child: Material(
-        color: HealthDashboardColors.heroSurface,
-        borderRadius: BorderRadius.circular(HealthDashboardSpacing.heroRadius),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HealthSoftIconButton(
-                  icon: LucideIcons.chevronUp,
-                  semanticsLabel: messages.collapse,
-                  onPressed: onCollapse,
-                  iconColor: PetColors.textSecondary,
-                ),
-              ),
-              SizedBox(
-                height: sceneHeight,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final widthLimit = constraints.maxWidth < 400
-                        ? 170.0
-                        : 210.0;
-                    final visualWidth = math.min(
-                      widthLimit,
-                      math.max(132.0, constraints.maxWidth - 100.0),
-                    );
-                    return Stack(
-                      alignment: Alignment.center,
-                      children: <Widget>[
-                        SizedBox(
-                          width: visualWidth,
-                          child: AnimatedSwitcher(
-                            duration: switchDuration,
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            transitionBuilder: (child, animation) {
-                              final scale = Tween<double>(
-                                begin: 0.96,
-                                end: 1,
-                              ).animate(animation);
-                              return FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: scale,
-                                  child: child,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SizedBox(
+            height: sceneHeight,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final widthLimit = constraints.maxWidth < 400 ? 170.0 : 210.0;
+                final visualWidth = math.min(
+                  widthLimit,
+                  math.max(132.0, constraints.maxWidth - 100.0),
+                );
+                return Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    SizedBox(
+                      width: visualWidth,
+                      child: AnimatedSwitcher(
+                        duration: switchDuration,
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          final scale = Tween<double>(
+                            begin: 0.96,
+                            end: 1,
+                          ).animate(animation);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(scale: scale, child: child),
+                          );
+                        },
+                        child: lens == HealthHeroLens.petals
+                            ? _PetalScene(
+                                key: const ValueKey<String>(
+                                  'health-petal-scene',
                                 ),
-                              );
-                            },
-                            child: lens == HealthHeroLens.petals
-                                ? _PetalScene(
-                                    key: const ValueKey<String>(
-                                      'health-petal-scene',
-                                    ),
-                                    messages: messages,
-                                  )
-                                : _RingsScene(
-                                    key: const ValueKey<String>(
-                                      'health-ring-scene',
-                                    ),
-                                    metrics: overview.today,
-                                    goals: goals,
-                                    messages: messages,
-                                    animate: !disableMotion,
-                                  ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          top: 10,
-                          child: _HeroControls(
-                            lens: lens,
-                            messages: messages,
-                            onLensChanged: onLensChanged,
-                            onEditGoals: onEditGoals,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 2),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 84),
-                child: AnimatedSwitcher(
-                  duration: switchDuration,
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.06),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
+                                messages: messages,
+                              )
+                            : _RingsScene(
+                                key: const ValueKey<String>(
+                                  'health-ring-scene',
+                                ),
+                                metrics: overview.today,
+                                goals: goals,
+                                messages: messages,
+                                animate: !disableMotion,
+                              ),
+                      ),
                     ),
-                  ),
-                  child: lens == HealthHeroLens.petals
-                      ? _PetalLegend(
-                          key: const ValueKey<String>('health-petal-legend'),
-                          metrics: overview.today,
-                          messages: messages,
-                          onOpenDomain: onOpenDomain,
-                        )
-                      : _RingLegend(
-                          key: const ValueKey<String>('health-ring-legend'),
-                          metrics: overview.today,
-                          goals: goals,
-                          messages: messages,
-                        ),
+                    Positioned(
+                      right: 0,
+                      top: 10,
+                      child: _HeroControls(
+                        lens: lens,
+                        messages: messages,
+                        onLensChanged: onLensChanged,
+                        onEditGoals: onEditGoals,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 2),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 84),
+            child: AnimatedSwitcher(
+              duration: switchDuration,
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.06),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
                 ),
               ),
-            ],
+              child: lens == HealthHeroLens.petals
+                  ? _PetalLegend(
+                      key: const ValueKey<String>('health-petal-legend'),
+                      metrics: overview.today,
+                      messages: messages,
+                      onOpenDomain: onOpenDomain,
+                    )
+                  : _RingLegend(
+                      key: const ValueKey<String>('health-ring-legend'),
+                      metrics: overview.today,
+                      goals: goals,
+                      messages: messages,
+                    ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -693,12 +468,12 @@ final class _RingsScene extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, value, child) => CustomPaint(
         painter: _RingsPainter(
-          steps: metrics.steps,
+          calories: metrics.calories,
           distanceKm: metrics.distanceKm,
           activeMinutes: metrics.activeMinutes,
-          stepsGoal: goals.steps,
+          caloriesGoal: goals.calories,
           distanceGoal: goals.distanceKm,
-          activeMinutesGoal: goals.activeMinutes,
+          activeHoursGoal: goals.activeHours,
           reveal: value,
           semanticsLabel: messages.ringsLens,
         ),
@@ -728,22 +503,22 @@ final class _RingsScene extends StatelessWidget {
 
 final class _RingsPainter extends CustomPainter {
   const _RingsPainter({
-    required this.steps,
+    required this.calories,
     required this.distanceKm,
     required this.activeMinutes,
-    required this.stepsGoal,
+    required this.caloriesGoal,
     required this.distanceGoal,
-    required this.activeMinutesGoal,
+    required this.activeHoursGoal,
     required this.reveal,
     required this.semanticsLabel,
   });
 
-  final int steps;
+  final double calories;
   final double distanceKm;
   final int activeMinutes;
-  final int stepsGoal;
+  final int caloriesGoal;
   final double distanceGoal;
-  final int activeMinutesGoal;
+  final double activeHoursGoal;
   final double reveal;
   final String semanticsLabel;
 
@@ -759,9 +534,9 @@ final class _RingsPainter extends CustomPainter {
     final rings = <_RingPaintData>[
       _RingPaintData(
         radius: outerRadius,
-        color: HealthDashboardColors.move,
-        progress: _ratio(steps, stepsGoal),
-        icon: LucideIcons.footprints,
+        color: HealthDashboardColors.calories,
+        progress: _ratio(calories, caloriesGoal),
+        icon: LucideIcons.flame,
       ),
       _RingPaintData(
         radius: outerRadius - ringStep,
@@ -771,9 +546,9 @@ final class _RingsPainter extends CustomPainter {
       ),
       _RingPaintData(
         radius: outerRadius - ringStep * 2,
-        color: HealthDashboardColors.activeMinutes,
-        progress: _ratio(activeMinutes, activeMinutesGoal),
-        icon: LucideIcons.activity,
+        color: HealthDashboardColors.activeHours,
+        progress: _ratio(activeMinutes / 60, activeHoursGoal),
+        icon: LucideIcons.clock,
       ),
     ];
 
@@ -839,12 +614,12 @@ final class _RingsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingsPainter oldDelegate) {
-    return oldDelegate.steps != steps ||
+    return oldDelegate.calories != calories ||
         oldDelegate.distanceKm != distanceKm ||
         oldDelegate.activeMinutes != activeMinutes ||
-        oldDelegate.stepsGoal != stepsGoal ||
+        oldDelegate.caloriesGoal != caloriesGoal ||
         oldDelegate.distanceGoal != distanceGoal ||
-        oldDelegate.activeMinutesGoal != activeMinutesGoal ||
+        oldDelegate.activeHoursGoal != activeHoursGoal ||
         oldDelegate.reveal != reveal ||
         oldDelegate.semanticsLabel != semanticsLabel;
   }
@@ -1013,10 +788,12 @@ final class _RingLegend extends StatelessWidget {
       children: <Widget>[
         Expanded(
           child: _RingLegendColumn(
-            label: messages.steps,
-            color: HealthDashboardColors.move,
-            value: messages.formatInt(metrics.steps),
-            target: '/ ${messages.formatInt(goals.steps)} ${messages.stepUnit}',
+            label: messages.calories,
+            color: HealthDashboardColors.calories,
+            value: messages.formatFood(metrics.calories),
+            unit: messages.kcalUnit,
+            target:
+                '/ ${messages.formatInt(goals.calories)} ${messages.kcalUnit}',
           ),
         ),
         Expanded(
@@ -1024,16 +801,19 @@ final class _RingLegend extends StatelessWidget {
             label: messages.distance,
             color: HealthDashboardColors.distance,
             value: messages.formatDistance(metrics.distanceKm),
+            unit: messages.kmUnit,
             target:
                 '/ ${messages.formatDistance(goals.distanceKm)} ${messages.kmUnit}',
           ),
         ),
         Expanded(
           child: _RingLegendColumn(
-            label: messages.activeMinutes,
-            color: HealthDashboardColors.activeMinutes,
-            value: '${metrics.activeMinutes}',
-            target: '/ ${goals.activeMinutes} ${messages.shortMinuteUnit}',
+            label: messages.activeHours,
+            color: HealthDashboardColors.activeHours,
+            value: messages.formatHours(metrics.activeMinutes),
+            unit: messages.hourUnit,
+            target:
+                '/ ${messages.formatGoalHours(goals.activeHours)} ${messages.hourUnit}',
           ),
         ),
       ],
@@ -1046,12 +826,14 @@ final class _RingLegendColumn extends StatelessWidget {
     required this.label,
     required this.color,
     required this.value,
+    required this.unit,
     required this.target,
   });
 
   final String label;
   final Color color;
   final String value;
+  final String unit;
   final String target;
 
   @override
@@ -1081,7 +863,7 @@ final class _RingLegendColumn extends StatelessWidget {
         const SizedBox(height: 4),
         HealthUnitValue(
           value: value,
-          unit: '',
+          unit: unit,
           valueStyle: PetTypography.number,
           alignment: Alignment.center,
         ),
@@ -1092,77 +874,6 @@ final class _RingLegendColumn extends StatelessWidget {
           child: Text(target, style: PetTypography.caption),
         ),
       ],
-    );
-  }
-}
-
-final class _MiniFlower extends StatelessWidget {
-  const _MiniFlower({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final petal = size * 0.47;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          Positioned(
-            left: size * 0.27,
-            top: 0,
-            child: _PetalCircle(
-              size: petal,
-              color: HealthDashboardColors.feeding,
-              strong: true,
-            ),
-          ),
-          Positioned(
-            left: 0,
-            bottom: size * 0.03,
-            child: _PetalCircle(
-              size: petal * 0.94,
-              color: HealthDashboardColors.water,
-              strong: false,
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: size * 0.03,
-            child: _PetalCircle(
-              size: petal * 0.94,
-              color: HealthDashboardColors.sleep,
-              strong: false,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-final class _PetalCircle extends StatelessWidget {
-  const _PetalCircle({
-    required this.size,
-    required this.color,
-    required this.strong,
-  });
-
-  final double size;
-  final Color color;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withValues(alpha: strong ? 0.92 : 0.5),
-      ),
     );
   }
 }

@@ -52,53 +52,56 @@ final class _HealthGoalSheet extends StatefulWidget {
 
 final class _HealthGoalSheetState extends State<_HealthGoalSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _steps;
+  late final TextEditingController _calories;
   late final TextEditingController _distance;
-  late final TextEditingController _minutes;
+  late final TextEditingController _hours;
 
   @override
   void initState() {
     super.initState();
-    _steps = TextEditingController(text: '${widget.initial.steps}');
+    _calories = TextEditingController(text: '${widget.initial.calories}');
     _distance = TextEditingController(
       text: widget.messages.goalDistanceInput(widget.initial.distanceKm),
     );
-    _minutes = TextEditingController(text: '${widget.initial.activeMinutes}');
+    _hours = TextEditingController(
+      text: widget.messages.formatGoalHours(widget.initial.activeHours),
+    );
   }
 
   @override
   void dispose() {
-    _steps.dispose();
+    _calories.dispose();
     _distance.dispose();
-    _minutes.dispose();
+    _hours.dispose();
     super.dispose();
   }
 
   void _useDefaults() {
-    _steps.text = '${widget.defaults.steps}';
+    _calories.text = '${widget.defaults.calories}';
     _distance.text = widget.messages.goalDistanceInput(
       widget.defaults.distanceKm,
     );
-    _minutes.text = '${widget.defaults.activeMinutes}';
+    _hours.text = widget.messages.formatGoalHours(widget.defaults.activeHours);
     _formKey.currentState?.validate();
   }
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final distance = double.parse(_distance.text.trim().replaceAll(',', '.'));
+    final hours = double.parse(_hours.text.trim().replaceAll(',', '.'));
     Navigator.of(context).pop(
       HealthGoals(
-        steps: int.parse(_steps.text.trim()),
+        calories: int.parse(_calories.text.trim()),
         distanceKm: distance,
-        activeMinutes: int.parse(_minutes.text.trim()),
+        activeHours: hours,
       ),
     );
   }
 
-  String? _validateSteps(String? raw) {
+  String? _validateCalories(String? raw) {
     final value = int.tryParse((raw ?? '').trim());
-    if (value == null || value < 1 || value > 1000000) {
-      return widget.messages.invalidSteps;
+    if (value == null || value < 1 || value > 100000) {
+      return widget.messages.invalidCalories;
     }
     return null;
   }
@@ -111,10 +114,10 @@ final class _HealthGoalSheetState extends State<_HealthGoalSheet> {
     return null;
   }
 
-  String? _validateMinutes(String? raw) {
-    final value = int.tryParse((raw ?? '').trim());
-    if (value == null || value < 1 || value > 1440) {
-      return widget.messages.invalidMinutes;
+  String? _validateHours(String? raw) {
+    final value = double.tryParse((raw ?? '').trim().replaceAll(',', '.'));
+    if (value == null || value < 0.1 || value > 24) {
+      return widget.messages.invalidHours;
     }
     return null;
   }
@@ -194,14 +197,14 @@ final class _HealthGoalSheetState extends State<_HealthGoalSheet> {
               ),
               const SizedBox(height: 20),
               _GoalField(
-                label: widget.messages.stepsGoal,
-                controller: _steps,
-                suffix: widget.messages.stepUnit,
+                label: widget.messages.caloriesGoal,
+                controller: _calories,
+                suffix: widget.messages.kcalUnit,
                 keyboardType: TextInputType.number,
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.digitsOnly,
                 ],
-                validator: _validateSteps,
+                validator: _validateCalories,
                 textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 16),
@@ -220,14 +223,16 @@ final class _HealthGoalSheetState extends State<_HealthGoalSheet> {
               ),
               const SizedBox(height: 16),
               _GoalField(
-                label: widget.messages.activeMinutesGoal,
-                controller: _minutes,
-                suffix: widget.messages.shortMinuteUnit,
-                keyboardType: TextInputType.number,
+                label: widget.messages.activeHoursGoal,
+                controller: _hours,
+                suffix: widget.messages.hourUnit,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 ],
-                validator: _validateMinutes,
+                validator: _validateHours,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(),
               ),
