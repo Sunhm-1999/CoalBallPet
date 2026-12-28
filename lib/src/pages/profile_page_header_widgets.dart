@@ -39,8 +39,14 @@ class ProfileHeaderBar extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: PetSizes.pageGutter),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Text(
+                messages.myProfileTitle,
+                maxLines: 1,
+                textScaler: PetType.fixedTextScaler,
+                style: ProfileHeaderStyle.titleStyle,
+              ),
               SizedBox.square(
                 dimension: ProfileHeaderStyle.touchSize,
                 child: Stack(

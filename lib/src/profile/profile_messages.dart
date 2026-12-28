@@ -220,6 +220,16 @@ final class ProfileMessageCatalog {
 
   String get appIconSemantic => _t('煤球宠物 app 图标', 'Meiqiu Pet app icon');
 
+  String get aboutMeiqiuTitle => _t('关于煤球', 'About Meiqiu');
+
+  String get aboutIcpMock =>
+      _t('苏ICP备00000000号-1A', 'ICP Filing No. 00000000-1A');
+
+  String get aboutCopyrightNotice => _t(
+    '©2026 南京逐时科技有限公司 版权所有',
+    '©2026 Nanjing Zhushi Technology Co., Ltd. All rights reserved.',
+  );
+
   String get aboutIntro => _t(
     '我们希望把琐碎的照护变得简单而可靠，让每一次喂食、陪伴和健康记录，都成为人与毛球之间值得珍藏的日常。',
     'We want everyday care to feel simple and dependable — every meal, every moment together, every health record worth keeping.',
@@ -247,6 +257,24 @@ final class ProfileMessageCatalog {
       _t('南京逐时科技有限公司', 'Nanjing Zhushi Technology Co., Ltd.');
 
   // ---------- 我的页头部 ----------
+
+  String get myProfileTitle => _t('我的', 'Me');
+
+  /// 「我的设备」半宽卡片标题。
+  String get myDevicesTitle => _t('我的设备', 'My devices');
+
+  /// 「我的设备」半宽卡片上的数量文案。
+  String deviceCountLabel(int count) =>
+      _t('$count 台', '$count device${count == 1 ? '' : 's'}');
+
+  /// 「我的宠物」半宽卡片上的数量文案。
+  String petCountLabel(int count) =>
+      _t('$count 只', '$count pet${count == 1 ? '' : 's'}');
+
+  String get checkUpdateLabel => _t('检查更新', 'Check for updates');
+
+  String get alreadyLatestVersionToast =>
+      _t('已是最新版本', 'You are on the latest version');
 
   String get accountSettingsSemantic => _t('账户设置', 'Account settings');
 
@@ -936,7 +964,7 @@ final class ProfileMessageCatalog {
 
   String get userAgreementTitle => _t('用户协议', 'Terms of Service');
 
-  String get privacyPolicyTitle => _t('隐私协议', 'Privacy Policy');
+  String get privacyPolicyTitle => _t('隐私政策', 'Privacy Policy');
 
   String get reloadLabel => _t('重新加载', 'Reload');
 

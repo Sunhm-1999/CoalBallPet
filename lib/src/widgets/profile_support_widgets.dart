@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
+import '../theme/profile_center_tokens.dart';
 import 'comic_icon.dart';
+import 'furball_toast.dart';
 import 'pet_pressable.dart';
 
 import '../theme/pet_typography.dart';
@@ -14,7 +16,10 @@ enum SupportGlyph {
   privacy,
   orders,
 
-  /// 「我的毛球」入口（2026-11-19 新增：从铲屎官中心右上角挪到「我的」页）。
+  /// 「检查更新」入口。
+  update,
+
+  /// 「我的毛球」入口。
   furball,
 }
 
@@ -26,14 +31,15 @@ enum SupportGlyph {
 @immutable
 final class SupportGlyphSpec {
   const SupportGlyphSpec({
-    required this.asset,
+    this.asset,
     required this.glyph,
     required this.face,
     this.artScale = 1,
     this.artLeftInset = 0,
   });
 
-  final String asset;
+  /// 位图素材；为 null 时直接走 [ComicIcon] 的实色渐变字形。
+  final String? asset;
   final IconData glyph;
   final Color face;
 
@@ -100,6 +106,10 @@ SupportGlyphSpec supportGlyphSpec(SupportGlyph kind) => switch (kind) {
     artScale: 0.811,
     artLeftInset: 3.45,
   ),
+  SupportGlyph.update => const SupportGlyphSpec(
+    glyph: LucideIcons.refreshCw,
+    face: PetColors.iconFaceViolet,
+  ),
   // 毛球入口用它自己的那颗毛球素材（与头部余额胶囊、毛球明细页同一个形象），
   // 不走「支持类」的文档 / 盾牌图形。
   SupportGlyph.furball => const SupportGlyphSpec(
@@ -115,47 +125,15 @@ SupportGlyphSpec supportGlyphSpec(SupportGlyph kind) => switch (kind) {
 /// 我的页底部统一菜单卡片壳：竖向排列若干 [rows]（通常为 [SupportRow]），
 /// 行间以细分隔线分隔。
 class ProfileMenuCard extends StatelessWidget {
-  const ProfileMenuCard({
-    required this.rows,
-    this.borderless = false,
-    super.key,
-  });
+  const ProfileMenuCard({required this.rows, super.key});
 
   final List<Widget> rows;
-
-  /// 是否去掉那圈 0.8dp 发丝描边（只留白面 + 落影）。
-  ///
-  /// 2026-11-23 用户口径（逐字）：「我的页面-我的毛球和还没有宠物的选项卡片有描边呢，
-  /// 参考帮助与反馈模块的卡片描边」→ 选定的处理是「这两张卡去掉描边」：单行小卡片上
-  /// 那条细边比四行的「帮助与反馈」大卡抢眼得多，所以只让这类单行入口卡不画边，
-  /// 多行服务卡默认仍保留描边。
-  final bool borderless;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDFFFE),
-        // 2026-11-20 用户口径（逐字）：「还没有宠物的卡片和我的毛球的卡片好像多了描边，
-        // 和其他卡片不一样」——这里原来是半透明棕 `0xA3E2D3CA`，比其它卡片的发丝边
-        // `0xFFE5E7EB` 明显深一档；统一到全 App 那条发丝色。
-        //
-        // 2026-11-23 用户口径（逐字）：「我的毛球和还没有宠物的选项卡片有描边呢，参考
-        // 帮助与反馈模块的卡片描边」——单行入口卡不再画边（`borderless: true`），
-        // 只留白面 + 落影；多行卡（帮助与反馈那块）默认仍保留这条发丝边。
-        border: borderless
-            ? null
-            : Border.all(color: const Color(0xFFE5E7EB), width: 0.8),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 8),
-            blurRadius: 18,
-          ),
-        ],
-      ),
       clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -173,47 +151,101 @@ class ProfileMenuCard extends StatelessWidget {
   }
 }
 
-/// 我的页「订单与更多服务」合并卡片：订单、帮助、关于、协议、隐私五行菜单。
-class ProfileServicesCard extends StatelessWidget {
-  const ProfileServicesCard({
-    required this.onOrders,
-    required this.orderLabel,
-    required this.onHelp,
-    required this.onAbout,
-    required this.onAgreement,
-    required this.onPrivacy,
+/// 「我的设备 / 我的宠物」半宽快捷卡：标题 + 数量。
+class ProfileQuickEntryCard extends StatelessWidget {
+  const ProfileQuickEntryCard({
+    required this.label,
+    required this.countLabel,
+    required this.onTap,
     super.key,
   });
 
-  final VoidCallback onOrders;
-  final String orderLabel;
-  final VoidCallback onHelp;
-  final VoidCallback onAbout;
-  final VoidCallback onAgreement;
-  final VoidCallback onPrivacy;
+  final String label;
+  final String countLabel;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ProfileMenuCard(
-      key: const ValueKey('profile-services-card'),
-      rows: [
-        SupportRow(
-          key: const ValueKey('profile-orders-entry'),
-          label: orderLabel,
-          kind: SupportGlyph.orders,
-          onTap: onOrders,
+    return PetPressable(
+      onTap: onTap,
+      semanticLabel: '$label，$countLabel',
+      borderRadius: PetRadius.card,
+      child: Container(
+        height: ProfileQuickEntryStyle.height,
+        padding: ProfileQuickEntryStyle.padding,
+        decoration: PetCardDecoration.surface(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textScaler: TextScaler.noScaling,
+              style: ProfileQuickEntryStyle.titleStyle,
+            ),
+            const SizedBox(height: ProfileQuickEntryStyle.countGap),
+            Text(
+              countLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textScaler: TextScaler.noScaling,
+              style: ProfileQuickEntryStyle.countStyle,
+            ),
+          ],
         ),
-        SupportRow(label: '帮助与反馈', kind: SupportGlyph.help, onTap: onHelp),
-        SupportRow(label: '关于我们', kind: SupportGlyph.about, onTap: onAbout),
-        SupportRow(
-          label: '用户协议',
-          kind: SupportGlyph.agreement,
-          onTap: onAgreement,
-        ),
-        SupportRow(label: '隐私协议', kind: SupportGlyph.privacy, onTap: onPrivacy),
-      ],
+      ),
     );
   }
+}
+
+/// 「检查更新」行：点击后行尾转圈 1.5 秒，再在页面中央弹出「已是最新版本」toast。
+class ProfileCheckUpdateRow extends StatefulWidget {
+  const ProfileCheckUpdateRow({
+    required this.label,
+    required this.resultMessage,
+    super.key,
+  });
+
+  final String label;
+  final String resultMessage;
+
+  @override
+  State<ProfileCheckUpdateRow> createState() => _ProfileCheckUpdateRowState();
+}
+
+class _ProfileCheckUpdateRowState extends State<ProfileCheckUpdateRow> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    await Future<void>.delayed(ProfileQuickEntryStyle.updateCheckDuration);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    showFurballToast(context, message: widget.resultMessage);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SupportRow(
+      label: widget.label,
+      kind: SupportGlyph.update,
+      onTap: _checking ? _ignoreTap : _check,
+      trailing: _checking
+          ? const SizedBox.square(
+              dimension: ProfileQuickEntryStyle.updateSpinnerSize,
+              child: CircularProgressIndicator(
+                strokeWidth: ProfileQuickEntryStyle.updateSpinnerStrokeWidth,
+                color: ProfileQuickEntryStyle.updateSpinnerColor,
+              ),
+            )
+          : null,
+    );
+  }
+
+  static void _ignoreTap() {}
 }
 
 /// 「我的」页入口图标的**统一绘制**：固定 36dp 版位 + 按素材实测归一化的画面大小与左缘。
@@ -241,26 +273,30 @@ class SupportGlyphImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaled = size * spec.artScale;
+    final glyph = ComicIcon(
+      spec.glyph,
+      size: scaled,
+      color: spec.face,
+      plate: true,
+    );
+    final asset = spec.asset;
     return SizedBox.square(
       dimension: size,
       child: Align(
         alignment: Alignment.centerLeft,
         child: Transform.translate(
           offset: Offset(spec.artLeftInset * (size / 36), 0),
-          child: Image.asset(
-            spec.asset,
-            width: scaled,
-            height: scaled,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-            cacheWidth: (scaled * 3).round(),
-            errorBuilder: (context, error, stackTrace) => ComicIcon(
-              spec.glyph,
-              size: scaled,
-              color: spec.face,
-              plate: true,
-            ),
-          ),
+          child: asset == null
+              ? glyph
+              : Image.asset(
+                  asset,
+                  width: scaled,
+                  height: scaled,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  cacheWidth: (scaled * 3).round(),
+                  errorBuilder: (context, error, stackTrace) => glyph,
+                ),
         ),
       ),
     );

@@ -180,20 +180,79 @@ abstract final class ProfileHeaderStyle {
   static const unreadDotTop = 7.0;
   static const unreadDotRight = 7.0;
   static const contentTopOffset = 56.0;
+  static const titleStyle = TextStyle(
+    color: PetColors.text,
+    fontSize: PetTextSize.pageTitle,
+    height: PetTextHeight.title,
+    fontWeight: PetTextWeight.bold,
+  );
 }
 
-/// 「我的」页宠物滚动条上方的用户头像 + 昵称入口。
+/// 「我的」页顶部的用户入口卡片（头像 + 昵称）。
 abstract final class ProfileUserHeaderStyle {
-  static const height = 64.0;
   static const avatarSize = 56.0;
   static const avatarGap = PetSpacing.s4;
+  static const padding = EdgeInsets.symmetric(
+    horizontal: PetSpacing.s4,
+    vertical: PetSpacing.s3,
+  );
   static const nameStyle = TextStyle(
     color: PetColors.text,
     fontSize: PetTextSize.page,
     height: PetTextHeight.title,
     fontWeight: PetTextWeight.bold,
   );
-  static const chevronSize = PetTextSize.number;
-  static const chevronGap = PetSpacing.s2;
   static const pressRadius = PetRadius.card;
+}
+
+/// 「我的」页「我的设备 / 我的宠物」两张半宽快捷卡与「检查更新」行。
+abstract final class ProfileQuickEntryStyle {
+  static const gap = PetSpacing.s3;
+  static const height = 88.0;
+  static const padding = EdgeInsets.symmetric(
+    horizontal: PetSpacing.s4,
+    vertical: PetSpacing.s3,
+  );
+  static const titleStyle = TextStyle(
+    color: PetColors.text,
+    fontSize: PetTextSize.section,
+    height: PetTextHeight.title,
+    fontWeight: PetTextWeight.bold,
+  );
+  static const countGap = PetSpacing.s1;
+  static const countStyle = TextStyle(
+    color: PetColors.textTertiary,
+    fontSize: PetTextSize.label,
+    height: PetTextHeight.title,
+  );
+  static const updateSpinnerSize = 18.0;
+  static const updateSpinnerStrokeWidth = 2.0;
+  static const updateSpinnerColor = PetColors.coralDeep;
+  static const updateCheckDuration = Duration(milliseconds: 1500);
+}
+
+/// 「关于煤球」页的商标、版本与底部备案信息。
+abstract final class ProfileAboutStyle {
+  static const topGap = PetSpacing.s6;
+  static const logoSize = 96.0;
+  static const logoRadius = 18.0;
+  static const logoGap = PetSpacing.s4;
+  static const versionStyle = TextStyle(
+    color: PetColors.textTertiary,
+    fontSize: PetTextSize.body,
+    height: PetTextHeight.title,
+  );
+  static const cardsGap = PetSpacing.s7;
+  static const footerGap = PetSpacing.s5;
+  static const footerLineGap = PetSpacing.s1;
+  static const icpStyle = TextStyle(
+    color: PetColors.textTertiary,
+    fontSize: PetTextSize.caption,
+    height: PetTextHeight.body,
+  );
+  static const copyrightStyle = TextStyle(
+    color: PetColors.textTertiary,
+    fontSize: PetTextSize.caption,
+    height: PetTextHeight.body,
+  );
 }

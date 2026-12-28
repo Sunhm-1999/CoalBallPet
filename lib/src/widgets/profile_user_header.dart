@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/profile_center_notifier.dart';
@@ -43,8 +42,9 @@ class ProfileUserHeader extends ConsumerWidget {
       onTap: onTap,
       semanticLabel: messages.personalCenterEntrySemantic(name),
       borderRadius: ProfileUserHeaderStyle.pressRadius,
-      child: SizedBox(
-        height: ProfileUserHeaderStyle.height,
+      child: Container(
+        padding: ProfileUserHeaderStyle.padding,
+        decoration: PetCardDecoration.surface(),
         child: Row(
           children: [
             ProfileUserAvatar(
@@ -60,12 +60,6 @@ class ProfileUserHeader extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: ProfileUserHeaderStyle.nameStyle,
               ),
-            ),
-            const SizedBox(width: ProfileUserHeaderStyle.chevronGap),
-            MiuixIcon(
-              vector: MiuixIcons.os4.chevronForward,
-              size: ProfileUserHeaderStyle.chevronSize,
-              tint: PetColors.textTertiary,
             ),
           ],
         ),

@@ -16,6 +16,7 @@ import '../auth/auth_models.dart';
 import '../auth/auth_repository.dart';
 import '../config/app_log.dart';
 import '../data/pet_breed_catalog.dart';
+import '../device/device_list_controller_notifier.dart';
 import '../data/pet_demo_data.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_models.dart';
@@ -93,7 +94,7 @@ import '../theme/pet_typography.dart';
 const _profileSamoyedPortrait = 'assets/pet_app/profile-about-samoyed.png';
 const _profileGoldenShadedPortrait = 'assets/pet_app/pet-golden-shaded.png';
 
-/// 宠物头像行的展示侧解码宽度：`ProfilePetEntryItem` 用 `ProfilePetAvatar(size: 52)`，
+/// 宠物头像行的展示侧解码宽度：「我的宠物」列表行用 `ProfilePetAvatar(size: 52)`，
 /// 组件内按 `size * 2` 取 `cacheWidth`（见 `profile_pet_widgets.dart`）。
 /// 预取必须用同一个宽度，否则缓存条目展示侧读不到。
 const _profilePetAvatarDecodeWidth = 104;
@@ -532,6 +533,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       _accountProfileLoadScheduled = true;
     }
     if (widget.openPetDetail) _prepareSelectedPetDetail();
+    _ensureDeviceListInitializedForProfile();
+  }
+
+  /// 「我的设备」卡片展示设备数量：首次进入「我的」时补拉一次共享设备清单。
+  void _ensureDeviceListInitializedForProfile() {
+    if (ref.read(deviceRepositoryProvider) == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = ref.read(deviceListStateProvider);
+      if (state.phase != DeviceListPhase.initialLoading ||
+          state.devices.isNotEmpty) {
+        return;
+      }
+      unawaited(ref.read(deviceListStateProvider.notifier).initialize());
+    });
   }
 
   /// 我的页作为主 Tab 内嵌时，系统返回先关闭会员购买浮层/品种选择器、退回二级面，
@@ -649,8 +665,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 首屏图片预取：一次即可，且解码尺寸必须与展示侧 `cacheWidth` 一致——
     // 裸 `AssetImage` 解出来的缓存条目展示侧永远读不到（此前宠物立绘循环、
     // `newUserNavPets`、`profile-about-samoyed.png` 全是裸 key）。
-    // 代价最大的是 `pet-golden-shaded.png`：2048²，单张解码 16MB，而本页
-    // 只画 52dp 的宠物头像行（`ProfilePetEntryItem` → 51×2=104）。
+    // 代价最大的是 `pet-golden-shaded.png`：2048²，单张解码 16MB，而「我的宠物」
+    // 列表行只画 52dp 的宠物头像（51×2=104）。
     if (!_imagesPrecached) {
       _imagesPrecached = true;
       for (final pet in _profilePets) {
@@ -676,7 +692,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           context,
         ),
       );
-      // 宠物头像同样只画到 52dp 档（`ProfilePetEntryItem`），与上面同口径。
+      // 宠物头像同样只画到 52dp 档，与上面同口径。
       unawaited(
         precacheImage(
           ResizeImage.resizeIfNeeded(
@@ -1695,6 +1711,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     ref.read(selectedTabProvider.notifier).select(widget.navEntryIndex);
   }
 
+  /// 「我的设备」卡片：打开现有设备列表（内嵌主 Tab 时切到设备 Tab，
+  /// 独立路由时沿用底栏的设备跳转逻辑）。
+  void _openDevices() {
+    if (widget.tabShellBridge != null) {
+      ref.read(selectedTabProvider.notifier).select(MainTabIndex.devices);
+      return;
+    }
+    unawaited(_onNavSelected(MainTabIndex.devices));
+  }
+
   Future<void> _onNavSelected(int index) async {
     if (index == MainTabIndex.health) {
       ref.read(selectedTabProvider.notifier).select(MainTabIndex.health);
@@ -2334,6 +2360,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   }
 
   Widget _buildMain({required double safeTop, required double safeBottom}) {
+    final deviceCount = ref.watch(
+      deviceListStateProvider.select((state) => state.devices.length),
+    );
     return Stack(
       children: [
         Positioned(
@@ -2353,8 +2382,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             clipBehavior: Clip.hardEdge,
             slivers: [
               SliverPadding(
-                // 顶部只保留右侧消息铃铛；用户入口直接贴到铃铛下方，列表不再从
-                // 整个 76dp 页头高度之后才开始，避免删掉标题后上方留出空白。
+                // 顶部页头左侧为「我的」标题、右侧为消息铃铛；用户入口卡片紧接其下。
                 padding: EdgeInsets.fromLTRB(
                   20,
                   0,
@@ -2383,27 +2411,69 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
-                      child: PetEntry(
-                        pets: _profilePets,
-                        messages: _messages,
-                        onTap: _profilePets.isEmpty
-                            ? _showPetEntryChoice
-                            : () => _open(_ProfileSurface.pets),
-                        renewal: _petAvatarRenewal,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ProfileQuickEntryCard(
+                              key: const ValueKey('profile-device-entry'),
+                              label: _messages.myDevicesTitle,
+                              countLabel: _messages.deviceCountLabel(
+                                deviceCount,
+                              ),
+                              onTap: _openDevices,
+                            ),
+                          ),
+                          const SizedBox(width: ProfileQuickEntryStyle.gap),
+                          Expanded(
+                            child: ProfileQuickEntryCard(
+                              key: const ValueKey('profile-pet-entry'),
+                              label: _messages.myPetsTitle,
+                              countLabel: _messages.petCountLabel(
+                                _profilePets.length,
+                              ),
+                              onTap: _profilePets.isEmpty
+                                  ? _showPetEntryChoice
+                                  : () => _open(_ProfileSurface.pets),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    ProfileServicesCard(
-                      onOrders: () => _open(_ProfileSurface.orders),
-                      orderLabel: _messages.myOrdersTitle,
-                      onHelp: () => _open(_ProfileSurface.help),
-                      onAbout: () => _open(_ProfileSurface.about),
-                      // 2026-11-19 用户口径（逐字）：「我用线上的了，请你把登录、注册和
-                      // 我的页面的所有客户端写死的协议页面改为调用线上的这两个h5」——
-                      // 这两行不再切页内 surface（原 `_legalPage` + 内置长文本），改为
-                      // App 内 WebView 打开线上《用户协议》/《隐私政策》。
-                      onAgreement: () =>
-                          _openClientLegalH5(userAgreement: true),
-                      onPrivacy: () => _openClientLegalH5(userAgreement: false),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: ProfileMenuCard(
+                        key: const ValueKey('profile-orders-card'),
+                        rows: [
+                          SupportRow(
+                            key: const ValueKey('profile-orders-entry'),
+                            label: _messages.myOrdersTitle,
+                            kind: SupportGlyph.orders,
+                            onTap: () => _open(_ProfileSurface.orders),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ProfileMenuCard(
+                      key: const ValueKey('profile-services-card'),
+                      rows: [
+                        SupportRow(
+                          key: const ValueKey('profile-help-entry'),
+                          label: _messages.helpFeedbackTitle,
+                          kind: SupportGlyph.help,
+                          onTap: () => _open(_ProfileSurface.help),
+                        ),
+                        ProfileCheckUpdateRow(
+                          key: const ValueKey('profile-check-update-entry'),
+                          label: _messages.checkUpdateLabel,
+                          resultMessage: _messages.alreadyLatestVersionToast,
+                        ),
+                        SupportRow(
+                          key: const ValueKey('profile-about-entry'),
+                          label: _messages.aboutMeiqiuTitle,
+                          kind: SupportGlyph.about,
+                          onTap: () => _open(_ProfileSurface.about),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -3886,13 +3956,18 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
 
   Widget _aboutPage(double safeTop, double safeBottom) {
     return ProfileUtilityPage(
-      title: '',
+      title: _messages.aboutMeiqiuTitle,
       safeTop: safeTop,
       safeBottom: safeBottom,
       onBack: _back,
       topInset: 6,
       fillViewport: true,
-      child: AboutContent(messages: _messages),
+      background: const ColoredBox(color: ProfileCenterStyle.pageBackground),
+      child: AboutContent(
+        messages: _messages,
+        onAgreement: () => _openClientLegalH5(userAgreement: true),
+        onPrivacy: () => _openClientLegalH5(userAgreement: false),
+      ),
     );
   }
 
