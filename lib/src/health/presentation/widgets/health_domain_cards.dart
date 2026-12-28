@@ -121,7 +121,7 @@ final class _DomainDataCard extends StatelessWidget {
               child: HealthUnitValue(
                 value: main.value,
                 unit: main.unit,
-                valueStyle: PetTypography.numberLarge,
+                valueStyle: PetTypography.number,
               ),
             ),
             const SizedBox(height: 3),
