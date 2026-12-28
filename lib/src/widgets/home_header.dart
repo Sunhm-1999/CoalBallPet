@@ -62,7 +62,7 @@ class HomeHeader extends StatelessWidget {
   /// 不含其下方的搜索框）约 60dp；本顶栏原为 [PetSizes.pageHeaderHeight]（76dp）。
   /// 收到 60 后，与状态栏、首卡顶距 7dp 一起，正好对齐 QQ 的顶部区。
   ///
-  /// 2026-12-27 顶栏左侧改为共用的宠物头像切换条（`PetHeaderSwitcher`），
+  /// 顶栏左侧是共用的当前宠物入口（`PetHeaderSwitcher`），点击打开切换弹层；
   /// 高度仍为 60dp，与健康页顶栏一致。
   static const double height = PetHeaderSwitcher.height;
 
@@ -90,8 +90,7 @@ class HomeHeader extends StatelessWidget {
                 child: PetHeaderSwitcher(keyPrefix: 'home-header-pet'),
               ),
             ),
-            // 顶栏照护日历入口：在宠物头像切换条右侧，横向滚动与两端渐隐
-            // 都在这枚按钮之前收口，不覆盖按钮。
+            // 顶栏照护日历入口：在宠物入口右侧，与切换弹层互不遮挡。
             PetGlassIconButton(
               key: const ValueKey('home-header-care-calendar'),
               semanticLabel: messages.careCalendarSemantic,

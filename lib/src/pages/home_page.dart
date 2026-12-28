@@ -29,6 +29,7 @@ import '../happy_time/covers/happy_time_cover_providers.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_messages.dart';
 import '../home/home_models.dart';
+import '../home/home_pet_display.dart';
 import '../home/home_repository.dart';
 import '../orders/device_service_package_controller_notifier.dart';
 import '../pet_archive_calendar/care_archive_actions.dart';
@@ -442,12 +443,10 @@ class _HomePageState extends ConsumerState<HomePage>
       // decodeWidth 都是 108）。
       (asset: PetAssets.petSamoyed, width: 108),
       (asset: PetAssets.petCat, width: 108),
-      // 顶部宠物头像切换条（`PetHeaderSwitcher` 选中图 52dp / 未选中 36dp，
-      // 统一按尺寸 ×2 解码，分别是 104 / 72）。
-      (asset: PetAssets.petSamoyed, width: 104),
-      (asset: PetAssets.petCat, width: 104),
-      (asset: PetAssets.petSamoyed, width: 72),
-      (asset: PetAssets.petCat, width: 72),
+      // 顶部当前宠物入口与切换弹层（`PetHeaderSwitcher` 头像 48dp，
+      // 统一按尺寸 ×2 解码）。
+      (asset: PetAssets.petSamoyed, width: 96),
+      (asset: PetAssets.petCat, width: 96),
       // 新用户宠物立绘（`pet_create_hero.dart` 的 `cacheWidth: 144`）。
       (asset: PetAssets.newUserNavPets, width: 144),
     ]) {
@@ -576,25 +575,11 @@ class _HomePageState extends ConsumerState<HomePage>
     final image = pet.species == HomePetSpecies.cat
         ? PetAssets.petCat
         : PetAssets.petSamoyed;
-    // 宠物卡 meta 的品种段按**目录里的规范名**展示（目录项改名后老数据显示规范名）。
-    final storedBreed = pet.breed?.trim();
-    final breed = storedBreed == null || storedBreed.isEmpty
-        ? storedBreed
-        : petBreedCanonicalName(storedBreed);
-    final age = switch ((pet.ageMonths, pet.ageYears)) {
-      (final months?, _) => _homeMessages.ageMonthsLabel(months),
-      (null, final years?) => _homeMessages.ageYearsLabel(years),
-      (null, null) => _homeMessages.ageUnknownLabel,
-    };
-    final breedLabel = breed == null || breed.isEmpty
-        ? (pet.hasIncompleteProfile
-              ? _homeMessages.breedUnknownLabel
-              : _speciesName(pet.species))
-        : breed;
     return PetDemoProfile(
       petId: pet.petId,
       name: pet.name,
-      meta: '$breedLabel · $age',
+      // 品种段按目录里的规范名展示；与切换弹层共用同一份文案口径。
+      meta: homePetMetaLabel(pet, _homeMessages),
       image: image,
       networkImageUrl: pet.avatarUrl,
       companionDays: 0,
@@ -608,12 +593,6 @@ class _HomePageState extends ConsumerState<HomePage>
       sharedByDisplayName: pet.sharedByDisplayName,
     );
   }
-
-  String _speciesName(HomePetSpecies species) => switch (species) {
-    HomePetSpecies.dog => _homeMessages.dogLabel,
-    HomePetSpecies.cat => _homeMessages.catLabel,
-    HomePetSpecies.unknown => _homeMessages.petLabel,
-  };
 
   Future<T?> _showHomeSheet<T>(Widget child) {
     return showModalBottomSheet<T>(

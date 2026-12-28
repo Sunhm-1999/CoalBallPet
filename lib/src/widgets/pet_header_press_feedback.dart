@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/pet_tokens.dart';
 
-/// 顶栏控件的**按压反馈**（毛球小屋顶栏宠物切换区 / 顶栏「+」珊瑚胶囊、
+/// 顶栏控件的**按压反馈**（毛球小屋顶栏宠物切换入口 / 顶栏「+」珊瑚胶囊、
 /// 设备页顶栏「添加设备」）。
 ///
 /// 为什么单独一份（AGENTS §56/§58）：这套反馈原先只写在 `home_header.dart` 的
@@ -18,16 +18,12 @@ class PetHeaderPressFeedback extends StatefulWidget {
     required this.child,
     required this.onTap,
     required this.semanticLabel,
-    this.selected,
     super.key,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final String semanticLabel;
-
-  /// 读屏的选中态；`null` = 不是可选中控件（保持既有按钮语义不变）。
-  final bool? selected;
 
   @override
   State<PetHeaderPressFeedback> createState() => _PetHeaderPressFeedbackState();
@@ -45,7 +41,6 @@ class _PetHeaderPressFeedbackState extends State<PetHeaderPressFeedback> {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      selected: widget.selected,
       label: widget.semanticLabel,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

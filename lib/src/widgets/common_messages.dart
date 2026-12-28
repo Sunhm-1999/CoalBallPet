@@ -68,6 +68,12 @@ final class CommonMessageCatalog {
   /// 关闭按钮的读屏文案（弹层关闭、浮层收起多处共用）。
   String get closeSemantic => _t('关闭', 'Close');
 
+  /// 顶部宠物切换入口与弹层的标题。
+  String get switchPetTitle => _t('切换宠物', 'Switch pet');
+
+  /// 顶部宠物切换入口的读屏文案。
+  String get switchPetSemantic => _t('切换当前宠物', 'Switch current pet');
+
   // ---------------------------------------------------------------------------
   // 地图类共享组件（`map_locating_chip.dart`、`my_location_bubble_controller.dart`、
   // `map_navigation_picker.dart`、`route_endpoint_markers.dart`、`pet_location_pin.dart`）
