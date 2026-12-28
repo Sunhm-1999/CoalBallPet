@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../auth/auth_models.dart';
@@ -15,19 +13,17 @@ import '../home/home_repository.dart';
 import '../network/api_transport_types.dart';
 import '../pet_share/pet_share_repository.dart';
 import '../theme/pet_tokens.dart';
-import 'profile_membership_types.dart';
 import 'profile_messages.dart';
 
 enum ProfilePageSurface {
   main,
+  personalCenter,
+  notifications,
   addresses,
   addressEditor,
   security,
   password,
   deactivation,
-  membership,
-  ledger,
-  topup,
   orders,
   orderDetail,
   pets,
@@ -37,11 +33,10 @@ enum ProfilePageSurface {
   userAgreement,
   privacyPolicy,
 
-  /// 「我的」主页任务中心 / 邀请卡这几个**同级入口**的页内二级面。
+  /// 「我的」主页邀请卡这个**同级入口**的页内二级面。
   ///
   /// 它们原来各自 `petSlideRoute` 成整页路由（新页整块含背景盖上来）；改成页内
   /// surface 后，打开/返回统一走 `_ProfileSurfaceSwitcher` 的左右推入、页底不再各铺一层。
-  taskCenter,
   assets,
   invite,
 }
@@ -49,35 +44,22 @@ enum ProfilePageSurface {
 final class ProfilePageEntry {
   const ProfilePageEntry({
     this.homePets = const <HomePet>[],
-    this.openMembership = false,
     this.openOrders = false,
     this.openOrderNo,
     this.openPets = false,
     this.openPetDetail = false,
-    this.openTopup = false,
-    this.openLedger = false,
     this.openHelp = false,
   });
 
   final List<HomePet> homePets;
-  final bool openMembership;
   final bool openOrders;
 
   /// 外部入口直达订单详情时携带的商户订单号；为空表示不直达详情。
   final String? openOrderNo;
   final bool openPets;
   final bool openPetDetail;
-  final bool openTopup;
 
-  /// 直达「我的毛球」（毛球明细）二级表面。
-  ///
-  /// 用户口径 2026-11-23（逐字）：「毛球小屋右上角的我的毛球的点击路由要改一下，
-  /// 统一进入到我的毛球的页面，现在是到了铲屎官中心的页面」——首页顶栏那枚余额胶囊
-  /// 从「进铲屎官中心」改为「进我的毛球」，与「我的」页 / 福利中心那几处「我的毛球」
-  /// 入口落到同一个表面。
-  final bool openLedger;
-
-  /// 直达「帮助与反馈」（与 [openTopup] 同一套直达口径）。
+  /// 直达「帮助与反馈」（与 [openPets] 同一套直达口径）。
   ///
   /// 入口：云回看开通页常见问题（列表卡与二级问答页底部的「帮助与反馈」行）——
   /// 该页本来只存在于「我的」页的二级表面里，没有独立路由，故按既有直达开关打开。
@@ -89,13 +71,10 @@ final class ProfilePageEntry {
   /// 见 `profileInitialLegalDocumentProvider`）不参与判定——避免一次没被消费的
   /// 残留文档把「我的宠物」劫持成隐私协议页（2026-10-27 用户口径）。
   bool get hasExplicitEntry =>
-      openMembership ||
       openOrders ||
       (openOrderNo?.trim().isNotEmpty ?? false) ||
       openPets ||
       openPetDetail ||
-      openTopup ||
-      openLedger ||
       openHelp;
 }
 
@@ -105,11 +84,6 @@ final class ProfilePageState {
   const ProfilePageState({
     this.surface = ProfilePageSurface.main,
     this.surfaceHistory = const <ProfilePageSurface>[],
-    this.billingCycle = ProfileMembershipBillingCycle.month,
-    this.selectedPlan = 'free',
-    this.membershipPurchaseFlowActive = false,
-    this.pointBalance,
-    this.selectedTopupPoints = 500,
     this.nickname = '',
     this.maskedPhone = '',
     this.userProfile,
@@ -129,11 +103,6 @@ final class ProfilePageState {
 
   final ProfilePageSurface surface;
   final List<ProfilePageSurface> surfaceHistory;
-  final ProfileMembershipBillingCycle billingCycle;
-  final String selectedPlan;
-  final bool membershipPurchaseFlowActive;
-  final int? pointBalance;
-  final int selectedTopupPoints;
   final String nickname;
   final String maskedPhone;
   final UserProfile? userProfile;
@@ -170,11 +139,6 @@ final class ProfilePageState {
   ProfilePageState copyWith({
     ProfilePageSurface? surface,
     List<ProfilePageSurface>? surfaceHistory,
-    ProfileMembershipBillingCycle? billingCycle,
-    String? selectedPlan,
-    bool? membershipPurchaseFlowActive,
-    Object? pointBalance = _unset,
-    int? selectedTopupPoints,
     String? nickname,
     String? maskedPhone,
     Object? userProfile = _unset,
@@ -196,14 +160,6 @@ final class ProfilePageState {
       surfaceHistory: surfaceHistory == null
           ? this.surfaceHistory
           : List<ProfilePageSurface>.unmodifiable(surfaceHistory),
-      billingCycle: billingCycle ?? this.billingCycle,
-      selectedPlan: selectedPlan ?? this.selectedPlan,
-      membershipPurchaseFlowActive:
-          membershipPurchaseFlowActive ?? this.membershipPurchaseFlowActive,
-      pointBalance: pointBalance == _unset
-          ? this.pointBalance
-          : pointBalance as int?,
-      selectedTopupPoints: selectedTopupPoints ?? this.selectedTopupPoints,
       nickname: nickname ?? this.nickname,
       maskedPhone: maskedPhone ?? this.maskedPhone,
       userProfile: userProfile == _unset
@@ -277,14 +233,11 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
     // 上一次没被消费的 `privacyPolicy`，它抢在 `entry.openPets` 前面把首屏判成了隐私
     // 协议页。带参数打开本页是调用方**明确要求**去哪，不能被一次性状态劫持。
     final surface = switch (legalDocument) {
-      _ when entry.openMembership => ProfilePageSurface.membership,
       _ when (entry.openOrderNo?.trim().isNotEmpty ?? false) =>
         ProfilePageSurface.orderDetail,
       _ when entry.openOrders => ProfilePageSurface.orders,
       _ when entry.openPets => ProfilePageSurface.pets,
       _ when entry.openPetDetail => ProfilePageSurface.petDetail,
-      _ when entry.openTopup => ProfilePageSurface.topup,
-      _ when entry.openLedger => ProfilePageSurface.ledger,
       _ when entry.openHelp => ProfilePageSurface.help,
       ProfileLegalDocument.userAgreement => ProfilePageSurface.userAgreement,
       ProfileLegalDocument.privacyPolicy => ProfilePageSurface.privacyPolicy,
@@ -403,9 +356,11 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
 
   PetDemoProfile _toProfilePet(HomePet pet, ProfileMessageCatalog messages) {
     final breed = pet.breed?.trim();
-    final age = pet.ageYears == null
-        ? messages.ageUnknownLabel
-        : messages.ageYearsLabel(pet.ageYears!);
+    final age = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => messages.ageMonthsLabel(months),
+      (null, final years?) => messages.ageYearsLabel(years),
+      (null, null) => messages.ageUnknownLabel,
+    };
     final fallbackImage = pet.species == HomePetSpecies.cat
         ? PetAssets.petCat
         : PetAssets.petSamoyed;
@@ -442,7 +397,6 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
 
   void open(ProfilePageSurface surface) {
     if (state.surface == surface) return;
-    _trackSurfaceChange(from: state.surface, to: surface);
     state = state.copyWith(
       surface: surface,
       surfaceHistory: List<ProfilePageSurface>.unmodifiable([
@@ -458,7 +412,6 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
     final next = history.isEmpty
         ? ProfilePageSurface.main
         : history[history.length - 1];
-    _trackSurfaceChange(from: state.surface, to: next);
     state = state.copyWith(
       surface: next,
       surfaceHistory: history.isEmpty
@@ -471,56 +424,11 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
   }
 
   void resetToMain() {
-    _trackSurfaceChange(from: state.surface, to: ProfilePageSurface.main);
     state = state.copyWith(
       surface: ProfilePageSurface.main,
       surfaceHistory: const <ProfilePageSurface>[],
     );
   }
-
-  /// 「我的」页内二级面的页面曝光。
-  ///
-  /// 这些面不是路由（由 `_ProfileSurfaceSwitcher` 在同一个页面里推入），
-  /// 路由级曝光收不到；在打开 / 返回时成对上报，停留时长按面内真实可见时间计。
-  /// 主页 `me.center` 由路由 / Tab 级曝光负责，这里不重复。
-  void _trackSurfaceChange({
-    required ProfilePageSurface from,
-    required ProfilePageSurface to,
-  }) {
-    final String? fromPageId = _surfacePageId(from);
-    final String? toPageId = _surfacePageId(to);
-    if (fromPageId == toPageId) return;
-    if (fromPageId != null) {
-      ref.read(analyticsClientProvider).pageLeave(fromPageId, leave: 'back');
-    }
-    if (toPageId != null) {
-      ref.read(analyticsClientProvider).pageView(toPageId, entry: 'push');
-    }
-  }
-
-  /// 「我的」二级面 → pageId；没有单独登记的面返回 null。
-  String? _surfacePageId(ProfilePageSurface surface) => switch (surface) {
-    ProfilePageSurface.orders ||
-    ProfilePageSurface.orderDetail => AnalyticsPageId.orderList,
-    ProfilePageSurface.membership => AnalyticsPageId.orderMember,
-    ProfilePageSurface.pets => AnalyticsPageId.petArchive,
-    ProfilePageSurface.taskCenter => AnalyticsPageId.taskCenter,
-    ProfilePageSurface.invite => AnalyticsPageId.taskInvite,
-    ProfilePageSurface.main ||
-    ProfilePageSurface.addresses ||
-    ProfilePageSurface.addressEditor ||
-    ProfilePageSurface.security ||
-    ProfilePageSurface.password ||
-    ProfilePageSurface.deactivation ||
-    ProfilePageSurface.ledger ||
-    ProfilePageSurface.topup ||
-    ProfilePageSurface.petDetail ||
-    ProfilePageSurface.help ||
-    ProfilePageSurface.about ||
-    ProfilePageSurface.userAgreement ||
-    ProfilePageSurface.privacyPolicy ||
-    ProfilePageSurface.assets => null,
-  };
 
   void applyUserProfile(UserProfile profile) {
     state = state.copyWith(
@@ -528,26 +436,6 @@ final class ProfilePageControllerNotifier extends Notifier<ProfilePageState> {
       nickname: profile.displayName,
       maskedPhone: profile.maskedPhone,
     );
-  }
-
-  void setBillingCycle(ProfileMembershipBillingCycle cycle) {
-    state = state.copyWith(billingCycle: cycle);
-  }
-
-  void selectPlan(String planId) {
-    state = state.copyWith(selectedPlan: planId);
-  }
-
-  void setMembershipPurchaseFlowActive(bool active) {
-    state = state.copyWith(membershipPurchaseFlowActive: active);
-  }
-
-  void setPointBalance(int? balance) {
-    state = state.copyWith(pointBalance: balance);
-  }
-
-  void setSelectedTopupPoints(int points) {
-    state = state.copyWith(selectedTopupPoints: points);
   }
 
   void setDeactivationAccepted(bool accepted) {

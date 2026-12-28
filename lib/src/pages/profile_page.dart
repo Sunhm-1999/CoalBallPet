@@ -5,10 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
 import '../app/providers/pet_deletion_providers.dart';
@@ -19,7 +15,6 @@ import '../app/providers/profile_providers.dart';
 import '../auth/auth_models.dart';
 import '../auth/auth_repository.dart';
 import '../config/app_log.dart';
-import '../config/feature_flags.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_demo_data.dart';
 import '../data/pet_sex.dart';
@@ -29,40 +24,29 @@ import '../first_use/first_use_repository.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_messages.dart';
 import '../home/home_models.dart';
-import '../home/home_pet_interaction_reward.dart';
-import '../home/home_pet_like_notifier.dart';
 import '../home/home_repository.dart';
 import '../home/pet_age_stage.dart';
 import '../home/pet_idle_animations.dart';
 import '../orders/orders_messages.dart';
 import '../orders/orders_models.dart';
 import '../orders/orders_repository.dart';
-import '../payments/iap_models.dart';
-import '../payments/iap_products_notifier.dart';
 import '../payments/payment_models.dart';
 import '../payments/service_agreement_link.dart';
-import '../payments/service_payment_channels.dart';
 import '../payments/service_purchase_controller_notifier.dart';
 import '../pet_share/pet_share_messages.dart';
 import '../pet_share/pet_share_repository.dart';
 import '../profile/address_book_controller_notifier.dart';
-import '../profile/iap_reconcile_controller_notifier.dart';
-import '../profile/profile_data_controller_notifier.dart';
-import '../profile/profile_membership_controller_notifier.dart';
-import '../profile/profile_membership_purchase_controller_notifier.dart';
-import '../profile/profile_membership_types.dart';
+import '../profile/profile_center_notifier.dart';
 import '../profile/profile_messages.dart';
 import '../profile/profile_orders_controller_notifier.dart';
 import '../profile/profile_page_controller_notifier.dart';
-import '../profile/profile_transactions_controller_notifier.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
+import '../theme/profile_center_tokens.dart';
 import '../widgets/furball_confirm_dialog.dart';
 import '../widgets/home_sheets.dart';
-import '../widgets/home_archive_calendar_entries.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_solid_action_face.dart';
-import '../widgets/pet_app_background.dart';
 import '../widgets/pet_flat_button.dart';
 import '../widgets/pet_illustration_background.dart';
 import '../widgets/pet_bottom_nav.dart';
@@ -72,11 +56,8 @@ import '../widgets/pet_gender.dart';
 import '../widgets/pet_name_field.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/pet_weight_picker.dart';
-import '../widgets/prototype_dialog_close_button.dart';
 import '../widgets/tab_shell_bridge.dart';
 import '../widgets/profile_settings_widgets.dart';
-import '../widgets/profile_account_card.dart';
-import '../widgets/pet_bottom_sheet_surface.dart';
 import '../widgets/profile_shared_widgets.dart';
 import '../widgets/profile_utility_widgets.dart';
 import '../widgets/profile_weight_picker_widgets.dart';
@@ -91,6 +72,7 @@ import '../widgets/profile_dialogs_widgets.dart';
 import '../widgets/profile_legal_document_widgets.dart';
 import '../widgets/profile_pet_editor_widgets.dart';
 import '../widgets/profile_pet_entry_widgets.dart';
+import '../widgets/profile_user_header.dart';
 import '../widgets/profile_birth_picker_widgets.dart';
 import '../widgets/profile_about_widgets.dart';
 import '../widgets/profile_address_widgets.dart';
@@ -102,7 +84,8 @@ import 'main_tab_page.dart';
 import 'new_user_pet_creation_flow.dart';
 import 'pet_breed_picker_page.dart';
 import 'pet_share_page.dart';
-import 'profile_page_widgets.dart';
+import 'profile_center_content.dart';
+import 'profile_page_header_widgets.dart';
 import 'profile_pet_creation_flow.dart';
 
 import '../theme/pet_typography.dart';
@@ -125,14 +108,11 @@ class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({
     this.navEntryIndex = 0,
     this.homePets,
-    this.openMembership = false,
     this.openOrders = false,
     this.openOrderNo,
     this.openPets = false,
     this.openPetDetail = false,
     this.hidePetDetailWeight = false,
-    this.openTopup = false,
-    this.openLedger = false,
     this.openHelp = false,
     this.onPetCreated,
     this.onPetUpdated,
@@ -142,7 +122,6 @@ class ProfilePage extends ConsumerStatefulWidget {
 
   final int navEntryIndex;
   final List<HomePet>? homePets;
-  final bool openMembership;
   final bool openOrders;
 
   /// 外部入口直达订单详情时携带的商户订单号；为空表示不直达详情。
@@ -153,14 +132,6 @@ class ProfilePage extends ConsumerStatefulWidget {
   /// 从「宠物档案」打开编辑资料时，体重改为在档案的体重模块里记录；
   /// 这里隐藏原有的服务端资料体重行，避免出现两套体重的可写入口。
   final bool hidePetDetailWeight;
-  final bool openTopup;
-
-  /// 直达「我的毛球」（毛球明细）二级表面。
-  ///
-  /// 用户口径 2026-11-23（逐字）：「毛球小屋右上角的我的毛球的点击路由要改一下，
-  /// 统一进入到我的毛球的页面，现在是到了铲屎官中心的页面」——首页顶栏那枚余额胶囊
-  /// 不再落到铲屎官中心。
-  final bool openLedger;
 
   /// 直达「帮助与反馈」二级表面（云回看常见问题页的入口用它，见 `ProfilePageEntry`）。
   final bool openHelp;
@@ -188,27 +159,22 @@ typedef _ProfileSurface = ProfilePageSurface;
 /// 页面外壳订阅的 state 字段（性能批次 4）：页面与回归用例共用同一处口径，
 /// 避免「页面收窄了订阅、用例却按旧口径断言」的漂移。
 ///
-/// 只包含**外壳自身渲染**真正消费的字段：顶栏昵称/手机号、会员购买浮层的
-/// 存在性（`membershipPurchaseFlowActive`）、底部导航头像（`profilePets`）。
-/// 会员档位（`selectedPlan`）、计费周期（`billingCycle`）、充值档位
-/// （`selectedTopupPoints`）、表单编辑（`editingXxx`）等属于二级面/浮层内部的
-/// 局部状态，由 [_ProfileSurfaceStateScope] 订阅 —— 它们既不放这里、也不能
-/// 没人订阅，否则写入后没有任何 widget 重建（表现为「点白银/黄金铲屎官不切换」
-/// 这类点不动的 bug）。
+/// 只包含**外壳自身渲染**真正消费的字段：顶栏昵称/手机号、底部导航头像
+/// （`profilePets`）。表单编辑（`editingXxx`）等属于二级面/浮层内部的局部状态，由
+/// [_ProfileSurfaceStateScope] 订阅 —— 它们既不放这里、也不能没人订阅，否则
+/// 写入后没有任何 widget 重建。
 ///
 /// 若外壳将来要用到新字段，必须加进这里 —— 漏加**不会**编译报错（页面里的
 /// getter 走 `ref.read`，不看订阅口径），只会让外壳那块 UI 静默不更新；
 /// 口径用例 `test/profile/profile_page_rebuild_scope_test.dart` 是唯一守卫。
 ({
   ProfilePageSurface surface,
-  bool membershipPurchaseFlowActive,
   String nickname,
   String maskedPhone,
   List<PetDemoProfile> profilePets,
 })
 profileShellStateOf(ProfilePageState state) => (
   surface: state.surface,
-  membershipPurchaseFlowActive: state.membershipPurchaseFlowActive,
   nickname: state.nickname,
   maskedPhone: state.maskedPhone,
   profilePets: state.profilePets,
@@ -222,207 +188,6 @@ profileShellStateOf(ProfilePageState state) => (
   feedbackSubmitting: state.feedbackSubmitting,
 );
 
-/// 「我的」主页钱包订阅口径（性能批次 13 / NEW-3，字段级 select）。
-///
-/// 主页只显示余额与任务中心：钱包轮询（充值到账确认）返回的
-/// `OrdersWalletSummary` 是**新对象**，整对象 watch 时即便余额没变也会重建整块
-/// 主页；按 `(balance, taskCenter)` 取值后，等值写入不再通知主页。
-typedef ProfileMainWallet = ({int? balance, OrdersTaskCenter? taskCenter});
-
-ProfileMainWallet profileMainWalletOf(ProfileWalletData state) =>
-    (balance: state.walletSummary?.balance, taskCenter: state.taskCenter);
-
-/// 「我的」主页会员订阅口径（同上）：只取主页卡片展示所需的中心数据与档期。
-typedef ProfileMainMembership = ({
-  OrdersMembershipCenter? center,
-  OrdersMembershipSchedule? schedule,
-});
-
-ProfileMainMembership profileMainMembershipOf(ProfileMembershipData state) =>
-    (center: state.center, schedule: state.schedule);
-
-/// 主页订阅面（唯一定义处）：页面 `_ProfileDataScope(mainSurface: true)` 调用本
-/// 函数完成订阅，回归用例挂载探针 widget 调用同一函数（见
-/// `test/profile/profile_main_surface_scope_test.dart`）——改口径即改用例行为。
-///
-/// **刻意不含** `profileTransactionsStateProvider`（订单台账）与
-/// `profileMembershipPurchaseStateProvider`（会员购买流程）：主页不显示这两份
-/// 数据，而它们会被 3s 轮询（支付确认 / 充值到账 / 会员待确认）每拍新建 state，
-/// 原先会让主页在支付等待窗口内被反复整块重建。
-void watchProfileMainSurface(WidgetRef ref) {
-  ref.watch(profileDataStateProvider.select(profileMainWalletOf));
-  ref.watch(profileMembershipStateProvider.select(profileMainMembershipOf));
-}
-
-/// 「我的」二级面（非主页）的数据订阅分组。
-///
-/// 口径来自**逐 surface 的消费面核对**：对每个 `_xxxPage(...)` 方法体统计其对
-/// 四个会话级 provider 的全部读取（getter 与直接 `ref.read`），结论见
-/// [watchProfileDataSurface] 各分支注释。`ProfilePageSurface` 主 switch 会因
-/// 不穷尽而**编译失败**，新增 surface 时必须显式选择分组。
-enum ProfileDataSurface {
-  /// 「我的」主页：走 [watchProfileMainSurface]（余额/任务中心 + 会员中心/档期）。
-  main,
-
-  /// 收货地址 / 地址编辑 / 账号与安全 / 改密 / 注销 / 宠物列表 / 宠物详情 /
-  /// 帮助反馈 / 关于 / 用户协议 / 隐私协议：核对结论为**零消费**——这些方法体里
-  /// 没有任何对四个会话级 provider 的读取。
-  none,
-
-  /// 铲屎官中心（会员）：余额卡 + 会员中心/档期。
-  membership,
-
-  /// 会员购买浮层：会员中心/档期 + 会员购买流程。
-  membershipOverlay,
-
-  /// 明细台账：台账（含分页/日期/筛选/区间汇总） + 余额兜底。
-  ledger,
-
-  /// 充值：充值档位（含加载/失败）+ 余额。
-  topup,
-
-  /// 我的订单列表：只消费订单自己的状态。
-  orders,
-
-  /// 订单详情：**与改造前一致不订阅**（进入时由 `profilePageStateProvider` 变化
-  /// 重建，页面内的 `ref.read(profileOrdersStateProvider).selectedOrder` 只做取值）。
-  orderDetail,
-}
-
-/// 二级面订阅面（唯一定义处）：只订阅该 surface 真正消费的字段。
-///
-/// 主页走 [watchProfileMainSurface]；两者都有回归用例挂探针 widget 调用同一函数
-/// （改口径即改用例行为），见 `test/profile/profile_surface_scope_test.dart`。
-///
-/// 关键点：原先每个二级面都是「四个整对象 watch」，而其中三处 3s 轮询
-/// （支付确认 / 充值到账 / 会员待确认）每拍都会新建 state 对象
-/// （`ProfileWalletData` / `ProfileMembershipData` 均无值相等语义），
-/// 于是「宠物页」这类**完全不显示这些数据**的页面也会被反复整块重建。
-void watchProfileDataSurface(WidgetRef ref, ProfileDataSurface surface) {
-  switch (surface) {
-    case ProfileDataSurface.main:
-      watchProfileMainSurface(ref);
-    case ProfileDataSurface.none:
-      // 零消费：不订阅任何会话级 provider。
-      break;
-    case ProfileDataSurface.membership:
-      // `_membershipPage`：`_balance`（walletSummary.balance）、
-      // `_membershipState` / `_membershipCenter`（center + schedule）。
-      ref.watch(profileDataStateProvider.select((s) => s.walletSummary));
-      ref.watch(
-        profileMembershipStateProvider.select(
-          (s) => (center: s.center, schedule: s.schedule),
-        ),
-      );
-    case ProfileDataSurface.membershipOverlay:
-      // `_buildMembershipOverlay`：`_membershipOverlay` / `_pendingMembershipPurchase`
-      // / `_completedMembershipPurchase` / `_pendingPaymentPurchase` /
-      // `_membershipPurchaseSubmitting` / `_membershipPendingChecking` /
-      // `_membershipPendingTimedOut` + `_membershipCenter` / `_membershipState`。
-      ref.watch(
-        profileMembershipStateProvider.select(
-          (s) => (center: s.center, schedule: s.schedule),
-        ),
-      );
-      ref.watch(
-        profileMembershipPurchaseStateProvider.select(
-          (s) => (
-            overlay: s.overlay,
-            pendingPurchase: s.pendingPurchase,
-            completedPurchase: s.completedPurchase,
-            pendingPaymentPurchase: s.pendingPaymentPurchase,
-            submitting: s.submitting,
-            pendingChecking: s.pendingChecking,
-            pendingTimedOut: s.pendingTimedOut,
-          ),
-        ),
-      );
-    case ProfileDataSurface.ledger:
-      // `_ledgerPage`：`_walletTransactions` / `_ledgerLoading` / `_ledgerLoadingMore`
-      // / `_ledgerError` / `_ledgerHasMore` / `_ledgerFilter` +
-      // `ledgerYear`/`ledgerMonth`（月份标签与翻月）+ `periodSummary`（区间汇总）
-      // + `_balance` / `_purchasedPoints` / `_activityPoints`（均来自 walletSummary）。
-      ref.watch(profileDataStateProvider.select((s) => s.walletSummary));
-      ref.watch(
-        profileTransactionsStateProvider.select(
-          (s) => (
-            transactions: s.transactions,
-            hasMore: s.hasMore,
-            ledgerLoading: s.ledgerLoading,
-            ledgerLoadingMore: s.ledgerLoadingMore,
-            ledgerError: s.ledgerError,
-            filter: s.filter,
-            ledgerYear: s.ledgerYear,
-            ledgerMonth: s.ledgerMonth,
-            periodSummary: s.periodSummary,
-            periodLoading: s.periodLoading,
-            periodError: s.periodError,
-          ),
-        ),
-      );
-    case ProfileDataSurface.topup:
-      // `_topupPage`：`_pointPurchaseOptions` / `_topupLoading` / `_topupError`
-      // + `_balance`。
-      ref.watch(profileDataStateProvider.select((s) => s.walletSummary));
-      ref.watch(
-        profileTransactionsStateProvider.select(
-          (s) => (
-            pointPurchaseOptions: s.pointPurchaseOptions,
-            topupLoading: s.topupLoading,
-            topupError: s.topupError,
-          ),
-        ),
-      );
-    case ProfileDataSurface.orders:
-      ref.watch(profileOrdersStateProvider);
-      // 待支付订单的「去支付」续付门控依赖账号级渠道口径（会员中心快照里的
-      // `applePayEnabled`）：快照后到时按钮必须跟着刷新，否则白名单 iOS 账号会
-      // 在多出一段时间的钱包续付入口。
-      ref.watch(
-        profileMembershipStateProvider.select(
-          (s) => s.center?.applePayEnabled ?? false,
-        ),
-      );
-    case ProfileDataSurface.orderDetail:
-      // 与改造前一致：不订阅（见 [ProfileDataSurface.orderDetail]）。
-      break;
-  }
-}
-
-/// `ProfilePageSurface` → 订阅分组（穷尽 switch：新增 surface 会编译失败）。
-ProfileDataSurface profileDataSurfaceOf(ProfilePageSurface surface) {
-  return switch (surface) {
-    ProfilePageSurface.main => ProfileDataSurface.main,
-    ProfilePageSurface.membership => ProfileDataSurface.membership,
-    ProfilePageSurface.ledger => ProfileDataSurface.ledger,
-    ProfilePageSurface.topup => ProfileDataSurface.topup,
-    ProfilePageSurface.orders => ProfileDataSurface.orders,
-    ProfilePageSurface.orderDetail => ProfileDataSurface.orderDetail,
-    ProfilePageSurface.addresses ||
-    ProfilePageSurface.addressEditor ||
-    ProfilePageSurface.security ||
-    ProfilePageSurface.password ||
-    ProfilePageSurface.deactivation ||
-    ProfilePageSurface.pets ||
-    ProfilePageSurface.petDetail ||
-    ProfilePageSurface.help ||
-    ProfilePageSurface.about ||
-    ProfilePageSurface.userAgreement ||
-    ProfilePageSurface.privacyPolicy ||
-    // 任务中心 / 资产 / 邀请卡这几个同级入口页：数据由各页面自己的 provider 加载，
-    // 页面方法体里不读四个会话级 provider。
-    ProfilePageSurface.taskCenter ||
-    ProfilePageSurface.assets ||
-    ProfilePageSurface.invite => ProfileDataSurface.none,
-  };
-}
-
-typedef _BillingCycle = ProfileMembershipBillingCycle;
-typedef _MembershipPurchaseIntent = ProfileMembershipPurchaseIntent;
-typedef _MembershipOverlay = ProfileMembershipOverlay;
-typedef _MembershipPurchase = ProfileMembershipPurchase;
-typedef _MembershipEntitlement = ProfileMembershipEntitlement;
-
 class _ProfilePageState extends ConsumerState<ProfilePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final GlobalKey<PasswordResetCardState> _passwordResetKey = GlobalKey();
@@ -435,7 +200,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// 否则 surface 滑动动画期间按钮还压在新页面上（与帮助与反馈同一套处理）。
   final GlobalKey<_ScreenFooterOverlayState> _petDetailFooterKey = GlobalKey();
   final ScrollController _scrollController = ScrollController();
-  final ScrollController _memberPlansController = ScrollController();
   final TextEditingController _feedbackController = TextEditingController();
 
   /// 「联系方式」下方的窄输入框（用户留联系电话 / 邮箱，供客服回访）。
@@ -463,8 +227,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// （键盘弹起 / 主题变化 / 字体缩放等），无守卫时整套预取会反复重跑。
   bool _imagesPrecached = false;
 
-  /// 内嵌主 Tab 时已注册「切回我的」会员刷新监听的标记，防止重复注册。
-  bool _membershipTabListenerAttached = false;
+  /// 内嵌主 Tab 时已注册「切回我的」监听的标记，防止重复注册。
+  bool _profileTabListenerAttached = false;
 
   /// 头像签名 URL 续签：在飞合并（一屏多个头像同时失败只发一条请求）。
   Future<void>? _petAvatarRenewInFlight;
@@ -502,10 +266,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// 续签最小间隔：一屏多个头像可能同时失败，冷却避免刷请求；签名窗口是 2 小时，
   /// 5 分钟冷却不会让用户错过恢复窗口。
   static const _petAvatarRenewCooldown = Duration(minutes: 5);
-  // openMembership 直达铲屎官中心：会员档位就绪后把卡片定位到当前生效档位
-  // 一次（缓存/网络两条路径都覆盖），此后用户手动切换不再跟随。
-  bool _membershipEntryPlanSyncAttached = false;
-  bool _membershipEntryPlanSynced = false;
   late final ProfileLegalDocument? _initialLegalDocument;
   late final ProfilePageEntry _entry;
   AuthRepository? _accountRepository;
@@ -530,7 +290,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
 
   /// 首页宠物集合 → 本页宠物列表的订阅是否已挂上（见 [_attachHomePetsSync]）。
   bool _homePetsSyncAttached = false;
-  bool _profileDataLoadScheduled = false;
   final ScrollController _ordersScrollController = ScrollController();
 
   ProfilePageState get _pageState => ref.read(profilePageStateProvider(_entry));
@@ -560,16 +319,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
 
   List<_ProfileSurface> get _surfaceHistory => _pageState.surfaceHistory;
 
-  _BillingCycle get _billingCycle => _pageState.billingCycle;
-
-  String get _selectedPlan => _pageState.selectedPlan;
-
-  String get _visibleSelectedPlan => _selectedPlan;
-
-  bool get _membershipPurchaseFlowActive =>
-      _pageState.membershipPurchaseFlowActive;
-
-  // 「我的订单」续付、会员购买与毛球充值共用同一个服务法币购买编排器：
+  // 「我的订单」续付与法币服务购买共用同一个服务法币购买编排器：
   // 去支付防重入、会话号、回到前台才开始计时的 10 秒等待窗口、3 秒 × 20 次的
   // 待确认轮询全部归 `ServicePurchaseControllerNotifier` 所有，本页只读取其状态
   // 驱动 UI，不再各自维护一套计时器与标记。
@@ -599,8 +349,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     },
     refreshOrders: _loadOrders,
   );
-
-  int? get _pointBalance => _pageState.pointBalance;
 
   String get _nickname => _pageState.nickname;
 
@@ -688,82 +436,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     return _profilePets.isEmpty ? null : _profilePets.first;
   }
 
-  int? get _balance => _walletSummary?.balance ?? _pointBalance;
-
-  /// 摘要卡上的档位名 / 状态行是否可以按**服务端档位**渲染。
-  ///
-  /// 口径 = 「会员中心数据是否已回来」（`center != null`），**不是**「当前是不是
-  /// 免费档」：只有数据没回来时才是占位 `--`，避免首帧把尚未加载的档位显示成免费档
-  /// （会员卡刷新闪烁那条口径不变）。
-  ///
-  /// 2026-10-13 修复用户报「开通白银铲屎官后卡片上不显示档位名与有效期」：这里此前
-  /// 挂在「当前档位是免费档」上，于是任何**已开通**的账号（gold/platinum/diamond/black）
-  /// 恒为 false，卡上档位名与有效期一起退化成 `--`（徽章与进度轴仍按真实档位渲染，
-  /// 所以只有这两行文字缺失）。
-  bool get _membershipLoaded => _membershipCenter != null;
-
-  ProfileMembershipPurchaseFlowData? get _membershipPurchaseData =>
-      ref.read(profileMembershipPurchaseStateProvider);
-
-  _MembershipOverlay? get _membershipOverlay =>
-      _membershipPurchaseFlowActive ? _membershipPurchaseData?.overlay : null;
-
-  _MembershipPurchase? get _pendingMembershipPurchase =>
-      _membershipPurchaseFlowActive
-      ? _membershipPurchaseData?.pendingPurchase
-      : null;
-
-  _MembershipPurchase? get _completedMembershipPurchase =>
-      _membershipPurchaseFlowActive
-      ? _membershipPurchaseData?.completedPurchase
-      : null;
-
-  _MembershipPurchase? get _pendingPaymentPurchase =>
-      _membershipPurchaseFlowActive
-      ? _membershipPurchaseData?.pendingPaymentPurchase
-      : null;
-
-  bool get _membershipPurchaseSubmitting =>
-      _membershipPurchaseFlowActive &&
-      (_membershipPurchaseData?.submitting ?? false);
-
-  bool get _membershipPendingChecking =>
-      _membershipPurchaseFlowActive &&
-      (_membershipPurchaseData?.pendingChecking ?? false);
-
-  /// 待确认轮询是否已跑满上限：页面据此从「支付结果确认中」切到「未等到支付结果」。
-  bool get _membershipPendingTimedOut =>
-      _membershipPurchaseFlowActive &&
-      (_membershipPurchaseData?.pendingTimedOut ?? false);
-
-  ProfileMembershipData? get _profileMembershipData =>
-      ref.read(profileMembershipStateProvider);
-
-  OrdersMembershipCenter? get _membershipCenter =>
-      _profileMembershipData?.center;
-
-  _MembershipEntitlement? get _membershipState {
-    final data = _profileMembershipData;
-    final center = data?.center;
-    if (center == null) return null;
-    return _membershipEntitlementFrom(center, data?.schedule);
-  }
-
-  ProfileWalletData? get _profileData => ref.read(profileDataStateProvider);
-
-  OrdersWalletSummary? get _walletSummary => _profileData?.walletSummary;
-
   ProfileSnapshot? get _providerProfileSnapshot =>
       ref.read(profileSnapshotStateProvider);
 
   UserProfile? get _snapshotUserProfile =>
       _providerProfileSnapshot?.userProfile;
-
-  OrdersMembershipCenter? get _snapshotMembershipCenter =>
-      _providerProfileSnapshot?.membershipCenter;
-
-  OrdersMembershipSchedule? get _snapshotMembershipSchedule =>
-      _providerProfileSnapshot?.membershipSchedule;
 
   void _updateUserProfileSnapshot(UserProfile profile) {
     final notifier = _providerContainer?.read(
@@ -773,35 +450,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && notifier.isActive) {
           notifier.updateUserProfile(profile);
-        }
-      });
-    }
-  }
-
-  void _updateWalletSnapshot(OrdersWalletSummary summary) {
-    final notifier = _providerContainer?.read(
-      profileSnapshotStateProvider.notifier,
-    );
-    if (notifier != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && notifier.isActive) {
-          notifier.updateWalletSummary(summary);
-        }
-      });
-    }
-  }
-
-  void _updateMembershipSnapshot({
-    required OrdersMembershipCenter center,
-    OrdersMembershipSchedule? schedule,
-  }) {
-    final notifier = _providerContainer?.read(
-      profileSnapshotStateProvider.notifier,
-    );
-    if (notifier != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && notifier.isActive) {
-          notifier.updateMembership(center: center, schedule: schedule);
         }
       });
     }
@@ -818,13 +466,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     WidgetsBinding.instance.addObserver(this);
     _entry = ProfilePageEntry(
       homePets: _homePets,
-      openMembership: widget.openMembership,
       openOrders: widget.openOrders,
       openOrderNo: widget.openOrderNo,
       openPets: widget.openPets,
       openPetDetail: widget.openPetDetail,
-      openTopup: widget.openTopup,
-      openLedger: widget.openLedger,
       openHelp: widget.openHelp,
     );
     final pendingLegalDocument = ref.read(profileInitialLegalDocumentProvider);
@@ -894,16 +539,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   bool _pageRoutePopAllowed() {
     final state = ref.read(profilePageStateProvider(_entry));
     final isMain = state.surface == _ProfileSurface.main;
-    return _membershipOverlay == null && !_petBreedPickerOpen && isMain;
+    return !_petBreedPickerOpen && isMain;
   }
 
   void _handleEmbeddedBack() {
     if (_petBreedPickerOpen) {
       _closePetBreedPicker();
-      return;
-    }
-    if (_membershipOverlay != null) {
-      _closeMembershipOverlay();
       return;
     }
     if (_surface != _ProfileSurface.main) {
@@ -980,66 +621,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         unawaited(_loadOpenOrderDetail(openOrderNo));
       });
     }
-    // openMembership 直达（首页毛球数量/爱心档案升级等入口）：会员数据可能
-    // 尚未就绪（缓存 post-frame seed 或网络加载完成才写入 membershipState），
-    // 用监听 + 首帧兜底把选中档位定位到当前生效档位一次。
-    if (widget.openMembership && !_membershipEntryPlanSyncAttached) {
-      _membershipEntryPlanSyncAttached = true;
-      ref.listenManual<ProfileMembershipData>(profileMembershipStateProvider, (
-        previous,
-        next,
-      ) {
-        if (identical(previous, next)) return;
-        _syncEntryMembershipPlan();
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _syncEntryMembershipPlan();
-      });
-    }
-    if (widget.tabShellBridge != null && !_membershipTabListenerAttached) {
-      _membershipTabListenerAttached = true;
-      // 内嵌主 Tab 外壳：每次切回「我的」都静默刷新会员状态，运营后台直开、
-      // 其他设备购买等外部变更无需先进入铲屎官中心即可反映到会员卡片上
-      // （进入铲屎官中心本身也会强制刷新一次）。同一次切回顺带检查宠物头像
-      // 签名是否临近过期——头像过期后展示侧不会自行重试，只能换一份新签名。
+    if (widget.tabShellBridge != null && !_profileTabListenerAttached) {
+      _profileTabListenerAttached = true;
+      // 内嵌主 Tab 外壳：每次切回「我的」都检查宠物头像签名是否临近过期——
+      // 头像过期后展示侧不会自行重试，只能换一份新签名。
       ref.listenManual<int>(selectedTabProvider, (previous, next) {
         if (!mounted || next != MainTabIndex.profile) return;
-        unawaited(_ensureMembershipLoaded(refresh: true, showErrors: false));
         _renewPetAvatarsIfStale();
-      });
-    }
-    final cachedMembershipCenter = _snapshotMembershipCenter;
-    final hasCachedMembership =
-        _membershipState == null && cachedMembershipCenter != null;
-    if (_membershipState == null && cachedMembershipCenter != null) {
-      final container = _providerContainer;
-      final center = cachedMembershipCenter;
-      final schedule = _snapshotMembershipSchedule;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && container != null) {
-          container
-              .read(profileMembershipStateProvider.notifier)
-              .update(center: center, schedule: schedule);
-        }
-      });
-    }
-    if (_initialLegalDocument == null && !_profileDataLoadScheduled) {
-      _profileDataLoadScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(_loadProfileData());
-      });
-    }
-    if (_initialLegalDocument == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        // 独立路由每次进入「我的」都拉取最新会员状态（含后台直开等外部变更）；
-        // 内嵌主 Tab 首次进入同样拉取，之后由 Tab 激活与回前台监听兜底刷新。
-        unawaited(
-          _ensureMembershipLoaded(
-            refresh: widget.tabShellBridge == null || hasCachedMembership,
-          ),
-        );
       });
     }
     if (widget.openOrders || _surface == _ProfileSurface.orders) {
@@ -1104,8 +692,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     if (navPet != null) unawaited(_precacheNavAvatar(navPet));
     // 主 Tab 外壳内嵌时由外壳负责当前 Tab，避免与 PageView 竞争；
     // 独立路由且本页是「我的」整页（主表面）时，进入后才把主 Tab 选中态置为 3，
-    // 保持「我的 Tab 3」的原有行为。直接打开的二级功能根页（增购毛球/我的订单/
-    // 会员中心等）是盖在主 Tab 外壳上的整页路由，展示期间不得移动外壳的 Tab：
+    // 保持「我的 Tab 3」的原有行为。直接打开的二级功能根页（我的订单等）
+    // 是盖在主 Tab 外壳上的整页路由，展示期间不得移动外壳的 Tab：
     // 否则外壳在页面展示期间被切到「我的」，返回时靠 _restoreSourceTabBeforePop
     // 边 pop 边复位——切 Tab 动画与路由退出动画并发会让「我的」一闪而过，快速
     // 往返多次还可能因动画排队/覆盖使复位被跳过，最终停在「我的」。
@@ -1143,9 +731,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       },
     );
     if (!_profilePageVisible) return;
-    // 从后台回前台时会员状态可能已被外部变更（如运营在后台直接开通会员），
-    // 静默刷新会员中心与排期，会员卡片无需进入铲屎官中心即可更新。
-    unawaited(_ensureMembershipLoaded(refresh: true, showErrors: false));
     // 长时间后台最可能跨过头像签名有效期（2 小时）：回前台时顺带检查一次。
     _renewPetAvatarsIfStale();
   }
@@ -1154,17 +739,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   void dispose() {
     widget.tabShellBridge?.detach();
     // 会话号、回到前台的等待窗口与待确认轮询计时都由编排器持有，随本页销毁复位。
-    // 埋点：销毁时支付仍在进行中（用户离开本页）记一次 `abandoned{user_exit}`；
-    // 已收尾的尝试 submitting=false，不会误记。
-    _providerContainer
-        ?.read(servicePurchaseControllerProvider.notifier)
-        .abandonUserExit();
     _providerContainer
         ?.read(servicePurchaseControllerProvider.notifier)
         .reset();
-    _providerContainer
-        ?.read(profileMembershipPurchaseStateProvider.notifier)
-        .cancelPendingTimer();
     _ordersScrollController
       ..removeListener(_maybeLoadMoreOrders)
       ..dispose();
@@ -1172,103 +749,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         ?.read(profilePageActionStateProvider.notifier)
         .cancelAll();
     _scrollController.dispose();
-    _memberPlansController.dispose();
     _feedbackController.dispose();
     _contactController.dispose();
     _petDetailNameController.dispose();
     _feedbackFocusNode.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  Future<void> _loadProfileData() async {
-    final notifier = ref.read(profileDataStateProvider.notifier);
-    await Future.wait<void>([
-      _loadWalletSummary(notifier),
-      if (kShowTaskCenterEntry) _loadTaskCenter(notifier),
-    ]);
-  }
-
-  Future<void> _loadWalletSummary(
-    ProfileDataControllerNotifier notifier,
-  ) async {
-    final result = await notifier.loadWallet();
-    if (!mounted || result == null) return;
-    switch (result) {
-      case OrdersSucceeded<OrdersWalletSummary>(:final value):
-        _updateWalletSnapshot(value);
-        ref
-            .read(profileTransactionsStateProvider.notifier)
-            .updatePeriodSummary(value);
-      case OrdersFailed<OrdersWalletSummary>(:final failure):
-        // 会话失效不弹 toast（与主页同口径）：登录态问题由全局失效弹窗兜底；
-        // 从「我的」退出登录时底层外壳仍在收尾，这些刷新拿到的 401 更不该弹
-        // 「登录已失效」（toast 走根 Overlay，会挂到退出后的登录/注册主页上）。
-        if (failure.kind != OrdersFailureKind.cancelled &&
-            failure.kind != OrdersFailureKind.unauthenticated) {
-          _showToast(_ordersMessages.presentFailure(failure));
-        }
-    }
-  }
-
-  Future<void> _loadTaskCenter(ProfileDataControllerNotifier notifier) async {
-    final result = await notifier.loadTaskCenter();
-    if (!mounted || result == null) return;
-    switch (result) {
-      case OrdersSucceeded<OrdersTaskCenter>():
-        break;
-      case OrdersFailed<OrdersTaskCenter>(:final failure):
-        if (failure.kind != OrdersFailureKind.cancelled &&
-            failure.kind != OrdersFailureKind.unauthenticated) {
-          _showToast(_ordersMessages.presentFailure(failure));
-        }
-    }
-  }
-
-  Future<void> _ensureMembershipLoaded({
-    bool refresh = false,
-    bool showErrors = true,
-  }) async {
-    final notifier = ref.read(profileMembershipStateProvider.notifier);
-    final results = await notifier.load(refresh: refresh);
-    if (!mounted || results.$1 == null) return;
-    final centerResult = results.$1!;
-    final scheduleResult = results.$2;
-    switch (centerResult) {
-      case OrdersSucceeded<OrdersMembershipCenter>(value: final center):
-        // iOS 白名单账号的套餐价格以 StoreKit 展示价为准，预拉当前目录的全部商品
-        // （其他账号不展示内购入口，也就不必拉商品）。
-        if (isAppleExclusiveAccount(applePayEnabled: center.applePayEnabled)) {
-          final ids = center.plans
-              .map((plan) => plan.appleProductId)
-              .whereType<String>()
-              .toList(growable: false);
-          if (ids.isNotEmpty) {
-            await ref.read(iapProductsProvider.notifier).ensure(ids);
-          }
-        }
-        switch (scheduleResult) {
-          case OrdersSucceeded<OrdersMembershipSchedule>(value: final schedule):
-            _updateMembershipSnapshot(center: center, schedule: schedule);
-          case OrdersFailed<OrdersMembershipSchedule>(:final failure):
-            if (failure.kind != OrdersFailureKind.cancelled &&
-                failure.kind != OrdersFailureKind.unauthenticated &&
-                showErrors) {
-              _showToast(_ordersMessages.presentFailure(failure));
-            }
-            _updateMembershipSnapshot(center: center);
-          case null:
-            break;
-        }
-      case OrdersFailed<OrdersMembershipCenter>(:final failure):
-        if (failure.kind == OrdersFailureKind.cancelled ||
-            failure.kind == OrdersFailureKind.unauthenticated) {
-          return;
-        }
-        if (showErrors) {
-          _showToast(_ordersMessages.presentFailure(failure));
-        }
-    }
   }
 
   Future<void> _loadOrders({bool loadMore = false}) async {
@@ -1369,14 +855,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   /// 重复发起同一笔会得到 PAYMENT_IN_PROGRESS，因此同单并发仍必须拦截。
   Future<void> _payPendingOrder(OrdersUserOrder order) async {
     if (!order.isPendingPayment) return;
-    // 只有「iOS 白名单账号（Apple 模式）」才拦虚拟商品的钱包续付；护理预约属于
-    // 线下服务，仍允许微信/支付宝。Android 与其他平台、以及 iOS 非白名单账号
-    // 都能继续支付自己那笔微信/支付宝待支付订单。
-    if (!_membershipWalletAllowed &&
-        order.category != OrdersUserOrderCategory.care) {
-      _showToast(_messages.completeSubscriptionInAppStore);
-      return;
-    }
     if (_orderPaySubmitting) {
       final polling = _orderPayPollOrderNo;
       if (polling != null && polling != order.orderNo) {
@@ -1543,108 +1021,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   }
 
   void _stopOrderPaymentPolling() => _purchaseController.stopPolling();
-
-  /// 会员中心快照的账号级渠道口径：**只作用于 iOS**——Android 与其他平台固定
-  /// 微信 + 支付宝；iOS 且在服务端 `ApplePayPhones` 白名单内（`applePayEnabled`）
-  /// 的账号只走 App Store 订阅，名单外 iOS 账号与 Android 同口径。
-  ///
-  /// 档位是否已上架 App Store 由套餐卡按 `appleProductId` 判定；未上架时按
-  /// 「该套餐暂不支持 App Store 支付」拦截（见 `_openMembershipPackage`）。
-  bool get _membershipAppleExclusive => isAppleExclusiveAccount(
-    applePayEnabled:
-        _membershipCenter?.applePayEnabled ??
-        _snapshotMembershipCenter?.applePayEnabled ??
-        false,
-  );
-
-  /// 会员中心 / 我的订单续付是否展示微信与支付宝。
-  bool get _membershipWalletAllowed => !_membershipAppleExclusive;
-
-  OrdersMembershipPlan? _membershipPlanFor(String tierId, _BillingCycle cycle) {
-    final tier = switch (tierId) {
-      'gold' => OrdersMembershipTier.gold,
-      'platinum' => OrdersMembershipTier.platinum,
-      'diamond' => OrdersMembershipTier.diamond,
-      _ => OrdersMembershipTier.premium,
-    };
-    final period = _periodFromBillingCycle(cycle);
-    for (final plan
-        in _membershipCenter?.plans ?? const <OrdersMembershipPlan>[]) {
-      if (plan.tier == tier && plan.period == period) return plan;
-    }
-    return null;
-  }
-
-  /// 该档位**当前真正在售的周期**（月 → 季 → 年，取第一个有套餐的）。
-  ///
-  /// 为什么需要它：会员中心页没有周期切换（周期只在「选择套餐」页里选），页态默认停在
-  /// **月卡**。若某档位只上架了季卡 / 年卡，`_membershipPlanFor(tier, month)` 恒为
-  /// null，旧逻辑会在「立即开通」处直接弹「会员套餐暂不可用，请稍后重试」——用户既买不到
-  /// 这个档位、也进不去套餐页换周期（2026-11-23 用户反馈的正是这句）。
-  /// 现在先落到该档位真正有货的周期，再进套餐页；一档都买不到才算「不可用」。
-  _BillingCycle? _availableCycleFor(String tierId) {
-    for (final cycle in const <_BillingCycle>[
-      _BillingCycle.month,
-      _BillingCycle.quarter,
-      _BillingCycle.year,
-    ]) {
-      if (_membershipPlanFor(tierId, cycle) != null) return cycle;
-    }
-    return null;
-  }
-
-  _MembershipEntitlement? _membershipEntitlementFrom(
-    OrdersMembershipCenter center,
-    OrdersMembershipSchedule? schedule,
-  ) {
-    final current = center.current;
-    final tierId = _membershipTierId(current.plan.tier);
-    if (tierId == null) return null;
-    final cycle = _billingCycleFromPeriod(current.plan.period);
-    final effectiveAt = current.effectiveAt ?? DateTime.now();
-    final expiresAt = current.expiresAt ?? effectiveAt;
-    final queue = <_MembershipPurchase>[
-      for (final item
-          in schedule?.items ?? const <OrdersMembershipScheduleItem>[])
-        if (item.isScheduled && _membershipTierId(item.plan.tier) != null)
-          _MembershipPurchase(
-            planId: _membershipTierId(item.plan.tier)!,
-            cycle: _billingCycleFromPeriod(item.plan.period),
-            intent: _MembershipPurchaseIntent.next,
-            method: _paymentMethodLabel(item.paymentMethod),
-            orderedAt: item.paidAt ?? effectiveAt,
-            effectiveAt: item.effectiveAt ?? expiresAt,
-            expiryAt:
-                item.expiresAt ??
-                _addMembershipMonths(
-                  item.effectiveAt ?? expiresAt,
-                  _cycleMonths(_billingCycleFromPeriod(item.plan.period)),
-                ),
-            queuePosition: 0,
-            amountMinor: item.plan.priceMinor,
-            orderId: item.orderId,
-          ),
-    ];
-    return _MembershipEntitlement(
-      planId: tierId,
-      cycle: cycle,
-      startedAt: effectiveAt,
-      expiryAt: expiresAt,
-      latestPayment: _MembershipPurchase(
-        planId: tierId,
-        cycle: cycle,
-        intent: _MembershipPurchaseIntent.open,
-        method: _paymentMethodLabel(current.paymentMethod),
-        orderedAt: current.paidAt ?? effectiveAt,
-        effectiveAt: effectiveAt,
-        expiryAt: expiresAt,
-        queuePosition: 0,
-        amountMinor: current.plan.priceMinor,
-        orderId: current.orderId,
-      ),
-      queue: queue,
-    );
-  }
 
   Future<void> _loadProfilePets(HomeRepository repository) async {
     final result = await _pageActionController.loadProfilePets(repository);
@@ -1859,9 +1235,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
 
   PetDemoProfile _toProfilePet(HomePet pet) {
     final breed = pet.breed?.trim();
-    final age = pet.ageYears == null
-        ? _messages.ageUnknownLabel
-        : _messages.ageYearsLabel(pet.ageYears!);
+    final age = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => _messages.ageMonthsLabel(months),
+      (null, final years?) => _messages.ageYearsLabel(years),
+      (null, null) => _messages.ageUnknownLabel,
+    };
     final fallbackImage = pet.species == HomePetSpecies.cat
         ? PetAssets.petCat
         : PetAssets.petSamoyed;
@@ -2024,9 +1402,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 下发，服务端据此回填 `pet.species`；没点过则一个字也不发，不拿客户端的猜测去覆盖
     // 服务端数据。
     final identityEdited = _pageState.editingPetIdentityEdited;
-    // 埋点：只在昵称**真的改了**时上报改名结果（04-A §11 `pet_settings.rename_result`）。
-    final bool renamed = name != pet.name;
-    final Stopwatch renameWatch = Stopwatch()..start();
     final result = await _pageActionController.savePetDetail(
       pet: pet,
       name: name,
@@ -2037,23 +1412,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       repository: repository,
     );
     if (!mounted || result == null) return;
-    if (renamed) {
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.renameResult3,
-            etype: AnalyticsEtype.result,
-            pageId: AnalyticsPageId.meCenter,
-            flowId: AnalyticsFlowId.petSettings,
-            params: <String, Object?>{
-              'ok': result is HomeSucceeded<HomePet>,
-              if (result case HomeFailed<HomePet>(:final failure))
-                'code': failure.serverCode ?? AnalyticsClientCodes.unknown,
-              'nameLength': name.length,
-              'costMs': renameWatch.elapsedMilliseconds,
-            },
-          );
-    }
     switch (result) {
       case HomeSucceeded<HomePet>(:final value):
         _pageController.applyUpdatedPet(value, _toProfilePet(value));
@@ -2150,29 +1508,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 选中的就是服务端当前值：不必要发请求，直接保持展示。
     if (_editingPetWeightKg == selected) return;
     _petWeightSubmitting = true;
-    final Stopwatch weightWatch = Stopwatch()..start();
     final result = await repository.updatePetWeight(
       petId: pet.petId,
       weightKg: selected,
     );
     _petWeightSubmitting = false;
     if (!mounted) return;
-    // 埋点：体重记录写入（04-A §11 `pet_archive.weight_record_result`）。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.weightRecordResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.petArchive,
-          flowId: AnalyticsFlowId.petArchive,
-          params: <String, Object?>{
-            'ok': result is HomeSucceeded<HomePet>,
-            if (result case HomeFailed<HomePet>(:final failure))
-              'code': failure.serverCode ?? AnalyticsClientCodes.unknown,
-            'weightKg': selected,
-            'costMs': weightWatch.elapsedMilliseconds,
-          },
-        );
     switch (result) {
       case HomeSucceeded<HomePet>(:final value):
         // 以服务端回包为准（DECIMAL(4,1) 可能把客户端值归一到一位小数）；
@@ -2278,19 +1619,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 换页内 surface：上一层的 toast 不能盖到新 surface 上。
     hideFurballToast();
     update?.call();
-    if (surface == _ProfileSurface.membership) {
-      _pageController.selectPlan(_membershipState?.planId ?? 'free');
-    }
     _pageController.open(surface);
-    if (surface == _ProfileSurface.membership) {
-      unawaited(_loadProfileData());
-    }
-    if (surface == _ProfileSurface.membership) {
-      unawaited(_ensureMembershipLoaded(refresh: true));
-    }
     if (surface == _ProfileSurface.orders) {
       unawaited(_loadOrders());
     }
+  }
+
+  void _openPersonalCenter() => _open(_ProfileSurface.personalCenter);
+
+  void _openNotifications() {
+    final userId = _userProfile?.userId.trim() ?? '';
+    if (userId.isNotEmpty) {
+      ref.read(profileNotificationsProvider(userId).notifier).markRead();
+    }
+    _open(_ProfileSurface.notifications);
   }
 
   void _back() {
@@ -2326,13 +1668,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       return;
     }
     if (_surfaceHistory.isEmpty &&
-        (widget.openMembership ||
-            widget.openOrders ||
+        (widget.openOrders ||
             (widget.openOrderNo?.trim().isNotEmpty ?? false) ||
             widget.openPets ||
             widget.openPetDetail ||
-            widget.openTopup ||
-            widget.openLedger ||
             widget.openHelp ||
             _initialLegalDocument != null)) {
       _restoreSourceTabBeforePop();
@@ -2354,559 +1693,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 路由还盖在外壳上方时先切回来源 Tab：外壳的 PageView 动画在路由下方
     // 进行，路由退出后露出的已是来源 Tab 内容（毛球小屋），不再需要可见回切。
     ref.read(selectedTabProvider.notifier).select(widget.navEntryIndex);
-  }
-
-  void _selectMembershipPlan(String planId) {
-    // 用户手动切换后不再自动跟随当前档位。
-    _membershipEntryPlanSynced = true;
-    _pageController.selectPlan(planId);
-  }
-
-  /// openMembership 直达入口的档位定位：会员数据就绪（含 free）后把选中
-  /// 档位同步为当前生效档位一次，避免直达时停在默认「青铜」卡。
-  void _syncEntryMembershipPlan() {
-    if (!widget.openMembership || _membershipEntryPlanSynced) return;
-    final activePlanId = _membershipState?.planId;
-    if (activePlanId == null) return;
-    _membershipEntryPlanSynced = true;
-    _pageController.selectPlan(activePlanId);
-  }
-
-  _MembershipPurchaseIntent _membershipRelation(String planId) {
-    final active = _membershipState;
-    if (active == null) return _MembershipPurchaseIntent.open;
-    return _planRank(planId) > _planRank(active.planId)
-        ? _MembershipPurchaseIntent.upgrade
-        : _MembershipPurchaseIntent.next;
-  }
-
-  _MembershipPurchase _createMembershipPurchase(
-    String method, {
-    _BillingCycle? cycle,
-  }) {
-    // 允许调用方显式给周期：中心页的「立即开通」可能落在该档位真正在售的那一档
-    // （见 [_availableCycleFor]），此时页态里的 `_billingCycle` 还没重建完，
-    // 直接读状态会拿到旧周期。
-    final effectiveCycle = cycle ?? _billingCycle;
-    final active = _membershipState;
-    final intent = _membershipRelation(_selectedPlan);
-    final orderedAt = DateTime.now();
-    final queue = active?.queue ?? const <_MembershipPurchase>[];
-    final predecessor = intent == _MembershipPurchaseIntent.next
-        ? (queue.isNotEmpty ? queue.last : null)
-        : null;
-    final effectiveAt = intent == _MembershipPurchaseIntent.next
-        ? predecessor?.expiryAt ?? active!.expiryAt
-        : orderedAt;
-    final plan = _membershipPlanFor(_selectedPlan, effectiveCycle);
-    // iOS App Store：携带套餐 appleProductId 与 StoreKit 展示价（拉取完成前
-    // 为 null，确认页回退目录价），其余平台为空保持旧语义。
-    final appleProductId = method == 'apple' ? plan?.appleProductId : null;
-    final amountDisplayLabel = appleProductId == null
-        ? null
-        : _iosPlanDisplayPrice(appleProductId);
-    return _MembershipPurchase(
-      planId: _selectedPlan,
-      cycle: effectiveCycle,
-      intent: intent,
-      method: method,
-      orderedAt: orderedAt,
-      effectiveAt: effectiveAt,
-      expiryAt: _addMembershipMonths(effectiveAt, _cycleMonths(effectiveCycle)),
-      queuePosition: intent == _MembershipPurchaseIntent.next
-          ? queue.length + 1
-          : 0,
-      amountMinor: plan?.priceMinor ?? 0,
-      serverPlanId: plan?.planId,
-      appleProductId: appleProductId,
-      amountDisplayLabel: amountDisplayLabel,
-      predecessorName: intent == _MembershipPurchaseIntent.next
-          ? predecessor == null
-                ? _planName(active!.planId, _messages)
-                : _planName(predecessor.planId, _messages)
-          : null,
-    );
-  }
-
-  String? _iosPlanDisplayPrice(String productId) {
-    return ref.read(iapProductsProvider).productOf(productId)?.displayPrice;
-  }
-
-  /// 套餐页点支付渠道：协议已确认，这里**直接下单**。
-  ///
-  /// 2026-09-21 用户口径：不再弹「确认订单」浮层，点微信/支付宝就直接去调起支付。
-  /// 待支付购买先进 flow（overlay 仍是套餐页，用户看到的还是套餐页），随后走
-  /// 与原来「确认支付」按钮同一条 [_confirmMembershipPurchase]。
-  Future<void> _beginMembershipPurchase(String method) async {
-    if (!_membershipWalletAllowed && method != 'apple') {
-      _showToast(_messages.completeSubscriptionInAppStore);
-      return;
-    }
-    // 下单在飞时不允许再次点渠道：否则会把 pendingPurchase 换掉，
-    // 结果回调的 identical 校验会失效、用户拿不到支付结果。
-    if (_membershipPurchaseSubmitting) return;
-    final purchase = _createMembershipPurchase(method);
-    if (purchase.serverPlanId == null || purchase.amountMinor <= 0) {
-      _showToast(_messages.membershipUnavailableToast);
-      return;
-    }
-    if (method == 'apple' && (purchase.appleProductId ?? '').isEmpty) {
-      _showToast(_messages.planAppStoreUnsupportedToast);
-      return;
-    }
-    ref
-        .read(profileMembershipPurchaseStateProvider.notifier)
-        .beginDirect(purchase);
-    _pageController.setMembershipPurchaseFlowActive(true);
-    await _confirmMembershipPurchase();
-  }
-
-  void _openMembershipPackage() {
-    final planId = _visibleSelectedPlan;
-    if (planId == 'free') return;
-    // 周期落到该档位真正在售的那一档（默认月卡没上架时用季卡 / 年卡），
-    // 否则套餐页会带着一个没有价格的周期进去（见 [_availableCycleFor]）。
-    final cycle = _availableCycleFor(planId) ?? _billingCycle;
-    if (cycle != _billingCycle) _pageController.setBillingCycle(cycle);
-    _pageController.selectPlan(planId);
-    final purchase = _createMembershipPurchase('wechat', cycle: cycle);
-    if (purchase.serverPlanId == null || purchase.amountMinor <= 0) {
-      _showToast(_messages.membershipUnavailableToast);
-      return;
-    }
-    ref
-        .read(profileMembershipPurchaseStateProvider.notifier)
-        .beginPackage(purchase);
-    _pageController.setMembershipPurchaseFlowActive(true);
-  }
-
-  /// 会员中心页脚主按钮。
-  ///
-  /// 套餐目录（`OrdersMembershipCenter.plans`）缺失时**不能**把按钮做成
-  /// 禁用态：此前 `onTap` 依赖 `priceMinor`，目录未就绪/首次拉取失败时按钮
-  /// 灰掉且无任何反馈，用户看到的就是「点立即开通没反应、进不去开通页」。
-  /// 现在改为：先补拉一次目录，就绪即进入套餐选择页；确实拿不到套餐
-  /// （该档位未开售/网络仍失败）才给出明确提示。
-  Future<void> _handleMembershipPrimaryAction() async {
-    // 判定口径是「这个档位有没有在售套餐」，不再只看当前周期（默认月卡）：
-    // 某档位只上架季卡 / 年卡时，旧逻辑会在门口直接弹「会员套餐暂不可用」，
-    // 用户拿不到套餐页、也无法换周期（2026-11-23 用户反馈）。
-    var cycle = _availableCycleFor(_visibleSelectedPlan);
-    if (cycle == null) {
-      await _ensureMembershipLoaded(refresh: true, showErrors: false);
-      if (!mounted) return;
-      cycle = _availableCycleFor(_visibleSelectedPlan);
-    }
-    if (cycle == null) {
-      // 目录已经拉到了、但这一档确实一条套餐都没有：给出可执行的提示，
-      // 而不是让用户对着「稍后重试」反复点（目录都没拉到才走原来那句）。
-      _showToast(
-        _membershipCenter == null
-            ? _messages.membershipUnavailableToast
-            : _messages.membershipTierUnavailableToast,
-      );
-      return;
-    }
-    final plan = _membershipPlanFor(_visibleSelectedPlan, cycle);
-    // iOS 无对应 App Store 商品时禁用并提示；其他平台按原钱包链路进入。
-    if (_membershipAppleExclusive && (plan?.appleProductId ?? '').isEmpty) {
-      _showToast(_messages.planAppStoreUnsupportedToast);
-      return;
-    }
-    _openMembershipPackage();
-  }
-
-  /// 打开《煤球宠物会员协议》。
-  ///
-  /// 2026-11-23 用户口径（逐字）：「https://maoqiu.zhushiai.com/xieyi/membership-agreement.html
-  /// 部署好了，换为调用这个 h5」——不再 push App 内置的整页文本，改为在 App 内用 WebView
-  /// 打开线上 H5（与其它服务协议同一条链路：`openMembershipAgreementH5`）。
-  Future<void> _openMembershipTerms() {
-    return openMembershipAgreementH5(
-      context,
-      title: _messages.membershipTermsTitle,
-      language: _messages.language,
-    );
-  }
-
-  void _cancelMembershipPurchase() {
-    ref.read(profileMembershipPurchaseStateProvider.notifier).cancel();
-    _pageController.setMembershipPurchaseFlowActive(false);
-  }
-
-  Future<void> _confirmMembershipPurchase() async {
-    final purchase = _pendingMembershipPurchase;
-    if (purchase == null || _membershipPurchaseSubmitting) return;
-    // iOS App Store 内购：不走“建服务端法币订单 + 拉起支付”，直接
-    // StoreKit 购买 → verify → completed 流程。
-    if (purchase.method == 'apple') {
-      await _confirmAppleMembershipPurchase(purchase);
-      return;
-    }
-    final serverPlanId = purchase.serverPlanId;
-    if (serverPlanId == null || purchase.amountMinor <= 0) {
-      _showToast(_messages.membershipUnavailableToast);
-      return;
-    }
-    final notifier = ref.read(profileMembershipPurchaseStateProvider.notifier);
-    final result = await notifier.submit(purchase);
-    if (!mounted ||
-        result == null ||
-        !identical(_pendingMembershipPurchase, purchase)) {
-      return;
-    }
-    switch (result) {
-      case OrdersSucceeded<OrdersMembershipPurchaseResult>(:final value):
-        if (value.resultCode == OrdersMembershipPurchaseResultCode.pending) {
-          final pendingPurchase = _MembershipPurchase(
-            planId: purchase.planId,
-            cycle: purchase.cycle,
-            intent: purchase.intent,
-            method: purchase.method,
-            orderedAt: DateTime.now(),
-            effectiveAt: purchase.effectiveAt,
-            expiryAt: purchase.expiryAt,
-            queuePosition: purchase.queuePosition,
-            amountMinor: purchase.amountMinor,
-            predecessorName: purchase.predecessorName,
-            serverPlanId: purchase.serverPlanId,
-            orderId: value.orderId,
-            idempotencyKey: purchase.idempotencyKey,
-          );
-          final payment = value.payment;
-          // 回写带订单号的待支付购买：`_launchMembershipPayment` 的 identical 守卫
-          // 比的就是状态里这一份，不回写守卫恒为 false，渠道拉起后的收尾
-          // （释放防重入 / 清掉这次尝试的幂等键 / 进待确认轮询）会全部跳过，
-          // 用户取消支付后再点渠道就复用了那张已作废预支付单的幂等键。
-          notifier.markOrderCreated(pendingPurchase);
-          if (payment != null && payment.isLaunchable) {
-            unawaited(_launchMembershipPayment(pendingPurchase, payment));
-          } else {
-            notifier.startPendingCheck(
-              pendingPurchase,
-              resolver: _resolvedPendingPurchase,
-            );
-          }
-          return;
-        }
-        final completed = _purchaseFromServerResult(purchase, value);
-        if (completed == null) {
-          _showToast(
-            _ordersMessages.presentFailure(
-              const OrdersFailure(kind: OrdersFailureKind.contract),
-            ),
-          );
-          return;
-        }
-        switch (value.resultCode) {
-          case OrdersMembershipPurchaseResultCode.activated:
-          case OrdersMembershipPurchaseResultCode.scheduled:
-            notifier.complete(completed);
-            unawaited(_ensureMembershipLoaded(refresh: true));
-          case OrdersMembershipPurchaseResultCode.pending:
-            return;
-          case OrdersMembershipPurchaseResultCode.unknown:
-            _showToast(
-              _ordersMessages.presentFailure(
-                const OrdersFailure(kind: OrdersFailureKind.contract),
-              ),
-            );
-        }
-      case OrdersFailed<OrdersMembershipPurchaseResult>(:final failure):
-        if (failure.kind != OrdersFailureKind.cancelled) {
-          _showToast(_ordersMessages.presentFailure(failure));
-        }
-    }
-  }
-
-  void _finishMembershipPurchase() {
-    final notifier = ref.read(profileMembershipPurchaseStateProvider.notifier);
-    final (purchase, wasPending) = notifier.finish();
-    _pageController.setMembershipPurchaseFlowActive(false);
-    if (purchase == null) return;
-    if (wasPending) {
-      unawaited(_ensureMembershipLoaded(refresh: true));
-      return;
-    }
-    _showToast(
-      purchase.intent == _MembershipPurchaseIntent.next
-          ? _messages.membershipQueuedToast(
-              _planName(purchase.planId, _messages),
-            )
-          : _messages.membershipActivatedToast(
-              _planName(purchase.planId, _messages),
-            ),
-    );
-  }
-
-  /// 订单创建成功且后端返回可拉起支付参数时，走真实支付渠道；
-  /// 支付完成后按结果决定是否继续轮询订单状态。
-  ///
-  /// 渠道请求组装与网关调用已收敛到编排器；会员购买**不启用**回到前台的等待窗口
-  /// （沿用抽取前行为），结果状态由 `ProfileMembershipPurchaseControllerNotifier`
-  /// 承载，编排器只负责拉起并立即释放自己那侧的防重入。
-  Future<void> _launchMembershipPayment(
-    _MembershipPurchase purchase,
-    OrdersPaymentLaunch payment,
-  ) async {
-    final notifier = ref.read(profileMembershipPurchaseStateProvider.notifier);
-    final outcome = await _purchaseController.payWithChannel(
-      launch: payment,
-      orderId: purchase.orderId ?? '',
-      flow: ServicePurchaseFlow.membership,
-    );
-    if (!mounted || !identical(_pendingMembershipPurchase, purchase)) return;
-    switch (outcome.status) {
-      case ServicePurchaseLaunchStatus.gatewayMissing:
-        // 渠道不可用时沿用抽取前行为：不提示「不支持」，直接转待确认轮询，
-        // 由轮询兜底确认服务端是否已经收到支付结果。
-        _purchaseController.releaseFlow();
-        notifier.startPendingCheck(
-          purchase,
-          resolver: _resolvedPendingPurchase,
-        );
-      case ServicePurchaseLaunchStatus.stale:
-        // 该笔会员购买已被放弃或被新支付取代：直接退出，不做任何 UI 收尾。
-        return;
-      case ServicePurchaseLaunchStatus.abandoned:
-        // 会员购买未启用等待窗口，正常不会走到这里；防御性释放后交给待确认轮询。
-        _purchaseController.releaseFlow();
-        notifier.startPendingCheck(
-          purchase,
-          resolver: _resolvedPendingPurchase,
-        );
-      case ServicePurchaseLaunchStatus.completed:
-        final result = outcome.result!;
-        _purchaseController.releaseFlow();
-        if (result.shouldWaitForOrder) {
-          notifier.startPendingCheck(
-            purchase,
-            resolver: _resolvedPendingPurchase,
-          );
-          return;
-        }
-        notifier.endAttempt();
-        _showToast(
-          ServicePurchaseMessages.paymentResult(
-            result,
-            language: ref.read(paymentMessagesProvider).language,
-          ),
-        );
-    }
-  }
-
-  /// 支付渠道结果文案统一由 `ServicePurchaseMessages.paymentResult` 提供，
-  /// 本页不再保留转发包装（避免又多一份可漂移的实现）。
-
-  void _closeMembershipOverlay() {
-    // 埋点：会员购买浮层被用户关闭 / 返回时，若支付仍在进行中 ⇒
-    // `abandoned{reason: user_exit}`；已收尾（submitting=false）不会误记。
-    _purchaseController.abandonUserExit();
-    ref.read(profileMembershipPurchaseStateProvider.notifier).close();
-    _pageController.setMembershipPurchaseFlowActive(false);
-  }
-
-  _MembershipPurchase? _purchaseFromServerResult(
-    _MembershipPurchase requested,
-    OrdersMembershipPurchaseResult result,
-  ) {
-    final schedule = result.schedule;
-    final paidAt = result.paidAt;
-    if (schedule == null || paidAt == null) return null;
-    final planId = _membershipTierId(schedule.plan.tier);
-    if (planId == null) return null;
-    final cycle = _billingCycleFromPeriod(schedule.plan.period);
-    final effectiveAt = schedule.effectiveAt ?? paidAt;
-    final expiryAt =
-        schedule.expiresAt ??
-        _addMembershipMonths(effectiveAt, _cycleMonths(cycle));
-    final scheduled =
-        result.resultCode == OrdersMembershipPurchaseResultCode.scheduled;
-    return _MembershipPurchase(
-      planId: planId,
-      cycle: cycle,
-      intent: scheduled ? _MembershipPurchaseIntent.next : requested.intent,
-      method: requested.method,
-      orderedAt: paidAt,
-      effectiveAt: effectiveAt,
-      expiryAt: expiryAt,
-      queuePosition: scheduled
-          ? (_membershipCenter?.scheduledCount ?? 0) + 1
-          : 0,
-      amountMinor: requested.amountMinor,
-      predecessorName: requested.predecessorName,
-      serverPlanId: requested.serverPlanId,
-      orderId: result.orderId,
-    );
-  }
-
-  /// iOS App Store 会员购买：StoreKit 购买 → /orders/apple/verify →
-  /// activated/scheduled 按既有 completed/刷新流程收尾 → finish。
-  ///
-  /// 第一段（StoreKit 购买）与第三段（finish）都已收敛到编排器，本页只保留
-  /// 会员域特有的第二段（验签结果解释）与收尾。
-  Future<void> _confirmAppleMembershipPurchase(
-    _MembershipPurchase purchase,
-  ) async {
-    final notifier = ref.read(profileMembershipPurchaseStateProvider.notifier);
-    final outcome = await _purchaseController.purchaseApple(
-      productId: purchase.appleProductId,
-      flow: ServicePurchaseFlow.membership,
-      onSubmittingChanged: notifier.setSubmitting,
-    );
-    if (!mounted || !identical(_pendingMembershipPurchase, purchase)) return;
-    if (outcome.status == ServicePurchaseAppleStatus.unavailable) {
-      notifier.cancel();
-      _pageController.setMembershipPurchaseFlowActive(false);
-      // 文案由编排器按缺失原因给出唯一实现（商品未配置 / 网关缺失）。
-      _showToast(outcome.message);
-      return;
-    }
-    if (outcome.status == ServicePurchaseAppleStatus.notPurchased) {
-      // 提示已由编排器按 IAP 状态写入 notice；这里沿用既有语义保持弹层。
-      return;
-    }
-    final storeResult = outcome.result!;
-    // StoreKit 购买已完成；后续验签/结算属会员域，编排器这侧释放防重入。
-    _purchaseController.releaseFlow();
-    final jws = storeResult.signedTransaction;
-    final transactionId = storeResult.transactionId;
-    if (jws == null || jws.isEmpty) {
-      // 凭证缺失（未验证）：不 finish，保留交易交给补单协调器复核。
-      notifier.setSubmitting(false);
-      _showToast(
-        _ordersMessages.presentFailure(
-          const OrdersFailure(kind: OrdersFailureKind.appleTransactionInvalid),
-        ),
-      );
-      return;
-    }
-    final repository = ref.read(ordersRepositoryProvider);
-    if (repository == null) {
-      notifier.setSubmitting(false);
-      return;
-    }
-    final result = await repository.verifyAppleTransaction(
-      signedTransaction: jws,
-    );
-    if (!mounted || !identical(_pendingMembershipPurchase, purchase)) return;
-    switch (result) {
-      case OrdersSucceeded<OrdersAppleVerifyResult>(:final value):
-        switch (value.resultCode) {
-          case OrdersAppleVerifyResultCode.membershipActivated:
-          case OrdersAppleVerifyResultCode.membershipScheduled:
-            final completed = _applePurchaseFromVerify(purchase, value);
-            if (completed == null) {
-              notifier.setSubmitting(false);
-              _showToast(
-                _ordersMessages.presentFailure(
-                  const OrdersFailure(kind: OrdersFailureKind.contract),
-                ),
-              );
-              return;
-            }
-            notifier.complete(completed);
-            unawaited(_ensureMembershipLoaded(refresh: true));
-            unawaited(_finishIapTransaction(transactionId));
-          case OrdersAppleVerifyResultCode.pointsCredited:
-          case OrdersAppleVerifyResultCode.devicePackageActivated:
-          case OrdersAppleVerifyResultCode.unknown:
-            // 服务端未按会员商品结算：保留交易并提示，交给协调器复核。
-            notifier.cancel();
-            _pageController.setMembershipPurchaseFlowActive(false);
-            _showToast(
-              _ordersMessages.presentFailure(
-                const OrdersFailure(kind: OrdersFailureKind.contract),
-              ),
-            );
-        }
-      case OrdersFailed<OrdersAppleVerifyResult>(:final failure):
-        // 400/404/412 结算无望（凭证无效/商品不可用/折扣档位不匹配），
-        // finish 丢弃；5xx/网络等保留交易稍后重试。
-        if (failure.kind == OrdersFailureKind.appleTransactionInvalid ||
-            failure.kind == OrdersFailureKind.notFound ||
-            failure.kind == OrdersFailureKind.appleProductLevelMismatch) {
-          unawaited(_finishIapTransaction(transactionId));
-        }
-        notifier.cancel();
-        _pageController.setMembershipPurchaseFlowActive(false);
-        if (failure.kind != OrdersFailureKind.cancelled) {
-          _showToast(_ordersMessages.presentFailure(failure));
-        }
-    }
-  }
-
-  /// 由 App Store 校验结果构造会员已开通/排期快照（与
-  /// [_purchaseFromServerResult] 同构，数据源为 OrdersAppleVerifyResult）。
-  _MembershipPurchase? _applePurchaseFromVerify(
-    _MembershipPurchase requested,
-    OrdersAppleVerifyResult result,
-  ) {
-    final schedule = result.schedule;
-    final scheduled =
-        result.resultCode == OrdersAppleVerifyResultCode.membershipScheduled;
-    final effectiveAt = schedule?.effectiveAt ?? requested.effectiveAt;
-    final paidAt = result.paidAt ?? DateTime.now();
-    return _MembershipPurchase(
-      planId: requested.planId,
-      cycle: requested.cycle,
-      intent: scheduled ? _MembershipPurchaseIntent.next : requested.intent,
-      method: requested.method,
-      orderedAt: paidAt,
-      effectiveAt: effectiveAt,
-      expiryAt: schedule?.expiresAt ?? requested.expiryAt,
-      queuePosition: scheduled
-          ? (_membershipCenter?.scheduledCount ?? 0) + 1
-          : 0,
-      amountMinor: requested.amountMinor,
-      amountDisplayLabel: requested.amountDisplayLabel,
-      predecessorName: requested.predecessorName,
-      serverPlanId: requested.serverPlanId,
-      orderId: result.orderId,
-      appleProductId: requested.appleProductId,
-    );
-  }
-
-  /// 「恢复购买」：currentEntitlements + 未结算交易上送校验（幂等），
-  /// 完成后强制刷新会员中心。iOS 白名单账号（Apple 模式）展示该入口。
-  Future<void> _restoreMembershipPurchases() async {
-    if (!_membershipAppleExclusive || _membershipPurchaseSubmitting) return;
-    final reconciler = ref.read(iapReconcileStateProvider.notifier);
-    if (!reconciler.isIos) return;
-    _showToast(_messages.restoringPurchasesToast);
-    await reconciler.restorePurchases();
-    if (!mounted) return;
-    _showToast(_messages.restorePurchasesDoneToast);
-  }
-
-  Future<void> _checkMembershipPendingResult() async {
-    final notifier = ref.read(profileMembershipPurchaseStateProvider.notifier);
-    // 超时后点「刷新结果」要重开一轮轮询：只打一次接口的话，回调还在路上时用户
-    // 会看到页面毫无变化；重置尝试次数后至少再争取一个完整窗口。
-    if (ref.read(profileMembershipPurchaseStateProvider).pendingTimedOut) {
-      notifier.restartPendingCheck();
-    }
-    await notifier.checkPendingNow();
-  }
-
-  _MembershipPurchase? _resolvedPendingPurchase(_MembershipPurchase purchase) {
-    final state = _membershipState;
-    final orderId = purchase.orderId;
-    if (state == null || orderId == null) return null;
-    if (state.latestPayment.orderId == orderId) return state.latestPayment;
-    for (final queued in state.queue) {
-      if (queued.orderId == orderId) {
-        return queued;
-      }
-    }
-    return null;
-  }
-
-  void _startRecommendedUpgrade(String planId, _BillingCycle cycle) {
-    _pageController
-      ..selectPlan(planId)
-      ..setBillingCycle(cycle);
-    _openMembershipPackage();
   }
 
   Future<void> _onNavSelected(int index) async {
@@ -3004,16 +1790,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     final firstUseRepository = ref.read(firstUseRepositoryProvider);
     final firstUseMessages = ref.read(firstUseMessagesProvider);
     if (firstUseRepository != null) {
-      // 埋点：进创建宠物流程（04-A §10 `pet_create.start`，entry=profile）。
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.start,
-            etype: AnalyticsEtype.click,
-            pageId: AnalyticsPageId.meCenter,
-            flowId: AnalyticsFlowId.petCreate,
-            params: const <String, Object?>{'entry': 'profile'},
-          );
       final pet = await Navigator.of(context).push<FirstUsePet>(
         // 2026-11-20 用户口径：「跟添加分享宠物一样，从右往左的滑动进入」——
         // 这里原比分享宠物多传 `opaque: false` + 透明 barrier，改成与分享宠物
@@ -3115,9 +1891,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // 扫描分享宠物：整页跳转（2026-09-21 起由弹窗改为全屏页）。
     final pet = await Navigator.of(context).push<FirstUsePet>(
       petSlideRoute<FirstUsePet>(
-        // 入口页被 ProfileTextScaleScope 包了一层，组件类型无法反推 pageId，
-        // 这里显式指定（SharedPetScanPage 在页面注册表里归到 pet.create）。
-        pageId: AnalyticsPageId.petCreate,
         pageBuilder: (_) =>
             const ProfileTextScaleScope(child: SharedPetScanPage()),
       ),
@@ -3129,101 +1902,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       await _loadProfilePets(petRepository);
     }
   }
-
-  Future<void> _showBenefitInfo(String benefit) async {
-    final messages = _messages;
-    final (title, copy) = switch (benefit) {
-      'yarn' => (
-        messages.benefitDetailYarnTitle,
-        messages.benefitDetailYarnCopy,
-      ),
-      'cloud' => (
-        messages.benefitDetailCloudTitle,
-        messages.benefitDetailCloudCopy,
-      ),
-      'ai' => (messages.benefitDetailAiTitle, messages.benefitDetailAiCopy),
-      'discount' => (
-        messages.benefitDetailMallTitle,
-        messages.benefitDetailMallCopy,
-      ),
-      _ => (
-        messages.benefitDetailDefaultTitle,
-        messages.benefitDetailDefaultCopy,
-      ),
-    };
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => ProfileTextScaleScope(
-        child: PetBottomSheetSurface(
-          key: const ValueKey('profile-benefit-info'),
-          // 同上：底部安全区由弹层自己让（`useSafeArea` 不兜底部）。
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            24 + MediaQuery.paddingOf(sheetContext).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: PetTextSize.pageTitle,
-                        fontWeight: PetTextWeight.heavy,
-                      ),
-                    ),
-                  ),
-                  PrototypeDialogCloseButton(
-                    key: const ValueKey('profile-benefit-info-close'),
-                    onPressed: () => Navigator.pop(sheetContext),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                copy,
-                style: const TextStyle(
-                  color: Color(0xFF756963),
-                  fontSize: PetTextSize.caption,
-                  height: PetTextHeight.body,
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                // 材质换成全 App 唯一的珊瑚玻璃胶囊（[PetPrimaryActionButton]，
-                // 用户口径 2026-10-15）：这处 M3 `FilledButton` 没写 style，底色
-                // 就是主题默认的 `colorScheme.primary = PetColors.coral`，同属本次
-                // 范围。几何沿用原值（盒高 48 = `PetSizes.controlMedium`、字号
-                // `PetType.mainButton`），圆角并入规范的 [PetRadius.control]；
-                // M3 按钮没有按压缩放，故 `feedback: none`。
-                child: PetPrimaryActionButton(
-                  label: messages.gotItLabel,
-                  onTap: () => Navigator.pop(sheetContext),
-                  height: 48,
-                  fontSize: PetTextSize.button,
-                  feedback: PetPressFeedback.none,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 终结（finish）一笔 StoreKit 交易；时机严格由 Dart 在服务端结算后控制。
-  /// 交易终结实现已收敛到编排器（[ServicePurchaseControllerNotifier.finishApple]）。
-  Future<void> _finishIapTransaction(String? transactionId) =>
-      _purchaseController.finishApple(transactionId);
 
   Future<void> _confirmLogout() async {
     // 用户口径 2026-10-26：「点击退出登录的弹窗使用这个，注意里面的文案和按钮要针对
@@ -3271,6 +1949,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     // `/auth` 路由会重置会话，注销成功后这些值就拿不到了：请求前先捕获当前账号
     // 手机号与宠物列表，供成功后的本地全量清理使用。
     final accountPhone = deactivate ? ref.read(accountPhoneProvider) : null;
+    final deactivatedUserId = deactivate
+        ? ref.read(resolvedUserProfileProvider)?.userId
+        : null;
     var deactivatedAccountId = deactivate
         ? ref.read(careArchiveAccountIdProvider).value
         : null;
@@ -3296,6 +1977,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           ? () => _purgeDeactivatedAccountLocally(
               accountPhone: accountPhone,
               accountId: deactivatedAccountId,
+              userId: deactivatedUserId,
               pets: deactivatedPets,
             )
           : null,
@@ -3345,11 +2027,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   Future<void> _purgeDeactivatedAccountLocally({
     required String? accountPhone,
     required String? accountId,
+    required String? userId,
     required List<HomePet> pets,
   }) async {
     final purge = _runDeactivatedAccountPurge(
       accountPhone: accountPhone,
       accountId: accountId,
+      userId: userId,
       pets: pets,
     );
     try {
@@ -3376,6 +2060,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   Future<void> _runDeactivatedAccountPurge({
     required String? accountPhone,
     required String? accountId,
+    required String? userId,
     required List<HomePet> pets,
   }) async {
     // 1. 内存态：别让旧账号的宠物选择 / 预取结果被下一个账号复用。
@@ -3384,13 +2069,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     ref.read(homeInitialPetProvider.notifier).take();
     ref.read(homePreloadedPetProvider.notifier).take();
     ref.read(homePreloadedPetsProvider.notifier).take();
-    // prefs 清了，内存态也要一起失效，否则界面还会按旧宠物显示统计 / 红点。
-    ref.invalidate(homePetLikeStatsProvider);
-    ref.invalidate(homePetInteractionRewardProvider);
 
     // 2. 宠物与照护本地数据互不依赖，并行尽力执行；任一条失败只记日志。
     final cleaner = ref.read(petLocalCacheCleanerProvider);
     final careArchiveNotifier = ref.read(careArchiveProvider.notifier);
+    final profileCenterNotifier = userId == null
+        ? null
+        : ref.read(userProfileCenterProvider(userId).notifier);
+    final notificationsNotifier = userId == null
+        ? null
+        : ref.read(profileNotificationsProvider(userId).notifier);
 
     final purgePets = cleaner
         .purgeAllForAccount(
@@ -3410,7 +2098,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           ) {
             appLog('Account local purge care archive failed: $error');
           });
-    await Future.wait<void>(<Future<void>>[purgePets, purgeCareArchive]);
+    final purgeProfileCenter =
+        profileCenterNotifier?.clear().catchError((Object error) {
+          appLog('Account local purge profile center failed: $error');
+        }) ??
+        Future<void>.value();
+    final purgeNotifications =
+        notificationsNotifier?.clear().catchError((Object error) {
+          appLog('Account local purge notifications failed: $error');
+        }) ??
+        Future<void>.value();
+    await Future.wait<void>(<Future<void>>[
+      purgePets,
+      purgeCareArchive,
+      purgeProfileCenter,
+      purgeNotifications,
+    ]);
   }
 
   /// 二次确认弹窗（注销账号 / 删除地址共用）。
@@ -3463,7 +2166,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         ? ref.watch(selectedTabProvider)
         : 0;
     // 页面外壳只消费 `surface` 与两个提交标志：改成记录 select（Dart 记录是
-    // 结构相等），会员套餐选择/充值档位/表单编辑/返回栈等 state 写入不再重建
+    // 结构相等），表单编辑/返回栈等 state 写入不再重建
     // 4000+ 行的页面外壳；`ProfilePageState` 其余 18 个字段变化只影响对应子树。
     // 注：记录字段名与原 state 字段名一致，页面内既有 `pageState.xxx` 用法保持不变；
     // 若将来页面外壳需要更多字段，漏加会在编译期直接报错（不会静默不更新）。
@@ -3473,12 +2176,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     final pageAction = ref.watch(
       profilePageActionStateProvider.select(profileShellActionOf),
     );
-    // §4 P1-2 第一步：profileData / profileMembership / profileTransactions /
-    // profileMembershipPurchase 四个会话级状态不再在页面顶层整对象 watch——
-    // 它们的订阅下沉到显示数据的子树（_ProfileDataScope：surface 与会员浮层），
-    // 数据小字段变化只重建对应子树，页面外壳（背景/导航/返回栈）不再整页重建。
     final isMain = pageState.surface == _ProfileSurface.main;
-    final hasMembershipOverlay = _membershipOverlay != null;
     // 品种选择器是详情页内部的一层，且只在详情面挂着时有效。
     final hasBreedPickerOverlay =
         _petBreedPickerOpen && pageState.surface == _ProfileSurface.petDetail;
@@ -3551,21 +2249,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                           ),
                         ),
                       ),
-                      if (hasMembershipOverlay)
-                        Positioned.fill(
-                          child: _ProfileSurfaceStateScope(
-                            entry: _entry,
-                            builder: (context) => _ProfileDataScope(
-                              // 会员购买浮层：会员中心/档期 + 购买流程 + StoreKit 价格。
-                              dataSurface: ProfileDataSurface.membershipOverlay,
-                              watchIap: true,
-                              builder: (context) => _buildMembershipOverlay(
-                                safeTop: safeTop,
-                                safeBottom: safeBottom,
-                              ),
-                            ),
-                          ),
-                        ),
                       if (widget.tabShellBridge == null)
                         Positioned(
                           left: 0,
@@ -3609,18 +2292,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       ),
     );
     if (widget.tabShellBridge != null) return page;
-    // 独立路由时：非主表面（含直接打开的增购毛球/我的订单/会员等根页面）不允许
+    // 独立路由时：非主表面（含直接打开的我的订单等根页面）不允许
     // 系统返回直接 pop——它与页内返回键必须同一语义，先走 [_back]：整页根页面在
     // pop 前经 _restoreSourceTabBeforePop 把主 Tab 外壳复位到来源 Tab，否则外壳
-    // 停在独立页入场时置的「我的」Tab，返回露出的将是错误的 Tab 内容（如从福利
-    // 中心进入增购毛球后系统返回应回到福利中心而非毛球小屋/我的）。
+    // 停在独立页入场时置的「我的」Tab，返回露出的将是错误的 Tab 内容。
     return PopScope(
-      canPop: !hasMembershipOverlay && !hasBreedPickerOverlay && isMain,
+      canPop: !hasBreedPickerOverlay && isMain,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (hasMembershipOverlay) {
-          _closeMembershipOverlay();
-        } else if (hasBreedPickerOverlay) {
+        if (hasBreedPickerOverlay) {
           // 系统返回先关页内的品种选择器，再轮到「上一层表面 / 退出整页」——
           // 与页内返回键逐层收口同一语义（AGENTS §35）。
           _closePetBreedPicker();
@@ -3659,7 +2339,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         Positioned(
           left: 0,
           right: 0,
-          top: safeTop + 76,
+          top: safeTop + ProfileHeaderStyle.contentTopOffset,
           bottom: 0,
           child: CustomScrollView(
             key: const PageStorageKey('profile-scroll'),
@@ -3673,12 +2353,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             clipBehavior: Clip.hardEdge,
             slivers: [
               SliverPadding(
-                // 列表顶距 **9**：统一页头高 76，设置（/ 收货地址）按钮 40 在行内垂直
-                // 居中 ⇒ 按钮下边缘距顶栏下沿 18dp；列表再补 9，首卡（账户摘要卡）与
-                // 按钮下边缘仍是用户口径 2026-10-14 的 27dp，与毛球小屋首卡同档。
+                // 顶部只保留右侧消息铃铛；用户入口直接贴到铃铛下方，列表不再从
+                // 整个 76dp 页头高度之后才开始，避免删掉标题后上方留出空白。
                 padding: EdgeInsets.fromLTRB(
                   20,
-                  9,
+                  0,
                   20,
                   PetSizes.bottomNavigationFloatingExtent +
                       PetSizes.dockedBottomNavigationClearance +
@@ -3688,20 +2367,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                   // 每个模块的尾随间距贴在模块自己底部：原来独立的 `SizedBox`
                   // 换成同值的尾随 `Padding`，版式数值一字未改。
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: ProfileAccountSummaryCard(
-                        balance: _balance,
-                        membership: _membershipState,
-                        membershipLoaded: _membershipLoaded,
-                        messages: _messages,
-                        onTap: () => _open(_ProfileSurface.membership),
-                      ),
-                    ),
                     // 2026-11-19 用户口径（逐字）：「注意我的页面的每个大卡片之间的间距大小
                     // 都一样」——整列大卡片的尾随间距统一到 **14dp**（原先混着 14 / 22 / 20：
                     // 宠物卡后是 22、邀请卡后 22、订单宫格后 20，读起来一段松一段紧）。
-                    // 14 是列表里原本就最常见的一档，也与首卡到「我的毛球」卡一致。
+                    // 14 是列表里最常见的一档，也与首卡到下一张卡的间距一致。
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: ProfileUserHeader(
+                        userId: _userProfile?.userId ?? '',
+                        nickname: _nickname,
+                        avatarUrl: _userProfile?.avatarUrl ?? '',
+                        messages: _messages,
+                        onTap: _openPersonalCenter,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: PetEntry(
@@ -3711,24 +2390,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                             ? _showPetEntryChoice
                             : () => _open(_ProfileSurface.pets),
                         renewal: _petAvatarRenewal,
-                      ),
-                    ),
-                    // 宠物档案 / 照护日历：与毛球小屋同一组同级入口卡；
-                    // 两个入口点提供同一对同尺寸卡片，不改四个底部主 Tab。
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 14),
-                      child: HomeArchiveCalendarEntries(),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: ProfileAccountCard(
-                        messages: _messages,
-                        nickname: _nickname,
-                        onEditNickname: _editNickname,
-                        onSecurity: () => _open(_ProfileSurface.security),
-                        onDeactivation: () =>
-                            _open(_ProfileSurface.deactivation),
-                        onLogout: _confirmLogout,
                       ),
                     ),
                     ProfileServicesCard(
@@ -3759,9 +2420,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           right: 0,
           top: safeTop,
           child: ProfileHeaderBar(
-            nickname: _nickname,
+            userId: _userProfile?.userId ?? '',
             messages: _messages,
-            onAddress: () => _open(_ProfileSurface.addresses),
+            onNotifications: _openNotifications,
           ),
         ),
       ],
@@ -3785,25 +2446,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       child: _ProfileSurfaceStateScope(
         entry: _entry,
         builder: (context) => surface == _ProfileSurface.main
-            ? _ProfileDataScope(
-                // 主页只消费余额/任务中心与会员中心/档期：字段级 select，
-                // 且不订阅台账 / 会员购买流程（见 [watchProfileMainSurface]）。
-                dataSurface: ProfileDataSurface.main,
-                builder: (context) =>
-                    _buildMain(safeTop: safeTop, safeBottom: safeBottom),
-              )
-            : _ProfileDataScope(
-                // §4 P1-1 收口：二级面按各自消费面订阅（设置等纯内容面零订阅）；
-                // StoreKit 价格按当前 surface 追加。
-                dataSurface: profileDataSurfaceOf(surface),
-                watchIap: surface == _ProfileSurface.membership,
-                builder: (context) => _buildUtility(
-                  surface: surface,
-                  safeTop: safeTop,
-                  safeBottom: safeBottom,
-                  petUpdateSubmitting: petUpdateSubmitting,
-                  feedbackSubmitting: feedbackSubmitting,
-                ),
+            ? _buildMain(safeTop: safeTop, safeBottom: safeBottom)
+            : _buildUtility(
+                surface: surface,
+                safeTop: safeTop,
+                safeBottom: safeBottom,
+                petUpdateSubmitting: petUpdateSubmitting,
+                feedbackSubmitting: feedbackSubmitting,
               ),
       ),
     );
@@ -3817,12 +2466,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     required bool feedbackSubmitting,
   }) {
     return switch (surface) {
+      _ProfileSurface.personalCenter => _personalCenterPage(
+        safeTop,
+        safeBottom,
+      ),
+      _ProfileSurface.notifications => _notificationsPage(safeTop, safeBottom),
       _ProfileSurface.addresses => _addressBookPage(safeTop, safeBottom),
       _ProfileSurface.addressEditor => _addressEditorPage(safeTop, safeBottom),
       _ProfileSurface.security => _securityPage(safeTop, safeBottom),
       _ProfileSurface.password => _passwordPage(safeTop, safeBottom),
       _ProfileSurface.deactivation => _deactivationPage(safeTop, safeBottom),
-      _ProfileSurface.membership => _membershipPage(safeTop, safeBottom),
       _ProfileSurface.orders => _ordersPage(safeTop, safeBottom),
       _ProfileSurface.orderDetail => _orderDetailPage(safeTop, safeBottom),
       _ProfileSurface.pets => _petsPage(safeTop, safeBottom),
@@ -3849,6 +2502,43 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       ),
       _ => const SizedBox.shrink(),
     };
+  }
+
+  Widget _personalCenterPage(double safeTop, double safeBottom) {
+    final profile = _userProfile;
+    return ProfileUtilityPage(
+      title: _messages.personalCenterTitle,
+      safeTop: safeTop,
+      safeBottom: safeBottom,
+      onBack: _back,
+      topInset: ProfileCenterStyle.pageTopInset,
+      background: const ColoredBox(color: ProfileCenterStyle.pageBackground),
+      child: ProfilePersonalCenterContent(
+        userId: profile?.userId ?? '',
+        nickname: _nickname,
+        maskedPhone: _maskedPhone,
+        avatarUrl: profile?.avatarUrl ?? '',
+        messages: _messages,
+        onEditNickname: _editNickname,
+        onOpenSecurity: () => _open(_ProfileSurface.security),
+        onOpenPassword: () => _open(_ProfileSurface.password),
+        onOpenDeactivation: () => _open(_ProfileSurface.deactivation),
+        onLogout: _confirmLogout,
+        onShowToast: _showToast,
+      ),
+    );
+  }
+
+  Widget _notificationsPage(double safeTop, double safeBottom) {
+    return ProfileUtilityPage(
+      title: _messages.notificationsTitle,
+      safeTop: safeTop,
+      safeBottom: safeBottom,
+      onBack: _back,
+      topInset: ProfileCenterStyle.notificationTopInset,
+      background: const ColoredBox(color: ProfileCenterStyle.pageBackground),
+      child: ProfileNotificationsContent(messages: _messages),
+    );
   }
 
   Widget _addressBookPage(double safeTop, double safeBottom) {
@@ -4113,189 +2803,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     );
   }
 
-  Widget _membershipPage(double safeTop, double safeBottom) {
-    final visiblePlan = _visibleSelectedPlan;
-    final selectedPriceMinor = visiblePlan == 'free'
-        ? null
-        : _membershipPlanFor(visiblePlan, _billingCycle)?.priceMinor;
-    // 权益卡底部提示（参考图「提升至 V6 享…」那一行）：按**正在看的档位**取下一档，
-    // 有下一档数据就带上它的一项具体权益，没有就退回通用文案；已在最高档则提示到底。
-    final nextTierId = profileMembershipNextTier(visiblePlan);
-    final nextTierLabel = nextTierId == null
-        ? null
-        : profileMembershipTierLabel(nextTierId, _messages);
-    final nextTierPlan = nextTierId == null
-        ? null
-        : _membershipPlanFor(nextTierId, _billingCycle);
-    final upgradeHint = nextTierId == null
-        ? _messages.tierTopLevelHint
-        : nextTierPlan == null
-        ? _messages.tierUpgradeHint(nextTierLabel!)
-        : _messages.tierUpgradeHintWithBenefit(
-            nextTierLabel!,
-            _messages.furballsPerMonth('${nextTierPlan.monthlyPoints}'),
-          );
-    return ProfileUtilityPage(
-      title: _messages.membershipCenterTitle,
-      safeTop: safeTop,
-      safeBottom: safeBottom,
-      onBack: _back,
-      // 2026-11-19 用户口径（逐字）：「删除铲屎官中心右上角的标题右边的毛球按钮入口」——
-      // 原顶栏右侧那枚余额胶囊（`PetPointsBalanceCapsule`，2026-10-20 与毛球小屋同一套）
-      // 整块下线；「我的毛球」入口改挂到「我的」页铲屎官中心那一张卡下面。
-      // 2026-10-27 用户口径：「铲屎官中心的页面背景也使用统一的图片➕模糊效果的背景」——
-      // 原来这里铺的是按档位变色的一套会员专属纹理（`ProfileMembershipBackgroundPattern`：
-      // 白金金 / 钻石蓝…），与设备页 / 毛球小屋 / 我的其它二级页的草坪插画模糊底不一致。
-      // 现在统一走全 App 唯一那份 `PetAppBackground`（插画 + 高斯模糊 + 暖白蒙层）。
-      background: const PetAppBackground(),
-      // iOS 白名单账号的会员页脚额外展示「恢复购买」，高度随之增加（其他账号布局不变）。
-      // 页脚保持 76 / 106——按钮那层珊瑚柔影（`PetFlatButtons.primaryShadowFooter`，
-      // 向下 10 / blur 22 + 四周 14 弥散）落在页脚内，不靠加高页脚换投影空间。
-      footerHeight: visiblePlan == 'free'
-          ? 0
-          : (_membershipAppleExclusive ? 106 : 76),
-      footer: visiblePlan == 'free'
-          ? null
-          : ProfileMembershipPrimaryFooter(
-              safeBottom: safeBottom,
-              planId: visiblePlan,
-              cycle: _billingCycle,
-              priceMinor: selectedPriceMinor,
-              intent: _membershipRelation(visiblePlan),
-              messages: _messages,
-              // 兜底目录/价格未就绪时也必须可点：点击时先补拉一次会员目录再继续，
-              // 而不是留一个「点了没反应」的死按钮（见 _handleMembershipPrimaryAction）。
-              onTap: _handleMembershipPrimaryAction,
-              onRestore: _membershipAppleExclusive
-                  ? _restoreMembershipPurchases
-                  : null,
-            ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ProfileMembershipHero(
-            viewingTier: visiblePlan,
-            membership: _membershipState,
-            messages: _messages,
-          ),
-          const SizedBox(height: 14),
-          ProfileMembershipTierProgress(
-            currentTier: _membershipState?.planId ?? 'free',
-            messages: _messages,
-          ),
-          const SizedBox(height: 16),
-          ProfileMembershipTierTabs(
-            value: visiblePlan,
-            currentTier: _membershipState?.planId ?? 'free',
-            messages: _messages,
-            onChanged: _selectMembershipPlan,
-          ),
-          const SizedBox(height: 12),
-          ProfileMembershipTierPager(
-            value: visiblePlan,
-            onChanged: _selectMembershipPlan,
-            // 权益卡从「两行三列网格」收敛成一排图标 + 升级提示，卡高随之下降。
-            height: 240,
-            itemBuilder: (context, tierId) => Padding(
-              padding: const EdgeInsets.only(bottom: 40),
-              child: ProfileMembershipSelectedBenefits(
-                tierId: tierId,
-                plan: tierId == 'free'
-                    ? null
-                    : _membershipPlanFor(tierId, _billingCycle),
-                messages: _messages,
-                upgradeHint: upgradeHint,
-                onBenefitTap: _showBenefitInfo,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 会员中心全部套餐的 StoreKit 商品 ID → displayPrice 映射（iOS 白名单账号用）。
-  /// 响应式订阅由外层 _ProfileDataScope(watchIap) 承担，本方法只读当前值。
-  Map<String, String> _applePriceById() {
-    final products = _membershipAppleExclusive
-        ? ref.read(iapProductsProvider).products
-        : const <String, IapProduct>{};
-    final result = <String, String>{};
-    for (final plan
-        in _membershipCenter?.plans ?? const <OrdersMembershipPlan>[]) {
-      final productId = plan.appleProductId;
-      if (productId == null || productId.isEmpty) continue;
-      final price = products[productId]?.displayPrice;
-      if (price != null && price.isNotEmpty) result[productId] = price;
-    }
-    return result;
-  }
-
-  /// 「选择套餐」页（购买流程第一步）。
-  ///
-  /// 单独抽出来是因为「确认订单」浮层要压在它上面，见 [_buildMembershipOverlay]。
-  Widget _membershipPackageOverlay({
-    required double safeTop,
-    required double safeBottom,
-  }) {
-    return ProfileMembershipPackageSelection(
-      planId: _visibleSelectedPlan,
-      plans: _membershipCenter?.plans ?? const <OrdersMembershipPlan>[],
-      cycle: _billingCycle,
-      safeTop: safeTop,
-      safeBottom: safeBottom,
-      onCycleChanged: _pageController.setBillingCycle,
-      onPay: _beginMembershipPurchase,
-      onBack: _cancelMembershipPurchase,
-      onTerms: _openMembershipTerms,
-      appleStore: _membershipAppleExclusive,
-      applePriceById: _applePriceById(),
-      showWalletPayments: _membershipWalletAllowed,
-      messages: _messages,
-    );
-  }
-
-  Widget _buildMembershipOverlay({
-    required double safeTop,
-    required double safeBottom,
-  }) {
-    return switch (_membershipOverlay) {
-      _MembershipOverlay.package => _membershipPackageOverlay(
-        safeTop: safeTop,
-        safeBottom: safeBottom,
-      ),
-      _MembershipOverlay.result => ProfileMembershipPaymentResult(
-        purchase: _completedMembershipPurchase!,
-        safeTop: safeTop,
-        safeBottom: safeBottom,
-        messages: _messages,
-        onBack: _finishMembershipPurchase,
-      ),
-      _MembershipOverlay.pending => ProfileMembershipPaymentPending(
-        purchase: _pendingPaymentPurchase!,
-        safeTop: safeTop,
-        safeBottom: safeBottom,
-        checking: _membershipPendingChecking,
-        timedOut: _membershipPendingTimedOut,
-        messages: _messages,
-        onRefresh: () => unawaited(_checkMembershipPendingResult()),
-        onBack: _finishMembershipPurchase,
-      ),
-      _MembershipOverlay.manage => ProfileMembershipManagement(
-        membership: _membershipState,
-        plans: _membershipCenter?.plans ?? const <OrdersMembershipPlan>[],
-        safeTop: safeTop,
-        safeBottom: safeBottom,
-        messages: _messages,
-        onBack: _closeMembershipOverlay,
-        onUpgrade: _startRecommendedUpgrade,
-      ),
-      null => const SizedBox.shrink(),
-    };
-  }
-
   Widget _ordersPage(double safeTop, double safeBottom) {
-    final ordersState = ref.read(profileOrdersStateProvider);
+    final ordersState = ref.watch(profileOrdersStateProvider);
     final orders = ordersState.orders;
     final loading = ordersState.loading;
     return ProfileUtilityPage(
@@ -4364,11 +2873,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
                       order: orders.orders[index],
                       messages: _messages,
                       onTap: () => _openOrder(orders.orders[index]),
-                      onPay:
-                          orders.orders[index].canResumePayment &&
-                              (_membershipWalletAllowed ||
-                                  orders.orders[index].category ==
-                                      OrdersUserOrderCategory.care)
+                      onPay: orders.orders[index].canResumePayment
                           ? () => unawaited(
                               _payPendingOrder(orders.orders[index]),
                             )
@@ -4406,7 +2911,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       PetSizes.touchTarget * 2 + 10 + 28;
 
   Widget _orderDetailPage(double safeTop, double safeBottom) {
-    final order = ref.read(profileOrdersStateProvider).selectedOrder;
+    final order = ref.watch(profileOrdersStateProvider).selectedOrder;
     final openOrderNo = widget.openOrderNo?.trim() ?? '';
     if (order == null ||
         (openOrderNo.isNotEmpty && order.orderNo != openOrderNo)) {
@@ -4454,8 +2959,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     }
     final canPayPending =
         order.canResumePayment &&
-        (_membershipWalletAllowed ||
-            order.category == OrdersUserOrderCategory.care) &&
         switch (order.paymentMethod) {
           OrdersPaymentMethod.wechat || OrdersPaymentMethod.alipay => true,
           _ => false,
@@ -4492,7 +2995,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   ///
   /// 单按钮（只有支付或只有取消）时保持原 72 高，不留下多余空白。
   ///
-  /// 页脚本身按全 App 既有的**底部行动栏**口径收口（`ProfileTopUpFooter` 那一套）：
+  /// 页脚本身按全 App 既有的**底部行动栏**口径收口：
   /// 暖白瓷面（[OrderCardStyle] 同族，不是另一套白）＋ [PetColors.surfaceBorder] 发丝线
   /// ＋顶部圆角 [PetRadius.cardLarge] ＋往上抹开的暖影，读成「一张压在内容之上的卡」。
   ///
@@ -4544,7 +3047,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(PetRadius.cardLarge),
         ),
-        // 往上抹的暖影（与 `ProfileTopUpFooter` 逐值同族）：把页脚从正文上托起来。
+        // 往上抹的暖影（与全 App 底部行动栏逐值同族）：把页脚从正文上托起来。
         boxShadow: [
           BoxShadow(
             color: Color(0x0E0F172A),
@@ -4632,16 +3135,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   void _openPetShareFor(PetDemoProfile pet) {
     final petId = pet.petId;
     if (petId == null || petId.isEmpty) return;
-    // 埋点：宠物设置里的「分享」入口（04-A §11 `pet_settings.item_click`，item=share）。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.itemClick3,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.meCenter,
-          flowId: AnalyticsFlowId.petSettings,
-          params: const <String, Object?>{'item': 'share'},
-        );
     unawaited(
       Navigator.of(context).push<void>(
         petSlideRoute<void>(
@@ -4689,7 +3182,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     );
     if (!confirmed || !mounted) return false;
     setState(() => _leavingSharedPetId = petId);
-    final Stopwatch leaveWatch = Stopwatch()..start();
     final result = await _pageActionController.leaveSharedPet(
       petId: petId,
       repository: repository,
@@ -4697,21 +3189,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
     if (!mounted) return false;
     setState(() => _leavingSharedPetId = null);
     if (result == null) return false;
-    // 埋点：离开共享宠物（04-A §11 `pet_settings.leave_result`）。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.leaveResult2,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.meCenter,
-          flowId: AnalyticsFlowId.petSettings,
-          params: <String, Object?>{
-            'ok': result is PetShareActionSucceeded,
-            if (result case PetShareActionFailed(:final failure))
-              'code': failure.serverCode ?? AnalyticsClientCodes.unknown,
-            'costMs': leaveWatch.elapsedMilliseconds,
-          },
-        );
     switch (result) {
       case PetShareActionSucceeded():
         // 退出成功由调用方退回列表，宠物从列表消失即确认；不再弹跨页 toast。
@@ -4999,18 +3476,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             key: const ValueKey('profile-pet-detail-fields'),
             width: double.infinity,
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFDFFFE),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x090F172A),
-                  offset: Offset(0, 8),
-                  blurRadius: 18,
-                ),
-              ],
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -5471,67 +3937,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
   }
 }
 
-String _planName(String id, ProfileMessageCatalog messages) => switch (id) {
-  'gold' => messages.tierSilverLabel,
-  'platinum' => messages.tierGoldLabel,
-  'diamond' => messages.tierPlatinumLabel,
-  _ => messages.tierDiamondLabel,
-};
-
-String? _membershipTierId(OrdersMembershipTier tier) => switch (tier) {
-  OrdersMembershipTier.gold => 'gold',
-  OrdersMembershipTier.platinum => 'platinum',
-  OrdersMembershipTier.diamond => 'diamond',
-  OrdersMembershipTier.premium => 'black',
-  OrdersMembershipTier.free || OrdersMembershipTier.unknown => null,
-};
-
-int _cycleMonths(_BillingCycle cycle) => switch (cycle) {
-  _BillingCycle.month => 1,
-  _BillingCycle.quarter => 3,
-  _BillingCycle.year => 12,
-};
-
-int _planRank(String id) =>
-    const ['gold', 'platinum', 'diamond', 'black'].indexOf(id);
-
-_BillingCycle _billingCycleFromPeriod(OrdersMembershipPeriod period) =>
-    switch (period) {
-      OrdersMembershipPeriod.month => _BillingCycle.month,
-      OrdersMembershipPeriod.quarter => _BillingCycle.quarter,
-      OrdersMembershipPeriod.year => _BillingCycle.year,
-      OrdersMembershipPeriod.unknown => _BillingCycle.month,
-    };
-
-OrdersMembershipPeriod _periodFromBillingCycle(_BillingCycle cycle) =>
-    switch (cycle) {
-      _BillingCycle.month => OrdersMembershipPeriod.month,
-      _BillingCycle.quarter => OrdersMembershipPeriod.quarter,
-      _BillingCycle.year => OrdersMembershipPeriod.year,
-    };
-
-String _paymentMethodLabel(OrdersPaymentMethod method) => switch (method) {
-  OrdersPaymentMethod.wechat => 'wechat',
-  OrdersPaymentMethod.alipay => 'alipay',
-  OrdersPaymentMethod.apple => 'apple',
-  OrdersPaymentMethod.unknown => 'wechat',
-};
-
-DateTime _addMembershipMonths(DateTime date, int count) {
-  final targetMonth = date.month - 1 + count;
-  final year = date.year + targetMonth ~/ 12;
-  final month = targetMonth % 12 + 1;
-  final lastDay = DateTime(year, month + 1, 0).day;
-  return DateTime(
-    year,
-    month,
-    math.min(date.day, lastDay),
-    date.hour,
-    date.minute,
-    date.second,
-  );
-}
-
 /// 我的订单首屏加载失败时的错误视图：展示可读文案并提供重试入口。
 class _OrdersPageError extends StatelessWidget {
   const _OrdersPageError({
@@ -5614,7 +4019,7 @@ class _OrdersPageError extends StatelessWidget {
 /// 新面的透明区域透出来。
 ///
 /// 方向由 [depth]（`ProfilePageState.surfaceHistory` 的长度）判定：变深 = 推入，
-/// 变浅 = 返回。首帧不播转场（直达「我的订单」「会员中心」等入口保持直出）。
+/// 变浅 = 返回。首帧不播转场（直达「我的订单」等入口保持直出）。
 class _ProfileSurfaceSwitcher extends StatefulWidget {
   const _ProfileSurfaceSwitcher({
     required this.surface,
@@ -5773,11 +4178,10 @@ class _ProfileSurfaceSwitcherState extends State<_ProfileSurfaceSwitcher>
 /// Profile 页二级面/会员浮层的**页面态** scope（性能批次 4 修正）。
 ///
 /// 页面外壳只订阅 [profileShellStateOf] 里的少数字段，而二级面内部交互读的是
-/// 页面态里的局部字段——会员档位（`selectedPlan`）、计费周期（`billingCycle`）、
-/// 充值档位（`selectedTopupPoints`）、表单编辑（`editingXxx`）、注销勾选
-/// （`deactivationAccepted`）、宠物列表（`profilePets`）等。这些字段必须有
-/// 子树订阅，否则写入后没有任何 widget 重建：表现为「点白银/黄金铲屎官不切换」
-/// 「勾选注销协议无反应」这类点不动的 bug。
+/// 页面态里的局部字段——表单编辑（`editingXxx`）、注销勾选
+/// （`deactivationAccepted`）、宠物列表
+/// （`profilePets`）等。这些字段必须有子树订阅，否则写入后没有任何 widget
+/// 重建，表现为「勾选注销协议无反应」这类点不动的 bug。
 ///
 /// 这里按**整对象**订阅而不是逐字段 select：页面态字段多且会继续增加，漏订阅
 /// 一个就会静默不刷新（本 scope 正是为此而加）；订阅范围仅限当前二级面/浮层
@@ -5794,32 +4198,6 @@ class _ProfileSurfaceStateScope extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(profilePageStateProvider(entry));
-    return builder(context);
-  }
-}
-
-/// Profile 页数据子树 scope（§4 P1-2 / P1-1 收口）：在子树内部订阅数据状态，
-/// 页面外壳不再随这些小字段变化整页重建；builder 闭包仍由页面构造，子树内
-/// getter/方法语义与改造前一致。
-///
-/// 订阅面由 [ProfileDataSurface] 决定（口径唯一定义处：[watchProfileDataSurface]）：
-/// 主页只订阅余额/任务中心与会员中心/档期；二级面按各自消费面订阅（设置等纯内容面
-/// **零订阅**）。[watchIap] 作为独立设置型订阅保留。
-class _ProfileDataScope extends ConsumerWidget {
-  const _ProfileDataScope({
-    required this.dataSurface,
-    required this.builder,
-    this.watchIap = false,
-  });
-
-  final ProfileDataSurface dataSurface;
-  final Widget Function(BuildContext context) builder;
-  final bool watchIap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    watchProfileDataSurface(ref, dataSurface);
-    if (watchIap) ref.watch(iapProductsProvider);
     return builder(context);
   }
 }

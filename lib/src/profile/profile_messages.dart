@@ -109,6 +109,9 @@ final class ProfileMessageCatalog {
   /// 宠物年龄（岁）。
   String ageYearsLabel(int years) => _t('$years 岁', '$years yrs');
 
+  /// 首屏选过的月龄：在年龄未知的旧建档字段之上补充展示。
+  String ageMonthsLabel(int months) => _t('$months个月', '$months mo');
+
   /// 幼年档位（宠物卡 meta 兜底文案）。
   String get petAgeYoungLabel => _t('幼年（0–1 岁）', 'Young (0–1 yr)');
 
@@ -152,8 +155,7 @@ final class ProfileMessageCatalog {
 
   String get createPetTitle => _t('创建宠物', 'Create a pet');
 
-  String get createPetCopy =>
-      _t('拍照识别并建立新的宠物档案', 'Snap a photo to build a new profile');
+  String get createPetCopy => _t('建立新的宠物档案', 'Set up a new pet profile');
 
   String get joinSharedPetTitle => _t('添加分享宠物', 'Add a shared pet');
 
@@ -244,25 +246,11 @@ final class ProfileMessageCatalog {
   String get companyName =>
       _t('南京逐时科技有限公司', 'Nanjing Zhushi Technology Co., Ltd.');
 
-  // ---------- 我的页头部 / 任务入口 ----------
+  // ---------- 我的页头部 ----------
 
   String get accountSettingsSemantic => _t('账户设置', 'Account settings');
 
   String get shippingAddressSemantic => _t('收货地址', 'Shipping address');
-
-  String get openMembershipSemantic => _t('打开会员中心', 'Open membership');
-
-  String openMembershipTierSemantic(String tier) =>
-      _t('打开会员中心，当前为$tier', 'Open membership · $tier');
-
-  String get taskCenterTitle => _t('任务中心', 'Task center');
-
-  String get dailyCareTasksLabel => _t('每日照护任务', 'Daily care tasks');
-
-  String todayTasksProgress(int completed, int total) =>
-      _t('今日任务 $completed/$total', 'Today $completed/$total');
-
-  String get taskCenterEntryLabel => _t('任务中心 ›', 'Task center ›');
 
   // ---------- 收货地址 ----------
 
@@ -445,13 +433,6 @@ final class ProfileMessageCatalog {
   String get unknownStateCopy =>
       _t('订单状态未知，请稍后刷新', 'Order status unknown — refresh in a moment');
 
-  // 会员订单的档位名**不再走「X会员」**（2026-10-27 用户口径：「里面的名称不应该显示
-  // 什么什么会员呀，而是应该跟铲屎官中心里面的一样，显示青铜铲屎官、白银铲屎官等等」）：
-  // 订单卡的商品名与图标都改用铲屎官中心的等级映射（`profileMembershipTierLabel` /
-  // `profileMembershipTierBadgeAsset`），原先那套 `freeMemberLabel / goldMemberLabel /
-  // platinumMemberLabel / diamondMemberLabel / premiumMemberLabel` 已随之删除。
-  // 只有「未知档位」还留着下面这句通用兜底。
-
   String get memberLabel => _t('会员', 'Member');
 
   String get monthCardLabel => _t('月卡', 'Monthly');
@@ -501,8 +482,8 @@ final class ProfileMessageCatalog {
   /// 会员套餐的每月毛球**独立成句**（已按语言格式化好的数量）。
   ///
   /// 与 [monthlyPointsSuffix] 同一件事的两种排布：订单卡的商品名里已经写了周期
-  /// （「白银铲屎官 · 月卡」，2026-10-27 起订单档位名直接用铲屎官中心的等级名），
-  /// 副标题再带一遍周期就是重复信息，所以卡片这一行只留「每月到账 N 毛球」这句独有的内容。
+  /// （「会员 · 月卡」），副标题再带一遍周期就是重复信息，所以卡片这一行只留
+  /// 「每月到账 N 毛球」这句独有的内容。
   String monthlyPointsLabel(String points) =>
       _t('每月到账 $points 毛球', '$points Furballs monthly');
 
@@ -661,22 +642,6 @@ final class ProfileMessageCatalog {
 
   String get recommendedBadge => _t('推荐', 'Popular');
 
-  String get agreeMembershipTitle =>
-      _t('请先同意会员协议', 'Accept the membership terms first');
-
-  String get topUpAgreementBody => _t(
-    '增购毛球前，请阅读并同意《煤球宠物会员协议》。',
-    'Please read and accept the Meiqiu Pet Membership Agreement before buying Furballs.',
-  );
-
-  String get agreeAndPayLabel => _t('同意并支付', 'Agree & pay');
-
-  /// 开通会员前必须先同意的协议弹层正文。
-  String get membershipAgreementBody => _t(
-    '开通会员前，请阅读并同意《煤球宠物会员协议》。',
-    'Please read and accept the Meiqiu Pet Membership Agreement before subscribing.',
-  );
-
   String get paymentAmountLabel => _t('支付金额', 'Amount');
 
   String get creditedPointsLabel => _t('到账毛球', 'Furballs');
@@ -684,320 +649,6 @@ final class ProfileMessageCatalog {
   String get topUpContentLabel => _t('增购内容', 'Top-up');
 
   String get arrivalTimeLabel => _t('到账时间', 'Credited at');
-
-  // ---------- 会员（铲屎官）中心 ----------
-
-  String get tierBronzeLabel => _t('青铜铲屎官', 'Bronze Pet Parent');
-
-  String get tierSilverLabel => _t('白银铲屎官', 'Silver Pet Parent');
-
-  String get tierGoldLabel => _t('黄金铲屎官', 'Gold Pet Parent');
-
-  String get tierPlatinumLabel => _t('铂金铲屎官', 'Platinum Pet Parent');
-
-  String get tierDiamondLabel => _t('钻石铲屎官', 'Diamond Pet Parent');
-
-  String get tierSilverShortLabel => _t('白银', 'Silver');
-
-  String get tierGoldShortLabel => _t('黄金', 'Gold');
-
-  String get tierPlatinumShortLabel => _t('铂金', 'Platinum');
-
-  String get tierDiamondShortLabel => _t('钻石', 'Diamond');
-
-  /// 档位进度轴 / 徽章用的青铜短名（与上面四个短名同一口径）。
-  String get tierBronzeShortLabel => _t('青铜', 'Bronze');
-
-  /// 等级徽章下的状态行：免费档位（青铜）。
-  String get tierLevelFreeLabel => _t('免费档位', 'Free tier');
-
-  /// 等级徽章下的状态行：付费档位但当前未开通。
-  ///
-  /// ⚠ 2026-10-15 起**不再渲染**（用户口径：「不需要白银、黄金等下面有个尚未开通，
-  /// 我都不需要这个文案」—— 铲屎官中心只在「正在看的就是当前生效的付费档」时才显示
-  /// 状态行，内容是「有效期至 …」）；文案保留原值，避免动到共享文案目录里既有的
-  /// 取值口径。
-  String get tierLevelUnownedLabel => _t('尚未开通', 'Not subscribed');
-
-  /// 档位进度轴的无障碍说明（轴上只画点与短名，读屏要有完整语义）。
-  String tierProgressSemantic(String tier) =>
-      _t('我的等级进度：$tier', 'My tier progress: $tier');
-
-  /// 权益卡标题：`黄金铲屎官 · 4项权益`。
-  String tierBenefitsTitle(String tier, int count) =>
-      _t('$tier · $count项权益', '$tier · $count benefits');
-
-  /// 权益图标右上角的小标签（参考图里的「专属」胶囊）。
-  ///
-  /// ⚠ 2026-10-16 起**页面里不再渲染**（用户口径：「删除铲屎官中心所有权益右上角的
-  /// 专属」）；文案保留原值，避免动到共享文案目录里既有的取值口径。
-  String get exclusiveBenefitTagLabel => _t('专属', 'Exclusive');
-
-  /// 权益卡底部提示（下一个档位未知 / 无更多权益时的降级文案）。
-  String tierUpgradeHint(String tier) =>
-      _t('提升至 $tier 享更多专属权益', 'Upgrade to $tier for more benefits');
-
-  /// 权益卡底部提示（参考图口径：带上下一档的一项具体权益）。
-  String tierUpgradeHintWithBenefit(String tier, String benefit) =>
-      _t('提升至 $tier 享「$benefit」专属权益', 'Upgrade to $tier for "$benefit"');
-
-  /// 已在最高档位时，权益卡底部提示。
-  String get tierTopLevelHint => _t('已是最高等级', 'Highest tier reached');
-
-  String tierCurrentSemantic(String tier) =>
-      _t('$tier，当前等级', '$tier · current tier');
-
-  String tierBenefitsSemantic(String tier) =>
-      _t('查看$tier权益', 'View $tier benefits');
-
-  String get myFurballsLabel => _t('我的毛球', 'My Furballs');
-
-  String get furballDetailsSemantic => _t('查看我的毛球明细', 'View Furball details');
-
-  /// 「我的」页「铲屎官中心」入口下面那一行「我的毛球」入口的文案（进毛球明细）。
-  ///
-  /// 2026-11-19 用户口径（逐字）：「改为在我的页面的铲屎官中心的入口下面显示一个我的毛球的
-  /// 入口，点击进入的就是毛球明细，然后标题改为我的毛球」。
-  String get myFurballEntryLabel => _t('我的毛球', 'My Furballs');
-
-  String get validUntilLabel => _t('有效期至', 'Valid until');
-
-  String validUntilValue(String date) => _t('有效期至 $date', 'Valid until $date');
-
-  String get currentPlanLabel => _t('当前会员', 'Current plan');
-
-  String get activeLabel => _t('已生效', 'Active');
-
-  String get membershipLifetimeLabel =>
-      _t('会员有效期 · 终身', 'Membership · Lifetime');
-
-  String get membershipUnknownLabel => _t('会员有效期 · --', 'Membership · --');
-
-  String get manageMembershipLabel => _t('管理会员  ›', 'Manage membership ›');
-
-  String get viewDetailsLabel => _t('查看明细', 'Details');
-
-  String get topUpEntryLabel => _t('＋ 增购毛球', '＋ Buy Furballs');
-
-  String get buyFurballsLabel => _t('购买毛球', 'Buy Furballs');
-
-  String get activityFurballsLabel => _t('活动毛球', 'Activity Furballs');
-
-  String get benefitFurballAllowance => _t('毛球补给', 'Furball allowance');
-
-  String get benefitCloudPlaybackDiscount =>
-      _t('云回看折扣', 'Cloud playback discount');
-
-  String get benefitDeviceAiDiscount => _t('设备AI折扣', 'Device AI discount');
-
-  String get benefitMallDiscount => _t('权益折扣', 'Benefit discount');
-
-  /// 每月毛球（数量已按语言格式化）。
-  String furballsPerMonth(String points) =>
-      _t('$points 毛球/月', '$points Furballs/mo');
-
-  /// 云回看天数（权益格子里的一行）。
-  String cloudPlaybackDaysLabel(int days) =>
-      _t('$days 天云回看', '$days-day playback');
-
-  String benefitHelpSemantic(String label) => _t('查看$label说明', 'About $label');
-
-  String get membershipSubscribeLabel => _t('立即开通', 'Subscribe');
-
-  String get membershipUpgradeLabel => _t('升级', 'Upgrade');
-
-  /// 购买意向（首次开通）——与页脚按钮的「立即开通」不是同一句，不要合并。
-  String get membershipOpenIntentLabel => _t('首次开通', 'Subscribe');
-
-  /// 购买意向（升级）——与页脚按钮的「升级」不是同一句，不要合并。
-  String get membershipUpgradeIntentLabel => _t('立即升级', 'Upgrade now');
-
-  /// 购买意向（排期购买）。
-  String get membershipNextIntentLabel => _t('购买排期套餐', 'Buy queued plan');
-
-  String get membershipQueueLabel => _t('排期开通', 'Queue');
-
-  String get restorePurchasesLabel => _t('恢复购买', 'Restore purchases');
-
-  /// 选择套餐页的标题。
-  ///
-  /// 2026-11-23 用户口径（逐字）：「标题要改一下，就是选择套餐」——原来是
-  /// 「选择<档位名>套餐」（如「选择黄金铲屎官套餐」），现在固定成四个字。
-  String get choosePlanTitle => _t('选择套餐', 'Choose a plan');
-
-  /// 周期月数（1 / 3 / 12）。
-  String cycleMonthsLabel(int months) => _t(
-    months == 1 ? '1 个月' : '$months 个月',
-    months == 1 ? '1 month' : '$months months',
-  );
-
-  /// 周期短标签（月 / 季 / 年）。
-  String get cycleMonthShortLabel => _t('月', 'Mo');
-
-  String get cycleQuarterShortLabel => _t('季', 'Qtr');
-
-  String get cycleYearShortLabel => _t('年', 'Yr');
-
-  String chooseCycleSemantic(String cycle) => _t('选择$cycle', 'Choose $cycle');
-
-  /// 单价（如「5000 毛球/月」）。
-  String pointsPerCycle(String points, String cycle) =>
-      _t('$points 毛球/$cycle', '$points Furballs/$cycle');
-
-  String get amountDueLabel => _t('应付金额', 'Total');
-
-  // ---------- 会员协议 ----------
-  //
-  // 2026-11-23 起正文只维护**线上 H5**：`docs/服务协议/煤球宠物会员协议.md`
-  // → `deliverables/legal/membership-agreement.html`
-  // → `https://maoqiu.zhushiai.com/xieyi/membership-agreement.html`。
-  // App 内只保留协议名（H5 页顶栏标题），原先内置的「更新日期 + 八节正文」文案
-  // 与整页渲染（`ProfileMembershipTermsPage`）一并下线。
-
-  String get membershipTermsTitle =>
-      _t('煤球宠物会员协议', 'Meiqiu Pet Membership Agreement');
-
-  // ---------- 会员套餐与支付结果 ----------
-
-  String selectedPlanLabel(String planName) =>
-      _t('已选 $planName', '$planName selected');
-
-  String get planFieldLabel => _t('套餐', 'Plan');
-
-  String get planCycleFieldLabel => _t('套餐周期', 'Billing cycle');
-
-  String get effectiveImmediatelyLabel => _t('立即生效', 'Starts now');
-
-  String get effectiveAtFieldLabel => _t('生效时间', 'Starts');
-
-  String get queueOrderFieldLabel => _t('排期顺序', 'Queue');
-
-  String queueOrderValue(int position, String time) =>
-      _t('第 $position 个 · $time生效', '#$position · starts $time');
-
-  String get planValidityFieldLabel => _t('套餐有效期', 'Valid until');
-
-  String get paymentResultTitle => _t('支付结果', 'Payment result');
-
-  String queuedPlanNotice(String planName, int position) => _t(
-    '$planName已排为第 $position 个待生效套餐',
-    '$planName is queued as plan #$position',
-  );
-
-  String planActivatedNotice(String planName) =>
-      _t('$planName权益已经同步生效', '$planName is now active');
-
-  String get backToMembershipLabel => _t('返回会员中心', 'Back to membership');
-
-  String get refreshResultLabel => _t('刷新结果', 'Refresh');
-
-  String get refreshingResultLabel => _t('正在刷新结果', 'Refreshing');
-
-  String get paymentConfirmingTitle => _t('支付结果确认中', 'Confirming payment');
-
-  String get paymentPendingBenefitsCopy => _t(
-    '支付结果确认后，会员权益将自动生效',
-    'Your benefits activate once the payment is confirmed',
-  );
-
-  /// 待确认轮询跑满上限（约 1 分钟）仍未认领到排期时的标题：页面不再转圈，
-  /// 换成明确的「没等到」状态并保留刷新/返回出口（2026-11-11）。
-  String get paymentTimeoutTitle => _t('未等到支付结果', 'No payment result yet');
-
-  String get paymentTimeoutCopy => _t(
-    '如果你已经完成支付，权益会在支付确认后自动生效。可以点「刷新结果」再查一次，或先返回会员中心查看。',
-    'If you have paid, benefits activate once the payment is confirmed. Tap “Refresh” to check again, or go back to the membership center.',
-  );
-
-  String get managementTitle => _t('管理', 'Manage');
-
-  String get queuedPlansTitle => _t('待生效套餐', 'Queued plans');
-
-  String countUnitLabel(int count) => _t('$count 个', '$count');
-
-  String get noQueuedPlansLabel => _t('暂无待生效套餐', 'No queued plans');
-
-  String get highestTierHint => _t(
-    '当前已是最高等级，暂时没有需要管理的套餐排期',
-    'You are on the highest tier — no plans to manage',
-  );
-
-  String get recommendedPlanTitle => _t('推荐套餐', 'Recommended plan');
-
-  String get freePlanIntro => _t(
-    '从日常毛球补给、云回看到设备基础能力，先把常用照护权益准备齐全。',
-    'Daily Furballs, cloud playback and core device features — the essentials first.',
-  );
-
-  String daysLabel(int days) => _t('$days 天', '$days days');
-
-  String get perkFurballsPerMonth => _t('毛球/月', 'Furballs/mo');
-
-  String get perkCloudPlayback => _t('云回看', 'Cloud playback');
-
-  String get perkDeviceFeatures => _t('设备能力', 'Device features');
-
-  String get deviceAiLabel => _t('设备 AI', 'Device AI');
-
-  String get subscriptionsFromMonthLabel =>
-      _t('月卡起 · 单次购买', 'From monthly · one-time');
-
-  String get viewPlansLabel => _t('查看套餐', 'View plans');
-
-  String get singlePurchaseLabel => _t('单次购买', 'One-time purchase');
-
-  String get scheduleRecommendationTitle => _t('排期推荐', 'Queue suggestion');
-
-  String get effectiveAfterCurrentPlanLabel =>
-      _t('前序套餐结束后生效', 'Starts after your current plan ends');
-
-  String schedulePurchaseLabel(String planName) =>
-      _t('排期开通$planName', 'Queue $planName');
-
-  String get upgradeAfterCurrentCopy => _t(
-    '提前购买更高等级套餐，系统会按支付顺序依次生效。',
-    'Buy a higher tier early — plans start in the order you pay.',
-  );
-
-  String currentPlanTag(String planName) =>
-      _t('当前 · $planName', 'Now · $planName');
-
-  String scheduledPlanTag(String planName) =>
-      _t('排期后 · $planName', 'After · $planName');
-
-  String cycleScheduleLabel(String cycle) =>
-      _t('$cycle · 排期开通', '$cycle · queued');
-
-  String get effectiveAfterPlanEndLabel =>
-      _t('当前套餐到期后生效', 'Starts when your plan ends');
-
-  String get effectiveAfterQueuedPlanLabel =>
-      _t('上一排期套餐到期后生效', 'Starts after the previous queued plan');
-
-  String positionLabel(int position) => _t('第 $position 位', '#$position');
-
-  String get tierTaglineGold => _t('轻松开启毛球的日常照护', 'Everyday care, made easy');
-
-  String get tierTaglinePlatinum =>
-      _t('更完整的设备照护能力', 'More complete device care');
-
-  String get tierTaglineDiamond =>
-      _t('为毛球留住更多陪伴片段', 'Keep more moments together');
-
-  String get tierTaglineDefault => _t('给毛球更长期的安心陪伴', 'Long-term peace of mind');
-
-  String get furballsPerMonthEmpty => _t('-- 毛球/月', '-- Furballs/mo');
-
-  String get activeNowLabel => _t('当前生效', 'Active now');
-
-  String get activateCloudPlaybackLabel =>
-      _t('激活云回看能力', 'Activate cloud playback');
-
-  String get activateDeviceAiLabel => _t('激活设备 AI 能力', 'Activate device AI');
-
-  String get benefitColumnLabel => _t('权益', 'Benefit');
-
-  String get monthlyFurballsLabel => _t('每月毛球', 'Monthly Furballs');
 
   // ---------- 支付提示 / 结果 ----------
 
@@ -1027,78 +678,12 @@ final class ProfileMessageCatalog {
     'This payment method is not supported on this device',
   );
 
-  String get membershipUnavailableToast => _t(
-    '会员套餐暂不可用，请稍后重试',
-    'Membership plans are unavailable — try again later',
-  );
-
-  /// 会员目录已拿到、但当前档位一条在售套餐都没有（该档位未开售）。
-  ///
-  /// 与 [membershipUnavailableToast] 分开：那一句是「目录都没拉下来」时的兜底，
-  /// 让用户「稍后重试」是合理的；这里重试多少次都买不到，能给的出路只有换档位
-  /// （用户口径 2026-11-23：点「立即开通」只看到「会员套餐暂不可用」）。
-  String get membershipTierUnavailableToast =>
-      _t('该档位暂未开售，请选择其他档位', 'This tier is not on sale — choose another tier');
-
-  String get planAppStoreUnsupportedToast =>
-      _t('该套餐暂不支持 App Store 支付', 'This plan cannot be paid via the App Store');
-
-  String get tierAppStoreUnsupportedToast =>
-      _t('该档位暂不支持 App Store 支付', 'This tier cannot be paid via the App Store');
-
-  String get restoringPurchasesToast => _t('正在恢复购买记录…', 'Restoring purchases…');
-
-  String get restorePurchasesDoneToast => _t('恢复购买完成', 'Purchases restored');
-
   String petProfileCreatedToast(String name) =>
       _t('已创建$name的宠物档案', 'Created a profile for $name');
 
   String get petProfileSavedToast => _t('宠物档案已保存', 'Pet profile saved');
 
   String get gotItLabel => _t('知道了', 'Got it');
-
-  String membershipQueuedToast(String planName) =>
-      _t('$planName已加入套餐排期', '$planName added to your plan queue');
-
-  String membershipActivatedToast(String planName) =>
-      _t('$planName权益已生效', '$planName is now active');
-
-  // ---------- 权益说明（会员中心弹层） ----------
-
-  String get benefitDetailYarnTitle => _t('毛球补给', 'Furball allowance');
-
-  String get benefitDetailYarnCopy => _t(
-    '开通后每月按档位发放毛球，可用于设备能力、云回看和 App 增值服务。',
-    'Monthly Furballs by tier, usable for device features, cloud playback and in-app services.',
-  );
-
-  String get benefitDetailCloudTitle => _t('云回看折扣', 'Cloud playback discount');
-
-  String get benefitDetailCloudCopy => _t(
-    '开通后可按会员档位保存设备录像，并享受对应的云回看权益折扣。',
-    'Save device recordings by tier and get the matching cloud playback discount.',
-  );
-
-  String get benefitDetailAiTitle => _t('设备AI折扣', 'Device AI discount');
-
-  String get benefitDetailAiCopy => _t(
-    '开通后可使用对应档位的智能识别、健康提醒和设备联动能力，并享受权益折扣。',
-    'Unlock the smart detection, health alerts and device automation of your tier — with a discount.',
-  );
-
-  String get benefitDetailMallTitle => _t('权益折扣', 'Benefit discount');
-
-  String get benefitDetailMallCopy => _t(
-    '开通后可在福利中心商城按对应会员档位享受权益折扣。',
-    'Get your tier discount in the benefits store.',
-  );
-
-  String get benefitDetailDefaultTitle => _t('权益说明', 'Benefit info');
-
-  String get benefitDetailDefaultCopy => _t(
-    '该权益随会员档位提升逐步升级，档位越高权益越多。',
-    'This benefit grows with your tier — the higher the tier, the more you get.',
-  );
 
   // ---------- 增购 / 订单结果 ----------
 
@@ -1174,6 +759,65 @@ final class ProfileMessageCatalog {
   );
 
   // ---------- 账户设置 / 账号与安全 ----------
+
+  String get personalCenterTitle => _t('个人中心', 'Profile');
+
+  String get defaultUserName => _t('用户', 'User');
+
+  String personalCenterEntrySemantic(String name) =>
+      _t('个人中心，$name', 'Profile, $name');
+
+  String get userIdLabel => _t('用户ID', 'User ID');
+
+  String get birthdayLabel => _t('生日', 'Birthday');
+
+  String get emailLabel => _t('邮箱', 'Email');
+
+  String get notSetLabel => _t('未设置', 'Not set');
+
+  String get loginAccountHint => _t(
+    '账户关联后可以直接通过绑定的账号进行快捷登录',
+    'Link an account to sign in quickly with it',
+  );
+
+  String get userGenderMale => _t('男', 'Male');
+
+  String get userGenderFemale => _t('女', 'Female');
+
+  String get userGenderPrivate => _t('保密', 'Private');
+
+  String get changeAvatarSemantic => _t('更换头像', 'Change avatar');
+
+  String get avatarUpdatedToast => _t('头像已更新', 'Avatar updated');
+
+  String get avatarUpdateFailedToast =>
+      _t('头像更新失败，请重试', 'Could not update avatar. Try again.');
+
+  String get editEmailTitle => _t('设置邮箱', 'Set email');
+
+  String get emailHint => _t('请输入邮箱地址', 'Enter your email address');
+
+  String get emailInvalidToast =>
+      _t('请输入正确的邮箱地址', 'Enter a valid email address');
+
+  String get emailSavedToast => _t('邮箱已更新', 'Email updated');
+
+  String get notificationsTitle => _t('消息通知', 'Notifications');
+
+  String notificationsSemantic(bool hasUnread) => hasUnread
+      ? _t('消息通知，有未读消息', 'Notifications, unread messages')
+      : _t('消息通知', 'Notifications');
+
+  String get systemNotificationLabel => _t('系统通知', 'System');
+
+  String get securityReminderTitle => _t('账户安全提醒', 'Account security reminder');
+
+  String get securityReminderBody => _t(
+    '请妥善保管登录信息，不要向他人透露验证码。',
+    'Keep your sign-in details safe and never share verification codes.',
+  );
+
+  String get noMoreNotifications => _t('暂无更多消息', 'No more notifications');
 
   String get accountSecurityLabel => _t('账号与安全', 'Account & security');
 
@@ -1295,8 +939,6 @@ final class ProfileMessageCatalog {
   String get privacyPolicyTitle => _t('隐私协议', 'Privacy Policy');
 
   String get reloadLabel => _t('重新加载', 'Reload');
-
-  String get membershipCenterTitle => _t('铲屎官中心', 'Membership center');
 
   String get selectTopUpPlanTitle => _t('选择增购套餐', 'Choose a top-up plan');
 
