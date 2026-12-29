@@ -8,14 +8,11 @@ import '../pet_archive_calendar/care_archive_models.dart';
 import '../pet_archive_calendar/care_archive_queries.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
-import 'pet_chevron.dart';
 import 'pet_pressable.dart';
 
 /// 一周日期格的尺寸与状态点。
 const double _weekCellHeight = PetSizes.controlLarge + PetSpacing.s3;
 const double _weekDotSize = 4;
-const double _statusDotSize = 6;
-const double _statusMinHeight = 16;
 
 /// 卡片内容区宽度低于该值时，右侧插画使用紧凑档。
 const double _compactCardContentWidth = 280;
@@ -25,9 +22,8 @@ const double _illustrationAspectRatio = 531 / 384;
 
 /// 首页「指尖时光」入口卡。
 ///
-/// 标题下是一周日期：今天高亮，有照护记录的日期下方加一个小圆点；再根据当前宠物
-/// 今天/下一件的照护数据给一行状态。标题与说明右侧是书写黑猫插画，周历与状态行
-/// 占满整宽。整卡仍然只进入现有照护日历页。
+/// 标题与说明在左上、书写黑猫插画在右上，下方是一周日期：今天高亮，有照护记录的
+/// 日期下方加一个小圆点。整卡仍然只进入现有照护日历页。
 class HomeFingertipMomentsCard extends ConsumerWidget {
   const HomeFingertipMomentsCard({
     required this.messages,
@@ -66,45 +62,6 @@ class HomeFingertipMomentsCard extends ConsumerWidget {
             calendarDayMarks(archive.entries, petId: petId, day: day).completed,
     ];
 
-    String? status;
-    if (archive != null && petId != null) {
-      final todayRecords = entriesOnDay(
-        archive.entries,
-        petId: petId,
-        day: today,
-        filter: CareCalendarFilter.records,
-      ).length;
-      if (todayRecords > 0) {
-        status = messages.fingertipRecordsToday(todayRecords);
-      } else {
-        final todayPlans = entriesOnDay(
-          archive.entries,
-          petId: petId,
-          day: today,
-          filter: CareCalendarFilter.plans,
-        ).length;
-        if (todayPlans > 0) {
-          status = messages.fingertipPlansToday(todayPlans);
-        } else {
-          final upcoming = upcomingAppointments(
-            archive.entries,
-            petId: petId,
-            today: today,
-            limit: 1,
-          );
-          if (upcoming.isNotEmpty) {
-            final nextDate = upcoming.first.plannedDate!;
-            final dateLabel = nextDate.year == today.year
-                ? calendarMessages.dateShort(nextDate)
-                : calendarMessages.dateShortWithYear(nextDate);
-            status = messages.fingertipNext(dateLabel);
-          } else {
-            status = messages.fingertipEmpty;
-          }
-        }
-      }
-    }
-
     return PetPressable(
       key: const ValueKey('home-fingertip-moments-card'),
       onTap: onTap,
@@ -126,7 +83,7 @@ class HomeFingertipMomentsCard extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
@@ -159,19 +116,6 @@ class HomeFingertipMomentsCard extends ConsumerWidget {
                   today: today,
                   markedDays: markedDays,
                   messages: calendarMessages,
-                ),
-                const SizedBox(height: PetSpacing.s2),
-                Row(
-                  children: [
-                    Expanded(child: _FingertipStatus(text: status)),
-                    const SizedBox(width: PetSpacing.s2),
-                    const ExcludeSemantics(
-                      child: PetChevron(
-                        height: 16,
-                        color: PetColors.homeEntryCardChevron,
-                      ),
-                    ),
-                  ],
                 ),
               ],
             );
@@ -298,49 +242,6 @@ class _WeekDay extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// 今天有记录 / 今天有安排 / 下次 / 今天还没有记录；加载中不显示但保留行高。
-class _FingertipStatus extends StatelessWidget {
-  const _FingertipStatus({required this.text});
-
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = text;
-    if (value == null) {
-      return const SizedBox(height: _statusMinHeight);
-    }
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _statusMinHeight),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(top: PetSpacing.s1 / 2),
-              child: Container(
-                width: _statusDotSize,
-                height: _statusDotSize,
-                decoration: const BoxDecoration(
-                  color: PetColors.coral,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: PetSpacing.s1),
-          Expanded(
-            child: Text(
-              value,
-              style: PetTypography.label.copyWith(color: PetColors.coralDeep),
-            ),
-          ),
-        ],
       ),
     );
   }
