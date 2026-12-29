@@ -2851,12 +2851,12 @@ abstract final class PetImageLimits {
   static const maxWidthFactor = 0.86;
 }
 
-/// 设备主页顶部「产品大图 + 信息组」的几何尺寸。
+/// 设备主页顶部「居中产品大图 + 信息组」的几何尺寸。
 ///
 /// 2026-12-28 用户口径：信号图标与电池组件统一 `20px` 高；电池胶囊与
 /// 「经典电量条」方案的电芯等长（`1.62 × 高度`）。
 abstract final class DeviceHomeStageMetrics {
-  /// 信息组（官方产品名 / 在线状态 / 信号 / 电池）与产品大图之间的间距。
+  /// 产品大图与下方信息组（官方产品名 / 在线状态 / 信号 / 电池）之间的间距。
   static const double infoGap = 14;
 
   /// 产品大图区域高度的比例与上下限：随可用宽度弹性放大，窄屏不挤、宽屏不裁。
