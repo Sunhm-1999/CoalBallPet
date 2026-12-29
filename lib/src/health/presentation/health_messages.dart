@@ -1,6 +1,49 @@
 import '../../config/app_config.dart';
 import '../domain/health_models.dart';
 import '../domain/health_summary_models.dart';
+import '../domain/health_trend_models.dart';
+
+const List<String> _enMonthShort = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const List<String> _enMonthLong = <String>[
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const List<String> _zhWeekday = <String>['一', '二', '三', '四', '五', '六', '日'];
+
+const List<String> _enWeekdayShort = <String>[
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
 
 /// 健康页专属文案目录。
 ///
@@ -346,5 +389,131 @@ final class HealthMessages {
     if (date.isEmpty) return '';
     if (date == todayShort) return _en ? 'Reported today' : '今日上报';
     return '$lastReported $date';
+  }
+
+  // ---------------------------------------------------------------- 详情标题与主指标
+
+  /// 详情页标题：沿用健康卡片名，不另起一套名字。
+  String domainTitle(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise => exerciseRecord,
+    HealthDomain.feeding => feedingRecord,
+    HealthDomain.sleep => sleepRecord,
+    HealthDomain.weight => weightManagement,
+    HealthDomain.temperature => temperatureManagement,
+    HealthDomain.toilet => toiletStatus,
+    HealthDomain.camera => cameraRecord,
+    HealthDomain.gait => gaitSigns,
+  };
+
+  /// 卡片/详情当前主指标名。详情页不在视觉上显示这行，只用于无障碍语义。
+  String domainPrimaryLabel(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise => distance,
+    HealthDomain.feeding => foodIntake,
+    HealthDomain.sleep => sleepDuration,
+    HealthDomain.weight => bodyWeight,
+    HealthDomain.temperature => bodyTemperature,
+    HealthDomain.toilet => boxUses,
+    HealthDomain.camera => vocalizations,
+    HealthDomain.gait => symmetry,
+  };
+
+  // ---------------------------------------------------------------- 趋势详情页
+
+  String get back => _en ? 'Back' : '返回';
+
+  String trendPeriodLabel(HealthTrendPeriod period) => switch (period) {
+    HealthTrendPeriod.day => _en ? 'Day' : '日',
+    HealthTrendPeriod.week => _en ? 'Week' : '周',
+    HealthTrendPeriod.month => _en ? 'Month' : '月',
+    HealthTrendPeriod.year => _en ? 'Year' : '年',
+  };
+
+  String get trendDailyAverage => _en ? 'Daily avg' : '日均';
+  String get trendChooseDate => _en ? 'Choose date' : '选择日期';
+  String get cancel => _en ? 'Cancel' : '取消';
+  String get confirm => _en ? 'OK' : '确定';
+  String get trendPreviousPeriod => _en ? 'Previous period' : '上一周期';
+  String get trendNextPeriod => _en ? 'Next period' : '下一周期';
+  String get trendLoading => _en ? 'Loading trend…' : '正在加载趋势…';
+  String get trendLoadFailed =>
+      _en ? 'Could not load trend data. Please try again.' : '趋势数据加载失败，请重试。';
+  String get trendEmpty => _en ? 'No trend data yet.' : '暂无趋势数据。';
+  String get trendRetry => _en ? 'Retry' : '重试';
+  String get trendChart => _en ? 'Trend chart' : '趋势图';
+  String get trendNoValue => '—';
+
+  String get dayTimeRange => '00:00–23:59';
+
+  String monthDay(DateTime date) => _en
+      ? '${_enMonthShort[date.month - 1]} ${date.day}'
+      : '${date.month}月${date.day}日';
+
+  String monthDayWeekday(DateTime date) => _en
+      ? '${_enWeekdayShort[date.weekday - 1]}, ${monthDay(date)}'
+      : '${monthDay(date)} ${weekdayShort(date)}';
+
+  String weekRange(DateTime start, DateTime end) {
+    if (_en) {
+      return '${_enMonthShort[start.month - 1]} ${start.day}, ${start.year}'
+          ' – '
+          '${_enMonthShort[end.month - 1]} ${end.day}, ${end.year}';
+    }
+    return '${start.year}年${start.month}月${start.day}日'
+        '–'
+        '${end.year}年${end.month}月${end.day}日';
+  }
+
+  String monthHeading(DateTime date, DateTime now) {
+    if (_en) {
+      return date.year == now.year
+          ? _enMonthLong[date.month - 1]
+          : '${_enMonthShort[date.month - 1]} ${date.year}';
+    }
+    return date.year == now.year
+        ? '${date.month}月'
+        : '${date.year}年${date.month}月';
+  }
+
+  String yearHeading(DateTime date) => _en ? '${date.year}' : '${date.year}年';
+
+  String monthShort(DateTime date) =>
+      _en ? _enMonthShort[date.month - 1] : '${date.month}月';
+
+  String shortMonthDay(DateTime date) => '${date.month}/${date.day}';
+
+  String weekdayShort(DateTime date) => _en
+      ? _enWeekdayShort[date.weekday - 1]
+      : '周${_zhWeekday[date.weekday - 1]}';
+
+  String hourLabel(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+
+  /// 趋势详情页主指标单位；默认主指标与卡片一致。
+  String trendUnit(HealthDomain domain) => switch (domain) {
+    HealthDomain.exercise => kmUnit,
+    HealthDomain.feeding => gramUnit,
+    HealthDomain.sleep => hourUnit,
+    HealthDomain.weight => kgUnit,
+    HealthDomain.temperature => celsiusUnit,
+    HealthDomain.toilet || HealthDomain.camera => countUnit,
+    HealthDomain.gait => percentUnit,
+  };
+
+  /// 趋势详情页主指标数值格式；睡眠按小时显示一位小数。
+  String formatTrendValue(HealthDomain domain, double value) {
+    return switch (domain) {
+      HealthDomain.exercise => formatDistance(value),
+      HealthDomain.feeding => formatFood(value),
+      HealthDomain.sleep => value.toStringAsFixed(1),
+      HealthDomain.weight => formatWeight(value),
+      HealthDomain.temperature => formatTemperature(value),
+      HealthDomain.toilet ||
+      HealthDomain.camera ||
+      HealthDomain.gait => formatInt(value.round()),
+    };
+  }
+
+  String formatTrendAxisValue(double value, {required int decimals}) {
+    if (decimals <= 0) return formatInt(value.round());
+    return value.toStringAsFixed(decimals);
   }
 }

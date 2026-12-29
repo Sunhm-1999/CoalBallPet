@@ -31,6 +31,7 @@ import '../widgets/health_domain_cards.dart';
 import '../widgets/health_goal_sheet.dart';
 import '../widgets/health_hero_card.dart';
 import '../widgets/health_summary_section.dart';
+import 'health_domain_detail_page.dart';
 
 /// 「健康」Tab。
 ///
@@ -197,6 +198,16 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
 
   void _openDevices() {
     ref.read(selectedTabProvider.notifier).select(MainTabIndex.devices);
+  }
+
+  void _openDomainDetails(HealthDomain domain) {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => HealthDomainDetailPage(domain: domain),
+        ),
+      ),
+    );
   }
 
   Future<void> _openGoalSheet(HomePet pet, HealthMessages messages) async {
@@ -398,6 +409,7 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                   final rowExtent = extents.reduce(math.max);
                   final children = <Widget>[];
                   for (var i = 0; i < rowDomains.length; i++) {
+                    final domain = rowDomains[i];
                     if (i > 0) {
                       children.add(
                         const SizedBox(
@@ -410,11 +422,14 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                         child: SizedBox(
                           height: extents[i],
                           child: HealthDomainCard(
-                            key: _domainKeys[rowDomains[i]],
-                            domain: rowDomains[i],
+                            key: _domainKeys[domain],
+                            domain: domain,
                             overview: overview,
                             messages: messages,
                             onAddDevice: _openDevices,
+                            onOpenDetails: () {
+                              _openDomainDetails(domain);
+                            },
                           ),
                         ),
                       ),

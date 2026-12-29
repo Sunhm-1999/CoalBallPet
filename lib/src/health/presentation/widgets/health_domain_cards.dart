@@ -17,6 +17,7 @@ final class HealthDomainCard extends StatefulWidget {
     required this.overview,
     required this.messages,
     required this.onAddDevice,
+    required this.onOpenDetails,
     super.key,
   });
 
@@ -24,6 +25,7 @@ final class HealthDomainCard extends StatefulWidget {
   final HealthOverview overview;
   final HealthMessages messages;
   final VoidCallback onAddDevice;
+  final VoidCallback onOpenDetails;
 
   @override
   State<HealthDomainCard> createState() => _HealthDomainCardState();
@@ -50,6 +52,7 @@ final class _HealthDomainCardState extends State<HealthDomainCard>
       domain: widget.domain,
       overview: widget.overview,
       messages: widget.messages,
+      onTap: widget.onOpenDetails,
     );
   }
 }
@@ -59,17 +62,19 @@ final class _DomainDataCard extends StatelessWidget {
     required this.domain,
     required this.overview,
     required this.messages,
+    required this.onTap,
   });
 
   final HealthDomain domain;
   final HealthOverview overview;
   final HealthMessages messages;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final accent = healthDomainAccent(domain);
-    final title = _title(domain, messages);
-    final primaryLabel = _primaryLabel(domain, messages);
+    final title = messages.domainTitle(domain);
+    final primaryLabel = messages.domainPrimaryLabel(domain);
     final main = _mainValue(domain, overview, messages);
     final stats = _secondaryStats(domain, overview, messages);
     final lastLabel = messages.lastReportLabel(
@@ -84,8 +89,10 @@ final class _DomainDataCard extends StatelessWidget {
 
     return Semantics(
       container: true,
+      button: true,
       excludeSemantics: true,
       label: semantic,
+      onTap: onTap,
       child: _HoverLift(
         decoration: BoxDecoration(
           color: HealthDashboardColors.surface,
@@ -97,56 +104,67 @@ final class _DomainDataCard extends StatelessWidget {
           ),
           boxShadow: HealthDashboardColors.homeCardShadowSoft,
         ),
-        child: Container(
-          padding: const EdgeInsets.all(
-            HealthDashboardSpacing.domainCardPadding,
+        child: Material(
+          color: PetColors.surface.withValues(alpha: 0),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PetRadius.card),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(PetRadius.card),
+            child: Padding(
+              padding: const EdgeInsets.all(
+                HealthDashboardSpacing.domainCardPadding,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  HealthDomainBadge(domain: domain),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PetTypography.cardTitle,
+                  Row(
+                    children: <Widget>[
+                      HealthDomainBadge(domain: domain),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: PetTypography.cardTitle,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: HealthUnitValue(
+                      value: main.value,
+                      unit: main.unit,
+                      valueStyle: PetTypography.number,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HealthUnitValue(
-                  value: main.value,
-                  unit: main.unit,
-                  valueStyle: PetTypography.number,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Expanded(
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: HealthDashboardSpacing.domainCardVisualWidth,
-                      height: HealthDashboardSpacing.domainCardVisualHeight,
-                      child: Center(
-                        child: _DomainVisual(
-                          domain: domain,
-                          overview: overview,
-                          color: accent,
+                  const SizedBox(height: 3),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: HealthDashboardSpacing.domainCardVisualWidth,
+                          height: HealthDashboardSpacing.domainCardVisualHeight,
+                          child: Center(
+                            child: _DomainVisual(
+                              domain: domain,
+                              overview: overview,
+                              color: accent,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -540,29 +558,6 @@ final class _HoverLiftState extends State<_HoverLift> {
     );
   }
 }
-
-String _title(HealthDomain domain, HealthMessages messages) => switch (domain) {
-  HealthDomain.exercise => messages.exerciseRecord,
-  HealthDomain.feeding => messages.feedingRecord,
-  HealthDomain.sleep => messages.sleepRecord,
-  HealthDomain.weight => messages.weightManagement,
-  HealthDomain.temperature => messages.temperatureManagement,
-  HealthDomain.toilet => messages.toiletStatus,
-  HealthDomain.camera => messages.cameraRecord,
-  HealthDomain.gait => messages.gaitSigns,
-};
-
-String _primaryLabel(HealthDomain domain, HealthMessages messages) =>
-    switch (domain) {
-      HealthDomain.exercise => messages.distance,
-      HealthDomain.feeding => messages.foodIntake,
-      HealthDomain.sleep => messages.sleepDuration,
-      HealthDomain.weight => messages.bodyWeight,
-      HealthDomain.temperature => messages.bodyTemperature,
-      HealthDomain.toilet => messages.boxUses,
-      HealthDomain.camera => messages.vocalizations,
-      HealthDomain.gait => messages.symmetry,
-    };
 
 ({String value, String unit}) _mainValue(
   HealthDomain domain,
