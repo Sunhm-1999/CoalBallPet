@@ -17,10 +17,17 @@ const double _weekDotSize = 4;
 const double _statusDotSize = 6;
 const double _statusMinHeight = 16;
 
+/// 卡片内容区宽度低于该值时，右侧插画使用紧凑档。
+const double _compactCardContentWidth = 280;
+
+/// 右侧插画素材（531×384）的宽高比。
+const double _illustrationAspectRatio = 531 / 384;
+
 /// 首页「指尖时光」入口卡。
 ///
 /// 标题下是一周日期：今天高亮，有照护记录的日期下方加一个小圆点；再根据当前宠物
-/// 今天/下一件的照护数据给一行状态。整卡仍然只进入现有照护日历页。
+/// 今天/下一件的照护数据给一行状态。标题与说明右侧是书写黑猫插画，周历与状态行
+/// 占满整宽。整卡仍然只进入现有照护日历页。
 class HomeFingertipMomentsCard extends ConsumerWidget {
   const HomeFingertipMomentsCard({
     required this.messages,
@@ -108,52 +115,88 @@ class HomeFingertipMomentsCard extends ConsumerWidget {
       child: Container(
         decoration: PetCardDecoration.surface(),
         padding: const EdgeInsets.all(PetSpacing.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final illustrationHeight =
+                constraints.maxWidth < _compactCardContentWidth
+                ? PetImageSize.card
+                : PetImageSize.illustration;
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Text(
-                    messages.fingertipMomentsTitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: PetTypography.pageTitle,
-                  ),
-                ),
-                const SizedBox(width: PetSpacing.s2),
-                const ExcludeSemantics(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: PetSpacing.s1 / 2),
-                    child: PetChevron(
-                      height: 16,
-                      color: PetColors.homeEntryCardChevron,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            messages.fingertipMomentsTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: PetTypography.pageTitle,
+                          ),
+                          const SizedBox(height: PetSpacing.s1),
+                          Text(
+                            messages.fingertipMomentsSubtitle,
+                            style: PetTypography.caption.copyWith(
+                              color: PetColors.homeEntryCardCaption,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: PetSpacing.s2),
+                    _FingertipMomentsIllustration(height: illustrationHeight),
+                  ],
+                ),
+                const SizedBox(height: PetSpacing.s3),
+                _WeekStrip(
+                  days: weekDays,
+                  today: today,
+                  markedDays: markedDays,
+                  messages: calendarMessages,
+                ),
+                const SizedBox(height: PetSpacing.s2),
+                Row(
+                  children: [
+                    Expanded(child: _FingertipStatus(text: status)),
+                    const SizedBox(width: PetSpacing.s2),
+                    const ExcludeSemantics(
+                      child: PetChevron(
+                        height: 16,
+                        color: PetColors.homeEntryCardChevron,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: PetSpacing.s1),
-            Text(
-              messages.fingertipMomentsSubtitle,
-              style: PetTypography.caption.copyWith(
-                color: PetColors.homeEntryCardCaption,
-              ),
-            ),
-            const SizedBox(height: PetSpacing.s3),
-            _WeekStrip(
-              days: weekDays,
-              today: today,
-              markedDays: markedDays,
-              messages: calendarMessages,
-            ),
-            const SizedBox(height: PetSpacing.s2),
-            _FingertipStatus(text: status),
-          ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+/// 右侧书写黑猫插画，按高度等比完整显示；只作装饰，语义由整卡承担。
+class _FingertipMomentsIllustration extends StatelessWidget {
+  const _FingertipMomentsIllustration({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      PetAssets.fingertipMomentsMascot,
+      height: height,
+      cacheWidth: (height * _illustrationAspectRatio * 4).round(),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
     );
   }
 }

@@ -4725,6 +4725,14 @@ abstract final class PetAssets {
   /// 空态共用；透明通道原样保留。
   static const knowledgeQaMascot = 'assets/pet_app/knowledge-qa-mascot.png';
 
+  /// 首页「指尖时光」入口卡右侧的书写黑猫插画：戴圆框眼镜、拿羽毛笔在本子上
+  /// 记录照护事项。
+  ///
+  /// 用户提供的透明底母版（1536×1536）；入包前按 alpha 包围盒裁切（1382×999），
+  /// 再等比缩到 **531×384**，透明通道原样保留。
+  static const fingertipMomentsMascot =
+      'assets/pet_app/fingertip-moments-mascot.png';
+
   /// 历史问答页每条右边的**删除**按钮贴纸（用户口径 2026-10-27，附 `icon-delete.png`：
   /// 垃圾桶 + 叉）。
   ///
