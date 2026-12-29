@@ -2,19 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
-import 'comic_icon.dart';
 import 'home_auto_advance.dart';
 import 'knowledge_qa_mascot.dart';
 import 'pet_pressable.dart';
 
-/// 首页养宠问答卡的 AI 形象与右侧箭头圆尺寸。
+/// 首页养宠问答卡的 AI 形象与右侧发送圆尺寸。
 const double _askMascotSize = 72;
-const double _askCtaArrowSize = 36;
+const double _askSendSize = 32;
 
 /// 首页养宠问答入口卡的数据槽位。
 ///
@@ -93,9 +92,10 @@ class _AskEntryCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const KnowledgeQaMascot(size: _askMascotSize),
-                const SizedBox(width: PetSpacing.s3),
+                const SizedBox(width: PetSpacing.s2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,29 +108,11 @@ class _AskEntryCard extends StatelessWidget {
                         style: PetTypography.pageTitle,
                       ),
                       const SizedBox(height: PetSpacing.s1),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const ExcludeSemantics(
-                            child: Padding(
-                              padding: EdgeInsets.only(top: PetSpacing.s1 / 2),
-                              child: ComicIcon(
-                                LucideIcons.sparkles,
-                                size: 12,
-                                color: PetColors.homeEntryAskDeep,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: PetSpacing.s1),
-                          Expanded(
-                            child: Text(
-                              entry.subtitle,
-                              style: PetTypography.caption.copyWith(
-                                color: PetColors.homeEntryCardCaption,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        entry.subtitle,
+                        style: PetTypography.caption.copyWith(
+                          color: PetColors.homeEntryCardCaption,
+                        ),
                       ),
                     ],
                   ),
@@ -272,11 +254,11 @@ class _AskCtaBarState extends ConsumerState<_AskCtaBar> {
       ),
       child: Row(
         children: [
-          const ExcludeSemantics(
-            child: ComicIcon(
-              LucideIcons.sparkles,
+          ExcludeSemantics(
+            child: MiuixIcon(
+              vector: MiuixIcons.basic.search,
               size: PetIconSize.inline,
-              color: PetColors.homeEntryAskDeep,
+              tint: PetColors.homeEntryAskDeep,
             ),
           ),
           const SizedBox(width: PetSpacing.s2),
@@ -298,18 +280,18 @@ class _AskCtaBarState extends ConsumerState<_AskCtaBar> {
           const SizedBox(width: PetSpacing.s2),
           ExcludeSemantics(
             child: Container(
-              width: _askCtaArrowSize,
-              height: _askCtaArrowSize,
+              width: _askSendSize,
+              height: _askSendSize,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: PetColors.referenceGradient,
                 boxShadow: PetShadows.xs,
               ),
-              child: const Icon(
-                LucideIcons.arrowRight,
+              child: MiuixIcon(
+                vector: MiuixIcons.os4.send,
                 size: PetIconSize.inline,
-                color: PetColors.onCoral,
+                tint: PetColors.onCoral,
               ),
             ),
           ),
