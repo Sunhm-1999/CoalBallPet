@@ -7,8 +7,8 @@ import 'knowledge_qa_repository.dart';
 
 /// 「大家都在问」的滚动批次状态。
 ///
-/// 首屏来自 config 的 `guidedQuestions`（最多展示 5 条）；用户向上滑动时，
-/// 由 [KnowledgeQaGuidedQuestionsNotifier.loadNext] 调接口取下一批热度更高的问题。
+/// 先用本地 10 条问题拆成两屏（每屏最多 5 条）展示；两屏都滑完后，再由
+/// [KnowledgeQaGuidedQuestionsNotifier.loadNext] 调接口取下一批热度更高的问题。
 final class KnowledgeQaGuidedQuestionsState {
   const KnowledgeQaGuidedQuestionsState({
     this.batches = const <List<KnowledgeQaGuidedQuestion>>[],
@@ -80,22 +80,33 @@ final class KnowledgeQaGuidedQuestionsNotifier
     _generation++;
     _activeCancellation?.cancel();
     _activeCancellation = null;
-    // 换宠物时配置会重新拉取，引导问题批次跟着重置，避免把上一只宠物的问题续到
-    // 新宠物下面。
+    // 换宠物时重置滚动进度，避免把上一只宠物的问题续到新宠物下面。
     ref.watch(knowledgeQaSelectedPetIdProvider);
-    final guidedQuestions = ref.watch(
-      knowledgeQaConfigProvider.select((state) => state.value?.guidedQuestions),
-    );
-    if (guidedQuestions == null || guidedQuestions.isEmpty) {
+    // 先用本地 10 条问题做滚动效果；等这两屏都滑完，loadNext 才会调用接口。
+    final seedQuestions = knowledgeQaGuidedQuestions
+        .take(knowledgeQaGuidedQuestionBatchSize * 2)
+        .toList(growable: false);
+    if (seedQuestions.isEmpty) {
       return const KnowledgeQaGuidedQuestionsState();
     }
-    final firstBatch = List<KnowledgeQaGuidedQuestion>.unmodifiable(
-      guidedQuestions.take(knowledgeQaGuidedQuestionBatchSize),
-    );
+    final batches = <List<KnowledgeQaGuidedQuestion>>[];
+    for (
+      var start = 0;
+      start < seedQuestions.length;
+      start += knowledgeQaGuidedQuestionBatchSize
+    ) {
+      final end = start + knowledgeQaGuidedQuestionBatchSize;
+      batches.add(
+        List<KnowledgeQaGuidedQuestion>.unmodifiable(
+          seedQuestions.sublist(
+            start,
+            end > seedQuestions.length ? seedQuestions.length : end,
+          ),
+        ),
+      );
+    }
     return KnowledgeQaGuidedQuestionsState(
-      batches: List<List<KnowledgeQaGuidedQuestion>>.unmodifiable(
-        <List<KnowledgeQaGuidedQuestion>>[firstBatch],
-      ),
+      batches: List<List<KnowledgeQaGuidedQuestion>>.unmodifiable(batches),
     );
   }
 
@@ -112,7 +123,16 @@ final class KnowledgeQaGuidedQuestionsNotifier
   /// 的问题，则标记没有更多内容。
   Future<void> loadNext() async {
     final current = state;
-    if (current.loading || current.exhausted || current.batches.isEmpty) return;
+    if (current.batches.isEmpty) return;
+    // 本地 10 条还没滑完：先在已有批次里向后翻一屏，不调用接口。
+    if (current.currentIndex < current.batches.length - 1) {
+      state = current.copyWith(
+        currentIndex: current.currentIndex + 1,
+        failure: null,
+      );
+      return;
+    }
+    if (current.loading || current.exhausted) return;
     final repository = _repository;
     final hotSource = switch (repository) {
       final KnowledgeQaHotQuestionSource source => source,
