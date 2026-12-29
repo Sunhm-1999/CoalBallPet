@@ -46,6 +46,16 @@ final class KnowledgeQaMessageCatalog {
 
   String get hotPrefix => _english ? 'Popular questions' : '大家都在问';
 
+  /// 「大家都在问」卡片底部的换一批引导（同时是按钮文案）。
+  String get hotQuestionsSwipeHint =>
+      _english ? 'Swipe up or down for more' : '上下滑动换一批';
+
+  String get hotQuestionsLoading =>
+      _english ? 'Loading more popular questions…' : '正在加载更多热门问题…';
+
+  String get hotQuestionsExhausted =>
+      _english ? 'No more popular questions for now' : '暂时没有更多热门问题了';
+
   String get pageTitle => cardTitle;
 
   String get historyTitle => _english ? 'History' : '历史问答';

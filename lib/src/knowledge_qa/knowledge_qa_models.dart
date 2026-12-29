@@ -4,6 +4,9 @@ import '../home/home_models.dart';
 /// 「问问毛球」知识问答引导问题分类。
 enum KnowledgeQaGuidedCategory { health, feeding, behavior, encyclopedia }
 
+/// 「大家都在问」每次最多展示 / 拉取的问题数。
+const int knowledgeQaGuidedQuestionBatchSize = 5;
+
 /// 服务端下发的引导问题（搜索高频宠物问题，可运营调整）。
 final class KnowledgeQaGuidedQuestion {
   const KnowledgeQaGuidedQuestion({

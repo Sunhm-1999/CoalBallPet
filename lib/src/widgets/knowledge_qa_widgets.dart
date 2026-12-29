@@ -24,6 +24,12 @@ class KnowledgeQaEmptyState extends StatelessWidget {
     required this.messages,
     required this.questions,
     required this.onQuestionTap,
+    required this.onQuestionsNext,
+    required this.onQuestionsPrevious,
+    required this.onQuestionsRetry,
+    this.questionsLoading = false,
+    this.questionsFailure,
+    this.questionsExhausted = false,
     this.keyboardOpen = false,
     super.key,
   });
@@ -31,6 +37,24 @@ class KnowledgeQaEmptyState extends StatelessWidget {
   final KnowledgeQaMessageCatalog messages;
   final List<KnowledgeQaGuidedQuestion> questions;
   final ValueChanged<String> onQuestionTap;
+
+  /// 引导问题是否正在拉取下一批。
+  final bool questionsLoading;
+
+  /// 拉取下一批失败时的原因。
+  final KnowledgeQaFailure? questionsFailure;
+
+  /// 是否已经没有可换的新一批问题。
+  final bool questionsExhausted;
+
+  /// 向上滑动（或点「换一批」）时触发：拉取下一批热度更高的问题。
+  final VoidCallback onQuestionsNext;
+
+  /// 向下滑动时触发：回看上一批。
+  final VoidCallback onQuestionsPrevious;
+
+  /// 拉取失败后重试。
+  final VoidCallback onQuestionsRetry;
 
   /// 键盘是否弹起。键盘弹起时输入栏会浮到「大家都在问」这块引导问题上面（页面本身
   /// 不重排，见 `KnowledgeQaPage`），所以这时不再绘制引导问题胶囊——但仍占住原位置，
@@ -132,9 +156,16 @@ class KnowledgeQaEmptyState extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: PetSpacing.s2),
-                            _GuidedQuestionCard(
+                            _GuidedQuestionPager(
+                              messages: messages,
                               questions: questions,
+                              loading: questionsLoading,
+                              failure: questionsFailure,
+                              exhausted: questionsExhausted,
                               onQuestionTap: onQuestionTap,
+                              onNext: onQuestionsNext,
+                              onPrevious: onQuestionsPrevious,
+                              onRetry: onQuestionsRetry,
                             ),
                           ],
                         ),
@@ -147,6 +178,276 @@ class KnowledgeQaEmptyState extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 「大家都在问」底部的提示 / 重试文案样式。
+const TextStyle _guidedQuestionsFooterStyle = TextStyle(
+  color: PetColors.textSecondary,
+  fontSize: PetTextSize.caption,
+  height: PetTextHeight.title,
+);
+
+/// 空态的「大家都在问」滚动区：首屏最多 5 条，向上滑取下一批、向下滑回上一批。
+///
+/// 卡片本身不放进独立的固定高度滚动容器，避免窄屏 / 大字时行高变化被裁切；
+/// 在卡片区域纵向滑动优先用于翻批次，问题行的点击仍然正常响应。
+class _GuidedQuestionPager extends StatefulWidget {
+  const _GuidedQuestionPager({
+    required this.messages,
+    required this.questions,
+    required this.loading,
+    required this.failure,
+    required this.exhausted,
+    required this.onQuestionTap,
+    required this.onNext,
+    required this.onPrevious,
+    required this.onRetry,
+  });
+
+  final KnowledgeQaMessageCatalog messages;
+  final List<KnowledgeQaGuidedQuestion> questions;
+  final bool loading;
+  final KnowledgeQaFailure? failure;
+  final bool exhausted;
+  final ValueChanged<String> onQuestionTap;
+  final VoidCallback onNext;
+  final VoidCallback onPrevious;
+  final VoidCallback onRetry;
+
+  @override
+  State<_GuidedQuestionPager> createState() => _GuidedQuestionPagerState();
+}
+
+class _GuidedQuestionPagerState extends State<_GuidedQuestionPager> {
+  static const double _swipeDistanceThreshold = 24;
+  static const double _swipeVelocityThreshold = 240;
+
+  double _dragDistance = 0;
+
+  /// 1 表示切换方向是「下一批（从下往上）」，-1 表示「上一批（从上往下）」。
+  int _direction = 1;
+
+  void _handleDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final distance = _dragDistance;
+    _dragDistance = 0;
+    final wantsNext =
+        distance <= -_swipeDistanceThreshold ||
+        velocity <= -_swipeVelocityThreshold;
+    final wantsPrevious =
+        distance >= _swipeDistanceThreshold ||
+        velocity >= _swipeVelocityThreshold;
+    if (wantsNext) {
+      _direction = 1;
+      widget.onNext();
+    } else if (wantsPrevious) {
+      _direction = -1;
+      widget.onPrevious();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.questions.isEmpty) return const SizedBox.shrink();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final batchKey = ValueKey<String>(
+      'knowledge_qa_guided_batch_${widget.questions.map((q) => q.id).join('|')}',
+    );
+    final switchDuration = reduceMotion ? Duration.zero : PetMotion.normal;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onVerticalDragStart: (_) => _dragDistance = 0,
+          onVerticalDragUpdate: (details) {
+            _dragDistance += details.primaryDelta ?? 0;
+          },
+          onVerticalDragEnd: _handleDragEnd,
+          onVerticalDragCancel: () => _dragDistance = 0,
+          child: AnimatedSize(
+            duration: switchDuration,
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: switchDuration,
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) {
+                final offset = Tween<Offset>(
+                  begin: Offset(0, 0.08 * _direction),
+                  end: Offset.zero,
+                ).animate(animation);
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(position: offset, child: child),
+                );
+              },
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.topCenter,
+                children: <Widget>[...previousChildren, ?currentChild],
+              ),
+              child: KeyedSubtree(
+                key: batchKey,
+                child: _GuidedQuestionCard(
+                  questions: widget.questions,
+                  onQuestionTap: widget.onQuestionTap,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: PetSpacing.s2),
+        _GuidedQuestionsFooter(
+          messages: widget.messages,
+          loading: widget.loading,
+          failure: widget.failure,
+          exhausted: widget.exhausted,
+          onNext: widget.onNext,
+          onRetry: widget.onRetry,
+        ),
+      ],
+    );
+  }
+}
+
+/// 卡片底部：默认提示可上下滑动（也是无障碍可点的「换一批」入口）；加载中、
+/// 失败重试、没有更多内容各占同一块位置，避免切换状态时布局跳动。
+class _GuidedQuestionsFooter extends StatelessWidget {
+  const _GuidedQuestionsFooter({
+    required this.messages,
+    required this.loading,
+    required this.failure,
+    required this.exhausted,
+    required this.onNext,
+    required this.onRetry,
+  });
+
+  final KnowledgeQaMessageCatalog messages;
+  final bool loading;
+  final KnowledgeQaFailure? failure;
+  final bool exhausted;
+  final VoidCallback onNext;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final failure = this.failure;
+    if (failure != null) {
+      return _GuidedQuestionsFooterAction(
+        icon: LucideIcons.refreshCw,
+        label: '${messages.presentFailure(failure)} · ${messages.retryLabel}',
+        onTap: onRetry,
+      );
+    }
+    if (loading) {
+      return _GuidedQuestionsFooterStatus(
+        icon: const SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: PetColors.textTertiary,
+          ),
+        ),
+        labelKey: 'knowledge_qa_guided_questions_loading',
+        label: messages.hotQuestionsLoading,
+      );
+    }
+    if (exhausted) {
+      return _GuidedQuestionsFooterStatus(
+        icon: const ComicIcon(
+          LucideIcons.check,
+          size: 14,
+          color: PetColors.textTertiary,
+        ),
+        labelKey: 'knowledge_qa_guided_questions_exhausted',
+        label: messages.hotQuestionsExhausted,
+      );
+    }
+    return _GuidedQuestionsFooterAction(
+      icon: LucideIcons.chevronsUpDown,
+      label: messages.hotQuestionsSwipeHint,
+      onTap: onNext,
+    );
+  }
+}
+
+/// 底部可点的换一批入口：整行至少 44dp 触控区。
+class _GuidedQuestionsFooterAction extends StatelessWidget {
+  const _GuidedQuestionsFooterAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PetPressable(
+      clip: false,
+      semanticLabel: label,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ComicIcon(icon, size: 14, color: PetColors.textTertiary),
+            const SizedBox(width: PetSpacing.s1),
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: _guidedQuestionsFooterStyle,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 底部只读状态（加载中 / 没有更多）。
+class _GuidedQuestionsFooterStatus extends StatelessWidget {
+  const _GuidedQuestionsFooterStatus({
+    required this.icon,
+    required this.label,
+    required this.labelKey,
+  });
+
+  final Widget icon;
+  final String label;
+  final String labelKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      key: ValueKey<String>(labelKey),
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon,
+          if (label.isNotEmpty) ...[
+            const SizedBox(width: PetSpacing.s1),
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: _guidedQuestionsFooterStyle,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

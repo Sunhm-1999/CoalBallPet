@@ -65,9 +65,30 @@ abstract interface class KnowledgeQaPetScopedConfigSource {
   });
 }
 
+/// 「滑动换一批」时按近期热度补充引导问题的可选能力。
+///
+/// 与 [KnowledgeQaPetScopedConfigSource] 一样做成可选能力：没有实现的后端/演示替身
+/// 仍可正常工作，只是卡片提示「暂时没有更多热门问题了」。
+abstract interface class KnowledgeQaHotQuestionSource {
+  /// 取下一批热门引导问题，最多 [limit] 条。
+  ///
+  /// [excludeIds] 是客户端当前正在展示的问题 id，服务端应尽量排除，避免用户
+  /// 滑到下一批时看到和眼前完全相同的内容；[petId] 仍用于按当前宠物筛选问题。
+  Future<KnowledgeQaResult<List<KnowledgeQaGuidedQuestion>>>
+  fetchHotGuidedQuestions({
+    String? petId,
+    int limit = 5,
+    List<String> excludeIds = const <String>[],
+    RequestCancellation? cancellation,
+  });
+}
+
 /// 按契约实现的后端仓库（后端接口就绪后切换使用）。
 final class RemoteKnowledgeQaRepository
-    implements KnowledgeQaRepository, KnowledgeQaPetScopedConfigSource {
+    implements
+        KnowledgeQaRepository,
+        KnowledgeQaPetScopedConfigSource,
+        KnowledgeQaHotQuestionSource {
   RemoteKnowledgeQaRepository(
     this._api, {
     String Function()? idempotencyKeyGenerator,
@@ -108,6 +129,38 @@ final class RemoteKnowledgeQaRepository
       // 只在契约解析失败时打印一行字段级原因（不刷屏，便于线上定位）。
       if (appLogEnabled) appLog('[qa-contract] ${error.message}');
       return KnowledgeQaFailed<KnowledgeQaConfig>(
+        KnowledgeQaFailure(
+          kind: KnowledgeQaFailureKind.contract,
+          cause: error,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<KnowledgeQaResult<List<KnowledgeQaGuidedQuestion>>>
+  fetchHotGuidedQuestions({
+    String? petId,
+    int limit = 5,
+    List<String> excludeIds = const <String>[],
+    RequestCancellation? cancellation,
+  }) async {
+    try {
+      final questions = await _api.getHotGuidedQuestions(
+        petId: petId,
+        limit: limit,
+        excludeIds: excludeIds,
+        cancellation: cancellation,
+      );
+      return KnowledgeQaSucceeded<List<KnowledgeQaGuidedQuestion>>(questions);
+    } on ApiException catch (error, stackTrace) {
+      return KnowledgeQaFailed<List<KnowledgeQaGuidedQuestion>>(
+        mapApiFailureToKnowledgeQaFailure(error, stackTrace),
+      );
+    } on FormatException catch (error, stackTrace) {
+      if (appLogEnabled) appLog('[qa-contract] ${error.message}');
+      return KnowledgeQaFailed<List<KnowledgeQaGuidedQuestion>>(
         KnowledgeQaFailure(
           kind: KnowledgeQaFailureKind.contract,
           cause: error,
@@ -314,37 +367,73 @@ KnowledgeQaFailure _mapServerFailure(
 const knowledgeQaGuidedQuestions = <KnowledgeQaGuidedQuestion>[
   KnowledgeQaGuidedQuestion(
     id: 'hot-1',
+    category: KnowledgeQaGuidedCategory.encyclopedia,
+    question: '冬天流浪猫狗怎么安全过冬？遇到流浪猫该怎么帮？',
+    questionEn:
+        'How can stray cats and dogs stay safe through winter? How can I help a stray cat?',
+  ),
+  KnowledgeQaGuidedQuestion(
+    id: 'hot-2',
+    category: KnowledgeQaGuidedCategory.encyclopedia,
+    question: '过年带宠物回家或寄养要注意什么？',
+    questionEn:
+        'What should I watch out for when taking my pet home for the holiday or boarding it?',
+  ),
+  KnowledgeQaGuidedQuestion(
+    id: 'hot-3',
+    category: KnowledgeQaGuidedCategory.behavior,
+    question: '猫咪剪指甲、出门、搬家应激怎么缓解？脱敏训练怎么做？',
+    questionEn:
+        'How can I reduce stress when trimming a cat’s nails, going out or moving? How does desensitization training work?',
+  ),
+  KnowledgeQaGuidedQuestion(
+    id: 'hot-4',
+    category: KnowledgeQaGuidedCategory.feeding,
+    question: '猫咪一天伙食费多少算正常？鲜食和猫粮怎么搭配？',
+    questionEn:
+        'What’s a normal daily food budget for a cat? How should I combine fresh food and kibble?',
+  ),
+  KnowledgeQaGuidedQuestion(
+    id: 'hot-5',
+    category: KnowledgeQaGuidedCategory.behavior,
+    question: '狗狗吠叫、扑人、拆家怎么纠正？',
+    questionEn:
+        'How can I stop a dog from barking, jumping on people or destroying things?',
+  ),
+  KnowledgeQaGuidedQuestion(
+    id: 'hot-6',
     category: KnowledgeQaGuidedCategory.health,
     question: '猫咪拉肚子怎么办？',
     questionEn: 'What should I do if my cat has diarrhea?',
   ),
   KnowledgeQaGuidedQuestion(
-    id: 'hot-2',
+    id: 'hot-7',
     category: KnowledgeQaGuidedCategory.health,
     question: '狗狗呕吐了是怎么回事？',
     questionEn: 'Why is my dog vomiting?',
   ),
   KnowledgeQaGuidedQuestion(
-    id: 'hot-3',
+    id: 'hot-8',
     category: KnowledgeQaGuidedCategory.behavior,
     question: '狗狗各种叫声是什么意思？',
     questionEn: 'What do different dog barks mean?',
   ),
   KnowledgeQaGuidedQuestion(
-    id: 'hot-4',
+    id: 'hot-9',
     category: KnowledgeQaGuidedCategory.feeding,
     question: '猫咪可以喝牛奶吗？',
     questionEn: 'Can cats drink milk?',
   ),
   KnowledgeQaGuidedQuestion(
-    id: 'hot-5',
+    id: 'hot-10',
     category: KnowledgeQaGuidedCategory.encyclopedia,
     question: '新手养猫需要准备什么？',
     questionEn: 'What should I prepare for a first-time cat owner?',
   ),
 ];
 
-final class PreviewKnowledgeQaRepository implements KnowledgeQaRepository {
+final class PreviewKnowledgeQaRepository
+    implements KnowledgeQaRepository, KnowledgeQaHotQuestionSource {
   PreviewKnowledgeQaRepository({
     this.totalFreeLimit = 3,
     this.questionCost = 15,
@@ -391,7 +480,10 @@ final class PreviewKnowledgeQaRepository implements KnowledgeQaRepository {
     final now = _now();
     return KnowledgeQaSucceeded<KnowledgeQaConfig>(
       KnowledgeQaConfig(
-        guidedQuestions: knowledgeQaGuidedQuestions,
+        // 首屏最多展示 5 条；后续批次由「滑动换一批」按需补充。
+        guidedQuestions: knowledgeQaGuidedQuestions
+            .take(knowledgeQaGuidedQuestionBatchSize)
+            .toList(growable: false),
         quota: KnowledgeQaQuota(
           totalLimit: totalFreeLimit,
           used: _used,
@@ -402,6 +494,27 @@ final class PreviewKnowledgeQaRepository implements KnowledgeQaRepository {
         serverTime: now,
       ),
     );
+  }
+
+  @override
+  Future<KnowledgeQaResult<List<KnowledgeQaGuidedQuestion>>>
+  fetchHotGuidedQuestions({
+    String? petId,
+    int limit = knowledgeQaGuidedQuestionBatchSize,
+    List<String> excludeIds = const <String>[],
+    RequestCancellation? cancellation,
+  }) async {
+    final excluded = excludeIds.toSet();
+    final unseen = knowledgeQaGuidedQuestions
+        .where((question) => !excluded.contains(question.id))
+        .take(limit)
+        .toList(growable: false);
+    // 演示数据只有 10 条：全部看过一轮后从头循环，保证滚动时始终有新一批可展示；
+    // 正式接口由服务端按热度返回，客户端不会做这个兜底循环。
+    final batch = unseen.isNotEmpty
+        ? unseen
+        : knowledgeQaGuidedQuestions.take(limit).toList(growable: false);
+    return KnowledgeQaSucceeded<List<KnowledgeQaGuidedQuestion>>(batch);
   }
 
   @override

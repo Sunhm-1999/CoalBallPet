@@ -8,6 +8,7 @@ import '../../knowledge_qa/ark_knowledge_qa_repository.dart';
 import '../../knowledge_qa/knowledge_qa_api.dart';
 import '../../knowledge_qa/knowledge_qa_config_notifier.dart';
 import '../../knowledge_qa/knowledge_qa_controller_notifier.dart';
+import '../../knowledge_qa/knowledge_qa_guided_questions_notifier.dart';
 import '../../knowledge_qa/knowledge_qa_messages.dart';
 import '../../knowledge_qa/knowledge_qa_models.dart';
 import '../../knowledge_qa/knowledge_qa_repository.dart';
@@ -133,6 +134,12 @@ final knowledgeQaConfigProvider =
     AsyncNotifierProvider<KnowledgeQaConfigNotifier, KnowledgeQaConfig>(
       KnowledgeQaConfigNotifier.new,
     );
+
+final knowledgeQaGuidedQuestionsProvider =
+    NotifierProvider<
+      KnowledgeQaGuidedQuestionsNotifier,
+      KnowledgeQaGuidedQuestionsState
+    >(KnowledgeQaGuidedQuestionsNotifier.new);
 
 final knowledgeQaControllerProvider =
     NotifierProvider<KnowledgeQaControllerNotifier, KnowledgeQaState>(

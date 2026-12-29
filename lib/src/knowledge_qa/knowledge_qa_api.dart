@@ -9,6 +9,8 @@ import 'knowledge_qa_models.dart';
 /// 接口契约（见 `codex/api/service_gateway_api.md`）：
 /// - `GET  /coalballpet/knowledge_qa/config?petId=`：引导问题（按当前选中的宠物）
 ///   + 计费 + 钱包
+/// - `GET  /coalballpet/knowledge_qa/guided_questions/hot`：按近期热度取下一批
+///   引导问题（滑动换一批时调用，支持排除已展示问题）
 /// - `GET  /coalballpet/knowledge_qa/sessions`：会话列表
 /// - `GET  /coalballpet/knowledge_qa/sessions/{id}/messages`：会话消息
 /// - `POST /coalballpet/knowledge_qa/messages`：提问（SSE 流式，
@@ -24,6 +26,8 @@ final class KnowledgeQaApi {
   static const askStreamTimeout = Duration(seconds: 90);
 
   static const configPath = '/coalballpet/knowledge_qa/config';
+  static const hotGuidedQuestionsPath =
+      '/coalballpet/knowledge_qa/guided_questions/hot';
   static const sessionsPath = '/coalballpet/knowledge_qa/sessions';
   static const messagesPath = '/coalballpet/knowledge_qa/messages';
 
@@ -69,6 +73,45 @@ final class KnowledgeQaApi {
       wallet: KnowledgeQaWallet(balance: wallet.requiredInt64('balance')),
       serverTime: reader.requiredUnixDateTime('serverTime'),
     );
+  }
+
+  /// 取下一批「大家都在问」引导问题。
+  ///
+  /// 服务端按**近期热度**挑选问题，并尽量满足：
+  /// - 只返回当前语言可展示的问题；
+  /// - 不包含 `excludeIds` 中已经展示过的问题（`excludeIds` 以英文逗号拼接）；
+  /// - 返回条数不超过 `limit`。
+  ///
+  /// 返回体与 config 的引导问题字段保持一致：`{"guidedQuestions": [...]}`，
+  /// 每条问题仍是 `id / category / question / questionEn` 结构。服务端暂时没有
+  /// 更多新问题时可返回空列表，客户端会展示「暂时没有更多热门问题了」。
+  Future<List<KnowledgeQaGuidedQuestion>> getHotGuidedQuestions({
+    String? petId,
+    int limit = 5,
+    List<String> excludeIds = const <String>[],
+    RequestCancellation? cancellation,
+  }) async {
+    final normalizedPetId = petId?.trim() ?? '';
+    final normalizedExcludeIds = excludeIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+    final response = await _client.getJson(
+      hotGuidedQuestionsPath,
+      query: <String, String>{
+        'limit': '$limit',
+        if (normalizedPetId.isNotEmpty) 'petId': normalizedPetId,
+        if (normalizedExcludeIds.isNotEmpty)
+          'excludeIds': normalizedExcludeIds.join(','),
+      },
+      cancellation: cancellation,
+    );
+    final reader = _KnowledgeQaJsonReader(response);
+    return reader
+        .objectList('guidedQuestions')
+        .map(_parseGuidedQuestion)
+        .take(limit)
+        .toList(growable: false);
   }
 
   Future<List<KnowledgeQaSessionSummary>> getSessions({

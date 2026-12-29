@@ -148,9 +148,7 @@ class _KnowledgeQaPageState extends ConsumerState<KnowledgeQaPage> {
     final sensitiveNotice = ref.watch(
       knowledgeQaControllerProvider.select((state) => state.sensitiveNotice),
     );
-    final config = ref.watch(knowledgeQaConfigProvider).value;
-    final questions =
-        config?.guidedQuestions ?? const <KnowledgeQaGuidedQuestion>[];
+    final guidedQuestions = ref.watch(knowledgeQaGuidedQuestionsProvider);
     _showSensitiveNotice(messages, sensitiveNotice);
     _handleSensitiveFailure(messages, failure);
 
@@ -284,7 +282,10 @@ class _KnowledgeQaPageState extends ConsumerState<KnowledgeQaPage> {
                           ? KnowledgeQaEmptyState(
                               key: const ValueKey('knowledge_qa_empty_state'),
                               messages: messages,
-                              questions: questions,
+                              questions: guidedQuestions.visibleQuestions,
+                              questionsLoading: guidedQuestions.loading,
+                              questionsFailure: guidedQuestions.failure,
+                              questionsExhausted: guidedQuestions.exhausted,
                               keyboardOpen: keyboardLift > 0,
                               onQuestionTap: (question) => unawaited(
                                 ref
@@ -292,6 +293,27 @@ class _KnowledgeQaPageState extends ConsumerState<KnowledgeQaPage> {
                                       knowledgeQaControllerProvider.notifier,
                                     )
                                     .ask(question),
+                              ),
+                              onQuestionsNext: () => unawaited(
+                                ref
+                                    .read(
+                                      knowledgeQaGuidedQuestionsProvider
+                                          .notifier,
+                                    )
+                                    .loadNext(),
+                              ),
+                              onQuestionsPrevious: () => ref
+                                  .read(
+                                    knowledgeQaGuidedQuestionsProvider.notifier,
+                                  )
+                                  .previous(),
+                              onQuestionsRetry: () => unawaited(
+                                ref
+                                    .read(
+                                      knowledgeQaGuidedQuestionsProvider
+                                          .notifier,
+                                    )
+                                    .loadNext(),
                               ),
                             )
                           : _MessageList(
