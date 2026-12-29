@@ -1157,6 +1157,10 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
 
   void _openFeature(DeviceKind type, String label, {DeviceSummary? device}) {
     hideFurballToast();
+    if (label == 'OTA升级') {
+      _showToast(_deviceMessages.otaUpgradeComingSoon);
+      return;
+    }
     if (type == DeviceKind.feeder && label == '出粮语音') {
       unawaited(_openFeedVoice(device));
       return;

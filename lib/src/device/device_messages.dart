@@ -3435,6 +3435,13 @@ final class DeviceMessageCatalog {
   // **值**，不在这里翻译；本节成员只负责它们对应的展示文案。
   // ---------------------------------------------------------------------------
 
+  /// 设备主页常用功能：OTA 升级入口（二级页暂未接入）。
+  String get otaUpgradeAction => _english ? 'OTA update' : 'OTA升级';
+
+  /// OTA 升级占位提示。
+  String get otaUpgradeComingSoon =>
+      _english ? 'OTA update is coming soon' : 'OTA升级功能即将开放';
+
   /// 固件页标题栏文案（同时作为各状态下的页面主标题）。
   String get firmwarePageTitle => _english ? 'Firmware update' : '固件升级';
 

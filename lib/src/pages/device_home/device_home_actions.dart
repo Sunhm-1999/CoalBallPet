@@ -164,6 +164,16 @@ List<DeviceHomeAction> buildDeviceHomeActions({
       );
   }
 
+  // OTA 升级先作为占位功能格放在所有设备的常用功能里，二级页后续接入。
+  actions.add(
+    DeviceHomeAction(
+      icon: LucideIcons.cloudDownload,
+      label: messages.otaUpgradeAction,
+      tone: PetIconTones.blue,
+      onTap: () => onOpenFeature(device.type, 'OTA升级', device.device),
+    ),
+  );
+
   // 设置固定在最后一格，与功能格同款。
   actions.add(
     DeviceHomeAction(
