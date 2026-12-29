@@ -26,8 +26,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../config/app_config.dart';
 import '../device/device_idempotency_key_pool.dart';
@@ -98,33 +96,16 @@ class _FeedVoiceSettingsTileState extends ConsumerState<FeedVoiceSettingsTile> {
   Future<void> _openSheet() async {
     final status = _status;
     if (status == null || !status.supported || !status.canEdit) return;
-    await showModalBottomSheet<void>(
+    await showFeedVoiceSheet(
       context: context,
-      isScrollControlled: true,
-      // 安全区由面板内部那层 `SafeArea(top: false)` 处理：白面一直铺到屏幕底，
-      // 内容再让出底部安全区（外壳因此不会被托盘/Home Indicator 顶出白边）。
-      useSafeArea: false,
-      backgroundColor: Colors.transparent,
-      barrierColor: PetColors.modalScrim,
-      constraints: const BoxConstraints(maxWidth: 600),
-      sheetAnimationStyle: const AnimationStyle(
-        duration: PetMotion.slow,
-        reverseDuration: PetMotion.normal,
-      ),
-      builder: (context) => AnalyticsPageView(
-        pageId: AnalyticsPageId.feedVoiceSheet,
-        entry: 'dialog',
-        child: FeedVoiceSheet(
-          license: widget.license,
-          initialStatus: status,
-          repository: ref.read(productionFeedVoiceRepositoryProvider),
-          messages: FeedVoiceMessages(widget.messages.language),
-          // 2026-11-17 用户口径：「设置完出粮语音后，设备设置页面还是显示未设置，
-          // 要退出设备设置页面再进来才会显示已设置」——面板里保存 / 删除 / 同步成功
-          // 后就地刷新这一行，不用退出重进。
-          onChanged: () => unawaited(_load()),
-        ),
-      ),
+      license: widget.license,
+      initialStatus: status,
+      repository: ref.read(productionFeedVoiceRepositoryProvider),
+      messages: FeedVoiceMessages(widget.messages.language),
+      // 2026-11-17 用户口径：「设置完出粮语音后，设备设置页面还是显示未设置，
+      // 要退出设备设置页面再进来才会显示已设置」——面板里保存 / 删除 / 同步成功
+      // 后就地刷新这一行，不用退出重进。
+      onChanged: () => unawaited(_load()),
     );
     // 面板里 mutate 成功时已通过 `onChanged` 刷新；关闭后再取一次，跟上服务端
     // 异步变化的「等待下发 → 已下发」。
@@ -164,6 +145,38 @@ class _FeedVoiceSettingsTileState extends ConsumerState<FeedVoiceSettingsTile> {
     return '${messages.setWithDuration(durationLabel)} · '
         '${messages.syncLabel(status.sync.status)}';
   }
+}
+
+/// 打开出粮语音编辑面板；设备设置页与设备主页常用功能共用同一入口。
+Future<void> showFeedVoiceSheet({
+  required BuildContext context,
+  required String license,
+  required FeedVoiceStatus initialStatus,
+  required FeedVoiceRepository repository,
+  required FeedVoiceMessages messages,
+  required VoidCallback onChanged,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    // 安全区由面板内部那层 `SafeArea(top: false)` 处理：白面一直铺到屏幕底，
+    // 内容再让出底部安全区（外壳因此不会被托盘/Home Indicator 顶出白边）。
+    useSafeArea: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: PetColors.modalScrim,
+    constraints: const BoxConstraints(maxWidth: 600),
+    sheetAnimationStyle: const AnimationStyle(
+      duration: PetMotion.slow,
+      reverseDuration: PetMotion.normal,
+    ),
+    builder: (context) => FeedVoiceSheet(
+      license: license,
+      initialStatus: initialStatus,
+      repository: repository,
+      messages: messages,
+      onChanged: onChanged,
+    ),
+  );
 }
 
 /// 出粮语音编辑面板。

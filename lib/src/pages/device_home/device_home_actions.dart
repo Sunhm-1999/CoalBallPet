@@ -6,10 +6,11 @@ import '../../device/device_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_icon_tones.dart';
 import '../devices_common_types.dart';
+import '../feed_voice_sheet.dart';
 import 'device_home_models.dart';
 import 'device_home_sections.dart';
 
-/// 设备主页「常用功能」：按设备类型给 2–4 个高频动作，末尾是「设备设置」与
+/// 设备主页「常用功能」：按设备类型给高频动作，末尾是「设备设置」与
 /// 独立成项的「解绑设备 / 退出共享」。
 ///
 /// v2 的取舍是「少而深」：只留动词型高频入口，设置是功能盘最后一格（不再用整行
@@ -99,6 +100,14 @@ List<DeviceHomeAction> buildDeviceHomeActions({
         l10n.deviceHomeActionFeedRecords,
         PetIconTones.blue,
       );
+      if (device.license.isNotEmpty && device.isOwner) {
+        feature(
+          '出粮语音',
+          LucideIcons.audioLines,
+          FeedVoiceMessages(messages.language).title,
+          PetIconTones.violet,
+        );
+      }
       if (device.hasCamera) {
         detail(LucideIcons.video, l10n.deviceHomeActionLive, PetIconTones.blue);
       }

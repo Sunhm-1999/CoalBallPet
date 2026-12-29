@@ -45,7 +45,8 @@ class DeviceHomeSectionLabel extends StatelessWidget {
   }
 }
 
-/// 3–5 列功能盘：浅色圆角底 + 同色深线性图形，按功能语义取色。
+/// 2–5 列功能盘：每排最多 5 个功能格，超出的自动换行；浅色圆角底 + 同色深线性图形，
+/// 按功能语义取色。
 class DeviceHomeFunctionGrid extends StatelessWidget {
   const DeviceHomeFunctionGrid({super.key, required this.actions});
 
@@ -57,10 +58,8 @@ class DeviceHomeFunctionGrid extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          // 2–5 项排成完整的一行；6 项（含独立解绑项）排成 3×2，避免 5+1。
-          final int columns = actions.length <= 5
-              ? actions.length.clamp(2, 5)
-              : 3;
+          // 一排最多 5 格，设备类型不同也不放宽；超出的换到下一排。
+          final int columns = actions.length.clamp(2, 5);
           final double itemWidth = constraints.maxWidth / columns;
           return Wrap(
             alignment: WrapAlignment.center,

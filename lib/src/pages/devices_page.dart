@@ -77,6 +77,7 @@ import 'devices_message_detail_layer.dart';
 import 'devices_page_layers.dart';
 import 'devices_page_state_provider.dart';
 import 'devices_settings_widgets.dart';
+import 'feed_voice_sheet.dart';
 import 'device_home/device_home_board.dart';
 import 'device_home/device_home_models.dart';
 import 'device_home/device_home_selection_provider.dart';
@@ -1156,6 +1157,10 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
 
   void _openFeature(DeviceKind type, String label, {DeviceSummary? device}) {
     hideFurballToast();
+    if (type == DeviceKind.feeder && label == '出粮语音') {
+      unawaited(_openFeedVoice(device));
+      return;
+    }
     // 摄像头卡片快捷入口：消息 → 消息列表；回看 → 卡回看页。
     // 消息列表从卡片快速进入时不连接直播（只有进入实时视频界面才拉起直播）。
     if (type == DeviceKind.camera && label == '消息') {
@@ -1257,6 +1262,48 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
         ? _collarPetIdFor(device ?? activeDevice)
         : _selectedPetId;
     _pageNotifier.openFeature(type, kind, device: device, petId: featurePetId);
+  }
+
+  /// 常用功能里的「出粮语音」：先确认设备支持且当前账号可编辑，再复用设置页
+  /// 同一套出粮语音编辑面板。
+  Future<void> _openFeedVoice(DeviceSummary? device) async {
+    final target = _feedEntryDevice(
+      device ?? ref.read(devicesPageStateProvider(_scopeKey)).activeDevice,
+    );
+    final license = target?.license?.trim() ?? '';
+    final feedVoiceMessages = FeedVoiceMessages(_deviceMessages.language);
+    if (license.isEmpty) {
+      _showToast(
+        feedVoiceMessages.errorForCode('FEED_VOICE_DEVICE_UNSUPPORTED'),
+      );
+      return;
+    }
+    final repository = ref.read(productionFeedVoiceRepositoryProvider);
+    final result = await repository.getStatus(license: license);
+    if (!mounted) return;
+    switch (result) {
+      case DeviceSucceeded(:final value):
+        if (!value.supported) {
+          _showToast(
+            feedVoiceMessages.errorForCode('FEED_VOICE_DEVICE_UNSUPPORTED'),
+          );
+          return;
+        }
+        if (!value.canEdit) {
+          _showToast(feedVoiceMessages.errorForCode('FEED_VOICE_OWNER_ONLY'));
+          return;
+        }
+        await showFeedVoiceSheet(
+          context: context,
+          license: license,
+          initialStatus: value,
+          repository: repository,
+          messages: feedVoiceMessages,
+          onChanged: () {},
+        );
+      case DeviceFailed(:final failure):
+        _showToast(feedVoiceMessages.errorForCode(failure.serverCode ?? ''));
+    }
   }
 
   /// 立即喂食入口用的最新设备快照：优先取设备清单里的在线状态，
