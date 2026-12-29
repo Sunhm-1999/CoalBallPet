@@ -508,18 +508,15 @@ class WaterDeviceOverview extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 暖色居家场景背景（与摄像头卡片同一视觉语言）。
-          // 数据面板整体落在照片右侧的空白墙面上，不再叠白色蒙版：
-          // 直接展示原始照片（veil: 0），画面更通透，文字对比度仍足够。
-          const DeviceOverviewBackdrop(
-            asset: deviceWaterCardBackdrop,
+          // 透明底产品图放在左侧，数据面板整体落在右侧。
+          const DeviceProductBackdrop(
+            asset: deviceWaterProductAsset,
             tintColors: [
               Color(0xFFEAF7F7),
               Color(0xFFFFFFFF),
               Color(0xFFE9F3EC),
             ],
             tintStops: [0, 0.55, 1],
-            veil: 0,
           ),
           Padding(
             padding: const EdgeInsets.all(16),

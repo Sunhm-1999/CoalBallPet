@@ -43,27 +43,6 @@ extension on _PetGear {
   String productName(AppLanguage language) =>
       FirstUseMessageCatalog(language).gearProductName(id);
 
-  /// 引导层顶部圆形头像里，图片要**放大多少倍**绘制（1 = 原样 cover）。
-  ///
-  /// 用户口径 2026-10-28：「购买智能项圈的弹窗里，顶部的物品头像应该里面的图要放大
-  /// 一些，不要都露出四边外的空白了」——项圈的产品照（`gear-collar.jpg`）是暖色桌面
-  /// 布景图，产品本体只占画面 **宽 67% / 高 45%**，按 1.0 绘制时四周全是背景布景，
-  /// 读作「一圈空白」。
-  ///
-  /// 2026-11-24：头像里的图片区从「76 圆形内缩 7dp 后的 62dp contain」改成
-  /// 「铺满整个 76dp 圆形」，同样想填满头像的倍率按 `1.45 × 62 / 76 ≈ 1.18` 换算，
-  /// 项圈产品主体在圆内的大小与改造前一致，超出的部分由 `ClipOval` 裁掉。
-  ///
-  /// 其它四台设备的产品图主体本来就占画面 63%~96%，保持 1.0：统一放大反而会把猫砂盆
-  /// （96%）裁到边、把摄像机（宽 43%）的底座切掉。
-  double get promptVisualScale => switch (this) {
-    _PetGear.collar => 1.18,
-    _PetGear.feeder ||
-    _PetGear.litter ||
-    _PetGear.water ||
-    _PetGear.camera => 1,
-  };
-
   String get asset => switch (this) {
     _PetGear.feeder => PetAssets.deviceFeeder,
     _PetGear.litter => PetAssets.deviceLitter,
@@ -87,49 +66,6 @@ extension on _PetGear {
 
   String detailText(AppLanguage language) =>
       FirstUseMessageCatalog(language).gearDetailText(id);
-
-  /// 「商品详情」区块里的**图文段**：每段 = 一张 16:9 产品图 + 图下一段专属文案
-  /// （用户口径 2026-09-24：这一块「从上到下也放这两张图，再根据放的图片加专属文字
-  /// 介绍」）。空列表表示这一款还没交付专属配图，继续用 [detailTitle] / [detailText]
-  /// 那一格渐变文案块。
-  ///
-  /// 中文表与英文表**并列保留**（SPEC §2.3 的常量表口径）：`image` 是资源路径
-  /// （值），两表一一对应，只切文案。
-  List<({String image, String title, String body})> storySections(
-    AppLanguage language,
-  ) => switch (this) {
-    // 项圈：第 1 张是粉色包装 / 产品图（讲外观与做工），第 2 张是金毛幼犬佩戴图
-    // （讲佩戴感受）——与顶部图廊前两页是同一组素材。
-    _PetGear.collar =>
-      language == AppLanguage.english
-          ? const [
-              (
-                image: PetAssets.deviceCollarGallery1,
-                title: 'Smooth one-piece body, no snags',
-                body:
-                    'No sharp corners and no exposed buttons — the front is a soft rubber-trimmed cat-face panel. Sliding under the sofa or brushing the floor never pulls fur or digs into the neck.',
-              ),
-              (
-                image: PetAssets.deviceCollarGallery2,
-                title: 'A soft band that barely feels there',
-                body:
-                    'The flexible silicone collar follows the curve of the neck and the sensor rests lightly on the chest; running, sleeping and stretching all stay comfortable.',
-              ),
-            ]
-          : const [
-              (
-                image: PetAssets.deviceCollarGallery1,
-                title: '圆润一体机身，蹭到也不刮毛',
-                body: '通体没有棱角和外露按键，正面是软胶包边的猫脸面板；钻进沙发缝、蹭到地板，都不刮毛也不硌脖。',
-              ),
-              (
-                image: PetAssets.deviceCollarGallery2,
-                title: '软带贴颈，戴着像没戴',
-                body: '柔性硅胶项圈顺着脖颈起伏，传感器轻巧地贴在胸前；奔跑、趴睡、伸懒腰都不会被它硌到。',
-              ),
-            ],
-    _ => const [],
-  };
 
   List<String> features(AppLanguage language) =>
       FirstUseMessageCatalog(language).gearFeatures(id);
@@ -975,23 +911,9 @@ class _PetPromptVisual extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.fromBorderSide(BorderSide(color: Color(0xEBFFFFFF))),
       ),
-      // 2026-11-24 用户口径（逐字）：「顶部的设备头像有问题，图片是方的，区域是
-      // 圆形的，导致漏出来了一些圆形区域在设备图片的四个边外面」——原来图片区
-      // 内缩 7dp 再 contain，方形产品照四周会露出一圈圆形底色；现在去掉内缩、
-      // 改 `BoxFit.cover` 让照片**铺满整个 76dp 圆形**，四个边的圆形底色不再外露。
+      // 五款产品图均为透明底方形 PNG：铺满 76dp 圆形后，圆的四个角只裁掉透明留白。
       child: ClipOval(
-        // 产品照按 [gear.promptVisualScale] 放大绘制（只有项圈 > 1），溢出圆形的
-        // 部分由 `ClipOval` 裁掉。`Transform.scale` 不参与布局，76dp 视觉位与
-        // 卡片高度都不变。
-        child: Transform.scale(
-          scale: gear.promptVisualScale,
-          child: Image.asset(
-            gear.asset,
-            fit: BoxFit.cover,
-            // 放大后仍要清晰：76 × 1.45 × 约 3 倍屏 ≈ 330，取 320 留余量。
-            cacheWidth: 320,
-          ),
-        ),
+        child: Image.asset(gear.asset, fit: BoxFit.cover, cacheWidth: 320),
       ),
     );
   }
@@ -1235,85 +1157,77 @@ class _PetProductIntroPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 项圈那一款：顶部主图位是**三页图廊**（第 1 页产品故事短片，
-                          // 第 2 / 3 页产品图；16:9 满宽、可左右切换）；其余四款仍是
-                          // 「渐变底 + 190² 圆角图框里的设备渲染图」。
-                          if (gear == _PetGear.collar)
-                            const _PetProductGallery()
-                          else
-                            SizedBox(
-                              height: 291,
-                              child: OverflowBox(
-                                alignment: Alignment.topCenter,
-                                minHeight: 292,
-                                maxHeight: 292,
-                                child: Transform.translate(
-                                  offset: const Offset(0, -1),
-                                  child: Container(
-                                    key: const ValueKey(
-                                      'new-user-pet-product-gallery',
-                                    ),
-                                    height: 292,
-                                    decoration: BoxDecoration(
-                                      gradient: _galleryGradient,
-                                    ),
-                                    child: Stack(
-                                      children: [
-                                        const Positioned(
-                                          top: -92,
-                                          right: -58,
-                                          width: 250,
-                                          height: 250,
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Color(0x7AFFFFFF),
-                                            ),
+                          // 五款统一：「渐变底 + 190² 圆角图框里的透明底产品图」。
+                          SizedBox(
+                            height: 291,
+                            child: OverflowBox(
+                              alignment: Alignment.topCenter,
+                              minHeight: 292,
+                              maxHeight: 292,
+                              child: Transform.translate(
+                                offset: const Offset(0, -1),
+                                child: Container(
+                                  key: const ValueKey(
+                                    'new-user-pet-product-gallery',
+                                  ),
+                                  height: 292,
+                                  decoration: BoxDecoration(
+                                    gradient: _galleryGradient,
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      const Positioned(
+                                        top: -92,
+                                        right: -58,
+                                        width: 250,
+                                        height: 250,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Color(0x7AFFFFFF),
                                           ),
                                         ),
-                                        Center(
-                                          child: Container(
-                                            key: const ValueKey(
-                                              'new-user-pet-product-image-frame',
+                                      ),
+                                      Center(
+                                        child: Container(
+                                          key: const ValueKey(
+                                            'new-user-pet-product-image-frame',
+                                          ),
+                                          width: 190,
+                                          height: 190,
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xB8FFFFFF),
+                                            border: Border.all(
+                                              color: const Color(0xE6FFFFFF),
                                             ),
-                                            width: 190,
-                                            height: 190,
-                                            padding: const EdgeInsets.all(12),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xB8FFFFFF),
-                                              border: Border.all(
-                                                color: const Color(0xE6FFFFFF),
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(46),
-                                            ),
-                                            child: Image.asset(
-                                              gear.asset,
-                                              fit: BoxFit.contain,
-                                              // 外框 190dp、内边距 12 ⇒ 内容 166dp；
-                                              // 素材（device-feeder/litter-box/
-                                              // collar/water-fountain/camera）实测
-                                              // 均为 2048²，单张原图解码 16.78MB。
-                                              // 取 ≈2.3× 与同文件齿轮小图（166 框用
-                                              // 176）同口径，只给一维、宽高比由引擎
-                                              // 保持，避免与那处形成两份缓存条目。
-                                              cacheWidth: 440,
+                                            borderRadius: BorderRadius.circular(
+                                              46,
                                             ),
                                           ),
-                                        ),
-                                        Positioned(
-                                          right: 17,
-                                          bottom: 16,
-                                          child: _GalleryBadge(
-                                            label: gear.label(language),
+                                          child: Image.asset(
+                                            gear.asset,
+                                            fit: BoxFit.contain,
+                                            // 外框 190dp、内边距 12 ⇒ 内容 166dp；
+                                            // 五款产品图均为 1024² 透明 PNG，
+                                            // 只给一维、宽高比由引擎保持。
+                                            cacheWidth: 440,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      Positioned(
+                                        right: 17,
+                                        bottom: 16,
+                                        child: _GalleryBadge(
+                                          label: gear.label(language),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
+                          ),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 9),
                             child: Container(
@@ -1425,7 +1339,6 @@ class _PetProductDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final messages = FirstUseMessageCatalog(language);
-    final storySections = gear.storySections(language);
     return Container(
       key: const ValueKey('new-user-pet-product-detail-block'),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
@@ -1462,59 +1375,47 @@ class _PetProductDetail extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          // 交付了专属配图的那一款（现网：项圈）走**图文段**：一张 16:9 产品图 + 图下
-          // 一段专属文案，自上而下依次排；其余四款沿用原来那格渐变文案块。
-          if (storySections.isEmpty)
-            Container(
-              key: const ValueKey('new-user-pet-product-detail-visual'),
-              height: 118,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment(-0.6428, -0.7660),
-                  end: Alignment(0.6428, 0.7660),
-                  colors: [Color(0xFFF2F8FF), Color(0xFFEEF3EF)],
+          // 五款统一使用渐变文案块；旧项圈图文段随旧产品图一并删除。
+          Container(
+            key: const ValueKey('new-user-pet-product-detail-visual'),
+            height: 118,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment(-0.6428, -0.7660),
+                end: Alignment(0.6428, 0.7660),
+                colors: [Color(0xFFF2F8FF), Color(0xFFEEF3EF)],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  gear.detailTitle(language),
+                  textAlign: TextAlign.center,
+                  textScaler: PetType.fixedTextScaler,
+                  style: const TextStyle(
+                    color: PetColors.text,
+                    fontSize: PetTextSize.pageTitle,
+                    height: PetTextHeight.body,
+                    fontWeight: PetTextWeight.bold,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    gear.detailTitle(language),
-                    textAlign: TextAlign.center,
-                    textScaler: PetType.fixedTextScaler,
-                    style: const TextStyle(
-                      color: PetColors.text,
-                      fontSize: PetTextSize.pageTitle,
-                      height: PetTextHeight.body,
-                      fontWeight: PetTextWeight.bold,
-                    ),
+                const SizedBox(height: 7),
+                Text(
+                  gear.detailText(language),
+                  textAlign: TextAlign.center,
+                  textScaler: PetType.fixedTextScaler,
+                  style: const TextStyle(
+                    color: Color(0xFF6E4834),
+                    fontSize: PetTextSize.caption,
+                    height: PetTextHeight.body,
                   ),
-                  const SizedBox(height: 7),
-                  Text(
-                    gear.detailText(language),
-                    textAlign: TextAlign.center,
-                    textScaler: PetType.fixedTextScaler,
-                    style: const TextStyle(
-                      color: Color(0xFF6E4834),
-                      fontSize: PetTextSize.caption,
-                      height: PetTextHeight.body,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            for (final (index, section) in storySections.indexed) ...[
-              if (index > 0) const SizedBox(height: 18),
-              _PetProductStorySection(
-                index: index,
-                image: section.image,
-                title: section.title,
-                body: section.body,
-              ),
-            ],
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 13),
           for (final feature in gear.features(language))
             Padding(
@@ -1563,171 +1464,7 @@ class _PetProductDetail extends StatelessWidget {
   }
 }
 
-/// 智能项圈商品介绍页**顶部主图位**：**两页可左右切换的图廊**（包装图 / 佩戴实拍），
-/// 底部两点分页指示。
-///
-/// 2026-11-24 用户口径（逐字）：「算了，还是把第一个视频去掉和视频资源去掉吧，就留两个
-/// 图在顶部」——原来第 1 页是产品故事短片，本轮整块下线（素材与 pubspec 声明一并删除），
-/// 图廊只剩两张 16:9 产品图。
-///
-/// 口径：
-/// - **16:9 满宽**：两页同比例，滑动时版面不跳、也没有裁切或信箱黑边；顶部区域高度随
-///   屏宽变化（320→180dp、390→219dp、600 上限→337dp）。
-/// - **不叠标签胶囊**：原来的「户外守护装备」那颗药丸按用户口径去掉，主图位不再有任何
-///   压字（其余四款的渐变主图仍保留各自标签）。
-class _PetProductGallery extends StatefulWidget {
-  const _PetProductGallery();
-
-  @override
-  State<_PetProductGallery> createState() => _PetProductGalleryState();
-}
-
-class _PetProductGalleryState extends State<_PetProductGallery> {
-  /// 两页产品图（包装 / 佩戴）。
-  static const int _pageCount = 2;
-
-  final PageController _controller = PageController();
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// 产品图：与视频同比例（16:9），满宽铺满、不裁切。
-  Widget _image(String asset, Key key) {
-    return Image.asset(
-      asset,
-      key: key,
-      fit: BoxFit.cover,
-      // 满宽（页宽上限 600、最高 3× DPR）：素材已按 1920 宽入库，落在 1280 解码
-      // 与视频封面同档，只给一维、宽高比交引擎保持。
-      cacheWidth: 1280,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      // 与渐变版主图共用同一个 key：外部（用例 / 出图）按「顶部主图位」找它。
-      key: const ValueKey('new-user-pet-product-gallery'),
-      children: [
-        AspectRatio(
-          aspectRatio: 16 / 9,
-          child: PageView(
-            key: const ValueKey('new-user-pet-product-gallery-pages'),
-            controller: _controller,
-            onPageChanged: (index) => setState(() => _page = index),
-            children: [
-              _image(
-                PetAssets.deviceCollarGallery1,
-                const ValueKey('new-user-pet-product-gallery-image-1'),
-              ),
-              _image(
-                PetAssets.deviceCollarGallery2,
-                const ValueKey('new-user-pet-product-gallery-image-2'),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 12,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var index = 0; index < _pageCount; index++) ...[
-                if (index > 0) const SizedBox(width: 5),
-                if (index == _page)
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: PetColors.surface,
-                      borderRadius: BorderRadius.all(Radius.circular(5)),
-                    ),
-                    child: SizedBox(width: 14, height: 5),
-                  )
-                else
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Color(0xB3FFFFFF),
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox.square(dimension: 5),
-                  ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// 「商品详情」区块里的一段图文：**16:9 产品图 + 图下一段专属文案**。
-///
-/// 文案口径：标题说「这张图里看得见的东西」（外观 / 佩戴），正文补一句使用感受；
-/// 不复述下面能力列表里的功能（活动监测 / 定位 / 离家提醒各占一条，不重复）。
-class _PetProductStorySection extends StatelessWidget {
-  const _PetProductStorySection({
-    required this.index,
-    required this.image,
-    required this.title,
-    required this.body,
-  });
-
-  /// 段序号（0 起）：用于 key，方便用例 / 出图按段定位。
-  final int index;
-  final String image;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: ValueKey('new-user-pet-product-story-$index'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Image.asset(
-              image,
-              fit: BoxFit.cover,
-              // 与顶部图廊同一批素材、同一解码口径：只给一维，宽高比交引擎保持。
-              cacheWidth: 1280,
-            ),
-          ),
-        ),
-        const SizedBox(height: 11),
-        Text(
-          title,
-          textScaler: PetType.fixedTextScaler,
-          style: const TextStyle(
-            color: Color(0xFF1F2937),
-            fontSize: PetTextSize.pageTitle,
-            height: PetTextHeight.body,
-            fontWeight: PetTextWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          body,
-          textScaler: PetType.fixedTextScaler,
-          style: const TextStyle(
-            color: Color(0xFF957B70),
-            fontSize: PetTextSize.caption,
-            height: PetTextHeight.body,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// 顶部主图位右下角的标签胶囊（例如「智能喂养装备」）：只用于渐变版主图（其余四款设备）。
+/// 顶部主图位右下角的标签胶囊（例如「智能喂养装备」）。
 class _GalleryBadge extends StatelessWidget {
   const _GalleryBadge({required this.label});
 

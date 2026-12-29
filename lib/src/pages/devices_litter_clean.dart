@@ -587,9 +587,8 @@ class _LitterDetailCount extends StatelessWidget {
 
 /// ---- 猫砂盆卡片组件（从设备列表页拆出） ----
 ///
-/// 版式：背景照片里猫砂盆与猫在左侧约 1/3 处，其余是空白墙面，
-/// 因此两项指标（排泄物存储量 / 猫砂余量）上下并排整体靠右，
-/// 不压住画面主体；背景照片不再叠奶油色蒙版（`veil: 0`），原始照片直接展示。
+/// 版式：透明底猫砂盆产品图在左侧，两项指标（排泄物存储量 / 猫砂余量）
+/// 上下并排整体靠右，不压住产品主体。
 class LitterDeviceOverview extends ConsumerWidget {
   const LitterDeviceOverview({super.key, required this.onTap});
 
@@ -612,17 +611,15 @@ class LitterDeviceOverview extends ConsumerWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 暖色居家场景背景（与摄像头卡片同一视觉语言）；
-              // 数据整体落在照片右侧空白墙面上，原始照片直接展示。
-              const DeviceOverviewBackdrop(
-                asset: deviceLitterCardBackdrop,
+              // 透明底产品图放在左侧，数据整体落在右侧。
+              const DeviceProductBackdrop(
+                asset: deviceLitterProductAsset,
                 tintColors: [
                   Color(0xFFF3F4F6),
                   Color(0xFFFFFFFF),
                   Color(0xFFEDF4EC),
                 ],
                 tintStops: [0, 0.52, 1],
-                veil: 0,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(

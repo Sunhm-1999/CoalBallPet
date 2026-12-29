@@ -493,16 +493,19 @@ class _ServiceHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 实拍头图：猫 + 喂食器 + 碗里的粮，比产品抠图更能把「家里喂食」讲清楚。
-          // 2.0 比例 + 左对齐裁掉右侧空墙，让猫和喂食器在首屏更近、更有生活感。
-          AspectRatio(
+          // 透明底喂食器产品图 + 浅色渐变舞台，保持 2.0 比例。
+          const AspectRatio(
             aspectRatio: 2.0,
-            child: Image.asset(
-              deviceFeederCardBackdrop,
-              fit: BoxFit.cover,
-              alignment: Alignment.centerLeft,
-              cacheWidth: 1080,
-              excludeFromSemantics: true,
+            child: DeviceProductBackdrop(
+              asset: deviceFeederProductAsset,
+              tintColors: [
+                Color(0xFFFFF7ED),
+                Color(0xFFFFFFFF),
+                Color(0xFFF3EEE6),
+              ],
+              tintStops: [0, 0.54, 1],
+              imageAlignment: Alignment.center,
+              imageWidthFactor: 0.55,
             ),
           ),
           Padding(

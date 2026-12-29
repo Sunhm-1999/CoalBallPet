@@ -323,24 +323,46 @@ class DeviceLiveImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final productAsset = switch ((type, detail)) {
+      (DeviceKind.camera, false) => PetAssets.deviceCamera,
+      (DeviceKind.litter, false) => PetAssets.deviceLitter,
+      (DeviceKind.water, _) => PetAssets.deviceWater,
+      _ => null,
+    };
+    if (productAsset != null) {
+      final isCameraCard = type == DeviceKind.camera;
+      return DeviceProductBackdrop(
+        asset: productAsset,
+        tintColors: switch (type) {
+          DeviceKind.camera => const [
+            Color(0xFFEEF4FF),
+            Color(0xFFFFFFFF),
+            Color(0xFFF6F1EA),
+          ],
+          DeviceKind.litter => const [
+            Color(0xFFF3F4F6),
+            Color(0xFFFFFFFF),
+            Color(0xFFEDF4EC),
+          ],
+          _ => const [Color(0xFFEAF7F7), Color(0xFFFFFFFF), Color(0xFFE9F3EC)],
+        },
+        tintStops: const [0, 0.54, 1],
+        imageAlignment: isCameraCard ? Alignment.centerLeft : Alignment.center,
+        imageWidthFactor: isCameraCard ? 0.4 : 0.6,
+      );
+    }
     final asset = switch ((type, detail)) {
       (DeviceKind.feeder, true) => deviceFeederLiveAsset,
       (DeviceKind.camera, true) => PetAssets.homeSamoyedIdle,
-      (DeviceKind.camera, false) => PetAssets.deviceCameraLive,
       (DeviceKind.litter, true) => deviceLitterDetailAsset,
-      (DeviceKind.water, true) => deviceWaterProductAsset,
-      (DeviceKind.litter, false) => deviceLitterLiveAsset,
       _ => PetAssets.petSamoyed,
     };
     final alignment = switch (type) {
       DeviceKind.camera when detail => Alignment.center,
-      DeviceKind.camera => const Alignment(0, -0.36),
       DeviceKind.feeder when detail => Alignment.center,
-      DeviceKind.feeder => const Alignment(0.44, -0.6),
       DeviceKind.litter when detail => Alignment.center,
-      DeviceKind.litter => const Alignment(0, 0.04),
       DeviceKind.collar => const Alignment(0.3, -0.45),
-      DeviceKind.water => Alignment.center,
+      _ => Alignment.center,
     };
     final image = Image.asset(
       asset,
@@ -565,38 +587,38 @@ class DeviceVideoControl extends StatelessWidget {
   }
 }
 
-/// 设备卡片数据带（喂食器 / 猫砂盆 / 饮水机 Overview）共用的照片背景层。
+/// 设备产品图舞台：浅色渐变底 + 透明底产品主体。
 ///
-/// 背景为暖色居家场景照片，与摄像头卡片的 `deviceCameraLive` 同一视觉语言；
-/// 三张卡片的数据区都落在照片右侧的空白墙面上，因此都按 [veil] 传 0
-/// 直接展示原始照片、不叠白色蒙版。`tintColors` / `tintStops` 沿用各卡片
-/// 接入前 `BoxDecoration.gradient` 的取值，保证色调与停点不变。
-class DeviceOverviewBackdrop extends StatelessWidget {
-  const DeviceOverviewBackdrop({
+/// 喂食器 / 饮水机 / 猫砂盆卡片、摄像机占位图与智能喂食服务头图共用。
+/// 产品图按 `BoxFit.contain` 绘制，不裁切、不拉伸；主体靠左时数据面板在右侧。
+class DeviceProductBackdrop extends StatelessWidget {
+  const DeviceProductBackdrop({
     super.key,
     required this.asset,
     required this.tintColors,
-    required this.tintStops,
-    this.alignment = Alignment.center,
-    this.veil = 0,
+    this.tintStops,
+    this.imageAlignment = Alignment.centerLeft,
+    this.imageWidthFactor = 0.4,
+    this.cacheWidth = 640,
   });
 
-  /// 背景照片资源。
+  /// 透明底产品图资源。
   final String asset;
 
-  /// 蒙版渐变颜色：各卡片接入前的原渐变取值。
+  /// 背景渐变颜色。
   final List<Color> tintColors;
 
-  /// 蒙版渐变停点：各卡片接入前的原停点。
-  final List<double> tintStops;
+  /// 背景渐变停点。
+  final List<double>? tintStops;
 
-  /// 照片裁切对齐方式（窄屏按 `BoxFit.cover` 横向裁切时决定保留哪一侧）。
-  final Alignment alignment;
+  /// 产品图在舞台内的对齐方式。
+  final Alignment imageAlignment;
 
-  /// 蒙版不透明度：0 表示不盖蒙版、完整展示原始照片（喂食器 / 猫砂盆 / 饮水机
-  /// 卡片都这样处理，数据区落在照片右侧空白墙面上，对比度足够）；
-  /// 大于 0 时叠一层传入的卡片原渐变，供主体占满画面、需要压暗背景的卡片使用。
-  final double veil;
+  /// 产品图占舞台宽度的比例。
+  final double imageWidthFactor;
+
+  /// 产品图解码宽度。
+  final int cacheWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -604,35 +626,35 @@ class DeviceOverviewBackdrop extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            asset,
-            fit: BoxFit.cover,
-            alignment: alignment,
-            // 与其他设备卡片一致：只指定解码宽度，保持原图宽高比。
-            cacheWidth: 700,
-            gaplessPlayback: true,
-          ),
-          if (veil > 0)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    for (final color in tintColors)
-                      color.withValues(alpha: veil),
-                  ],
-                  stops: tintStops,
-                ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: tintColors,
+                stops: tintStops,
               ),
             ),
+          ),
+          FractionallySizedBox(
+            alignment: imageAlignment,
+            widthFactor: imageWidthFactor,
+            heightFactor: 0.92,
+            child: Image.asset(
+              asset,
+              fit: BoxFit.contain,
+              cacheWidth: cacheWidth,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// 设备卡片右侧数据区骨架：背景照片主体在左侧，右侧空白墙面用于展示数据。
+/// 设备卡片右侧数据区骨架：产品图主体在左侧，右侧用于展示数据。
 ///
 /// 面板宽度按卡片内容宽度取比例（宽屏封顶），并整块靠右对齐；面板内部由
 /// [builder] 按面板宽度自行排布。喂食器 / 猫砂盆 / 饮水机卡片共用这一层几何，
@@ -665,7 +687,7 @@ class DeviceOverviewRightPanel extends StatelessWidget {
 /// 单仪表环版数据面板：仪表环 + 环右侧指标列（+ 可选整行补充文案）。
 ///
 /// 仪表环直径随面板宽度等比缩小，窄屏优先保住环右侧的文字列；
-/// 喂食器 / 饮水机卡片共用同一版式（多枚仪表环的猫砂盆卡片直接用
+/// 饮水机卡片使用这一版式（多枚仪表环的猫砂盆卡片直接用
 /// [DeviceOverviewRightPanel] 自行排布）。
 class DeviceOverviewDataPanel extends StatelessWidget {
   const DeviceOverviewDataPanel({

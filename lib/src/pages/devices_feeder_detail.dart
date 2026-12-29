@@ -348,53 +348,66 @@ class FeederDeviceOverview extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 暖色居家场景背景（与摄像头卡片同一视觉语言）；
-          // 数据区落在照片右侧空白墙面上，不盖奶油色蒙版、原始照片直接展示。
-          const DeviceOverviewBackdrop(
-            asset: deviceFeederCardBackdrop,
+          // 透明底产品图放在左侧，余粮环与今日喂食次数放在右侧。
+          const DeviceProductBackdrop(
+            asset: deviceFeederProductAsset,
             tintColors: [
               Color(0xFFFFF7ED),
               Color(0xFFFFFFFF),
               Color(0xFFF3EEE6),
             ],
             tintStops: [0, 0.54, 1],
-            veil: 0,
+            imageWidthFactor: 0.34,
           ),
           Padding(
             padding: const EdgeInsets.all(18),
-            // 余粮环 + 右侧文案整组水平居中；两侧圆同尺寸、同几何。
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularDeviceGauge(
-                    size: deviceOverviewRingSize,
-                    inset: 8,
-                    // 按 2000 g 标称容量折算的余粮占比；
-                    // 无可用余量（加载中 / 暂无数据 / 失败）时只画轨道不画弧。
-                    progress: view.progress,
-                    // 2026-11-12 用户口径（逐字）：「卡片入口的当前余粮的内圆怎么背后
-                    // 的灰色显示出来了」——去掉灰轨道，与详情页一样纯白圆面。
-                    showTrack: false,
-                    // 2026-11-12：余粮按等级着色（充足绿 / 一般橙 / 不足红）。
-                    progressColor: feederStorageLevelColors(view.progress).ring,
-                    trackColor: const Color(0xFFEEF0F4),
-                    value: view.percent,
-                    label: messages.feederStorageLabel,
-                    // 数值与进度环同色（等级色）。
-                    valueColor: feederStorageLevelColors(view.progress).ring,
-                    valueSize: 22,
-                    labelColor: const Color(0xFF111827),
-                    labelSize: 10,
+            child: Row(
+              children: [
+                const Expanded(flex: 34, child: SizedBox.shrink()),
+                Expanded(
+                  flex: 66,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularDeviceGauge(
+                            size: deviceOverviewRingSize,
+                            inset: 8,
+                            // 按 2000 g 标称容量折算的余粮占比；
+                            // 无可用余量（加载中 / 暂无数据 / 失败）时只画轨道不画弧。
+                            progress: view.progress,
+                            // 2026-11-12 用户口径（逐字）：「卡片入口的当前余粮的内圆怎么背后
+                            // 的灰色显示出来了」——去掉灰轨道，与详情页一样纯白圆面。
+                            showTrack: false,
+                            // 2026-11-12：余粮按等级着色（充足绿 / 一般橙 / 不足红）。
+                            progressColor: feederStorageLevelColors(
+                              view.progress,
+                            ).ring,
+                            trackColor: const Color(0xFFEEF0F4),
+                            value: view.percent,
+                            label: messages.feederStorageLabel,
+                            // 数值与进度环同色（等级色）。
+                            valueColor: feederStorageLevelColors(
+                              view.progress,
+                            ).ring,
+                            valueSize: 22,
+                            labelColor: const Color(0xFF111827),
+                            labelSize: 10,
+                          ),
+                          const SizedBox(width: 32),
+                          // 右侧圆形指标盘：今日喂食次数 + 标签。
+                          _FeederMetricsCircle(
+                            value: todayFeedValue,
+                            label: messages.feederTodayFeedLabel,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 32),
-                  // 右侧圆形指标盘：今日喂食次数 + 标签。
-                  _FeederMetricsCircle(
-                    value: todayFeedValue,
-                    label: messages.feederTodayFeedLabel,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],

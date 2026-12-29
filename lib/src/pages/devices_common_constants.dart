@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../theme/pet_tokens.dart';
+
 const deviceLitterDetailAsset = 'assets/pet_app/pet-golden-shaded.png';
 const deviceCameraEventAsset = 'assets/pet_app/device-camera-event.png';
 
@@ -13,23 +15,18 @@ const deviceCameraEventAsset = 'assets/pet_app/device-camera-event.png';
 /// 展示处用 `deviceActionLabel(label, language)` 取。
 const collarSharedFeatureActions = ['运动轨迹', '安全围栏'];
 const deviceTextScaler = TextScaler.noScaling;
-const deviceLitterLiveAsset = 'assets/pet_app/device-litter-live.jpg';
-const deviceWaterProductAsset = 'assets/pet_app/device-water.webp';
-const deviceFeederProductAsset = 'assets/pet_app/gear-feeder.jpg';
 const deviceFeederLiveAsset = 'assets/pet_app/profile-about-samoyed.png';
-const deviceLitterProductAsset = 'assets/pet_app/gear-litter.jpg';
-const deviceCollarProductAsset = 'assets/pet_app/gear-collar.jpg';
 
-/// 设备卡片数据带背景图：喂食器 / 饮水机 / 猫砂盆三张卡片共用一套暖色居家场景，
-/// 与摄像头卡片的 [PetAssets.deviceCameraLive] 保持同一视觉语言。
-const deviceFeederCardBackdrop = 'assets/pet_app/device-feeder-card.jpg';
-const deviceWaterCardBackdrop = 'assets/pet_app/device-water-card.jpg';
-const deviceLitterCardBackdrop = 'assets/pet_app/device-litter-card.jpg';
+/// 五款设备共用的产品图（透明底 PNG，一款型号一张）。
+const deviceWaterProductAsset = PetAssets.deviceWater;
+const deviceFeederProductAsset = PetAssets.deviceFeeder;
+const deviceLitterProductAsset = PetAssets.deviceLitter;
+const deviceCollarProductAsset = PetAssets.deviceCollar;
 
 /// 设备卡片右侧数据面板占卡片内容宽度的比例。
 ///
-/// 喂食器 / 饮水机 / 猫砂盆三张卡片共用：背景照片里设备与宠物都在左侧约 1/3 处，
-/// 右侧空白墙面正好用于展示数据，因此数据整体靠右、不压住画面主体。
+/// 喂食器 / 饮水机 / 猫砂盆三张卡片共用：透明底产品图放在左侧，右侧用于展示数据，
+/// 数据整体靠右、不压住产品主体。
 const double deviceOverviewPanelFactor = 0.6;
 
 /// 数据面板最大宽度（dp）：宽屏下卡片被拉宽时面板不再变宽，

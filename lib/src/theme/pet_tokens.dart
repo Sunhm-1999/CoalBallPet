@@ -25378,22 +25378,16 @@ abstract final class PetAssets {
 
   static const homeCamera = 'assets/pet_app/home-camera.jpg';
   static const homeCameraV2 = 'assets/pet_app/home-camera-v2.jpg';
-  static const gearFeeder = 'assets/pet_app/gear-feeder.jpg';
-  static const gearLitter = 'assets/pet_app/gear-litter.jpg';
-  static const gearCollar = 'assets/pet_app/gear-collar.jpg';
+
+  /// 五款设备的**唯一产品图**（1024×1024 透明底 PNG）。
+  ///
+  /// 设备主页、列表卡、设置页、商品详情与云服务选择器全部复用这五张；
+  /// 旧产品照、场景图与图廊素材已随本轮替换整体删除。
   static const deviceFeeder = 'assets/pet_app/device-feeder.png';
   static const deviceLitter = 'assets/pet_app/device-litter-box.png';
   static const deviceCollar = 'assets/pet_app/device-collar.png';
-
-  /// 智能项圈的 **3D 贴纸**（384×384 透明底，蓝色硅胶颈带 + 珊瑚卡扣）。
-  ///
-  /// 用户口径 2026-11-23（附「项圈.png」素材）：「能带项圈的图标使用这个呀」，
-  /// 随后「引用这个，项目里已经有了」——直接复用包内已有的这一枚（不新增素材）。
-  static const deviceCollar3d = 'assets/pet_app/device-collar-3d.png';
-
-  // ⚠️ 2026-11-24：智能项圈商品详情顶部的产品故事短片（`device-collar-story.mp4` 与
-  // 同帧封面 `device-collar-story-poster.webp`）已按产品口径整体下线，素材与常量一并删除。
-  // 需要时从 git 历史取回（见 dev_1.3.8 `d663a134` 与 dev_1.3.9 `3ed09264` 之前的版本）。
+  static const deviceWater = 'assets/pet_app/device-water-fountain.png';
+  static const deviceCamera = 'assets/pet_app/device-camera.png';
 
   /// 问答页空态「大家都在问」段头左侧的图标（2026-11-25 用户口径，附「医疗-消息.png」：
   /// 「养宠问答页面的大家都在问应该是一个那种标题文案，左边是这个符号」）。
@@ -25401,21 +25395,6 @@ abstract final class PetAssets {
   /// 蓝色问号气泡 + 医疗十字气泡的 3D 贴纸，透明底 256×256（原图 1024，按 alpha 包围盒
   /// 裁掉留白后补正方形再缩）。
   static const qaHotQuestionsIcon = 'assets/pet_app/qa-hot-questions-icon.png';
-
-  /// 智能项圈商品介绍页**顶部图廊的两张产品图**（用户 2026-09-24 提供的两张即梦出图，
-  /// 2560×1440 16:9）：1 = 粉色背景上的项圈包装 / 产品图，2 = 金毛幼犬佩戴项圈的实拍。
-  /// 入库只做压缩与等比缩放：
-  /// `PIL: open → convert RGB → resize(1920, 1080, LANCZOS) → save WEBP quality 84`
-  /// （2560²→1920 宽，两张合计 **161KB**）。
-  ///
-  /// 2026-11-24：图廊第 1 页原本是产品故事短片，已按用户口径整块下线，现在只剩这两张。
-  static const deviceCollarGallery1 =
-      'assets/pet_app/device-collar-gallery-1.webp';
-  static const deviceCollarGallery2 =
-      'assets/pet_app/device-collar-gallery-2.webp';
-  static const deviceWater = 'assets/pet_app/device-water-fountain.png';
-  static const deviceCamera = 'assets/pet_app/device-camera.png';
-  static const deviceCameraLive = 'assets/pet_app/device-camera-live.jpg';
 
   /// 摄像头实时视频页**底部四 Tab** 的 3D 贴纸图标（2026-10-30 用户口径：
   /// 「更换摄像头设备详情页底部导航栏的四个按钮图标」，附 `摄像头.png` /

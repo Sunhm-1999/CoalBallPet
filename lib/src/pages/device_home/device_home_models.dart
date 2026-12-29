@@ -1,4 +1,5 @@
 import '../../device/device_models.dart';
+import '../../theme/pet_tokens.dart';
 import '../devices_common_types.dart';
 
 /// 设备主页（v2「当前设备的产品主页」）消费的一台设备。
@@ -38,12 +39,12 @@ final class DeviceHomeDevice {
   /// 是否具备摄像头：喂食器带摄像头也能看实时画面。
   bool get hasCamera => device?.cameraAbility ?? type == DeviceKind.camera;
 
-  /// 产品舞台大图。第二代上市只改这里（v2 用 DeviceProduct 目录承载的同一个点）。
+  /// 产品舞台大图：五款设备统一使用 [PetAssets] 里的透明底产品图。
   String get heroAsset => switch (type) {
-    DeviceKind.collar => 'assets/pet_app/device-hero-collar.png',
-    DeviceKind.feeder => 'assets/pet_app/device-hero-feeder.jpg',
-    DeviceKind.litter => 'assets/pet_app/device-hero-litter.jpg',
-    DeviceKind.water => 'assets/pet_app/device-hero-water.jpg',
-    DeviceKind.camera => 'assets/pet_app/device-hero-camera.jpg',
+    DeviceKind.collar => PetAssets.deviceCollar,
+    DeviceKind.feeder => PetAssets.deviceFeeder,
+    DeviceKind.litter => PetAssets.deviceLitter,
+    DeviceKind.water => PetAssets.deviceWater,
+    DeviceKind.camera => PetAssets.deviceCamera,
   };
 }

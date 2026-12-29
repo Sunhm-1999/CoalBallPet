@@ -12117,20 +12117,9 @@ flutter:
     - assets/pet_app/device-feeder.png
     - assets/pet_app/device-litter-box.png
     - assets/pet_app/device-collar.png
-    # 2026-11-24 用户口径（逐字）：「算了，还是把第一个视频去掉和视频资源去掉吧，就留
-    # 两个图在顶部」——智能项圈商品详情顶部的产品故事短片（`device-collar-story.mp4` 与
-    # 同帧封面 `device-collar-story-poster.webp`）连同这两行声明一起下线。
-    # 智能项圈商品介绍页顶部图廊的两张产品图（用户 2026-09-24 提供的两张即梦
-    # 出图，2560×1440 16:9；两页同比例，滑动时版面不跳）：
-    #   1 = 粉色背景上的项圈包装/产品图，2 = 金毛幼犬佩戴项圈实拍
-    # 入库只压缩 + 等比缩放：PIL convert('RGB') → resize(1920,1080,LANCZOS) →
-    #   save WEBP quality=84（两张合计 161KB）
-    - assets/pet_app/device-collar-gallery-1.webp
-    - assets/pet_app/device-collar-gallery-2.webp
     - assets/pet_app/device-water-fountain.png
     - assets/pet_app/device-camera.png
     - assets/pet_app/device-camera-event.png
-    - assets/pet_app/device-camera-live.jpg
     # 「我的订单」列表卡与订单详情的**分类小图标**（2026-11-01 入包，需求方即梦出图）：
     # 会员卡 / 毛线球 / 相机+云 / 小票，分别对会员、增购毛球、设备云服务与契约外
     # 兜底分类；渲染见 lib/src/widgets/profile_orders_widgets.dart 的
@@ -12143,10 +12132,6 @@ flutter:
     - assets/pet_app/order-icon-points.png
     - assets/pet_app/order-icon-device-service.png
     - assets/pet_app/order-icon-fallback.png
-    # 设备卡片数据带背景图（喂食器 / 饮水机 / 猫砂盆）。
-    - assets/pet_app/device-feeder-card.jpg
-    - assets/pet_app/device-water-card.jpg
-    - assets/pet_app/device-litter-card.jpg
     # ⚠️ 2026-10-09：原「骨骼动画」素材（Spine 4.3 导出，`spine/jinmao-*` 与
     # `spine/zongsetaidi-*` 共 6 套 / 18 文件 / 20.61MB）已整体删除。依据：
     # 骨骼通道的加载逻辑早于 2026-09-24 就整条移除（原

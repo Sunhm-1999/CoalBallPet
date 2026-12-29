@@ -180,9 +180,8 @@ class DeviceSettingsOverviewCard extends StatelessWidget {
                     imageAsset,
                     width: 84,
                     height: 84,
-                    // 设备图源文件均为 2048²（单张解码约 16MB），这里只画 84dp
-                    // 见方：按 3× DPR 上限解码（与设备页其他展示位同口径：
-                    // 42dp→126 / 32dp→100 / 38dp→120），避免开一次设置页白解 16MB。
+                    // 五款产品图均为 1024² 透明 PNG，这里只画 84dp 见方：按 3× DPR
+                    // 上限解码（252），避免开一次设置页按原图分辨率解码。
                     cacheWidth: 252,
                     fit: BoxFit.contain,
                   ),

@@ -42,13 +42,12 @@ List<DeviceImagePrecacheTarget> deviceImagePrecacheTargets({
     const DeviceImagePrecacheTarget(deviceCollarProductAsset, 96),
     const DeviceImagePrecacheTarget(deviceWaterProductAsset, 96),
     const DeviceImagePrecacheTarget(PetAssets.deviceCamera, 96),
-    // 设备卡实况图：列表卡一律按 700 解码（`DeviceLiveImage` 非 detail 分支，
-    // `devices_common_display.dart:286` 的 `detail ? 900 : 700`）。
-    // 摄像机列表卡用 device-camera-live.jpg（1536×1024）——此前清单漏了它，
-    // 首帧仍要同步解码；喂食器/饮水机/项圈列表卡的 `_ => PetAssets.petSamoyed`
-    // 同样漏预热（该素材在导航处只预热了 108，与 700 不是同一个 key）。
-    const DeviceImagePrecacheTarget(deviceLitterLiveAsset, 700),
-    const DeviceImagePrecacheTarget(PetAssets.deviceCameraLive, 700),
+    // 设备产品图舞台（`DeviceProductBackdrop`）：列表卡 / 占位图 / 服务头图共用。
+    const DeviceImagePrecacheTarget(PetAssets.deviceFeeder, 640),
+    const DeviceImagePrecacheTarget(PetAssets.deviceLitter, 640),
+    const DeviceImagePrecacheTarget(PetAssets.deviceWater, 640),
+    const DeviceImagePrecacheTarget(PetAssets.deviceCamera, 640),
+    // 宠物立绘实况图（详情 / 兜底，700）。
     const DeviceImagePrecacheTarget(PetAssets.petSamoyed, 700),
     // 喂食器详情视频区（224dp ⇒ 900）：详情层大图按策略是「打开时按需解码」，
     // 此项为既有预热保留（体积小，且不改变详情打开时序）。
