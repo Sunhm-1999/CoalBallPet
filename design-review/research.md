@@ -1,9 +1,12 @@
 # 首页「养宠问答」×「指尖时光」竞品调研与重设计
 
 - 日期：2026-12-29
-- 范围：首页「养宠问答」「指尖时光」两张入口卡；先调研、再设计，**本轮不改 App 代码**。
+- 状态：第一轮评审时未改 App 代码；后续决定养宠问答用 A、指尖时光用 B，文案已按 `taste-copywriting` 改写并落到 App，最终版本见 [final-copy.md](final-copy.md)。
+- 范围：首页「养宠问答」「指尖时光」两张入口卡；先调研、再设计。
 - 视觉评审稿：[打开 `index.html`](index.html)（可切 320 / 390 / 430 宽，可切指尖时光状态文案）
 - 对比图：[方案一 vs 现状](exports/before-after.png) · [方案一单独预览](exports/direction-a-390.png) · [方案二单独预览](exports/direction-b-390.png)
+
+> 第 5–6 节记录的是第一轮建议文案；最终落地文案和代码口径以 [final-copy.md](final-copy.md) 为准。
 
 ---
 

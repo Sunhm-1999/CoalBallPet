@@ -478,12 +478,24 @@ final class HomeMessageCatalog {
 
   String get fingertipMomentsTitle => _english ? 'Fingertip Moments' : '指尖时光';
 
-  String get fingertipMomentsSubtitle => _english
-      ? 'Tuck every little care moment into one calendar'
-      : '把毛球一家的小日子，都收在这里';
+  String get fingertipMomentsSubtitle =>
+      _english ? 'Log meals, deworming and vaccines here' : '喂食、驱虫、疫苗，记在这里';
 
   String get fingertipMomentsSemantic =>
       _english ? 'Open Fingertip Moments care calendar' : '打开指尖时光照护日历';
+
+  /// 指尖时光入口卡的一行状态：先说今天，再说下一件；没有就如实说没有。
+  String fingertipRecordsToday(int count) => _english
+      ? '$count care ${count == 1 ? 'record' : 'records'} logged today'
+      : '今天记了 $count 条照护记录';
+
+  String fingertipPlansToday(int count) => _english
+      ? '$count care ${count == 1 ? 'plan' : 'plans'} today'
+      : '今天有 $count 件照护安排';
+
+  String fingertipNext(String date) => _english ? 'Next: $date' : '下次：$date';
+
+  String get fingertipEmpty => _english ? 'No records yet today' : '今天还没有记录';
 
   String get happyTimeOpenTodaySemantic => _english
       ? 'Open Happy Time — your private pet memories'

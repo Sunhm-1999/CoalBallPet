@@ -1099,14 +1099,11 @@ class _HomePageState extends ConsumerState<HomePage>
               ? null
               : HomeAskEntry(
                   id: 'ask',
-                  pillLabel: askMessages.entryPillLabel,
-                  aiBadgeLabel: askMessages.entryAiBadge,
-                  thinkingLabel: askMessages.entryThinkingLabel,
-                  questions: askMessages.entryTypingQuestions,
-                  suggestions: askMessages.entrySuggestionChips,
+                  title: askMessages.entryTitle,
+                  subtitle: askMessages.entrySubtitle,
+                  ctaLabel: askMessages.entryCtaLabel,
                   semanticLabel: askMessages.entrySemanticLabel,
-                  // 点整卡或建议问题进问答页，建议问题会把问句带过去预填。
-                  onAsk: _openKnowledgeQa,
+                  onTap: _openKnowledgeQa,
                 ),
         );
       },

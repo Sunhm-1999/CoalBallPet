@@ -251,6 +251,17 @@
     font-size: 19px;
     line-height: 1.6;
   }
+  .decision-note {
+    margin-top: 28px;
+    padding: 14px 18px;
+    border-left: 2px solid var(--accent);
+    background: rgba(231, 241, 253, 0.7);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .decision-note strong { color: var(--ink); font-weight: 650; }
+  .decision-note a { color: var(--accent); text-underline-offset: 3px; }
   .code-note { margin-top: 20px; color: var(--faint); font-size: 11px; line-height: 1.7; }
 
   .research-lede { max-width: 44em; margin: 0 0 36px; color: var(--muted); font-size: 14px; line-height: 1.8; }
@@ -452,15 +463,20 @@
 </header>
 
 <main id="top">
+  <div class="wrap">
+    <aside class="decision-note">
+      <strong>后续决定：</strong>养宠问答采用方案 A（去掉建议问题，保留一个动作），指尖时光采用方案 B（一周轨道）；文案已按 <code>taste-copywriting</code> 改写并落到 App。本页保留为第一轮调研与方案比较，最终文案见 <a href="final-copy.md">final-copy.md</a>。
+    </aside>
+  </div>
   <section class="hero wrap">
     <div class="hero-copy">
       <p class="kicker">首页卡片评审 · 2026.12.29</p>
       <h1>把入口，<br><em>做回一张卡片。</em></h1>
       <p class="hero-dek">首页「养宠问答」与「指尖时光」的竞品调研、问题诊断，以及两套可以直接评审的重设计方向。先看别人怎么做，再看我们为什么吵，最后只改这两张卡。</p>
       <div class="tags" aria-label="评审说明">
-        <span class="tag">未改动 App 代码</span>
+        <span class="tag">第一轮评审稿</span>
         <span class="tag">HTML 高保真示意</span>
-        <span class="tag warm">待你选方向</span>
+        <span class="tag warm">已定：问答 A · 时光 B</span>
         <span class="tag">调研 28 个 App · 8 个 GitHub 项目</span>
         <a class="tag" href="exports/before-after.png" target="_blank" rel="noopener">先看对比图 ↗</a>
       </div>
@@ -1108,7 +1124,7 @@
         </div>
         <div class="boundary">
           <h3>落地边界</h3>
-          <p><strong>本次只做设计评审，App 代码零改动。</strong>上面所有内容都在独立的 <code>design-review/</code> 目录里；当前 App 的 <code>lib/</code>、主题与测试没有被修改。</p>
+          <p><strong>第一轮评审时只做设计稿，App 代码未改动。</strong>后续已按选定组合落地：养宠问答 A + 指尖时光 B，最终文案见 <a href="final-copy.md">final-copy.md</a>。本页保留作调研与方案比较。</p>
           <p>确认方向后再改：养宠问答入口卡、指尖时光入口卡、两处文案 catalog、票根相关 token。不新增依赖，不触碰其他首页卡片、照护日历页、问答页内的会话逻辑。</p>
         </div>
       </div>

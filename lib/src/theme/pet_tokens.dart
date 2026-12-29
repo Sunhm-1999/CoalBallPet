@@ -1627,16 +1627,10 @@ abstract final class PetColors {
   /// 签到卡卡面：饮水/进食卡的暖米白浅渐变（进食族）。
   static const homeEntryCheckInCardStart = Color(0xFFFFFFFF);
 
-  /// 问问卡卡面：饮水/进食卡的冷调浅渐变（饮水族）。
-  static const homeEntryAskCardStart = Color(0xFFFFFFFF);
-
-  /// 两张浅色入口卡的极光光斑（开启毛玻璃时替代平色渐变）。
+  /// 签到卡的极光光斑（开启毛玻璃时替代平色渐变）。
   static const homeEntryCheckInAuroraStart = Color(0xFFF2F8FF);
   static const homeEntryCheckInAuroraMid = Color(0xFFFFFFFF);
   static const homeEntryCheckInAuroraEnd = Color(0xFFDAEBFE);
-  static const homeEntryAskAuroraStart = Color(0xFFF2F8FF);
-  static const homeEntryAskAuroraMid = Color(0xFFFFFFFF);
-  static const homeEntryAskAuroraEnd = Color(0xFFDAEBFE);
 
   /// 爱心档案卡卡面：毛球运动健康卡的灰绿→奶油→暖陶渐变与光斑。
   static const homeEntryHealthCardStart = Color(0xFFFFFFFF);
@@ -2485,15 +2479,12 @@ abstract final class PetColors {
   static const homeEntryTaskCardMid = Color(0xFFFDF8E4);
   static const homeEntryTaskCardEnd = Color(0xFFFFEDC4);
 
-  // ------- 首页「问问毛球」输入框式入口卡 -------
+  // ------- 首页「养宠问答」入口卡的底部问句条 -------
   //
-  // 参考「搜索框 + 发送按钮」的交互语言：输入框是一层更白的半透明面 + 细描边，
-  // 里面的示例问题是自动打字的装饰态；右侧发送按钮走问问族的青蓝渐变。
-  static const homeEntryAskFieldSurface = Color(0xB8FFFFFF);
-  static const homeEntryAskFieldBorder = Color(0xFFD8E9EF);
-  static const homeEntryAskChipSurface = Color(0x99FFFFFF);
-  static const homeEntryAskSendEnd = Color(0xFF3A7EA6);
-  static const homeEntryAskInk = Color(0xFF5E7480);
+  // 整张卡只留一个点击目标；这条浅蓝底只是视觉上的主 CTA，不是第二个按钮。
+  static const homeEntryAskBarStart = Color(0xFFF4F9FF);
+  static const homeEntryAskBarEnd = Color(0xFFE7F2FF);
+  static const homeEntryAskBarInk = Color(0xFF245A8F);
 
   /// 快乐时光「待开启」卡：落日暖色渐变（珊瑚→奶油→蜂蜜金），与首页其他
   /// 暖色卡片的粉/米色系区分；配合柔和光斑营造「宠物瞬间即将在这里发生」

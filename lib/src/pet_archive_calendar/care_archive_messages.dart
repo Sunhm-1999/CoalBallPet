@@ -26,7 +26,7 @@ final class PetArchiveCalendarMessages {
       _t('身份证，查看宠物档案', 'ID card, open pet archive');
   String get healthInfoTitle => _t('健康信息', 'Health info');
   String get calendarEntryHint =>
-      _t('把毛球一家的小日子，都收在这里', 'All your furballs’ little moments');
+      _t('喂食、驱虫、疫苗，记在这里', 'Log meals, deworming and vaccines here');
   String get localOnlyNote =>
       _t('记录只保存在这台手机上', 'Records stay on this phone only');
   String fieldLabelForDetail(String label) =>
