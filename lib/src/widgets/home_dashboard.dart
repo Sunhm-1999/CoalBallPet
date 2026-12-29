@@ -375,11 +375,8 @@ class _ConnectedFamilyMoment extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textScaler: TextScaler.noScaling,
-                style: const TextStyle(
-                  color: Color(0xFF463A35),
-                  fontSize: PetTextSize.section,
-                  height: PetTextHeight.title,
-                  fontWeight: PetTextWeight.heavy,
+                style: PetTypography.pageTitle.copyWith(
+                  color: const Color(0xFF463A35),
                 ),
               ),
             ),
@@ -398,7 +395,7 @@ class _ConnectedFamilyMoment extends StatelessWidget {
             overflow: TextOverflow.clip,
             textScaler: TextScaler.noScaling,
             style: const TextStyle(
-              color: PetColors.text,
+              color: PetColors.textSecondary,
               fontSize: PetTextSize.pageTitle,
               height: PetTextHeight.title,
               fontWeight: PetTextWeight.bold,
