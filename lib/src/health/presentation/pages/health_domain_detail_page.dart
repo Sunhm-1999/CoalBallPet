@@ -429,9 +429,11 @@ final class _PeriodTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         for (final period in HealthTrendPeriod.values)
-          Expanded(
+          SizedBox(
+            width: HealthDetailLayout.tabItemWidth,
             child: Semantics(
               button: true,
               selected: period == selected,
@@ -676,14 +678,14 @@ final class _PeriodHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             _PeriodArrowButton(
               vector: MiuixIcons.os4.chevronBackward,
               label: messages.trendPreviousPeriod,
               onPressed: onPrevious,
             ),
-            Expanded(
+            Flexible(
               child: Semantics(
                 button: true,
                 label: '${messages.trendChooseDate}, $title, $subtitle',
@@ -696,43 +698,19 @@ final class _PeriodHeader extends StatelessWidget {
                     constraints: const BoxConstraints(
                       minHeight: HealthDetailLayout.periodTitleRowHeight,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                title,
-                                maxLines: 1,
-                                style: PetTypography.body.copyWith(
-                                  color: PetColors.text,
-                                  fontWeight: PetTextWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: PetSpacing.s1),
-                              MiuixIcon(
-                                vector: MiuixIcons.os4.expandMore,
-                                size: HealthDetailLayout.caretIconSize,
-                                tint: PetColors.textSecondary,
-                              ),
-                            ],
+                    child: Center(
+                      widthFactor: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: PetTypography.body.copyWith(
+                            color: PetColors.text,
+                            fontWeight: PetTextWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: PetSpacing.s1),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            subtitle,
-                            maxLines: 1,
-                            style: PetTypography.caption.copyWith(
-                              color: PetColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -749,6 +727,17 @@ final class _PeriodHeader extends StatelessWidget {
                 dimension: HealthDetailLayout.arrowTouchSize,
               ),
           ],
+        ),
+        const SizedBox(height: PetSpacing.s1),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            subtitle,
+            maxLines: 1,
+            style: PetTypography.caption.copyWith(
+              color: PetColors.textSecondary,
+            ),
+          ),
         ),
         const SizedBox(height: HealthDetailLayout.heroTopGap),
         SizedBox(

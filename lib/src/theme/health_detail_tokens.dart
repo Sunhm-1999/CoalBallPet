@@ -7,6 +7,7 @@ import 'pet_tokens.dart';
 abstract final class HealthDetailLayout {
   static const double cardPadding = PetSpacing.s4;
   static const double tabRowHeight = PetSizes.touchTarget;
+  static const double tabItemWidth = PetSizes.touchTarget;
   static const double tabUnderlineWidth = 20.0;
   static const double tabUnderlineHeight = 3.0;
   static const double tabUnderlineGap = PetSpacing.s1;
@@ -17,8 +18,7 @@ abstract final class HealthDetailLayout {
   static const double pageTopGap = PetSpacing.s2;
   static const double pageBottomGap = PetSpacing.s5;
   static const double arrowTouchSize = PetSizes.touchTarget;
-  static const double arrowIconSize = PetIconSize.small;
-  static const double caretIconSize = PetIconSize.inline;
+  static const double arrowIconSize = PetIconSize.inline;
   static const double retryGap = PetSpacing.s3;
   static const double loadingSize = PetSizes.controlSmall;
   static const double heroLoadingSize = PetSpacing.s6;
