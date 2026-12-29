@@ -66,9 +66,6 @@ final class HomeMessageCatalog {
             ? 'The secure session could not be accessed'
             : '无法读取安全登录状态，请重新登录',
       HomeFailureKind.cancelled => '',
-      // 环境没部署这个功能：入口通常已被隐藏，这里只作兜底文案（不弹错误）。
-      HomeFailureKind.featureNotDeployed =>
-        _english ? 'This feature is not available yet' : '该功能暂未开放',
       HomeFailureKind.unknown =>
         _english ? 'Something went wrong. Try again' : '加载失败，请稍后重试',
     };
@@ -83,44 +80,13 @@ final class HomeMessageCatalog {
       ? 'That pet name contains blocked words. Enter a new one'
       : '宠物昵称包含敏感词，请重新填写';
 
+  /// 快乐时光卡片底部文案的逐词小段（拼回去与 [happyTimeMomentsPitch] 一致）。
+  List<String> get happyTimeMomentsPitchSegments => _english
+      ? const <String>['Keep', 'the', 'little', 'moments', 'you', 'love']
+      : const <String>['把', '喜欢', '的', '瞬间，', '留在', '快乐', '时光'];
+
   String get happyTimeMomentsPitch =>
-      _english ? 'Keep the little moments you love' : '把喜欢的瞬间，留在快乐时光';
-
-  // ---------- 首页「每日必做」入口卡 ----------
-
-  /// 首页「每日必做」入口卡的名字。
-  ///
-  /// 与任务中心那枚分签共用同一个名字（用户口径 2026-10-13：由「每天小事」改成
-  /// 「每日必做」——每天必须陪它做完的事，不是可做可不做的小事）。这里另立一条
-  /// 而不是复用 `OrdersMessageCatalog.taskCenterDailyCategory`：首页文案目录不依赖
-  /// 订单目录，卡的文案由首页自己的目录给（AGENTS §27）。
-  String get dailyMustDoTitle => _english ? 'Daily must-dos' : '每日必做';
-
-  /// 今日进度：`今天 2/6 件`（完成数 / 当日清单条数）。
-  String dailyMustDoProgress(int done, int total) =>
-      _english ? 'Today $done/$total' : '今天 $done/$total 件';
-
-  /// 今天已经全部做完。
-  String get dailyMustDoAllDone => _english ? 'All done for today' : '今天都做完了';
-
-  /// 当天清单为空（服务端 / 本机都没有派事）。
-  String get dailyMustDoEmpty => _english ? 'Nothing to do today' : '今天没有要做的事';
-
-  /// 首次读取还没回来。
-  String get dailyMustDoSyncing =>
-      _english ? 'Syncing today\'s list' : '正在同步今天的清单';
-
-  /// 读取失败且没有可用清单：入口照常在，点进去由任务中心提供重试。
-  String get dailyMustDoSyncFailed =>
-      _english ? 'Today\'s list is not synced yet' : '今天的清单还没同步上';
-
-  /// 入口卡读屏语义：入口名 + 当日状态（还有没做完的补一句）。
-  String dailyMustDoSemantic(String detail, {required bool pending}) {
-    if (_english) {
-      return 'Daily must-dos, $detail${pending ? ', some are left' : ''}';
-    }
-    return '每日必做，$detail${pending ? '，还有没做完的' : ''}';
-  }
+      happyTimeMomentsPitchSegments.join(_english ? ' ' : '');
 
   String careStatus(HomeCareMetric metric) => switch (metric.status) {
     HomeCareStatus.ready => _english ? 'Device data' : '设备数据',
@@ -150,28 +116,15 @@ final class HomeMessageCatalog {
       : '还没有安全围栏，先给毛球画一个安心的家吧～';
 
   // ---------------------------------------------------------------------------
-  // 宠物切换 / 添加分享宠物（`widgets/home_sheets.dart`、`widgets/home_header.dart`）
+  // 添加分享宠物（`widgets/home_sheets.dart`、`widgets/home_header.dart`）
   // ---------------------------------------------------------------------------
-
-  /// 切换宠物入口的无障碍语义（首页头部与宠物弹层共用同一句话）。
-  String get switchPetSemantic => _english ? 'Switch pet' : '切换宠物';
-
-  /// 宠物卡横滑到头时的提示（已经是第一只 / 最后一只）。
-  ///
-  /// 2026-11-24 用户口径（逐字）：「左右滑动切换到头了，应该要有页面中间的 toast
-  /// 提示呀，现在是滑动无法切换后，滑动没有提示」。
-  String get firstPetBoundaryToast =>
-      _english ? 'This is the first pet' : '已经是第一只宠物了';
-
-  String get lastPetBoundaryToast =>
-      _english ? 'This is the last pet' : '已经是最后一只宠物了';
 
   String get addPetLabel => _english ? 'Add pet' : '添加宠物';
 
   String get createPetSheetTitle => _english ? 'Create a pet' : '创建宠物';
 
   String get createPetSheetSubtitle =>
-      _english ? 'Take a photo to set up a new pet profile' : '拍照识别并建立新的宠物档案';
+      _english ? 'Set up a new pet profile' : '建立新的宠物档案';
 
   String get addSharedPetSheetTitle => _english ? 'Add a shared pet' : '添加分享宠物';
 
@@ -193,9 +146,7 @@ final class HomeMessageCatalog {
   /// 首页头部毛球余额入口的无障碍语义。
   /// 首页顶栏余额胶囊的读屏语义。
   ///
-  /// 2026-11-23 起这枚胶囊点开的是「我的毛球」（毛球明细），不再是铲屎官中心
-  /// （用户口径：「毛球小屋右上角的我的毛球的点击路由要改一下，统一进入到我的毛球的
-  /// 页面」），语义随之改成「进入我的毛球」，否则读屏用户会被带到与标签不符的页面。
+  /// 这枚胶囊点开「我的毛球」（毛球明细），语义为「进入我的毛球」。
   String furballLedgerSemantic(String pointsText) => _english
       ? 'Open My Furballs · balance $pointsText'
       : '进入我的毛球，毛球余额 $pointsText';
@@ -225,8 +176,18 @@ final class HomeMessageCatalog {
   /// 档案缺年龄时的说法（不硬凑数字）。
   String get ageUnknownLabel => _english ? 'Age unknown' : '年龄未知';
 
+  /// 极速建档尚未选品种时的占位，不再用物种名冒充品种。
+  String get breedUnknownLabel => _english ? 'Breed unknown' : '品种未知';
+
   /// `${n} 岁`：英文按年龄语序（`2 yrs`）。
   String ageYearsLabel(int years) => _english ? '$years yrs' : '$years 岁';
+
+  /// 首屏刚选过的月龄；在年龄未知的旧建档字段之上补充展示。
+  String ageMonthsLabel(int months) => _english ? '$months mo' : '$months个月';
+
+  /// 首页未完善档案的入口：点进去继续补品种、性别、生日、体重、头像。
+  String get incompleteProfileAction =>
+      _english ? 'Complete info & get pet ID' : '完善信息，领取宠物身份证';
 
   /// 分享宠物弹层里「已在你的宠物列表」的状态胶囊。
   String get addedLabel => _english ? 'Added' : '已添加';
@@ -415,9 +376,6 @@ final class HomeMessageCatalog {
 
   String get petGenericName => _english ? 'Your pet' : '宠物';
 
-  String switchedToHouseToast(String petName) =>
-      _english ? "Switched to $petName's Furball House" : '已切换到$petName的毛球小屋';
-
   String petProfileCreatedToast(String petName) =>
       _english ? 'Created a profile for $petName' : '已创建$petName的宠物档案';
 
@@ -428,10 +386,7 @@ final class HomeMessageCatalog {
   String get stayTunedLabel => _english ? 'Stay tuned' : '敬请期待';
 
   // ——— 宠物卡下方那排快捷入口（用户口径 2026-10-16：「在毛球小屋的宠物卡片下面
-  //     加一排这个按钮」，现为五个入口，见 `widgets/home_quick_entries.dart`）———
-
-  /// 宠物翻译入口（2026-11-27）：放在新手指南左侧的第五枚快捷入口。
-  String get quickEntryTranslator => _english ? 'Pet talk' : '宠物翻译';
+  //     加一排这个按钮」，现为四个入口，见 `widgets/home_quick_entries.dart`）———
 
   String get quickEntryGuide => _english ? 'Getting started' : '新手指南';
 

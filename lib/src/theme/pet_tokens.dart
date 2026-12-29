@@ -3991,6 +3991,18 @@ abstract final class PetMotion {
   static const hoverLiftDistance = 4.0;
   static const hoverLiftDuration = Duration(milliseconds: 200);
   static const hoverLiftCurve = Cubic(0.33, 1, 0.68, 1);
+
+  /// 逐词模糊浮现（Word blur reveal）：每个词的时长、词间错开的间隔、
+  /// 第一个词的延迟、起始模糊半径与缓动。
+  static const wordBlurRevealDuration = Duration(milliseconds: 700);
+  static const wordBlurRevealStagger = Duration(milliseconds: 90);
+  static const wordBlurRevealDelay = Duration(milliseconds: 100);
+  static const wordBlurRevealBlur = 12.0;
+  static const wordBlurRevealCurve = Cubic(0.22, 1, 0.36, 1);
+
+  /// 逐词模糊浮现卡片的提前触发距离：离视口边缘还有这么多就开播，
+  /// 避免卡片先完整露出、再消失、再出现。
+  static const wordBlurRevealEnterMargin = 40.0;
 }
 
 /// 全 App 点击涟漪（极淡的圆环 + 光晕）的几何规格。
@@ -4096,7 +4108,6 @@ abstract final class PetAssets {
   /// `FurballIcon` / `FurballIcon` 三个类整块删除，全 App 改走这一份素材，统一由
   /// `widgets/furball_icon.dart` 的 `FurballIcon` 渲染（尺寸仍由调用点原有的 `SizedBox` 给）。
   /// 原图 1254×1254、自带透明底，入包前按 alpha 内容裁切（含伸出的线头）再补方形缩到 256×256。
-  static const furballIcon = 'assets/pet_app/furball-icon.png';
 
   /// 首页「每日签到」入口卡的图标（2026-10-26 用户口径，附 `icon-calendar.png`：
   /// 「里面有首页的每日签到、任务图标，对应换一下，尺寸要先适配 app 哦」）。
@@ -4133,7 +4144,6 @@ abstract final class PetAssets {
   /// 素材换代都走**同名覆盖**（调用点与尺寸不用动）：2026-10-26 白天是奶白齿轮 →
   /// 当晚换成镂空圆环版 → 同晚再换成现在这版灰色齿轮（用户：「使用新的设置按钮，
   /// 我的和设备卡片右上角」）。
-  static const settingsGear = 'assets/pet_app/settings-gear.png';
 
   /// 项圈「宠物声音」入口卡图标（2026-11-18 用户口径，附 `录音.svg`：
   /// 「宠物声音卡片上的 icon 用这个」）。
@@ -4142,7 +4152,6 @@ abstract final class PetAssets {
   /// （658×890）→ 四周补 4% 留白成方形 → 缩到 256×256（3x 屏 36dp 只需 108px）。
   /// 只用于快捷功能页「宠物声音」入口卡，替换原来的 `LucideIcons.audioLines`
   /// 渐变字形；其它入口不受影响。
-  static const collarVoiceIcon = 'assets/pet_app/collar-voice-icon.png';
 
   /// 宠物声音气泡里的声音图标（2026-11-18 用户口径，附 `语音.svg`：
   /// 「语音的 icon 的图标也不对，用这个 `语音.svg`。然后是黑色的」）。
@@ -4150,8 +4159,6 @@ abstract final class PetAssets {
   /// 源 SVG 1024×1024、透明底黑形（圆点 + 两道声波弧）。按 alpha 内容裁切
   /// （687×894）→ 四周补 4% 留白成方形 → 缩到 128×128。气泡里按 18dp 显示，
   /// 3x 屏只需 54px，128 足够；渲染时再用 `srcIn` 统一染成 [PetColors.text]。
-  static const collarVoiceSoundIcon =
-      'assets/pet_app/collar-voice-sound-icon.png';
 
   /// **摄像头详情页右上角**的设置齿轮（2026-10-30 用户口径，附 `设置.png`：
   /// 「更换摄像头详情页右上角的设置图标」）。
@@ -4162,7 +4169,6 @@ abstract final class PetAssets {
   /// 2026-11-09 起**不再有调用方**：用户口径「详情页右上角的设置按钮怎么没有使用跟
   /// 我的页面右上角的一样的设置」——设备详情页统一改用 [settingsGear]（与「我的」页
   /// 同一份），本素材与常量保留，便于随时回退。
-  static const cameraSettingsGear = 'assets/pet_app/camera-settings-gear.png';
 
   /// 「我的宠物」列表行右侧的**编辑图标**（2026-10-30 用户口径，附 `可爱铅笔.png`：
   /// 「编辑按钮引用这个图标」）。
@@ -4171,7 +4177,6 @@ abstract final class PetAssets {
   /// + 天蓝底座）。按 alpha 内容裁切（642×728）→ 补 4% 留白成方形 → 缩到 256×256，
   /// **透明通道原样保留**（不做白底合成）。使用方：`_PetListRowIconButton`
   /// （`widgets/profile_pet_editor_widgets.dart`）按 26dp 显示、44dp 触控区。
-  static const petEditIcon = 'assets/pet_app/pet-edit.png';
 
   /// 「我的宠物」列表行右侧的**分享图标**（2026-10-30 用户口径，附 `分享.png`：
   /// 「分享按钮换为第二个图标」）。
@@ -4179,7 +4184,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（三颗天蓝圆球 + 两根蜜黄连杆的分享符号）。
   /// 与编辑图标同一套处理口径：alpha 裁切（710×750）→ 补 4% 留白 → 缩到 256×256，
   /// 两枚图标同排显示时视觉体量一致。使用方同上，26dp 显示、44dp 触控区。
-  static const petShareIcon = 'assets/pet_app/pet-share.png';
 
   /// 设备设置页「分享设备」弹层里两行分享方式的**行首 3D 贴纸**（2026-11-23
   /// 用户口径，附「二维码-分享.png」/「身份证-分享.png」：「分享设备的弹窗…
@@ -4189,8 +4193,6 @@ abstract final class PetAssets {
   /// 箭头）→ 256×256；行首 40dp 槽位里按 32dp 显示，原来那圈浅桃圆角底卡整块
   /// 下线，只贴图标本身。使用方：`devices_share_mode_sheet.dart` 的
   /// `_ShareModeOption`。
-  static const shareModeQrIcon = 'assets/pet_app/share-mode-qr.png';
-  static const shareModeAccountIcon = 'assets/pet_app/share-mode-account.png';
 
   /// 无宠物毛球小屋「创建宠物 / 添加分享宠物」两步入场图标（2026-10-26 用户口径，
   /// 附 `icon-dog-add.png` / `icon-scan.png`：「没有宠物时，毛球小屋的创建宠物和
@@ -4202,8 +4204,6 @@ abstract final class PetAssets {
   ///
   /// 使用方：`new_user_registration_widgets.dart` 的 `_RegistrationActionStep` 前两格
   /// （邀请码两格仍是矢量图标，`kShowInviteEntry` 关闭时不可见）。
-  static const newUserCreatePetIcon = 'assets/pet_app/new-user-create-pet.png';
-  static const newUserScanPetIcon = 'assets/pet_app/new-user-scan-pet.png';
 
   /// **性别标识**的两枚成品贴纸（2026-10-26 用户口径，附 `icon-male.png` /
   /// `icon-female.png`：「性别男、性别女的图标也换一下」）。
@@ -4220,8 +4220,6 @@ abstract final class PetAssets {
   /// 1024 源图孔内其实是 **alpha = 0 的透明**。本轮按源图 alpha 重新裁切/缩放（预乘
   /// alpha 缩放，透明区不做白底合成、边缘不留白晕），孔恢复透明，透出头像的性别底色。
   /// ⚠ 以后换这两枚素材：**不要把透明孔合成到白底再导出**。
-  static const petSexMaleIcon = 'assets/pet_app/pet-sex-male.png';
-  static const petSexFemaleIcon = 'assets/pet_app/pet-sex-female.png';
 
   /// 「修改昵称」的成品贴纸（2026-10-26 用户口径，附 `icon-note.png`：「还有设置里面的
   /// 修改昵称」）。
@@ -4229,8 +4227,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（黄色便签 + 珊瑚铅笔）。按 alpha 内容裁切
   /// （712×580）→ 补 4% 留白成方形 → 256×256；设置页那一行的 36dp 图标位居中显示
   /// **32dp**（3x 屏 96px）。
-  static const profileEditNicknameIcon =
-      'assets/pet_app/profile-edit-nickname.png';
 
   /// 毛球小屋**任务中心卡右侧那枚悬浮礼包**的成品贴纸（2026-10-26 用户口径，附
   /// `icon-gift 2.png`：「替换毛球小屋的任务中心右边的悬浮的礼包图标」）。
@@ -4246,9 +4242,6 @@ abstract final class PetAssets {
   /// 三张都是 1024×1024 透明底 3D 贴纸：蓝盾 + 人像 + 绿锁 / 灰人像 + 红叉 /
   /// 蓝框 + 珊瑚出栈箭头。按 alpha 内容裁切 → 补 4% 留白成方形 → 256×256；设置行
   /// 的 36dp 图标位居中显示 **32dp**（与「修改昵称」那一行同一档）。
-  static const profileSecurityIcon = 'assets/pet_app/profile-security.png';
-  static const profileDeactivateIcon = 'assets/pet_app/profile-deactivate.png';
-  static const profileLogoutIcon = 'assets/pet_app/profile-logout.png';
 
   /// 「账号与安全」页**手机号 / 修改密码**两行的成品贴纸（2026-10-26 用户口径，附
   /// `icon-phone.png` / `icon-lock.png`：「手机号和修改密码的图标我给你了」）。
@@ -4256,8 +4249,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶油手机壳 + 蓝色屏幕 + 白色听筒 / 黄色挂锁 +
   /// 珊瑚铅笔）。按 alpha 内容裁切 → 补 4% 留白成方形 → 256×256；设置行 36dp 位里
   /// 居中 32dp（与上面几行同一档）。
-  static const profilePhoneIcon = 'assets/pet_app/profile-phone.png';
-  static const profilePasswordIcon = 'assets/pet_app/profile-password.png';
 
   /// 全 App 左上角**返回按钮**的整枚按钮位图（2026-10-29 用户口径，附
   /// `icon-back.png`：「页面左上角所有的返回按钮换为这个，大小适配统一一下」）。
@@ -4269,7 +4260,6 @@ abstract final class PetAssets {
   ///
   /// 更早一版是 2026-10-27 的奶白**圆钮**（576×576 正圆）；2026-10-29 上午曾切到
   /// 白卡矢量键，当日晚间按上述口径换回本图。
-  static const backButton = 'assets/pet_app/back-button.png';
 
   /// 毛球明细页「每日签到」行首图标（2026-10-29 用户口径，附 `icon-calendar.png`：
   /// 「毛球明细页每日签到和注册礼的数据的前面的图标不是使用已有的图片」）。
@@ -4283,7 +4273,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶白云朵 + 天蓝播放三角 + 橙色刷新箭头）。按
   /// alpha 内容包围盒裁切（778×678）→ 补 2% 留白成方形 → LANCZOS **192×192**；在
   /// 身份带 44dp 的图标位上满铺（与离线那枚同一档，不再套淡色圆角底 + 线性图标）。
-  static const cloudRefreshIcon = 'assets/pet_app/cloud-refresh-icon.png';
 
   /// 「能不能吃」顶栏免责说明按钮的成品贴纸（2026-10-29 用户口径，附 `icon-help.png`：
   /// 「所有的能不能吃的右上角的那些提醒注意图标换为第二个」）。
@@ -4291,8 +4280,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底（奶油气泡 + 蓝描边 + 珊瑚问号 + 三粒动感短线）。按 alpha
   /// 包围盒裁切（740×674）→ 补 2% 留白成方形 → LANCZOS **192×192**；顶栏按钮按
   /// 28dp 显示（与原来那张免责贴纸同档），新手指南 / 品种百科仍用旧图。
-  static const foodDisclaimerHelpIcon =
-      'assets/pet_app/food-disclaimer-help-icon.png';
 
   /// 固件升级页顶部那枚状态图标（2026-10-29 用户口径，附 `icon-check.png`：
   /// 「更换固件升级页面顶部的图标」）。
@@ -4304,7 +4291,6 @@ abstract final class PetAssets {
   /// 2026-11-11 起**不再被固件升级页引用**：页面顶部改为按状态绘制的四档徽章
   /// （见 `PetFirmwareBadgeStyle` / `widgets/pet_firmware_status_badge.dart`），
   /// 发现新版本不再显示绿勾；这张绿勾贴纸只保留给「已是最新」的设计参照。
-  static const firmwareStatusIcon = 'assets/pet_app/firmware-status-icon.png';
 
   /// 福利中心「可兑换好物」**标题左侧**的成品贴纸（2026-10-29 用户口径，附
   /// `icon-jar.png`：「福利中心的可兑换好物的标题左边增加这个图标」）。
@@ -4312,8 +4298,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底（蓝色盖子的储粮罐 + 爪印 + 金色奖章 + 珊瑚绶带）。
   /// 按 alpha 包围盒裁切（776×650）→ 补 2% 留白成方形 → LANCZOS **192×192**；
   /// 标题行按 32dp 贴上（与 19dp 标题同档，参考消息详情「小建议」标题的图文比）。
-  static const welfareGoodsHeadingIcon =
-      'assets/pet_app/welfare-goods-heading-icon.png';
 
   /// 「我的资产 / 兑换记录 / 货架详情」权益图标块（52dp）按**权益家族**取的 3D 贴纸。
   ///
@@ -4322,8 +4306,6 @@ abstract final class PetAssets {
   /// 贴进 52dp 图标位：
   /// * [welfareItemCloudIcon] → 云回看 / 云存储（奶白云朵 + 播放三角 + 珊瑚刷新箭头）；
   /// * [welfareItemAiIcon] → 全能 AI / AI + 云回看（蓝 AI 字 + 金星芒）。
-  static const welfareItemCloudIcon = 'assets/pet_app/welfare-item-cloud.png';
-  static const welfareItemAiIcon = 'assets/pet_app/welfare-item-ai.png';
 
   /// 护理笔记 · 疫苗页「要打的疫苗」分区标题左侧的 3D 贴纸（2026-10-30 用户口径，
   /// 附「打针-徽章.png」：「要打的疫苗的标题左边要加一个图标」）。
@@ -4331,8 +4313,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（蓝盾 + 橘色爪印 + 蓝针筒 + 珊瑚爱心）。
   /// 按 alpha 包围盒裁切（720×634）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_note_page.dart` 的 `_CareSectionTitle` 按 28dp 贴在标题左边。
-  static const careVaccineHeadingIcon =
-      'assets/pet_app/care-vaccine-heading-icon.png';
 
   /// 护理笔记 · 疫苗清单**每行行首**的 3D 贴纸（2026-10-30 用户口径，附「针-药.png」：
   /// 「每个疫苗前面现在是一个圆圈按钮，改为这个」）。
@@ -4341,8 +4321,6 @@ abstract final class PetAssets {
   /// 包围盒裁切（628×800）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_vaccine_plan_card.dart` 的 `_VaccineRow` 按 28dp 贴在行首
   /// （原先是 20dp 的「绿勾 / 空心圆」记录状态点）。
-  static const careVaccineDoseIcon =
-      'assets/pet_app/care-vaccine-dose-icon.png';
 
   /// 护理笔记「为什么做」分区标题左侧的 3D 贴纸（2026-10-30 用户口径，附
   /// 「问号.png」：「为什么做标题前面加这个图标」）。
@@ -4350,7 +4328,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（蓝描边对话气泡 + 珊瑚问号 + 三颗黃色强调粒）。
   /// 按 alpha 包围盒裁切（740×674）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_note_page.dart` 的 `_CareSectionTitle` 按 28dp 贴在标题左边。
-  static const careWhyHeadingIcon = 'assets/pet_app/care-why-heading-icon.png';
 
   /// 护理笔记疫苗页「接种前后怎么做」标题左侧的 3D 贴纸（2026-10-30 用户口径，附
   /// 「书本-医疗.png」：「接种前后怎么做左边的图标换为这个」）。
@@ -4359,8 +4336,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（766×612）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_note_page.dart` 的 `_CareSectionTitle` 按 28dp 贴在标题左边，
   /// 替换原来标题文字前的 `knowledge.emoji`。
-  static const careVaccineHowIcon =
-      'assets/pet_app/care-vaccine-how-heading-icon.png';
 
   /// 护理笔记「在家怎么做」分区标题左侧的 3D 贴纸（2026-10-30 用户口径：先附
   /// 「指甲剪-爪印.png」，随后「在家怎么做换为这个哦，弄错了」附「房屋.png」——
@@ -4371,8 +4346,6 @@ abstract final class PetAssets {
   /// 3D 贴纸（珊瑚屋顶 + 奶油屋身 + 金色拱门 / 底座 + 蓝窗 + 金色爪印）。按 alpha
   /// 包围盒裁切（794×742）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_note_page.dart` 的 `_CareSectionTitle` 按 28dp 贴在标题左边。
-  static const careHomeHowIcon =
-      'assets/pet_app/care-home-how-heading-icon.png';
 
   /// 护理笔记体检页「体检当天怎么做」标题左侧的 3D 贴纸（2026-10-30 用户口径，附
   /// 「清单-医疗.png」：「体检当天怎么做图标改为这个」）。
@@ -4381,8 +4354,6 @@ abstract final class PetAssets {
   /// 心形听头）。按 alpha 包围盒裁切（766×776）→ 补 4% 留白成方形 → LANCZOS
   /// **192×192**；与疫苗 / 在家两档同一处 `_CareSectionTitle`，按 28dp 贴在标题左边，
   /// 替换原来标题文字前的 `knowledge.emoji`。
-  static const careCheckupHowIcon =
-      'assets/pet_app/care-checkup-how-heading-icon.png';
 
   /// 护理页底部「看看附近 N 家门店」悬浮条左侧的 3D 贴纸（2026-10-30 用户口径，附
   /// 「商店.png」：「看看附近的门店左边的图标换为这个」）。
@@ -4405,7 +4376,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024 白底插画（奶油对话气泡 + 蓝耳机 + 珊瑚爪印）；按内容包围盒
   /// 裁切 → 补 4% 留白 → **192×192**；页面里按 42dp 贴、与 20 号标题同高
   /// （比例对照消息详情「小建议」标题：17 号字 / 36dp 贴纸）。
-  static const helpContactIcon = 'assets/pet_app/help-contact-icon.png';
 
   /// 帮助与反馈页「提交反馈」标题左侧的成品贴纸（2026-10-29 用户口径，附
   /// `icon-chat-pencil.png`：「增加帮助与反馈页面，提交反馈标题左边的图标」）。
@@ -4413,7 +4383,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底（奶油气泡 + 三个蓝点 + 珊瑚橡皮铅笔）。按 alpha
   /// 包围盒裁切 → 补 2% 留白成方形 → LANCZOS **192×192**；标题行按 42dp 贴上，
   /// 与「联系我们」标题那枚同一档（20 号字配 42dp 贴纸、间距 8dp）。
-  static const helpFeedbackIcon = 'assets/pet_app/help-feedback-icon.png';
 
   /// 全 App **日期选择器按钮**的成品贴纸（2026-10-27 用户口径，附
   /// `icon-calendar 2.png`：「所有页面日期选择器按钮的图标」）。
@@ -4422,7 +4391,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容包围盒裁切（686×646）→ 补 4% 留白成 741×741 方形 → **192×192**。
   /// 由 `widgets/pet_sticker_icon.dart` 在各页日期入口的图标位按原尺寸贴上（20 / 22 /
   /// 24 / 32dp 几档），只换图形，按钮的白底 / 描边 / 触控区 / 语义一律不动。
-  static const calendarEntryIcon = 'assets/pet_app/calendar-icon.png';
 
   /// 快乐时光制作页「背景音乐」行的成品贴纸（2026-11-11 用户口径，附
   /// `音乐.png`：「快乐时光-背景音乐的图标换为这个，不要红色的背景卡片哦」）。
@@ -4430,7 +4398,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（蓝色双音符 + 奶油高光条 + 两侧金色装饰）。
   /// 按 alpha 内容包围盒裁切（796×678）→ 补 4% 留白成方形 → **256×256 PNG**；
   /// 行内图标位按 30dp 贴上，外层不再铺原来的浅珊瑚色圆角底卡片。
-  static const happyTimeBgmIcon = 'assets/pet_app/happy-time-bgm-icon.png';
 
   /// 快乐时光制作页「视频模板」行的成品贴纸（2026-11-11 用户口径，附
   /// `播放-框.png`：「视频模块的图标换为这个」）。
@@ -4438,8 +4405,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（两层蓝白播放框 + 珊瑚播放三角 + 金色星星）。
   /// 按 alpha 内容包围盒裁切（742×646）→ 补 4% 留白成方形 → **256×256 PNG**；
   /// 行内图标位按 30dp 贴上，与背景音乐行一样不再铺浅珊瑚色圆角底卡片。
-  static const happyTimeTemplateIcon =
-      'assets/pet_app/happy-time-template-icon.png';
 
   /// 快乐时光内**所有播放三角**的成品贴纸（2026-11-11 用户口径，附
   /// `播放.png`：「播放都换为这个看看」）。
@@ -4448,8 +4413,6 @@ abstract final class PetAssets {
   /// 裁切（578×596）→ 补 4% 留白成方形 → **256×256 PNG**；由
   /// `HappyTimePlayMark` 按调用方给的边长铺开（素材卡 18 / 完成弹窗 12 /
   /// 回忆封面 11 / 全屏播放键 27dp），暂停键不换。
-  static const happyTimePlayMarkIcon =
-      'assets/pet_app/happy-time-play-mark.png';
 
   /// 快乐时光「制作完成」弹窗的成品底图（2026-11-12 用户口径，附
   /// `hello2.png`）：「换为这个」——猫狗趴在奶油色便签牌上的**正方形**插画
@@ -4478,7 +4441,6 @@ abstract final class PetAssets {
   /// 无摄像头喂食器详情底栏「设备」格的图标（2026-11-12 用户口径，附
   /// `喂食器设备.png`：「底部导航栏设备的图标换为这个」）——奶油色喂食器 + 蓝色粮仓
   /// 的 3D 成品图，256×256。
-  static const feederDeviceEntryIcon = 'assets/pet_app/feeder-device-entry.png';
 
   /// 毛球小屋宠物卡底部「动作」入口左侧的成品贴纸（2026-10-27 用户口径，附
   /// `icon-dog-sonic.png`：「更换宠物卡片上的运动前面的图标」，随后确认就是「🎬动作」那一枚）。
@@ -4486,7 +4448,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奔跑的橘白小狗 + 蓝色速度线 + 黄色星星）。
   /// 按 alpha 内容裁切（778×616）→ 补 4% 留白成方形 → **192×192 PNG**；
   /// `_PetActionChip` 里按 20dp 贴在文案左侧（约等于原来那个 🎬 emoji 的占位）。
-  static const homePetActionIcon = 'assets/pet_app/home-pet-action-icon.png';
 
   /// 毛球小屋宠物卡左上角「发消息」入口的图标（2026-11-27 用户口径，附
   /// `发消息.svg`：「在毛球小屋宠物卡片上增加一个发消息的图标，图标背景用
@@ -4497,7 +4458,6 @@ abstract final class PetAssets {
   /// 4.3% 留白（墨迹 234/256，与上一版同一档）→ **256×256 PNG**，并按品牌墨色
   /// `#D45A41`（[PetColors.coralDeep]）渲染成成品色，不再在 UI 层挂
   /// `ColorFilter`。卡上按 [PetChatStyle.cardEntryIconSize] 显示。
-  static const homePetChatIcon = 'assets/pet_app/pet-chat-message-icon.png';
 
   /// 添加设备页「蓝牙添加 / 设备扫手机添加」两枚入口卡左边的成品贴纸
   /// （2026-10-27 用户口径，附 `icon-bluetooth.png` / `icon-device-link.png`：
@@ -4506,9 +4466,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸：蓝牙 = 青绿圆钮 + 奶油蓝牙符 + 青柠"+"角标；
   /// 设备扫手机 = 青绿手机 + 宠物设备小圆钮（爪印）+ 取景框。按 alpha 内容裁切
   /// → 补 4% 留白成方形 → **192×192**；入口卡里按 38dp 显示（与原来的图标块同尺寸）。
-  static const deviceAddBluetoothIcon =
-      'assets/pet_app/device-add-bluetooth.png';
-  static const deviceAddPhoneQrIcon = 'assets/pet_app/device-add-phone-qr.png';
 
   /// 添加设备「设备扫手机添加」里**选择网络类型**两张卡的成品贴纸（2026-10-27 用户口径，
   /// 附 `icon-wifi.png` / `icon-4g.png`：「设备扫手机添加里面的 wifi 设备和 4g 设备的
@@ -4517,8 +4474,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸：Wi-Fi = 青蓝三段弧 + 圆点；4G = 三根橙黄信号柱 +
   /// 奶油描边的「4G」。按 alpha 内容裁切 → 补 4% 留白成方形 → **192×192**；
   /// 两张卡里都按 40dp 显示（原来那枚 52dp 色块里画自绘信号图形，现在贴纸自带底色）。
-  static const deviceAddWifiIcon = 'assets/pet_app/device-add-wifi-icon.png';
-  static const deviceAdd4gIcon = 'assets/pet_app/device-add-4g-icon.png';
 
   /// 添加设备扫描页取景框下方「相册」入口的成品贴纸（2026-10-27 用户口径，附
   /// `icon-photo-paw.png`：「添加设备页，相册的图标也换一下」）。
@@ -4526,7 +4481,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（青绿相纸背面 + 奶油相框 + 珊瑚爪印徽章）。
   /// 按 alpha 内容裁切（800×640）→ 补 4% 留白成方形 → **192×192**；
   /// 入口里按 30dp 显示（与原自绘图标同一尺寸）。
-  static const deviceAddAlbumIcon = 'assets/pet_app/device-add-album.png';
 
   /// 喂食器卡片上「喂食」圆钮里的**成品 3D 饭碗贴纸**（2026-11-09 用户口径，
   /// 附「饭碗-食物.png」：「把喂食器卡片的喂食按钮上面的图标换为这个」）。
@@ -4535,7 +4489,6 @@ abstract final class PetAssets {
   /// 碗里是粮粒 / 肉片 / 蔬菜），按 **512×512** 入库；`DeviceOrbAction` 的 25dp
   /// 图标位按 `BoxFit.contain` 显示（替换原来那条白色碗形线条
   /// `QuickActionIconPainter`）。猫砂盆的「清理」圆钮仍用同一 painter 的铲子图标。
-  static const deviceFeedBowlIcon = 'assets/pet_app/device-feed-bowl-icon.png';
 
   /// 喂食器**详情页底部导航栏**「喂食计划」格里的**3D 日历 + 饭碗贴纸**
   /// （2026-11-09 用户口径，附「食物-日历.png」；用户随后澄清「我说进入的详情页
@@ -4544,15 +4497,12 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 插画（蓝色夹页日历 + 三颗彩色日期扣 + 前景黄色饭碗），
   /// 按 **512×512** 入库；`DeviceDetailMenu` 的 [_flatGlyphSize]（34dp）图标位按
   /// `BoxFit.contain` 显示。
-  static const deviceFeedPlanIcon = 'assets/pet_app/device-feed-plan-icon.png';
 
   /// 喂食器**详情页底部导航栏**「喂食记录」格里的**3D 剪贴板 + 爪印贴纸**
   /// （2026-11-09 用户口径，同上一条；附「食物-任务.png」）。
   ///
   /// 源图 1024×1024、透明底 3D 插画（橙色夹板 + 勾选行 + 右下角奶油爪印徽章），
   /// 按 **512×512** 入库；`DeviceDetailMenu` 的 34dp 图标位按 `BoxFit.contain` 显示。
-  static const deviceFeedRecordIcon =
-      'assets/pet_app/device-feed-record-icon.png';
 
   /// 喂食器份数步进器（「立即喂食」弹窗 / 喂食计划弹层）里的**加号 / 减号贴纸**
   /// （2026-11-09 用户口径，附「加号.png」「减号.png」：「点击立即喂食的弹窗里面的
@@ -4562,14 +4512,8 @@ abstract final class PetAssets {
   /// 裁切后入库：加号 512×462、减号 512×138（宽扁），`FeederStepperButton` 的 30dp
   /// 图标位按 `BoxFit.contain` 显示——减号因此是"宽 30 / 厚约 8dp"的横条，视觉上
   /// 比原来的 28 号「−」更接近按钮质感的贴纸。
-  static const feederPortionIncreaseIcon =
-      'assets/pet_app/feeder-portion-increase-icon.png';
-  static const feederPortionDecreaseIcon =
-      'assets/pet_app/feeder-portion-decrease-icon.png';
 
   /// 「已购权益」页顶部云回看权益的贴纸素材。
-  static const membershipBenefitCloudIcon =
-      'assets/pet_app/membership-benefit-cloud.png';
 
   /// 项圈「安全围栏」页右上角**预览**按钮的成品贴纸（2026-10-27 用户口径，附
   /// `icon-map-search.png`：「更换项圈设备安全围栏页面右上角的预览按钮」）。
@@ -4578,8 +4522,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容裁切（800×594）→ 补 4% 留白成方形 → **192×192**；
   /// `CollarFencePreviewButton` 里按 28dp 显示（与原来那枚自绘「眼睛」图标同尺寸），
   /// 下方的「预览」小字与 44dp 触控方框都不动。
-  static const collarFencePreviewIcon =
-      'assets/pet_app/collar-fence-preview-icon.png';
 
   /// **地图位置气泡**左侧那枚定位图标（2026-10-28 用户口径，附 `icon-pin.png`：
   /// 「更换地图页面的，地点左边的定位图标」）。
@@ -4588,7 +4530,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容裁切（740×790）→ 补 4% 留白成方形 → **128×128**；
   /// `MapLocationBubble` 的信息气泡里按 32dp 显示（同日第二轮「大一些」从 26dp 放大
   /// 一档；3x 屏 96px，128 够用）。旧的 `LucideIcons.mapPin` + 圆底徽章已移除。
-  static const mapLocationPinIcon = 'assets/pet_app/map-location-pin.png';
 
   /// **地图位置气泡**右侧那枚导航按钮的成品贴纸（2026-10-28 用户口径，
   /// 附 `icon-cursor.png`：「地图页面的地点名称右边的导航按钮换为这个」）。
@@ -4598,8 +4539,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容裁切（686×688）→ 补 4% 留白成方形 → **128×128**
   /// （3x 屏 84px / 4x 屏 112px，都够用）。旧的 `LucideIcons.navigation` +
   /// 白色圆底容器已移除。
-  static const mapLocationNavigateIcon =
-      'assets/pet_app/map-location-navigate-icon.png';
 
   /// 福利中心「可兑换好物」标题右侧那枚**刷新**按钮的成品贴纸（2026-10-28 用户口径，
   /// 附 `icon-loop-paw.png`：「更换：福利中心的可兑换好物的右边的刷新的图标，删除旧的
@@ -4610,8 +4549,6 @@ abstract final class PetAssets {
   /// `WelfareGoodsHeading` 里按 32dp 热区铺满（素材含 4% 透明留白，视觉内容约 29dp；
   /// 3x 屏 96px / 4x 屏 128px，都够用）。原来那枚 14dp 的 `LucideIcons.refreshCw`
   /// 与「刷新」两个字一并移除，读屏文案仍由外层 `Semantics` 的 `mallRefreshLabel` 提供。
-  static const welfareGoodsRefreshIcon =
-      'assets/pet_app/welfare-goods-refresh-icon.png';
 
   /// 「能不能吃 → 营养说明」页两处 section 标题左侧的成品贴纸（2026-10-28 用户口径，
   /// 附 `icon-bowl.png` / `icon-nutrition.png`：「更换能不能吃的营养说明里面的一周所需
@@ -4625,8 +4562,6 @@ abstract final class PetAssets {
   /// 两个标题里都按 **28dp** 显示（原先是 24dp 的 `LucideIcons.utensils` /
   /// `LucideIcons.chartPie`；贴纸自带 4% 透明留白，28dp 视觉内容约 25dp）。
   /// 两枚都是可替换的成品图，标题字号 / 颜色 / 间距未动。
-  static const weekNutritionIcon = 'assets/pet_app/week-nutrition-icon.png';
-  static const nutritionChartIcon = 'assets/pet_app/nutrition-chart-icon.png';
 
   /// 二级页顶栏右端那枚**免责说明**入口的成品贴纸（2026-10-26 首次，附
   /// `icon-report.png`：「更换健康建议、免责说明的图标」；2026-10-27 再换一次，附
@@ -4637,7 +4572,6 @@ abstract final class PetAssets {
   /// **128×128**；顶栏按 24dp 显示（3x 屏 72px，128 够用）。
   /// 「能不能吃」与「品种百科」两页共用这一枚（同一个 `AppDisclaimerButton`），
   /// 专属形象页右上角的说明入口也用同一条 token。
-  static const appDisclaimerIcon = 'assets/pet_app/app-disclaimer-icon.png';
 
   /// 主 Tab 底栏四项的**图标素材**（用户口径 2026-10-16，附 4 张图：「把 app 底部的图标
   /// 换成这四个，就是毛球小屋、设备、福利中心和我的对应替换一下，删除以前的」）。
@@ -4716,7 +4650,6 @@ abstract final class PetAssets {
   /// 从 38 收到 32）。触控区 / 语义 / 提示都不动。
   /// 源图 1024×1024 透明底 PNG；按 alpha 包围盒裁切（632×648）→ 补 4% 留白成方形 →
   /// **192×192**（38dp 在 4x 屏是 152px，192 够用且与其它贴纸图标同档）。
-  static const knowledgeHistoryIcon = 'assets/pet_app/qa-history-icon.png';
 
   /// 养宠问答的 AI 形象（戴博士帽、眼镜并抱着笔记本电脑的黑猫）。
   ///
@@ -4739,8 +4672,6 @@ abstract final class PetAssets {
   /// 落位：`pages/knowledge_qa_history_page.dart` 每行尾部那枚 `IconButton` 的图标位
   /// （20dp，沿用原 `LucideIcons.trash2` 的尺寸）；按钮触控区、tooltip、
   /// 删除确认与接口流程都不动。源图同样按 alpha 包围盒裁切 → 补 4% 留白 → 192×192 PNG。
-  static const knowledgeHistoryDeleteIcon =
-      'assets/pet_app/qa-history-delete-icon.png';
 
   /// 猫版**疫苗**行配图（用户原图「打疫苗.png」，2026-10-27 成品插画）。
   ///
@@ -4763,8 +4694,6 @@ abstract final class PetAssets {
   /// 两张都是需求方提供的 256×256 透明底 3D 头像（比格犬 / 橘猫），入包时按展示尺寸
   /// （28dp，2x 取 192px）等比压到 192×192 PNG、透明底保留，各约 50KB。
   /// 放在 `assets/pet_app/` 根目录下——该目录已在 `pubspec.yaml` 声明，无需新增资源声明。
-  static const petDogIcon = 'assets/pet_app/pet-dog-icon.png';
-  static const petCatIcon = 'assets/pet_app/pet-cat-icon.png';
 
   /// 添加宠物流程「选择您的宠物类型」的两张平涂大头贴（1024×1024、透明底 PNG）。
   ///
@@ -4803,10 +4732,6 @@ abstract final class PetAssets {
   ///
   /// 以后若要回到生成器重绘，命令见 `_HomeQuickEntryIcon` 的文档
   /// （`--only quick --quick-style solid`；另有 `glass` / `soft3d` / `flat` / `comic` 可取）。
-  static const petQuickGuide = 'assets/pet_app/pet-quick-guide.png';
-  static const petQuickCanEat = 'assets/pet_app/pet-quick-caneat.png';
-  static const petQuickPolicy = 'assets/pet_app/pet-quick-policy.png';
-  static const petQuickBreed = 'assets/pet_app/pet-quick-breed.png';
 
   /// **底部导航栏**四枚图标（2026-10-23 入包，用户提供的 3D 成品图）：小屋 / 设备 /
   /// 福利中心 / 我的。
@@ -4815,7 +4740,6 @@ abstract final class PetAssets {
   /// 首页快捷入口一致：裁掉四周透明边、等比缩到 312 后居中放进 **320×320** 透明画布；
   /// 底栏展示按 26dp（未选中图标位）/ 32dp（分签兜底），3x 解码 78 / 96px；
   /// 其中「我的」「设备」两枚是四周全透明的贴纸，各放大一档（30 / 36dp）。
-  static const navHome = 'assets/pet_app/nav-home.png';
 
   /// 底栏「设备」那枚——2026-10-28 用户口径（附智能项圈图）：「底部导航栏的设备图标
   /// 也换为这个」。原图 1024×1024 透明底 → 按 alpha 裁边（800×484）→ 等比缩到
@@ -4823,18 +4747,12 @@ abstract final class PetAssets {
   ///
   /// 文件名沿用 `nav-feeder`（历史素材位标识，只改内容、不动常量引用）；旧的喂食器
   /// 素材已随同名覆盖删除。
-  static const navFeeder = 'assets/pet_app/nav-feeder.png';
-
-  static const navGift = 'assets/pet_app/nav-gift.png';
-  static const navProfile = 'assets/pet_app/nav-profile.png';
 
   /// 「我的 → 还没有宠物」卡片左侧那枚入口图标（狗头 + 珊瑚加号贴纸）。
   ///
   /// 2026-11-20 用户口径（附素材 `宠物-加号.png`）：「还没有宠物，左边的图标换为这个」。
   /// 原始 1024×1024 透明 PNG，按 alpha 包围盒裁掉四周空白后缩到 192×157（宽高比
   /// 1.23；卡片里按 34dp 宽显示，3x 屏下仍清晰）。
-  static const profileEmptyPetAddIcon =
-      'assets/pet_app/profile-empty-pet-add.png';
 
   /// 「申请注销账号」二次确认弹窗的**插画告示牌**（2026-10-26 入包，用户提供
   /// 1254×1254 透明底图：微笑的猫咪 + 狗狗趴在白色告示牌上）。
@@ -4862,19 +4780,15 @@ abstract final class PetAssets {
   ///
   /// 处理口径：四角 flood fill 去白底、裁内容边界、等比缩到 312、居中 320×320 透明
   /// 画布；顶栏两枚按钮按 40dp 展示、3x 解码 120px。
-  static const homeHeaderAdd = 'assets/pet_app/home-header-add.png';
-  static const homeHeaderMessage = 'assets/pet_app/home-header-message.png';
 
   /// 福利中心右上角「兑换记录」按钮的成品贴纸（2026-10-26 入包，用户提供
   /// `icon-list-refresh.png`：清单 + 蓝色刷新箭头）。
   ///
   /// 去白底、裁内容边界、补 4% 留白成方形、缩到 256×256；按钮面仍是 40dp 白面，
   /// 贴纸 26dp 居中。
-  static const welfareRecordsIcon = 'assets/pet_app/welfare-records-icon.png';
 
   /// 好物「精选」角标的成品星星（2026-10-26 入包，用户提供 `icon-star.png`：黄星星 +
   /// 珊瑚书签）；角标改为「星星为底 + 精选两字压在上面」，货架卡 32dp、详情主图 40dp。
-  static const welfareFeaturedStar = 'assets/pet_app/welfare-featured-star.png';
 
   /// 「营养搭配」页四个入口的 **3D 成品图标**（2026-10-23 入包，用户提供 1024×1024
   /// 圆角方图）：能不能吃（饭碗 + 勾 / 禁）、拍照查食物（取景框 + 奶酪）、营养说明
@@ -4883,12 +4797,6 @@ abstract final class PetAssets {
   /// 处理口径与首页快捷入口那几枚一致：裁掉四周透明边、等比缩到 312 后居中放进
   /// **320×320** 透明画布。入口卡按 48dp 展示、推荐标题前按 36dp 展示
   /// （3x 屏分别 144 / 108px，仍有余量）。
-  static const petFoodEntryCanEat = 'assets/pet_app/pet-food-entry-caneat.png';
-  static const petFoodEntryScan = 'assets/pet_app/pet-food-entry-scan.png';
-  static const petFoodEntryNutrition =
-      'assets/pet_app/pet-food-entry-nutrition.png';
-  static const petFoodEntryRecommend =
-      'assets/pet_app/pet-food-entry-recommend.png';
 
   /// **项圈设备底部四格的功能图标**：地图 / 运动轨迹 / 安全围栏 / 功能。
   ///
@@ -4899,13 +4807,6 @@ abstract final class PetAssets {
   ///
   /// 上一版是 2026-10-23 那批 192×192 WebP（同四格语义，四色圆角方底 + 白色负形），
   /// 已被这四张 3D 贴纸整体替换，旧文件同时删除。
-  static const String collarActionMap = 'assets/pet_app/collar-action-map.png';
-  static const String collarActionRoute =
-      'assets/pet_app/collar-action-route.png';
-  static const String collarActionFence =
-      'assets/pet_app/collar-action-fence.png';
-  static const String collarActionSettings =
-      'assets/pet_app/collar-action-settings.png';
 
   /// 「能不能吃」知识库里每种食物的**实拍图**（2026-10-19 入包）。
   ///
@@ -4942,7 +4843,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容裁切（736×782）→ 补 4% 留白成方形 → 256×256；标题左侧按 36dp 显示
   /// （2026-10-27 用户口径「去哪买左边的图标大一些」，由 30 提到 36），
   /// 原来的「先缩后放」脉冲动效保留。
-  static const petFoodStoreIcon = 'assets/pet_app/pet-food-store-icon.png';
 
   static String petFoodProductImage(String productId) =>
       'assets/pet_food/products/$productId.webp';
@@ -4955,7 +4855,6 @@ abstract final class PetAssets {
   /// 奶油色页面上会显出一块白方块。
   ///
   /// 展示侧只有一处：`pet_food_daily_page.dart` 的「今天推荐套餐」标题行。
-  static const petFoodMealPlansGift = 'assets/pet_food/meal-plans-gift.png';
 
   static const welcomePets = 'assets/pet_app/welcome-pets.png';
   static const authEntryPets = 'assets/pet_app/auth-pet-pair-user-cutout.png';
@@ -4987,8 +4886,6 @@ abstract final class PetAssets {
   /// 2026-11-24 用户口径（逐字）：「把宠物卡片的切换的左右两个箭头去掉，就留
   /// 左右手势滑动切换就好了」——卡上已不再渲染这枚贴纸，素材与 token 先留着，
   /// 口径回到箭头时可直接恢复。
-  static const homePetSwitchArrowIcon =
-      'assets/pet_app/home-pet-switch-arrow.png';
 
   /// 「快乐时光」卡的宠物照片底图（猫咪 / 狗狗各三张）。卡片按 4.8s 轮播；
   /// 解码宽度由卡片自身约束推导（逻辑宽 × DPR），不做超采样。
@@ -5092,7 +4989,6 @@ abstract final class PetAssets {
   /// 尺寸与用法：显示在 30×30 的浅色胶囊里、图形约 22dp，解码宽度按展示盒给
   /// （`PetBreedPickerPage` 里 `cacheWidth: 72`，3 倍屏足够）。四角 alpha=0，
   /// 已经抠好底，**不要再走一遍去底脚本**（会把黑描边啃出缺口）。
-  static const petSpeciesDogHead = 'assets/pet_app/pet-species-dog.png';
 
   /// 猫的**物种头像**（「修改物种与品种」列表里那条物种行 / 品种认不出时的兜底）。
   ///
@@ -5124,31 +5020,22 @@ abstract final class PetAssets {
   ///
   /// 榜位 → 素材的映射只有一处（`petBreedWikiListIconAsset`），列表页与词条详情页共用
   /// 同一支 `PetBreedWikiListChips` 渲染。
-  static const breedRankingIconDir = 'assets/pet_app/breed_ranking/';
 
   /// 新手友好榜：小狗 + 绿色对勾。
-  static const breedRankingBeginner =
-      '${breedRankingIconDir}ranking-beginner.png';
 
   /// 陪伴需求榜：小猫抱爱心。
-  static const breedRankingCompanion =
-      '${breedRankingIconDir}ranking-companion.png';
 
   /// 家庭适养榜：小狗待在房子里。
-  static const breedRankingFamily = '${breedRankingIconDir}ranking-family.png';
 
   /// **品种百科词条详情**两块建议标题上的图标目录（2026-10-19 入包）。
   ///
   /// 用户口径（当次，附两张图）：「将这两个图标放在品种百科详情里面的对应的饲养建议和
   /// 健康建议，作为图标，然后你就优化一下这两个标题，改为：图标➕文案标题」。
   /// 两张 1024×1024 白底圆角方框插画，按标签内 20dp 展示缩到 120×120 入包。
-  static const breedGuideIconDir = 'assets/pet_app/breed_guide/';
 
   /// 饲养建议标题图标：猫狗 + 食盆。
-  static const breedGuideCareIcon = '${breedGuideIconDir}feeding.png';
 
   /// 健康建议标题图标：猫狗 + 听诊器 + 绿十字。
-  static const breedGuideHealthIcon = '${breedGuideIconDir}health.png';
 
   /// **幼年档**的通用猫头像（2026-10-13 入包，与 [breedCatGeneric] 同一只猫的幼年形态）。
   ///
@@ -5156,33 +5043,6 @@ abstract final class PetAssets {
   /// 「通用猫」本身**不作为品种条目**（见 `data/pet_breed_catalog.dart` 的猫段）。
   static const breedCatGenericKitten =
       '${breedAvatarDir}cat-generic-kitten.png';
-
-  static const petSpeechIcons = <String>[
-    'assets/pet_app/pet-speech-icon-01.webp',
-    'assets/pet_app/pet-speech-icon-02.webp',
-    'assets/pet_app/pet-speech-icon-03.webp',
-    'assets/pet_app/pet-speech-icon-04.webp',
-    'assets/pet_app/pet-speech-icon-05.webp',
-    'assets/pet_app/pet-speech-icon-06.webp',
-    'assets/pet_app/pet-speech-icon-07.webp',
-    'assets/pet_app/pet-speech-icon-08.webp',
-    'assets/pet_app/pet-speech-icon-09.webp',
-    'assets/pet_app/pet-speech-icon-10.webp',
-    'assets/pet_app/pet-speech-icon-11.webp',
-    'assets/pet_app/pet-speech-icon-12.webp',
-    'assets/pet_app/pet-speech-icon-13.webp',
-    'assets/pet_app/pet-speech-icon-14.webp',
-    'assets/pet_app/pet-speech-icon-15.webp',
-    'assets/pet_app/pet-speech-icon-16.webp',
-    'assets/pet_app/pet-speech-icon-17.webp',
-    'assets/pet_app/pet-speech-icon-18.webp',
-    'assets/pet_app/pet-speech-icon-19.webp',
-    'assets/pet_app/pet-speech-icon-20.webp',
-    'assets/pet_app/pet-speech-icon-21.webp',
-    'assets/pet_app/pet-speech-icon-22.webp',
-    'assets/pet_app/pet-speech-icon-23.webp',
-    'assets/pet_app/pet-speech-icon-24.webp',
-  ];
 
   /// 哈士奇「跑两步」舞台动作素材（2026-10-29 重导）：**640×480**、24 帧 × 42ms
   /// = **1008ms 一圈**（两整圈步态）的无限循环动画 WebP。
@@ -11201,8 +11061,6 @@ abstract final class PetAssets {
   /// 换成「手机框里探出一只猫」这张**功能隐喻**图：手机 = 悬浮窗载体，
   /// 猫 = 桌面宠物，比狗头更能一眼读懂入口语义。源图 1024×1024 透明底，
   /// 已按 alpha 包围盒裁掉四周留白并缩到 137×192。
-  static const deskPetSettingsPhoneIcon =
-      'assets/pet_app/desk-pet-settings-phone.png';
 
   /// 告示牌提示卡（「哭泣萌宠探头 + 白色告示牌」）。
   ///
@@ -25329,18 +25187,12 @@ abstract final class PetAssets {
   ///
   /// 素材是用户给的 1024×1024 透明 PNG（小狗埋头吃粮，橙色饭碗），已裁到内容边界 +
   /// 24px 边距、缩放到 512×512 入包。
-  static const feederDailyBroadcastIcon =
-      'assets/pet_app/feeder-daily-broadcast-icon.png';
 
   /// 喂食记录卡片左侧的**计划 / 手动**两枚图标（2026-11-11 用户口径（逐字）：
   /// 「把喂食记录页面，自动喂食和手动喂食的数据左边的图标对应换一下」）。
   ///
   /// 素材来自用户给的两张 1024×1024 透明 PNG（日历+饭碗 = 计划出粮、手拿量勺倒粮 =
   /// 手动喂食），已裁到内容边界并留 28px 边距、缩放到 512×512 入包。
-  static const feedingRecordPlanIcon =
-      'assets/pet_app/feeding-record-icon-plan.png';
-  static const feedingRecordManualIcon =
-      'assets/pet_app/feeding-record-icon-manual.png';
 
   /// 登录页顶部的**柯基扭臀动画**（2026-11-16 用户口径（逐字）：「登录页面顶部的动画
   /// 换为这个，删除旧的」，素材为 720×720、241 帧、q91 的循环 WebP，透明底）。
@@ -25403,7 +25255,6 @@ abstract final class PetAssets {
   ///
   /// 蓝色问号气泡 + 医疗十字气泡的 3D 贴纸，透明底 256×256（原图 1024，按 alpha 包围盒
   /// 裁掉留白后补正方形再缩）。
-  static const qaHotQuestionsIcon = 'assets/pet_app/qa-hot-questions-icon.png';
 
   /// 摄像头实时视频页**底部四 Tab** 的 3D 贴纸图标（2026-10-30 用户口径：
   /// 「更换摄像头设备详情页底部导航栏的四个按钮图标」，附 `摄像头.png` /
@@ -25412,10 +25263,6 @@ abstract final class PetAssets {
   /// 统一规格：alpha 裁切 → 补 4% 留白成方形 → 256×256；底栏按 32dp 显示
   /// （`PetNavBarItem.assetIcon` → `PetStickerIcon`，与运动健康页「运动」页签同一档）。
   /// 四个 Tab 的顺序与语义：设备 / 对讲 / 云台 / 功能（`CameraLiveTab`）。
-  static const cameraTabDeviceIcon = 'assets/pet_app/camera-tab-device.png';
-  static const cameraTabTalkIcon = 'assets/pet_app/camera-tab-talk.png';
-  static const cameraTabPtzIcon = 'assets/pet_app/camera-tab-ptz.png';
-  static const cameraTabFeatureIcon = 'assets/pet_app/camera-tab-feature.png';
 
   /// 摄像头实时视频页「设备」Tab 里**消息 / 回看**两行白卡左侧的图标
   /// （2026-10-30 用户口径，附「消息气泡.png」/「播放-回看.png」：「更换摄像头
@@ -25428,10 +25275,6 @@ abstract final class PetAssets {
   /// 2026-11-18 用户口径（逐字）：「替换一下 app 里面的这个图标，换成我给你的这个新的」
   /// ——回看素材换成新版 3D 图标（奶油胶片 + 橙色播放三角 + 珊瑚回看箭头，源图
   /// 1254×1254 透明底、内容 935×778），仍按同一套归一规格出 192×192。
-  static const cameraMessagesEntryIcon =
-      'assets/pet_app/camera-messages-entry-icon.png';
-  static const cameraPlaybackEntryIcon =
-      'assets/pet_app/camera-playback-entry-icon.png';
 
   /// 卡回看「需要开通云回看」提示上方那枚 3D 贴纸。
   ///
@@ -25441,8 +25284,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024 透明底，按 alpha 内容裁切（778×678）→ 补 4% 留白成方形 →
   /// 缩到 **384×384**；`camera_card_review_page.dart` 的 `_CloudUpsellHint` 按
   /// 96dp 显示（3 倍屏 288px，384 有余量）。
-  static const cloudPlaybackUpsellIcon =
-      'assets/pet_app/cloud-playback-upsell.png';
 
   /// 「为什么选云存储」那一行的配图（2026-11-25 用户口径（附素材）：布局改成
   /// 「一行文案一个图片」）。
@@ -25467,7 +25308,6 @@ abstract final class PetAssets {
   /// 增加这个猫咪，做猫咪时不时点击这个立即开通按钮的效果」。
   ///
   /// 源图 512×512 透明底，按 alpha 裁切 → 补 3% 留白 → 缩到 256×256。
-  static const cloudPayPaw = 'assets/pet_app/paw-tap.png';
 
   /// 「今天的记录」卡片标题左侧的成品贴纸（2026-10-30 用户口径，附「清单-铅笔.png」：
   /// 「今天的记录应该是一个卡片左上角的图标，左边带有这个图标」）。
@@ -25476,8 +25316,6 @@ abstract final class PetAssets {
   /// 按 alpha 内容裁切（676×738）→ 补 4% 留白成方形 → **192×192**；
   /// `pages/pet_daily_task_detail_page.dart` 的 `_DailyDetailRecords` 标题行按
   /// 28dp 显示（原来是 18dp 的线性时钟 `LucideIcons.history`）。
-  static const petDailyRecordsIcon =
-      'assets/pet_app/pet-daily-records-icon.png';
 
   /// 设备页**空态**「添加设备」入口左侧的成品图标（2026-10-26 用户口径，附
   /// `icon-feeder2.png`：「没有设备时的添加设备的左边也是换一下」）。
@@ -25485,7 +25323,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（喂食器 + 绿色加号）。按 alpha 内容裁切
   /// （614×684）→ 补 4% 留白成方形 → 缩到 256×256；那张 68dp 卡片的 46dp 图标位
   /// 居中显示 **42dp**（3x 屏 126px，与「创建宠物 / 添加分享宠物」两格同一档）。
-  static const deviceAddEntryIcon = 'assets/pet_app/device-add-entry.png';
 
   /// 「退出设备添加」确认弹窗的**整卡插画**（2026-10-27 用户口径：换掉原来那张
   /// 自绘白卡，附「哭泣萌宠探头白色告示牌_透明.png」）。
@@ -25495,7 +25332,6 @@ abstract final class PetAssets {
   /// 图面上告示牌的空白区就是文案 / 按钮的位置，坐标换算见
   /// `pages/device_add_flow_widgets.dart` 的 `DeviceAddExitConfirmationOverlay`。
   static const deviceAddExitBoard = 'assets/pet_app/device-add-exit-board.webp';
-  static const furballCoin = 'assets/pet_app/furball-coin.png';
 
   // ── 奶牛猫 / 黑白花猫（**按品种分流的猫**，2026-10-13 入包）──
   //
@@ -30054,17 +29890,12 @@ abstract final class PetAssets {
   // 冻结在旧口径、仍引用它们；测试不再跑，删素材只会让那两个文件编译不过。
 
   /// 会员订单：金色会员卡 + 爪印（界面已改矢量口径，此常量只为冻结的测试保留）。
-  static const orderIconMembership = 'assets/pet_app/order-icon-membership.png';
 
   /// 增购毛球订单：彩色毛线球（同上，界面已不读）。
-  static const orderIconPoints = 'assets/pet_app/order-icon-points.png';
 
   /// 设备云服务订单：相机 + 云的播放与锁（同上，界面已不读）。
-  static const orderIconDeviceService =
-      'assets/pet_app/order-icon-device-service.png';
 
   /// 契约外分类（`USER_ORDER_CATEGORY_UNSPECIFIED`）的兜底：小票（同上）。
-  static const orderIconFallback = 'assets/pet_app/order-icon-fallback.png';
 
   /// 「我的订单」里**指甲修剪**（护理预约）订单卡的图标（2026-10-30 用户口径，附
   /// 「指甲剪-爪印.png」：「指甲修剪订单图标用这个」）。
@@ -30073,7 +29904,6 @@ abstract final class PetAssets {
   /// 黄点）。按 alpha 包围盒裁切（800×764）→ 补 4% 留白成方形 → LANCZOS
   /// **192×192**；`widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在
   /// 62dp 槽位上满铺（护理类订单、商品名含「指甲 / Nail」时触发）。
-  static const nailTrimOrderIcon = 'assets/pet_app/nail-trim-order-icon.png';
 
   /// 「我的订单」里**增购毛球**（毛球充值）订单卡的图标（2026-10-30 用户口径，附
   /// 「毛球.png」：「增购毛球的订单用这个」）。
@@ -30082,7 +29912,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（252×249）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 62dp 槽位满铺
   /// （`points` 分类）。
-  static const pointsOrderIcon = 'assets/pet_app/points-order-icon.png';
 
   /// 「我的订单」里**全能 AI** 订单卡的图标（2026-10-30 用户口径，附「Ai.png」：
   /// 「全能ai订单都用这个」）。
@@ -30091,7 +29920,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（784×664）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 62dp 槽位满铺
   /// （`allRoundAi` 套餐，业务名含「全能」/「All-Round」时触发）。
-  static const allRoundAiOrderIcon = 'assets/pet_app/ai-order-icon.png';
 
   /// 「我的订单」里**基础洗护**（洗澡美容）护理订单卡的图标（2026-10-30 用户口径，
   /// 附「宠物-洗澡.png」：「基础洗护类型的订单使用这个图标」）。
@@ -30100,7 +29928,6 @@ abstract final class PetAssets {
   /// 浴盆上的爪印）。按 alpha 包围盒裁切（676×800）→ 补 4% 留白成方形 → LANCZOS
   /// **192×192**；`widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在
   /// 62dp 槽位满铺（护理类订单、商品名含「洗护 / 洗澡 / Bath / Grooming」时触发）。
-  static const bathOrderIcon = 'assets/pet_app/bath-order-icon.png';
 
   /// 「我的订单」里**耳部清洁**护理订单卡的图标（2026-10-30 用户口径，附
   /// 「耳朵-清洁.png」：「这个是耳部清洁的图标」）。
@@ -30109,7 +29936,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（650×674）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 40dp 槽位满铺
   /// （护理类订单、商品名含「耳部 / 耳朵 / Ear」时触发）。
-  static const earOrderIcon = 'assets/pet_app/ear-order-icon.png';
 
   /// 「我的订单」里**驱虫**护理订单卡的图标（2026-10-30 用户口径，附「药剂-驱虫.png」：
   /// 「这个是驱虫的订单图标」）。
@@ -30118,7 +29944,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（600×738）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 40dp 槽位满铺
   /// （护理类订单、商品名含「驱虫 / Deworm」时触发）。
-  static const dewormOrderIcon = 'assets/pet_app/deworm-order-icon.png';
 
   /// 「我的订单」里**口腔洁牙**护理订单卡的图标（2026-10-30 用户口径，附
   /// 「牙刷-牙齿.png」：「这个是口腔洁牙的订单的图标」）。
@@ -30127,7 +29952,6 @@ abstract final class PetAssets {
   /// 按 alpha 包围盒裁切（592×662）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 40dp 槽位满铺
   /// （护理类订单、商品名含「口腔 / 洁牙 / Dental / Teeth」时触发）。
-  static const dentalOrderIcon = 'assets/pet_app/dental-order-icon.png';
 
   /// 「我的订单」里**疫苗**护理订单卡的图标（2026-10-30 用户口径，附「打针-徽章.png」：
   /// 「这个是疫苗订单的」）。
@@ -30135,8 +29959,6 @@ abstract final class PetAssets {
   /// 直接复用护理笔记「要打的疫苗」标题那枚 192×192 贴纸——**同一文件、不另存副本**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 40dp 槽位满铺
   /// （护理类订单、商品名含「疫苗 / Vaccine / Shot」时触发）。
-  static const vaccineOrderIcon =
-      'assets/pet_app/care-vaccine-heading-icon.png';
 
   /// 「我的订单」里**护理预约**（未写明具体护理项目 / 年度体检等）订单卡的图标
   /// （2026-10-30 用户口径，附「日历-刷子.png」：「这个是护理预约的」）。
@@ -30145,7 +29967,6 @@ abstract final class PetAssets {
   /// 包围盒裁切（768×782）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `widgets/profile_orders_widgets.dart` 的 `_OrderLeadingIcon` 在 40dp 槽位满铺
   /// （指甲 / 洗护 / 耳部 / 驱虫 / 洁牙 / 疫苗 之外的护理类订单）。
-  static const careOrderIcon = 'assets/pet_app/care-order-icon.png';
 
   /// 预约单**待支付**状态头上那枚图标（2026-10-30 用户口径，附「icon-wallet-fail.png」：
   /// 「预约单待支付的订单，顶部待支付文案上面的图标改为这个」）。
@@ -30154,8 +29975,6 @@ abstract final class PetAssets {
   /// 裁切（730×790）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_order_page.dart` 的 `_StatusHeader` 在 48dp 状态位满铺（贴纸自带
   /// 圆形轮廓，不再垫圆盘）。
-  static const carePendingPaymentIcon =
-      'assets/pet_app/care-pending-payment.png';
 
   /// 预约单**已支付（待服务）**状态头上那枚图标（2026-10-30 用户口径，附
   /// 「icon-wallet-ok.png」：「已支付的改为这个」）。
@@ -30163,7 +29982,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶油钱包 + 绿色对勾 + 爪印金币）。按 alpha 包围盒
   /// 裁切（730×790）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_order_page.dart` 的 `_StatusHeader` 在 48dp 状态位满铺。
-  static const carePaidPaymentIcon = 'assets/pet_app/care-paid-payment.png';
 
   /// 预约单「预约进度」四格圆点上方的成品贴纸（2026-10-30 用户口径：「预约进度四个
   /// 图标换成这四个」）。
@@ -30172,10 +29990,6 @@ abstract final class PetAssets {
   /// **192×192**；预设显示边长 30dp（贴纸自带宽透明留白，比同为 16dp 的字形小一圈）。
   /// 顺序即进度：已支付（钱包绿勾）→ 待服务（日历爪印 + 时钟）→ 到店核销（门店 +
   /// 核销卡）→ 已完成（清单 + 橙勾）。
-  static const careStepPaidIcon = 'assets/pet_app/care-step-paid.png';
-  static const careStepBookedIcon = 'assets/pet_app/care-step-booked.png';
-  static const careStepVerifyIcon = 'assets/pet_app/care-step-verify.png';
-  static const careStepCompletedIcon = 'assets/pet_app/care-step-completed.png';
 
   /// 预约单**已取消**状态头上那枚图标（2026-10-30 用户口径，附「订单-叉号.png」：
   /// 「预约单-已去掉的订单改为这个图标」）。
@@ -30183,7 +29997,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶油票据 + 珊瑚爪印 + 蓝色条目 + 珊瑚叉）。按
   /// alpha 包围盒裁切（718×702）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_order_page.dart` 的 `_StatusHeader` 在 56dp 状态位满铺。
-  static const careCanceledIcon = 'assets/pet_app/care-canceled.png';
 
   /// 预约单「取消预约」确认弹窗的**哭泣猫狗告示牌**插画（2026-10-30 用户口径：
   /// 「取消预约的弹窗改为使用统一的这个卡片样式」）。
@@ -30198,7 +30011,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（奶油医疗夹板 + 珊瑚爪印 + 蓝色听诊器 + 爱心）。
   /// 按 alpha 包围盒裁切（766×776）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/my_appointments_page.dart` 的预约卡按护理类别贴在卡片最左侧。
-  static const checkupOrderIcon = 'assets/pet_app/checkup-order-icon.png';
 
   /// 护理预约单票券里「到店时间」左侧的 3D 日历贴纸（2026-10-30 用户口径，附
   /// 「日期.png」：「恢复那个图标，然后替换成这个图标」——先去掉的日历线性图标改回
@@ -30207,7 +30019,6 @@ abstract final class PetAssets {
   /// 源图 1024×1024、透明底 3D 贴纸（橙扣 + 青绿卡头 + 奶油卡面 + 珊瑚 / 青色圆点）。
   /// 按 alpha 包围盒裁切（686×646）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_order_page.dart` 的 `_TicketCard` 按 24dp 贴在标签左边。
-  static const bookingTimeIcon = 'assets/pet_app/booking-time-icon.png';
 
   // —— 古代英国牧羊犬「古牧」（**品种专属形象**，2026-10-14 入包 / 上云）——
   //
@@ -31720,8 +31531,6 @@ abstract final class PetAssets {
   /// * [guideDetailsIcon]：翻开的书 + 放大镜＝「详细做法」。
   ///
   /// 展示 24dp（与 18dp 功能标签同高），按 3x 解码 72。
-  static const guideMustDoIcon = 'assets/pet_guide/guide-must-do-icon.png';
-  static const guideDetailsIcon = 'assets/pet_guide/guide-details-icon.png';
 
   /// 页尾收束卡的**完成态插画**（毛球与四枚勾选）：720×540 进包，页面按圆形取景
   /// 显示 [PetGuideStyle.completionArtSize]。
