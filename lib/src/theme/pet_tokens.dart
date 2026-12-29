@@ -4715,6 +4715,13 @@ abstract final class PetAssets {
   /// **192×192**（38dp 在 4x 屏是 152px，192 够用且与其它贴纸图标同档）。
   static const knowledgeHistoryIcon = 'assets/pet_app/qa-history-icon.png';
 
+  /// 养宠问答的 AI 形象（戴博士帽、眼镜并抱着笔记本电脑的黑猫）。
+  ///
+  /// 用户提供的透明底母版（1536×1536）；入包前按 alpha 包围盒裁切（677×998）
+  /// 并保留 1.5% 透明留白，再等比缩到 **352×512**，供首页问答入口卡与问答页
+  /// 空态共用；透明通道原样保留。
+  static const knowledgeQaMascot = 'assets/pet_app/knowledge-qa-mascot.png';
+
   /// 历史问答页每条右边的**删除**按钮贴纸（用户口径 2026-10-27，附 `icon-delete.png`：
   /// 垃圾桶 + 叉）。
   ///

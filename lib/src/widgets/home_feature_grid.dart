@@ -4,10 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import 'comic_icon.dart';
-import 'maoqiu_butler_orb.dart';
+import 'knowledge_qa_mascot.dart';
 import 'pet_pressable.dart';
 
-/// 首页养宠问答卡的毛球、光晕与右侧箭头圆尺寸。
+/// 首页养宠问答卡的 AI 形象、光晕与右侧箭头圆尺寸。
 const double _askOrbSize = 88;
 const double _askOrbHaloSize = 72;
 const double _askCtaArrowSize = 36;
@@ -60,7 +60,7 @@ class HomePetFeatureGrid extends StatelessWidget {
   }
 }
 
-/// 养宠问答入口：毛球 + 标题/说明 + 一条视觉 CTA。
+/// 养宠问答入口：AI 形象 + 标题/说明 + 一条视觉 CTA。
 ///
 /// 整张卡只有一个点击目标，气泡、自动打字与建议问题都不在首页重复出现。
 class _AskEntryCard extends StatelessWidget {
@@ -138,42 +138,37 @@ class _AskEntryCard extends StatelessWidget {
   }
 }
 
-/// 毛球 + 淡蓝光晕。沿用 [ButlerPainter] 的既有角色造型，不使用新插画。
+/// AI 形象 + 淡蓝光晕。
 class _AskOrb extends StatelessWidget {
   const _AskOrb();
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: _askOrbSize,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: _askOrbHaloSize,
-              height: _askOrbHaloSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    PetColors.surface,
-                    PetColors.infoSoft,
-                    PetColors.homeEntryAskSoft,
-                  ],
-                ),
-                boxShadow: PetShadows.xs,
+    return SizedBox.square(
+      dimension: _askOrbSize,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: _askOrbHaloSize,
+            height: _askOrbHaloSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  PetColors.surface,
+                  PetColors.infoSoft,
+                  PetColors.homeEntryAskSoft,
+                ],
               ),
+              boxShadow: PetShadows.xs,
             ),
-            const SizedBox.square(
-              dimension: _askOrbSize,
-              child: CustomPaint(painter: ButlerPainter()),
-            ),
-          ],
-        ),
+          ),
+          const KnowledgeQaMascot(size: _askOrbSize),
+        ],
       ),
     );
   }

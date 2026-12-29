@@ -8,9 +8,9 @@ import '../knowledge_qa/knowledge_qa_messages.dart';
 import '../knowledge_qa/knowledge_qa_models.dart';
 import '../theme/pet_tokens.dart';
 import 'comic_icon.dart';
+import 'knowledge_qa_mascot.dart';
 import 'pet_avatar_frame.dart';
 import 'pet_avatar_image.dart';
-import 'maoqiu_butler_orb.dart';
 import 'pet_accent_capsule.dart';
 import 'pet_sticker_icon.dart';
 import 'pet_action_button.dart';
@@ -57,7 +57,7 @@ class KnowledgeQaEmptyState extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: MaoqiuButlerOrb(size: 84)),
+                  const Center(child: KnowledgeQaMascot(size: 84)),
                   const SizedBox(height: PetSpacing.s4),
                   Text(
                     messages.emptyTitle,
@@ -85,7 +85,7 @@ class KnowledgeQaEmptyState extends StatelessWidget {
                   Visibility(
                     visible: !keyboardOpen,
                     // 只隐藏绘制，不收回占位：空态整体仍垂直居中在原处，
-                    // 键盘开合不会让标题/毛小球上下跳。
+                    // 键盘开合不会让标题 / AI 形象上下跳。
                     maintainSize: true,
                     maintainAnimation: true,
                     maintainState: true,
