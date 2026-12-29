@@ -26,6 +26,10 @@ final class DeviceHomeDevice {
   }
 
   String get firmwareVersion => device?.firmwareVersion.trim() ?? '';
+
+  /// 产品型号：沿用设置页的取值口径（`productId` 优先，其次 `modelCode`）。
+  String get productModel => device?.productModelOr('') ?? '';
+
   DateTime? get lastSeenAt => device?.lastSeenAt;
   int? get batteryPercent => device?.batteryPercent;
   String? get petId {

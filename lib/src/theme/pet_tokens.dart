@@ -2862,6 +2862,44 @@ abstract final class DeviceHomeStageMetrics {
   static const double statusDotGap = 6;
 }
 
+/// 设备主页产品图旁「设备信息」入口与锚定气泡的几何尺寸。
+abstract final class DeviceHomeInfoMetrics {
+  /// 信息入口 / 气泡内动作按钮的触控区（不小于 44dp）。
+  static const double triggerSize = 44;
+  static const double triggerIconSize = PetIconSize.small;
+
+  /// 气泡与信息入口之间的间距。
+  static const double anchorGap = PetSpacing.s2;
+
+  /// 气泡与屏幕安全区边缘的最小留白。
+  static const double screenMargin = PetSpacing.s3;
+
+  /// 气泡最大宽度（窄屏按可用宽度收缩）。
+  static const double popoverMaxWidth = 320;
+
+  /// 气泡内边距。
+  static const EdgeInsets popoverPadding = EdgeInsets.all(PetSpacing.s4);
+
+  /// 标题行与字段区、标题文字与关闭按钮之间的间距。
+  static const double headerGap = PetSpacing.s1;
+
+  /// 相邻字段之间的间距。
+  static const double rowGap = PetSpacing.s3;
+
+  /// 单个字段行的最小高度。
+  static const double rowMinHeight = 44;
+
+  /// 字段标签与值之间的间距。
+  static const double labelValueGap = PetSpacing.s1;
+
+  /// 字段值与复制按钮之间的间距。
+  static const double copyGap = PetSpacing.s1;
+
+  /// 气泡内关闭 / 复制按钮的触控区与图标尺寸。
+  static const double actionButtonSize = 44;
+  static const double actionIconSize = PetIconSize.small;
+}
+
 /// 信号图标与电池组件的几何。
 ///
 /// 2026-12-29 用户口径：设备页各类型设备的信号、电量图标太大，视觉尺寸与手机

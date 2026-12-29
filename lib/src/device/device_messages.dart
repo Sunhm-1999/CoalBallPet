@@ -2062,6 +2062,20 @@ final class DeviceMessageCatalog {
   /// 设置二级页标题。
   String get settingsTitle => _english ? 'Device settings' : '设备设置';
 
+  /// 设备主页产品图旁信息入口的气泡标题。
+  String get deviceInfoTitle => _english ? 'Device info' : '设备信息';
+
+  /// 产品图旁信息入口的读屏文案。
+  String get deviceInfoActionSemantics =>
+      _english ? 'View device info' : '查看设备信息';
+
+  /// 关闭设备信息气泡的读屏 / 遮罩语义文案。
+  String get deviceInfoDismissSemantics =>
+      _english ? 'Close device info' : '关闭设备信息';
+
+  /// 设备基础信息尚未上报时的展示占位。
+  String get deviceInfoUnavailable => '—';
+
   /// 概览卡「设备编号」行标签（右侧为可复制的值）。
   String get deviceIdLabel => _english ? 'Device ID' : '设备编号';
 

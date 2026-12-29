@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 import 'device_battery_indicator.dart';
+import 'device_home_info.dart';
 import 'device_home_models.dart';
 import 'device_runtime_status.dart';
 import 'device_signal_indicator.dart';
@@ -18,10 +19,12 @@ import 'device_status_dot.dart';
 ///
 /// 2026-12-28 用户口径：去掉白色卡片背景和边框，主打高清；这里只留当前是否在线、
 /// Wi-Fi / 4G 信号，并在状态行内放电池组件。
-/// 代际、固件版本、自定义设备名不再出现在这里（固件版本只在设备设置页展示）。
+/// 代际、固件版本、自定义设备名不再平铺在这里；设备编号、产品型号与固件版本统一
+/// 收进产品图右上角信息入口的气泡卡片（见 `device_home_info.dart`）。
 ///
 /// 2026-12-29 用户口径：产品大图放中间，不再左右分栏挤压图片；信息组随图片居中。
 /// 2026-12-29 用户口径：去掉产品图下方的设备名称标题。
+/// 2026-12-29 用户口径：产品图旁增加信息 icon，点击查看设备基础信息。
 class DeviceHomeStage extends ConsumerWidget {
   const DeviceHomeStage({super.key, required this.device});
 
@@ -66,8 +69,21 @@ class DeviceHomeStage extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 height: imageHeight,
-                child: Center(
-                  child: _StageProduct(device: device, height: imageHeight),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    Center(
+                      child: _StageProduct(device: device, height: imageHeight),
+                    ),
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: DeviceHomeInfoButton(
+                        device: device,
+                        messages: messages,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: DeviceHomeStageMetrics.infoGap),
