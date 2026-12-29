@@ -1,36 +1,11 @@
-// 喂食器设置、名称行与操作按钮。
+// 喂食器出粮语音设置行。
 
 import 'package:flutter/material.dart';
 
-import '../device/device_messages.dart';
 import '../theme/pet_tokens.dart';
 import 'devices_common.dart';
-import 'devices_feeder_controls.dart';
 
 import '../theme/pet_typography.dart';
-
-class FeederSettingsActions extends StatelessWidget {
-  const FeederSettingsActions({
-    super.key,
-    required this.onUnbind,
-    this.leave = false,
-    this.messages = const DeviceMessageCatalog.chinese(),
-  });
-
-  final VoidCallback onUnbind;
-  final bool leave;
-
-  /// 设备词表；缺省中文目录，不传时输出与改造前逐字一致。
-  final DeviceMessageCatalog messages;
-
-  @override
-  Widget build(BuildContext context) {
-    return FeederDangerButton(
-      label: leave ? messages.leaveShareAction : messages.unbindDeviceAction,
-      onTap: onUnbind,
-    );
-  }
-}
 
 class FeederSettingsRow extends StatelessWidget {
   const FeederSettingsRow({

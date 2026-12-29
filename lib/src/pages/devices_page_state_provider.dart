@@ -289,26 +289,6 @@ final class DevicesPageControllerNotifier extends Notifier<DevicesPageState> {
     );
   }
 
-  void openSettings(
-    DeviceKind type, {
-    DeviceSummary? device,
-    required String petId,
-  }) {
-    final nextDevice = device ?? state.activeDevice;
-    state = state.copyWith(
-      videoControlsVisible: type == DeviceKind.litter
-          ? false
-          : state.videoControlsVisible,
-      activeDevice: nextDevice,
-      activeFeature: DeviceFeatureRequest(
-        type: type,
-        kind: DeviceFeatureKind.settings,
-        petId: petId,
-        device: nextDevice,
-      ),
-    );
-  }
-
   void openFeature(
     DeviceKind type,
     DeviceFeatureKind kind, {

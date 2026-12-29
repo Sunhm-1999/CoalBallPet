@@ -22,6 +22,7 @@ import '../app/providers/app_providers.dart';
 import '../orders/ai_service_controller_notifier.dart';
 import '../orders/cloud_service_controller_notifier.dart';
 import '../orders/device_service_package_controller_notifier.dart';
+import 'camera_motion_detection_controller_notifier.dart';
 import 'camera_ai_controller_notifier.dart';
 import 'camera_ai_focus_controller_notifier.dart';
 import 'camera_ai_search_controller_notifier.dart';
@@ -34,7 +35,6 @@ import 'devices_collar_detail_controller_notifier.dart';
 import 'devices_collar_fence_controller_notifier.dart';
 import 'devices_collar_location_controller_notifier.dart';
 import 'devices_collar_route_controller_notifier.dart';
-import 'devices_collar_settings_controller_notifier.dart';
 import 'devices_collar_temperature_controller_notifier.dart';
 import 'devices_feeder_plan_records_controller_notifier.dart';
 import 'devices_feeder_storage_controller_notifier.dart';
@@ -71,6 +71,7 @@ void _invalidateDeviceDataProviders(ProviderContainer container) {
   container.invalidate(cameraRecordStateProvider);
   container.invalidate(cameraPlaybackStateProvider);
   container.invalidate(deviceCameraLiveStateProvider);
+  container.invalidate(cameraMotionDetectionStateProvider);
 
   // 喂食器 / 饮水机 / 项圈数据。
   container.invalidate(feedingRecordsStateProvider);
@@ -90,7 +91,6 @@ void _invalidateDeviceDataProviders(ProviderContainer container) {
   container.invalidate(collarFenceStateProvider);
   container.invalidate(collarLocationStateProvider);
   container.invalidate(collarRouteStateProvider);
-  container.invalidate(collarSettingsStateProvider);
 
   // 设备权益 / 套餐（按 license 缓存，换绑后必须重新按当前关系拉取）。
   container.invalidate(deviceServicePackageStateProvider);

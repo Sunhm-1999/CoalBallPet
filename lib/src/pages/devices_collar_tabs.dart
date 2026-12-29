@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
 import '../device/device_repository.dart';
-import '../widgets/pet_sticker_icon.dart';
 import 'devices_common_tap.dart';
 import 'devices_common_types.dart';
-import 'devices_collar_function.dart';
 import 'devices_collar_pages.dart';
 import 'devices_detail_menu.dart';
 
-/// 项圈详情页 tab 容器：底部固定导航切换「地图 / 运动轨迹 / 安全围栏 / 功能」。
+/// 项圈详情页 tab 容器：底部固定导航切换「地图 / 运动轨迹 / 安全围栏」。
 ///
 /// 进入详情默认落在「地图」；各功能页按需首次构建并保活，切换 tab 不丢状态。
 /// 顶栏（返回按钮 + 标题）由本容器统一渲染，属于「项圈详情」这一层级，
@@ -24,7 +23,6 @@ class CollarDetailTabs extends ConsumerStatefulWidget {
     required this.device,
     required this.petId,
     required this.onBack,
-    required this.onSettings,
     required this.onBindPet,
     required this.onNotice,
     this.initialIndex = 0,
@@ -35,7 +33,6 @@ class CollarDetailTabs extends ConsumerStatefulWidget {
   final DeviceSummary? device;
   final String petId;
   final VoidCallback onBack;
-  final VoidCallback onSettings;
 
   /// 地图空态「去绑定宠物」：弹出与设置页同一张「选择宠物」弹层（账号还没有任何
   /// 自己管理的宠物时落回「添加宠物」二选一并自动绑定）；分享成员 / 没有设备快照
@@ -114,9 +111,9 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
         bottomBarInset: bottomBarInset,
         // 地图上的「运动轨迹」按钮：切到底部 bar 的「运动轨迹」tab。
         onOpenTrack: () => _select(_labels[1]),
-        // 未绑定宠物：已经有宠物时弹「选择宠物」（与设置页同一张弹层，选中后
-        // 二次确认再绑定）；一只都没有时才走「添加宠物」二选一，建完自动绑到
-        // 这台项圈。分享成员没有绑定权限，由宿主回退到设置页。
+        // 未绑定宠物：已经有宠物时弹「选择宠物」（选中后二次确认再绑定）；
+        // 一只都没有时才走「添加宠物」二选一，建完自动绑到这台项圈。
+        // 分享成员没有绑定权限，由绑定入口提示仅设备所有者可操作。
         onBindPet: widget.onBindPet,
       ),
       1 => CollarMovementRoutePage(
@@ -128,7 +125,7 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
         showHeader: false,
         bottomBarInset: bottomBarInset,
       ),
-      2 => CollarFencePage(
+      _ => CollarFencePage(
         key: _fencePageKey,
         deviceId: _deviceId,
         petId: widget.petId,
@@ -139,18 +136,10 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
         showHeader: false,
         bottomBarInset: bottomBarInset,
       ),
-      _ => CollarFunctionPage(
-        device: widget.device,
-        onBack: widget.onBack,
-        onNotice: widget.onNotice,
-        onOpenSettings: widget.onSettings,
-        showHeader: false,
-        bottomBarInset: bottomBarInset,
-      ),
     };
   }
 
-  /// 单个 tab 页的挂载壳：4 个 tab **一律走同一条包装链**
+  /// 单个 tab 页的挂载壳：3 个 tab **一律走同一条包装链**
   /// （`IgnorePointer > ExcludeSemantics > TickerMode > page`），只靠参数区分当前 /
   /// 非当前页。
   ///
@@ -175,31 +164,9 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
     );
   }
 
-  /// 共享顶栏右侧操作：「地图」是设备设置入口，「运动轨迹」是日期选择，
-  /// 「安全围栏」是预览入口（都是与标题同一行、贴右上角的小方按钮），
-  /// 「功能」tab 保持占位。
+  /// 共享顶栏右侧操作：「运动轨迹」是日期选择，「安全围栏」是预览入口
+  /// （都是与标题同一行、贴右上角的小方按钮），其余 tab 保持占位。
   Widget _buildTrailing(int index, DeviceMessageCatalog messages) {
-    if (index == 0) {
-      // 用户口径 2026-12-02：「项圈设备地图界面右上角增加一个设备设置的
-      // 图片icon，点击后可以进入设备设置界面」。
-      //
-      // 与「我的」页、其它设备详情页右上角同一份口径：设置齿轮的 3D 成品
-      // 贴纸（[PetAssets.settingsGear]），尺寸沿用本页贴纸档 32dp，槽位是
-      // 顶栏固定的 42dp；点击走宿主的 [onSettings]（打开项圈设置页）。
-      return DeviceTapTarget(
-        key: const ValueKey('collar-map-settings'),
-        onTap: widget.onSettings,
-        semanticLabel: messages.deviceSettingsEntrySemantics(
-          messages.productNameFor(DeviceType.collar),
-        ),
-        borderRadius: 12,
-        color: Colors.transparent,
-        pressedColor: PetColors.peach,
-        child: const Center(
-          child: PetStickerIcon(PetAssets.settingsGear, size: 32),
-        ),
-      );
-    }
     if (index == 2) {
       // 用户口径：安全围栏的预览入口贴在右上角、与标题同一行（原来在标题下方
       // 单独占一行）。同一个按钮控件由围栏页导出，动作委托给该页 State。
@@ -222,15 +189,14 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
       color: Colors.transparent,
       pressedColor: PetColors.peach,
       child: const Center(
-        // 2026-10-30 与轨迹页顶栏同一档：36 → 28 →（「稍微大一些」）**32dp**。
-        child: PetStickerIcon(PetAssets.calendarEntryIcon, size: 32),
+        child: Icon(LucideIcons.calendarDays, size: 26, color: PetColors.text),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // 底部那条 4 项导航栏**浮动**在页面之上（用户口径 2026-10-13：「地图和导航栏的
+    // 底部那条 3 项导航栏**浮动**在页面之上（用户口径 2026-10-13：「地图和导航栏的
     // 圆角处显示的是页面背景，不是地图」）：页面铺满整屏、地图一直画到屏幕底边，
     // 导航栏叠在最上层 —— 它顶部那圈 24dp 圆角外侧露出的就是地图。
     //
@@ -243,14 +209,14 @@ class _CollarDetailTabsState extends ConsumerState<CollarDetailTabs> {
     final safeTop = MediaQuery.paddingOf(context).top;
     return Stack(
       children: [
-        // 页面底：四个 tab **各自在页内**铺「草坪插画 + 高斯模糊」底
+        // 页面底：三个 tab **各自在页内**铺「草坪插画 + 高斯模糊」底
         // （`PetAppBackground(paintBaseWhileLoading: false)`）。本层不再重复铺一份：
         // 宿主的设备页已经铺了同款底，多铺一层既多付一次整屏模糊，又会在切 tab 时
         // 先露一层暖白底色（用户口径 2026-11-19：「一点暖白底色都不要有，就只是
         // 蓝灰的」）。
         Positioned.fill(
           child: Stack(
-            // 四个 tab **全部保持绘制**（用户口径 2026-10-13：「点击切换一下，
+            // 三个 tab **全部保持绘制**（用户口径 2026-10-13：「点击切换一下，
             // 导航菜单就会闪黑一下」；且实测 `adb shell input tap` 注入点击不复现、
             // 真手指按压必现 —— scrcpy 录屏 759 帧亮度全在 230~246，应用 buffer 里
             // 没有黑帧，说明黑的是**显示合成层**那一帧）。

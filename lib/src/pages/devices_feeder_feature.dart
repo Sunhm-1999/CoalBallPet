@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/profile_providers.dart';
@@ -26,7 +27,6 @@ import '../widgets/furball_confirm_dialog.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_bottom_sheet_surface.dart';
 import '../widgets/pet_segment_tabs.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/prototype_dialog_close_button.dart';
 import 'devices_common.dart';
@@ -34,7 +34,6 @@ import 'devices_feeder_controls.dart';
 import 'devices_feeder_litter_providers.dart';
 import 'devices_feeder_plans.dart';
 import 'devices_feeder_records.dart';
-import 'devices_feeder_settings.dart';
 import 'devices_feeder_storage_controller_notifier.dart';
 import 'devices_feeder_stats_card.dart';
 import 'devices_feeder_time_scatter_card.dart';
@@ -43,12 +42,9 @@ import 'devices_smart_feeding_controller_notifier.dart';
 import 'devices_smart_feeding_plan_card.dart';
 import 'devices_smart_feeding_prompt.dart';
 import 'devices_feeding_records_controller_notifier.dart';
-import 'devices_firmware_page.dart';
-import 'feed_voice_sheet.dart';
 import 'feeding_stats_page.dart';
 import 'devices_schedule_mapping.dart';
 import 'devices_schedules_controller_notifier.dart';
-import 'devices_settings_widgets.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -88,7 +84,6 @@ class FeederFeatureContent extends ConsumerStatefulWidget {
     required this.safeBottom,
     required this.onClose,
     required this.onNotice,
-    required this.onUnbound,
     this.device,
     this.embedded = false,
   });
@@ -97,7 +92,6 @@ class FeederFeatureContent extends ConsumerStatefulWidget {
   final double safeBottom;
   final VoidCallback onClose;
   final ValueChanged<String> onNotice;
-  final Future<bool> Function() onUnbound;
   final DeviceSummary? device;
 
   /// 是否嵌在设备详情页里（2026-11-12：无摄像头喂食器详情页的「喂食记录」模块）。
@@ -144,14 +138,9 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   int _pickerHour = 12;
   int _pickerMinute = 30;
   bool _timePickerVisible = false;
-  bool _firmwareVisible = false;
 
   /// 本次停留在计划页期间是否已弹过「新建计划后是否开启智能喂食」的二次提醒。
   bool _smartFeedingAfterPlanPrompted = false;
-
-  String? _firmwareVersionOverride;
-  bool _unbindVisible = false;
-  bool _unbinding = false;
 
   /// 喂食记录列表的滚动控制器：滑到接近底部时自动翻页。
   ///
@@ -755,8 +744,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
       DeviceFeatureKind.immediateFeed => _buildImmediateFeed(state),
       DeviceFeatureKind.feedingPlan => _buildPlans(state, schedulesState),
       DeviceFeatureKind.feedingRecord => _buildRecords(),
-      DeviceFeatureKind.settings =>
-        _firmwareVisible ? _buildFirmwarePage() : _buildSettings(state),
       _ => const SizedBox.shrink(),
     };
   }
@@ -1129,13 +1116,13 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     );
   }
 
-  /// 喂食计划表单的**唯一模块卡**：暖白卡面（[DeviceSettingsPanel] 那套 20 圆角 +
+  /// 喂食计划表单的**唯一模块卡**：暖白卡面（[DeviceCarePanel] 那套 20 圆角 +
   /// 发丝描边 + 软落影），内部四段 + 三条发丝线。
   ///
   /// 2026-11-18 用户口径（逐字）：「填写内容的地方，整体用一个模块卡片，里面去分」——
   /// 卡内顺序沿用 2026-11-13 定下的「计划名称 → 执行日期 → 执行时间 → 喂食份数」。
   Widget _buildPlanFormCard(DeviceMessageCatalog messages) {
-    return DeviceSettingsPanel(
+    return DeviceCarePanel(
       padding: EdgeInsets.zero,
       child: Column(
         children: [
@@ -1685,9 +1672,11 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
       padding: const EdgeInsets.fromLTRB(0, 2, 0, 4),
       child: Row(
         children: [
-          // 2026-11-12 用户口径（逐字）：「怎么喂食记录的图标那么大，小一点」——
-          // 36 → 28dp。
-          const PetStickerIcon(PetAssets.deviceFeedRecordIcon, size: 28),
+          const Icon(
+            LucideIcons.clipboardList,
+            size: 22,
+            color: PetColors.text,
+          ),
           const SizedBox(width: 8),
           Text(
             messages.feederRecordsTitle,
@@ -1756,181 +1745,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
               borderRadius: 15,
               child: content,
             ),
-    );
-  }
-
-  Widget _buildSettings(FeederUiState state) {
-    final messages = ref.watch(deviceMessagesProvider);
-    return Stack(
-      children: [
-        const Positioned.fill(child: PetAppBackground()),
-        // 顶部统一使用标准 AppBar 作为标题栏：由 AppBar 自动预留状态栏安全区，
-        // 内容滚动区位于标题栏之下，内容不穿过标题。
-        Positioned.fill(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DeviceSettingsAppBar(
-                key: const ValueKey('feeder-settings-header'),
-                title: messages.settingsTitle,
-                onBack: widget.onClose,
-              ),
-              Expanded(
-                child: ListView(
-                  key: const ValueKey('feeder-settings-scroll'),
-                  primary: false,
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    10,
-                    18,
-                    32 + widget.safeBottom,
-                  ),
-                  children: [
-                    DeviceSettingsOverviewCard(
-                      imageAsset: PetAssets.deviceFeeder,
-                      productName: _productName,
-                      onlineStatus:
-                          widget.device?.onlineStatus ??
-                          DeviceOnlineStatus.unknown,
-                      onCopy: _copyInfo,
-                      keyPrefix: 'feeder',
-                      messages: messages,
-                      infoRows: [
-                        DeviceSettingsOverviewInfo(
-                          label: messages.deviceIdLabel,
-                          value: _infoLicense(),
-                          // 2026-11-19 用户口径（逐字）：「设备编号和产品型号之间的分割线
-                          // 去掉」——设备编号这行下方不再画发丝线，产品型号那行本来就没有。
-                          showDivider: false,
-                        ),
-                        DeviceSettingsOverviewInfo(
-                          label: messages.deviceModelLabel,
-                          value: _infoModel('MQ-Feed F1'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // 2026-11-19 用户口径（逐字）：「喂食器的设备设置里面，出粮语音、分享
-                    // 设备和固件版本的按钮应该要在一个卡片里面」——三行合并进同一张设置卡：
-                    // 出粮语音（有 license 才显示）→ 分享设备（仅所有者）→ 固件版本。
-                    DeviceCarePanel(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: [
-                          if ((widget.device?.license ?? '').isNotEmpty)
-                            FeedVoiceSettingsTile(
-                              license: widget.device?.license ?? '',
-                              messages: messages,
-                              // 2026-11-19 用户口径（逐字）：「一张卡片，但是不要有
-                              // 分隔线呀」——三行同卡、全部不画行底分割线。
-                              last: true,
-                            ),
-                          DeviceInfoRow(
-                            label: messages.firmwareVersionLabel,
-                            value: _infoFirmware(),
-                            messages: messages,
-                            onTap: () =>
-                                setState(() => _firmwareVisible = true),
-                            last: true,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    FeederSettingsActions(
-                      messages: messages,
-                      onUnbind: () => setState(() => _unbindVisible = true),
-                      leave: widget.device?.isOwner == false,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_unbindVisible) _buildUnbindDialog(_productName, messages),
-      ],
-    );
-  }
-
-  String _infoModel(String fallback) =>
-      widget.device?.productModelOr(fallback) ?? fallback;
-
-  String _infoFirmware() {
-    final firmwareVersion =
-        _firmwareVersionOverride ?? widget.device?.firmwareVersion;
-    return (firmwareVersion == null || firmwareVersion.isEmpty)
-        ? ref.read(deviceMessagesProvider).firmwareFallbackVersion
-        : firmwareVersion;
-  }
-
-  void _onFirmwareUpgraded(String version) {
-    setState(() => _firmwareVersionOverride = version);
-    ref
-        .read(deviceListStateProvider.notifier)
-        .updateFirmwareVersion(widget.device?.deviceId ?? '', version);
-  }
-
-  String _infoLicense() {
-    final license = widget.device?.license;
-    return (license == null || license.isEmpty) ? 'MQ-2026-0718' : license;
-  }
-
-  Future<void> _copyInfo(String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (mounted) {
-      widget.onNotice(ref.read(deviceMessagesProvider).infoCopiedNotice);
-    }
-  }
-
-  Widget _buildUnbindDialog(String deviceName, DeviceMessageCatalog messages) {
-    final leave = widget.device?.isOwner == false;
-    return Positioned.fill(
-      key: const ValueKey('feeder-unbind-dialog'),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _unbinding
-                  ? null
-                  : () => setState(() => _unbindVisible = false),
-              child: const ColoredBox(color: Color(0x6B111827)),
-            ),
-          ),
-          DeviceUnbindBoardCard(
-            deviceName: deviceName,
-            leave: leave,
-            messages: messages,
-            busy: _unbinding,
-            onCancel: () => setState(() => _unbindVisible = false),
-            onConfirm: () {
-              // 点击即关弹窗 + 页面中转圈（用户口径 2026-11-25）：不再用
-              // 650ms 定时器模拟，也不在按钮上转圈。
-              unawaited(
-                runUnbindWithLoadingOverlay(
-                  context,
-                  closeDialog: () => setState(() => _unbindVisible = false),
-                  action: () async {
-                    final ok = await widget.onUnbound();
-                    if (mounted) setState(() => _unbinding = false);
-                    return ok;
-                  },
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFirmwarePage() {
-    return FirmwareUpgradePage(
-      currentVersion: _infoFirmware(),
-      license: widget.device?.license ?? '',
-      onUpgradeSucceeded: _onFirmwareUpgraded,
-      onBack: () => setState(() => _firmwareVisible = false),
     );
   }
 }

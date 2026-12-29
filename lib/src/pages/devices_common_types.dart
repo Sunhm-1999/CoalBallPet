@@ -134,7 +134,7 @@ extension DeviceKindDetails on DeviceKind {
       // '语音对讲',
     ],
     DeviceKind.litter => const ['立即清理', '清理计划', '如厕记录'],
-    DeviceKind.collar => const ['地图', ...collarSharedFeatureActions, '功能'],
+    DeviceKind.collar => const ['地图', ...collarSharedFeatureActions],
     DeviceKind.water => const ['饮水记录'],
   };
 
@@ -529,12 +529,11 @@ enum DeviceFeatureKind {
   location,
   activity,
   fence,
-  functions,
   immediateWater,
   waterPlan,
   waterRecords,
   filterManagement,
-  settings;
+  motionDetection;
 
   static DeviceFeatureKind? fromLabel(String label) {
     return switch (label) {
@@ -548,11 +547,11 @@ enum DeviceFeatureKind {
       '地图' || '实时定位' || '刷新实时位置' => DeviceFeatureKind.location,
       '活动统计' || '活动轨迹' || '运动轨迹' => DeviceFeatureKind.activity,
       '安全围栏' => DeviceFeatureKind.fence,
-      '功能' => DeviceFeatureKind.functions,
       '立即出水' => DeviceFeatureKind.immediateWater,
       '饮水计划' => DeviceFeatureKind.waterPlan,
       '饮水记录' => DeviceFeatureKind.waterRecords,
       '滤芯管理' => DeviceFeatureKind.filterManagement,
+      '移动侦测' => DeviceFeatureKind.motionDetection,
       _ => null,
     };
   }

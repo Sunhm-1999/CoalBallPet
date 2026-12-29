@@ -23,7 +23,7 @@ const bool kDeviceHomeCommerceMock = bool.fromEnvironment(
 
 /// 设备主页底部的「耗材与服务」：一条耗材 + 一条推荐。
 ///
-/// 位置在功能盘之后（设备设置是功能盘最后一格）：商业化内容不抢舞台，
+/// 位置在功能盘之后（解绑是功能盘最后一格）：商业化内容不抢舞台，
 /// 也不改变设置方块的位置。
 class DeviceHomeCommerce extends StatelessWidget {
   const DeviceHomeCommerce({

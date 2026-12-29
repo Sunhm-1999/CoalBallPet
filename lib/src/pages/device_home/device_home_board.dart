@@ -31,7 +31,6 @@ class DeviceHomeBoard extends ConsumerStatefulWidget {
     required this.onUnbind,
     required this.onOpenDetail,
     required this.onOpenFeature,
-    required this.onOpenSettings,
     this.onRefresh,
   });
 
@@ -42,7 +41,6 @@ class DeviceHomeBoard extends ConsumerStatefulWidget {
   final void Function(DeviceKind type, DeviceSummary? device) onOpenDetail;
   final void Function(DeviceKind type, String label, DeviceSummary? device)
   onOpenFeature;
-  final void Function(DeviceKind type, DeviceSummary? device) onOpenSettings;
   final Future<void> Function()? onRefresh;
 
   @override
@@ -91,7 +89,6 @@ class _DeviceHomeBoardState extends ConsumerState<DeviceHomeBoard> {
       messages: widget.deviceMessages,
       onOpenFeature: widget.onOpenFeature,
       onOpenDetail: widget.onOpenDetail,
-      onOpenSettings: widget.onOpenSettings,
       onUnbind: widget.onUnbind,
     );
     final bool hasStatusBand =
@@ -124,7 +121,6 @@ class _DeviceHomeBoardState extends ConsumerState<DeviceHomeBoard> {
             DeviceHomePetBinding(
               key: ValueKey<String>('device-home-pet-${selected.id}'),
               device: selected,
-              onOpenSettings: widget.onOpenSettings,
             ),
           DeviceHomeMetrics(
             key: ValueKey<String>('device-home-metrics-${selected.id}'),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
@@ -13,9 +14,10 @@ import '../device/device_control_models.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
 import '../device/feeding_record_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/common_messages.dart';
-import '../widgets/pet_sticker_icon.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/decode_size.dart';
 import '../widgets/instant_scrim_bottom_sheet.dart';
 import '../widgets/pet_app_background.dart';
@@ -25,11 +27,12 @@ import '../widgets/pet_calendar_sheet.dart';
 import '../widgets/maoqiu_butler_orb.dart';
 import '../widgets/prototype_pull_to_refresh.dart';
 import '../webrtc/webrtc_live_models.dart';
+import 'camera_motion_detection_page.dart';
 import 'camera_live_page.dart';
 import 'devices_common.dart';
 import 'devices_camera_events_controller_notifier.dart';
 import 'devices_camera_pages.dart';
-import 'devices_collar_function.dart';
+import 'devices_collar_pet_binding_entry.dart';
 import 'devices_collar_pages.dart';
 import 'devices_detail_menu.dart';
 import 'devices_feeder_daily_highlights.dart';
@@ -70,7 +73,6 @@ class DeviceDetailLayer extends ConsumerStatefulWidget {
     required this.cameraTalkActive,
     required this.cameraClarityMenuVisible,
     required this.onBack,
-    required this.onSettings,
     required this.cameraLiveActive,
     required this.cameraLivePlayerIdFuture,
     required this.cameraLiveState,
@@ -112,7 +114,6 @@ class DeviceDetailLayer extends ConsumerStatefulWidget {
   final bool cameraTalkActive;
   final bool cameraClarityMenuVisible;
   final VoidCallback onBack;
-  final VoidCallback onSettings;
   final bool cameraLiveActive;
   final Future<int>? cameraLivePlayerIdFuture;
   final WebRtcPlayerState cameraLiveState;
@@ -371,7 +372,8 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
         Expanded(
           child: _buildFunctionTile(
             key: const ValueKey('feeder-detail-feed-entry'),
-            iconAsset: PetAssets.deviceFeedBowlIcon,
+            icon: LucideIcons.utensils,
+            tone: PetIconTones.orange,
             // 2026-11-12 用户口径（逐字）：「喂食文案要是四个字：立即喂食」。
             label: messages.feedNowTitle,
             onTap: () => widget.onFeature('立即喂食'),
@@ -381,7 +383,8 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
         Expanded(
           child: _buildFunctionTile(
             key: const ValueKey('feeder-detail-plan-entry'),
-            iconAsset: PetAssets.deviceFeedPlanIcon,
+            icon: LucideIcons.calendarClock,
+            tone: PetIconTones.amber,
             label: messages.feederPlansTitle,
             onTap: () => widget.onFeature('喂食计划'),
           ),
@@ -393,7 +396,8 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
   /// 功能页的单张入口卡：白底、圆角、描边，内部图标 + 文案居中。
   Widget _buildFunctionTile({
     required Key key,
-    required String iconAsset,
+    required IconData icon,
+    required PetIconTone tone,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -411,7 +415,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            PetStickerIcon(iconAsset, size: 30),
+            PetSoftIconBadge(icon: icon, tone: tone, size: 36, glyphSize: 20),
             const SizedBox(height: 8),
             Text(
               label,
@@ -878,7 +882,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                         safeBottom: 0,
                         onClose: widget.onBack,
                         onNotice: widget.onNotice,
-                        onUnbound: () async => false,
                         device: widget.cameraDevice,
                       ),
                     ],
@@ -1103,43 +1106,14 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                     style: const TextStyle(
                       color: PetColors.text,
                       // 2026-11-12 用户口径（逐字）：「设备的标题名称没改，就是设备详情
-                      // 页顶部」——与设备设置页标题同档 20 / 1.3。
+                      // 页顶部」——与设备二级页标题同档 20 / 1.3。
                       fontSize: PetTextSize.pageTitle,
                       height: PetTextHeight.title,
                       fontWeight: PetTextWeight.bold,
                     ),
                   ),
                 ),
-                SizedBox.square(
-                  key: const ValueKey('devices-detail-settings'),
-                  dimension: 42,
-                  child: DeviceTapTarget(
-                    onTap: widget.onSettings,
-                    semanticLabel: messages.deviceSettingsSemantics(
-                      deviceProductName(messages, widget.type),
-                    ),
-                    borderRadius: 12,
-                    pressedColor: const Color(0xFFF3F4F6),
-                    // 2026-11-09 用户口径（逐字）：「点击进入的详情页的右上角的设置
-                    // 按钮怎么没有使用跟我的页面右上角的一样的设置」——原先只有摄像头
-                    // 详情是成品 3D 齿轮，喂食器 / 猫砂盆 / 项圈 / 饮水机仍是**线框**
-                    // `SettingsPainter`（21dp），和「我的」页右上角那张 `settingsGear`
-                    // 贴纸不是一套。现在所有设备详情统一用「我的」页同一份素材
-                    // `PetAssets.settingsGear`，尺寸仍取本页图标档 **30dp**（与消息 /
-                    // 回看同档、触控区 42dp 不变）。摄像头专用那张 `cameraSettingsGear`
-                    // 一并下线，素材与常量保留以便随时回退。
-                    child: Center(
-                      child: Image.asset(
-                        PetAssets.settingsGear,
-                        width: 30,
-                        height: 30,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
-                ),
+                const SizedBox.square(dimension: 42),
               ],
             ),
           ),
@@ -1164,9 +1138,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
               selectedLabel: isNoCameraFeeder
                   ? (_noCameraFeederTab == 1 ? '功能' : '喂食器')
                   : null,
-              // 2026-11-12 用户口径（逐字）：「功能图标怎么那么大呀」——无摄像头
-              // 喂食器底栏的「功能」位图从 34 收到 28（其它底栏仍用默认 34）。
-              flatGlyphSize: isNoCameraFeeder ? 28 : 34,
               // 2026-11-16 用户口径（逐字）：「把立即喂食，用如图所示的核销按钮
               // 这样的效果，在底部 bar 突出一块，用作立即喂食的按钮」——只有带
               // 摄像头能力的喂食器（3 格底栏）出现中间突起圆钮。
@@ -1506,10 +1477,10 @@ class DeviceMessagesSection extends StatelessWidget {
                       ),
                       // 2026-10-27 用户口径：日期选择器按钮统一换成日历成品贴纸
                       // （44dp 白底按钮 / 描边 / 落影 / 语义都不动，只换图形）。
-                      child: const PetStickerIcon(
-                        PetAssets.calendarEntryIcon,
-                        // 2026-10-30 用户口径：统一成 32dp（原 26）。
-                        size: 32,
+                      child: const Icon(
+                        LucideIcons.calendarDays,
+                        size: 26,
+                        color: PetColors.text,
                       ),
                     ),
                   ),
@@ -2330,11 +2301,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
     required this.safeBottom,
     required this.onClose,
     required this.onNotice,
-    required this.onFeederUnbound,
-    required this.onLitterUnbound,
-    required this.onCollarUnbound,
-    required this.onUnbindDevice,
-    required this.onOpenSettings,
     super.key,
   });
 
@@ -2342,13 +2308,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
   final double safeBottom;
   final VoidCallback onClose;
   final ValueChanged<String> onNotice;
-  final Future<bool> Function() onFeederUnbound;
-  final Future<bool> Function() onLitterUnbound;
-  final Future<bool> Function() onCollarUnbound;
-  final Future<bool> Function(DeviceKind type) onUnbindDevice;
-
-  /// 打开设备设置页：未绑定宠物时地图空态的「去绑定宠物」用它。
-  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2358,7 +2317,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
         safeBottom: safeBottom,
         onClose: onClose,
         onNotice: onNotice,
-        onUnbound: onFeederUnbound,
         device: request.device,
       );
     }
@@ -2371,13 +2329,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
         ),
         DeviceFeatureKind.toiletRecords => LitterToiletRecordsPage(
           onBack: onClose,
-        ),
-        DeviceFeatureKind.settings => LitterSettingsPage(
-          safeBottom: safeBottom,
-          onBack: onClose,
-          onNotice: onNotice,
-          onUnbound: onLitterUnbound,
-          device: request.device,
         ),
         _ => _buildGenericFeature(),
       };
@@ -2392,7 +2343,15 @@ class DeviceFeatureLayer extends ConsumerWidget {
           onNotice: onNotice,
           initialLocation: request.location,
           initialLocationFailure: request.locationFailure,
-          onBindPet: onOpenSettings,
+          onBindPet: () => unawaited(
+            openCollarPetBindingEntry(
+              context: context,
+              ref: ref,
+              device: request.device,
+              messages: ref.read(deviceMessagesProvider),
+              onNotice: onNotice,
+            ),
+          ),
         ),
         DeviceFeatureKind.activity => CollarMovementRoutePage(
           petId: request.petId,
@@ -2409,18 +2368,6 @@ class DeviceFeatureLayer extends ConsumerWidget {
           canManage: request.device?.isOwner ?? true,
           onBack: onClose,
           onNotice: onNotice,
-        ),
-        DeviceFeatureKind.functions => CollarFunctionPage(
-          device: request.device,
-          onBack: onClose,
-          onNotice: onNotice,
-        ),
-        DeviceFeatureKind.settings => CollarSettingsPage(
-          safeBottom: safeBottom,
-          onBack: onClose,
-          onNotice: onNotice,
-          onUnbound: onCollarUnbound,
-          device: request.device,
         ),
         _ => _buildGenericFeature(),
       };
@@ -2441,28 +2388,16 @@ class DeviceFeatureLayer extends ConsumerWidget {
         onNotice: onNotice,
         device: request.device,
       ),
+      DeviceFeatureKind.motionDetection => CameraMotionDetectionPage(
+        device: request.device,
+        safeBottom: safeBottom,
+        onClose: onClose,
+      ),
       // 饮水记录不走页内功能层：由 `DevicesPage._openWaterRecords` 推送与
       // 「毛球小屋 → 饮水卡片 → 详情」一致的首页真实记录页（HomeDailyDetailPage），
       // 因此落到下面的默认空分支。
       // 喂食记录由本文件顶部的 feeder 分支统一渲染（`FeederFeatureContent` 按
       // request.kind 分发，记录按设备 license 拉取），只有非喂食器才会落到默认空分支。
-      DeviceFeatureKind.settings => switch (request.type) {
-        DeviceKind.camera => CameraSettingsPage(
-          device: request.device,
-          safeBottom: safeBottom,
-          onClose: onClose,
-          onNotice: onNotice,
-          onUnbindDevice: onUnbindDevice,
-        ),
-        DeviceKind.water => WaterSettingsPage(
-          device: request.device,
-          safeBottom: safeBottom,
-          onClose: onClose,
-          onNotice: onNotice,
-          onUnbindDevice: onUnbindDevice,
-        ),
-        _ => const SizedBox.expand(),
-      },
       _ => const SizedBox.expand(),
     };
   }

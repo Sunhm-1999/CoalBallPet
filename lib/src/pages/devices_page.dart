@@ -473,7 +473,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
           }
         }
       } else {
-        // 项圈在设置页绑定 / 换绑宠物后，共享清单里的 petId 会变；详情层与功能页
+        // 项圈绑定 / 换绑宠物后，共享清单里的 petId 会变；详情层与功能页
         // 读的是 activeDevice 快照，这里同步一次，避免语音 / 运动仍指向旧宠物。
         for (final device in next.devices) {
           if (device.deviceId == activeDevice.deviceId &&
@@ -1116,14 +1116,9 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     );
   }
 
-  void _openSettings(DeviceKind type, {DeviceSummary? device}) {
-    hideFurballToast();
-    _pageNotifier.openSettings(type, device: device, petId: _selectedPetId);
-  }
-
   /// 设备主页常用功能中的「解绑设备 / 退出共享」独立入口。
   ///
-  /// 复用设置页统一的解绑告示牌确认弹窗与「点击即关弹窗、页面中转圈」交互；
+  /// 复用统一的解绑告示牌确认弹窗与「点击即关弹窗、页面中转圈」交互；
   /// 目标设备直接取当前主页设备，避免多设备时落到同类型的另一台设备。
   Future<void> _unbindHomeDevice(DeviceHomeDevice device) async {
     final DeviceType type = _domainTypeOf(device.type);
@@ -1268,8 +1263,8 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     _pageNotifier.openFeature(type, kind, device: device, petId: featurePetId);
   }
 
-  /// 常用功能里的「出粮语音」：先确认设备支持且当前账号可编辑，再复用设置页
-  /// 同一套出粮语音编辑面板。
+  /// 常用功能里的「出粮语音」：先确认设备支持且当前账号可编辑，再打开
+  /// 出粮语音编辑面板。
   Future<void> _openFeedVoice(DeviceSummary? device) async {
     final target = _feedEntryDevice(
       device ?? ref.read(devicesPageStateProvider(_scopeKey)).activeDevice,
@@ -1583,30 +1578,12 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     }
   }
 
-  Future<bool> _unbindFeeder() {
-    return _unbindDevice(
-      DeviceType.feeder,
-      _deviceMessages.productNameFor(DeviceType.feeder),
-    );
-  }
-
-  Future<bool> _unbindLitter() {
-    return _unbindDevice(
-      DeviceType.litterBox,
-      _deviceMessages.productNameFor(DeviceType.litterBox),
-    );
-  }
-
-  Future<bool> _unbindCollar() {
-    return _unbindDevice(DeviceType.collar, null);
-  }
-
   Future<bool> _unbindDevice(
     DeviceType type,
     String? name, {
     DeviceSummary? target,
   }) async {
-    // 优先使用当前设置页对应设备自己的 license，避免多设备时误解绑其他设备。
+    // 优先使用目标设备自己的 license，避免多设备时误解绑其他设备。
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
     final device = target ?? pageState.activeFeature?.device;
     final license =
@@ -1647,9 +1624,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   bool _finishUnbind(DeviceResult<DeviceUnbindResult> result, String? name) {
     switch (result) {
       case DeviceSucceeded<DeviceUnbindResult>():
-        // 有名称的入口（喂食器/猫砂盆）由这里关闭详情；
-        // 项圈/饮水机/摄像头由设置页自己负责关闭。
-        //
         // 2026-12-03 用户口径（逐字）：「解绑成功可以不弹，直接从列表消息即确认」——
         // 设备从列表消失就是确认，不再把「已解绑」留到设备页上盖住空态。
         if (name != null) {
@@ -2268,8 +2242,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                           : null,
                       buildCards: _visibleDeviceCards,
                       collarPetIdFor: _collarPetIdFor,
-                      onOpenSettings: (type, device) =>
-                          _openSettings(type, device: device),
                       onOpenDetail: (type, device) =>
                           _openDetail(type, device: device),
                       onOpenFeature: (type, label, device) =>
@@ -2326,10 +2298,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                                 initialLocationFailure: pageState
                                     .collarDetailInitialLocationFailure,
                                 onBack: _closeDetail,
-                                onSettings: () => _openSettings(
-                                  detail,
-                                  device: pageState.activeDevice,
-                                ),
                                 onBindPet: () {
                                   unawaited(
                                     openCollarPetBindingEntry(
@@ -2338,10 +2306,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                                       device: pageState.activeDevice,
                                       messages: deviceMessages,
                                       onNotice: _showToast,
-                                      onOpenSettings: () => _openSettings(
-                                        detail,
-                                        device: pageState.activeDevice,
-                                      ),
                                     ),
                                   );
                                 },
@@ -2377,10 +2341,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                                       cameraClarityMenuVisible:
                                           pageState.cameraClarityMenuVisible,
                                       onBack: _closeDetail,
-                                      onSettings: () => _openSettings(
-                                        detail,
-                                        device: pageState.activeDevice,
-                                      ),
                                       onCameraMessages: _openCameraMessages,
                                       cameraLiveActive: live.active,
                                       cameraLivePlayerIdFuture:
@@ -2458,24 +2418,18 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                         left: 0,
                         right: 0,
                         top:
-                            // 「设备设置」二级页统一从系统顶部开始，由页面内 AppBar 自行
-                            // 预留状态栏安全区；避免父层 safeTop 与页面标题栏 topInset 叠加
-                            // 导致标题离顶部过远。其余功能页沿用原 top 偏移。
-                            //
                             // 2026-11-10 用户口径（逐字）：「为啥点击立即喂食，出现的弹窗的
                             // 遮罩没有盖满全屏」——立即喂食 / 语音对讲是**底部弹层**（遮罩
                             // 铺满整层），原来这一层从 safeTop 起，状态栏那一条没被遮罩盖住；
                             // 弹层类也改成从系统顶部开始（弹层本身贴底，不受影响）。
-                            feature.kind == DeviceFeatureKind.settings ||
-                                feature.kind ==
-                                    DeviceFeatureKind.immediateFeed ||
+                            feature.kind == DeviceFeatureKind.immediateFeed ||
                                 feature.kind == DeviceFeatureKind.voice ||
+                                feature.kind ==
+                                    DeviceFeatureKind.motionDetection ||
                                 feature.type == DeviceKind.collar ||
                                 (feature.type == DeviceKind.litter &&
-                                    (feature.kind ==
-                                            DeviceFeatureKind.immediateClean ||
-                                        feature.kind ==
-                                            DeviceFeatureKind.settings))
+                                    feature.kind ==
+                                        DeviceFeatureKind.immediateClean)
                             ? 0
                             : safeTop,
                         bottom: 0,
@@ -2487,15 +2441,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
                           safeBottom: safeBottom,
                           onClose: _closeFeature,
                           onNotice: _showToast,
-                          onFeederUnbound: _unbindFeeder,
-                          onLitterUnbound: _unbindLitter,
-                          onCollarUnbound: _unbindCollar,
-                          onUnbindDevice: (type) =>
-                              _unbindDevice(_domainTypeOf(type), null),
-                          onOpenSettings: () => _openSettings(
-                            feature.type,
-                            device: feature.device,
-                          ),
                         ),
                       ),
                     if (pageState.collarLocationLoading)
@@ -2762,7 +2707,6 @@ class _DevicesListArea extends ConsumerWidget {
     required this.onRefresh,
     required this.buildCards,
     required this.collarPetIdFor,
-    required this.onOpenSettings,
     required this.onOpenDetail,
     required this.onOpenFeature,
     required this.onAddDevice,
@@ -2783,7 +2727,6 @@ class _DevicesListArea extends ConsumerWidget {
   })
   buildCards;
   final String Function(DeviceSummary? device) collarPetIdFor;
-  final void Function(DeviceKind type, DeviceSummary? device) onOpenSettings;
   final void Function(DeviceKind type, DeviceSummary? device) onOpenDetail;
   final void Function(DeviceKind type, String label, DeviceSummary? device)
   onOpenFeature;
@@ -2842,7 +2785,6 @@ class _DevicesListArea extends ConsumerWidget {
           deviceMessages: deviceMessages,
           onRefresh: onRefresh,
           onUnbind: onUnbindDevice,
-          onOpenSettings: onOpenSettings,
           onOpenDetail: onOpenDetail,
           onOpenFeature: onOpenFeature,
         ),

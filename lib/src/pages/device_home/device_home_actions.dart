@@ -10,12 +10,12 @@ import '../feed_voice_sheet.dart';
 import 'device_home_models.dart';
 import 'device_home_sections.dart';
 
-/// 设备主页「常用功能」：按设备类型给高频动作，末尾是「设备设置」与
+/// 设备主页「常用功能」：按设备类型给高频动作，末尾是 OTA 升级与
 /// 独立成项的「解绑设备 / 退出共享」。
 ///
 /// v2 的取舍是「少而深」：只留动词型高频入口，设置是功能盘最后一格（不再用整行
 /// 长条，也不再放同名不同页的「全部功能」）。点击全部复用当前设备页已有的功能
-/// 页与设置页，不新建一套详情。
+/// 页，不新建一套详情。
 List<DeviceHomeAction> buildDeviceHomeActions({
   required BuildContext context,
   required DeviceHomeDevice device,
@@ -23,7 +23,6 @@ List<DeviceHomeAction> buildDeviceHomeActions({
   required void Function(DeviceKind type, String label, DeviceSummary? device)
   onOpenFeature,
   required void Function(DeviceKind type, DeviceSummary? device) onOpenDetail,
-  required void Function(DeviceKind type, DeviceSummary? device) onOpenSettings,
   required ValueChanged<DeviceHomeDevice> onUnbind,
 }) {
   final AppLocalizations l10n = AppLocalizations.of(context);
@@ -162,6 +161,12 @@ List<DeviceHomeAction> buildDeviceHomeActions({
         l10n.deviceHomeActionAi,
         PetIconTones.violet,
       );
+      feature(
+        '移动侦测',
+        LucideIcons.radar,
+        messages.motionDetectionTitle,
+        PetIconTones.green,
+      );
   }
 
   // OTA 升级先作为占位功能格放在所有设备的常用功能里，二级页后续接入。
@@ -174,15 +179,6 @@ List<DeviceHomeAction> buildDeviceHomeActions({
     ),
   );
 
-  // 设置固定在最后一格，与功能格同款。
-  actions.add(
-    DeviceHomeAction(
-      icon: LucideIcons.slidersHorizontal,
-      label: l10n.deviceHomeActionSettings,
-      tone: PetIconTones.stone,
-      onTap: () => onOpenSettings(device.type, device.device),
-    ),
-  );
   actions.add(
     DeviceHomeAction(
       icon: LucideIcons.unlink,

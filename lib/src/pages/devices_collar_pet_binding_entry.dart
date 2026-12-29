@@ -34,14 +34,21 @@ Future<void> openCollarPetBindingEntry({
   required DeviceSummary? device,
   required DeviceMessageCatalog messages,
   required ValueChanged<String> onNotice,
-  required VoidCallback onOpenSettings,
 }) async {
   final target = device;
   final deviceId = target?.deviceId.trim() ?? '';
 
-  // 分享成员没有绑定权限、设备快照缺失：沿用宿主原来的绑定入口。
-  if (target == null || !target.isOwner || deviceId.isEmpty) {
-    onOpenSettings();
+  if (target == null || deviceId.isEmpty) {
+    onNotice(messages.collarNoDeviceNotice);
+    return;
+  }
+  // 分享成员没有绑定权限。
+  if (!target.isOwner) {
+    onNotice(
+      messages.linkedPetBindFailureMessage(
+        const DeviceFailure(kind: DeviceFailureKind.permissionDenied),
+      ),
+    );
     return;
   }
 

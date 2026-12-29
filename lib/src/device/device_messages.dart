@@ -1650,9 +1650,6 @@ final class DeviceMessageCatalog {
   String deviceMoreActionsSemantics(String name) =>
       _english ? 'More actions for $name' : '$name更多操作';
 
-  String deviceSettingsSemantics(String name) =>
-      _english ? 'Settings for $name' : '$name设置';
-
   String get viewCollarLocationSemantics =>
       _english ? 'View the collar live location' : '查看毛球项圈实时位置';
 
@@ -2052,15 +2049,12 @@ final class DeviceMessageCatalog {
   }
 
   // ---------------------------------------------------------------------------
-  // 各设备设置页（喂食器 / 猫砂盆 / 饮水机）公共文案
+  // 设备信息与通用提示文案
   //
   // 口径同 §「设备设置页」：页面直接写死、纯展示的中文进词表；设备兜底名
   // （`DeviceKind.name`）、计划标题（服务端 `schedule.name`）、成员名等**值**
   // 保持中文，展示层另按语言取。
   // ---------------------------------------------------------------------------
-
-  /// 设置二级页标题。
-  String get settingsTitle => _english ? 'Device settings' : '设备设置';
 
   /// 设备主页产品图旁信息入口的气泡标题。
   String get deviceInfoTitle => _english ? 'Device info' : '设备信息';
@@ -2894,10 +2888,10 @@ final class DeviceMessageCatalog {
       ? '$collarTemperatureFailed, $collarTemperatureRetry'
       : '$collarTemperatureFailed，$collarTemperatureRetry';
 
-  /// 项圈详情 tab 顶栏标题（顺序同 `DeviceKind.collar.detailActions` 的 4 个 tab）。
+  /// 项圈详情 tab 顶栏标题（顺序同 `DeviceKind.collar.detailActions` 的 3 个 tab）。
   List<String> get collarTabTitles => _english
-      ? const ['Map', 'Movement route', 'Safety fence', 'Quick actions']
-      : const ['地图', '运动轨迹', '安全围栏', '快捷功能'];
+      ? const ['Map', 'Movement route', 'Safety fence']
+      : const ['地图', '运动轨迹', '安全围栏'];
 
   /// 顶栏「选择运动轨迹日期」按钮读屏。
   String get selectCollarRouteDateSemantics =>
@@ -2922,13 +2916,6 @@ final class DeviceMessageCatalog {
 
   String get collarAlarmStopCommand => _english ? 'Stop alarm' : '停止报警指令';
 
-  /// 快捷功能页里的「设备设置」入口卡。
-  String get deviceSettingsEntryDetail =>
-      _english ? 'Name, linked pet, sharing and unbinding' : '设备名称、绑定宠物、分享与解绑';
-
-  String deviceSettingsEntrySemantics(String deviceName) =>
-      _english ? '$deviceName settings' : '$deviceName设置';
-
   /// 声光报警卡。
   String get collarAlarmCardTitle => _english ? 'Sound & light alarm' : '声光报警';
 
@@ -2943,27 +2930,6 @@ final class DeviceMessageCatalog {
 
   String get collarContinuousAlarmDetail =>
       _english ? 'Keeps alarming until you switch it off' : '开启后设备持续报警，关闭即停止';
-
-  /// 项圈设置页：「绑定宠物」行。
-  String get linkedPetTitle => _english ? 'Linked pet' : '绑定宠物';
-
-  /// 项圈设置页「绑定宠物」行：未绑定时右侧的动作文案（用户口径 2026-10-14
-  /// 要求去掉右箭头，因此用文字而不是「›」表达可点）。
-  String get linkedPetBindAction => _english ? 'Link' : '去绑定';
-
-  /// 「绑定宠物」整行的读屏文案。
-  ///
-  /// [bound] 用于「已绑定但宠物名字暂时取不到」的兜底（宠物列表还没加载完时）。
-  String linkedPetRowSemantics(String? petName, {bool bound = false}) {
-    final name = petName?.trim() ?? '';
-    if (name.isNotEmpty) {
-      return _english ? 'Linked pet $name. Tap to change' : '已绑定 $name，点击可更换';
-    }
-    if (bound) {
-      return _english ? 'Pet linked. Tap to change' : '已绑定宠物，点击可更换';
-    }
-    return _english ? 'No pet linked. Tap to link one' : '尚未绑定宠物，点击去绑定';
-  }
 
   /// 项圈设置页「绑定宠物」弹层：正在绑定。
   String get linkedPetBinding => _english ? 'Linking…' : '正在绑定…';
@@ -3123,19 +3089,6 @@ final class DeviceMessageCatalog {
   /// 添加设备流程的命名页：宠物列表加载失败。
   String get linkedPetListLoadFailedNotice =>
       _english ? 'Could not load your pets. Try again' : '宠物列表加载失败，请重试';
-
-  /// 设置页：「最近同步」行标签。
-  String get lastSyncLabel => _english ? 'Last sync' : '最近同步';
-
-  /// 同步时间：今天 / 月日 + 时刻。
-  String todayAtTime(String time) => _english ? 'Today $time' : '今天 $time';
-
-  String monthDayAtTime(int month, int day, String time) =>
-      _english ? '$month/$day $time' : '$month月$day日 $time';
-
-  /// 退出设备分享后的提示（`pages/devices_collar_settings.dart` 口径）。
-  String get leftDeviceShareNotice =>
-      _english ? 'You left the device share' : '已退出设备分享';
 
   // ---------------------------------------------------------------------------
   // 安全围栏（管理页 / 预览页 / 编辑器 / 名称弹层 / 围栏 controller）
@@ -4727,28 +4680,15 @@ final class DeviceMessageCatalog {
       : name;
 
   // ---------------------------------------------------------------------------
-  // 摄像机设置页补充文案（`pages/devices_camera_pages.dart`）
-  //
-  // 其余行标签 / 开关 / 提示沿用上面的 §「各设备设置页公共文案」，
-  // 这里只补摄像机独有的三条开关行与流量卡行。
+  // 摄像机常用功能补充文案（`pages/camera_motion_detection_page.dart`）
   // ---------------------------------------------------------------------------
 
-  /// 摄像机设置页：概览卡「流量卡号」行标签（仅设备属主会返回该行）。
-  String get iccIdLabel => _english ? 'SIM card' : '流量卡号';
-
-  /// 摄像机设置页：「移动侦测」开关标题。
+  /// 摄像机常用功能：「移动侦测」开关标题。
   String get motionDetectionTitle => _english ? 'Motion detection' : '移动侦测';
 
-  /// 摄像机设置页：「移动侦测」开关说明。
+  /// 摄像机常用功能：「移动侦测」开关说明。
   String get motionDetectionDetail =>
       _english ? 'Save clips when pet activity is detected' : '检测到宠物活动时保存片段';
-
-  /// 摄像机设置页：「隐私模式」开关标题。
-  String get privacyModeTitle => _english ? 'Privacy mode' : '隐私模式';
-
-  /// 摄像机设置页：「隐私模式」开关说明。
-  String get privacyModeDetail =>
-      _english ? 'Pauses video and audio capture' : '开启后暂停画面与声音采集';
 
   // ---------------------------------------------------------------------------
   // 实时播放器控制行（`pages/devices_camera_pages.dart` 的 CameraLivePlayerVideo）

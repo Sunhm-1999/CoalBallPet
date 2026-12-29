@@ -5,21 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
-import '../app/providers/device_ui_providers.dart';
-import '../config/app_config.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import '../widgets/comic_icon.dart';
-import '../widgets/home_liquid_glass_rim.dart';
 import '../widgets/maoqiu_butler_orb.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/pet_header_add_button.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/prototype_dialog_close_button.dart';
 import '../widgets/pet_solid_action_face.dart';
-import '../widgets/soft_edge_feather.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import 'devices_camera_snapshot_provider.dart';
 import 'camera_ai_controller_notifier.dart';
 import 'devices_collar_avatar.dart';
@@ -208,16 +205,15 @@ class DeviceEmptyState extends StatelessWidget {
                     // 图标位 46dp 不变（文字起点与卡片几何跟着它），里面换成
                     // 2026-10-26 的成品贴纸（喂食器 + 绿加号）：贴纸自带透明留白与
                     // 立体阴影，所以去掉原来那层浅色底 + 描边容器。
-                    SizedBox.square(
-                      key: const ValueKey('devices-empty-add-icon'),
+                    const SizedBox.square(
+                      key: ValueKey('devices-empty-add-icon'),
                       dimension: 46,
                       child: Center(
-                        child: Image.asset(
-                          PetAssets.deviceAddEntryIcon,
-                          width: 42,
-                          height: 42,
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
+                        child: PetSoftIconBadge(
+                          icon: LucideIcons.plusCircle,
+                          tone: PetIconTones.orange,
+                          size: 40,
+                          glyphSize: 22,
                         ),
                       ),
                     ),
@@ -284,7 +280,6 @@ class DeviceMonitorCard extends ConsumerStatefulWidget {
     required this.onlineStatus,
     this.batteryPercent,
     required this.statusLabel,
-    required this.onSettings,
     required this.onOpenDetail,
     required this.onAction,
   });
@@ -298,7 +293,6 @@ class DeviceMonitorCard extends ConsumerStatefulWidget {
   final DeviceOnlineStatus onlineStatus;
   final int? batteryPercent;
   final String statusLabel;
-  final VoidCallback onSettings;
   final VoidCallback onOpenDetail;
   final ValueChanged<String> onAction;
 
@@ -363,95 +357,10 @@ class _DeviceMonitorCardState extends ConsumerState<DeviceMonitorCard> {
         )
       : false;
 
-  /// 最终生效的边框样式：自动模式跟随 AI 状态。
-  CameraCardBorderStyle get _borderStyle {
-    final selected = ref.watch(cameraCardBorderStyleProvider);
-    if (selected == CameraCardBorderStyle.auto) {
-      return _aiEnabled
-          ? CameraCardBorderStyle.techGlow
-          : CameraCardBorderStyle.classic;
-    }
-    return selected;
-  }
-
-  /// 长按设备卡片弹出边框样式选择。
-  void _showCardStyleSheet() {
-    final current = ref.read(cameraCardBorderStyleProvider);
-    final messages = ref.read(deviceMessagesProvider);
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: const Color(0xFFFFFFFF),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (sheetContext) {
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 26),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 2026-11-24 用户口径（逐字）：「长按设备卡片弹出的卡片样式弹窗，
-                  // 应该标题居中，去除副标题，然后增加统一的弹窗右上角的叉号的取消
-                  // 按钮」——标题整行居中（左右各留出关闭键的宽度），副标题下线，
-                  // 右上角挂全 App 唯一的关闭键。
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: Text(
-                          messages.cardStyleTitle,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textScaler: deviceTextScaler,
-                          style: const TextStyle(
-                            color: PetColors.text,
-                            fontSize: PetTextSize.section,
-                            fontWeight: PetTextWeight.heavy,
-                          ),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: PrototypeDialogCloseButton(
-                          key: const ValueKey('device-card-style-close'),
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  for (final style in CameraCardBorderStyle.values)
-                    _CardStyleOption(
-                      style: style,
-                      selected: current == style,
-                      language: messages.language,
-                      onTap: () {
-                        ref
-                            .read(cameraCardBorderStyleProvider.notifier)
-                            .select(style);
-                        Navigator.of(sheetContext).pop();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(deviceMessagesProvider);
-    final style = _borderStyle;
-    final showAiBadge = _aiEnabled && style != CameraCardBorderStyle.classic;
+    final showAiBadge = _aiEnabled;
     final content = Column(
       children: [
         DeviceMonitorHeader(
@@ -463,7 +372,6 @@ class _DeviceMonitorCardState extends ConsumerState<DeviceMonitorCard> {
           petId: widget.petId,
           deviceId: widget.deviceId,
           aiEnabled: showAiBadge,
-          onSettings: widget.onSettings,
           onOpenDetail: widget.onOpenDetail,
           messages: messages,
         ),
@@ -503,86 +411,19 @@ class _DeviceMonitorCardState extends ConsumerState<DeviceMonitorCard> {
         // 由各自内层手势优先命中，不会被这里抢走。
         onTap: widget.onOpenDetail,
         behavior: HitTestBehavior.opaque,
-        onLongPress: _showCardStyleSheet,
-        child: DecoratedBox(
-          decoration: _cardBorderDecoration(style),
-          // 外壳的层次（用户口径 2026-12-02：「设备卡片对比其他页面整体看着太素了」）：
-          // 改造前是「不透明奶白卡面 + 四面同色 1dp 描边 + 单层落影」三件平的东西，
-          // 压在设备页那张模糊草坪底上一点也透不上来。本轮只换**材质**，几何逐值不动
-          // ——卡盒尺寸、那 1dp 衬圈、圆角 22/21、卡内三段内容全部照旧。
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: PetCardDecoration.surface(),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // ① 外圈 1dp **定向底衬**：左上近白（受光）→ 右下暖砂（凝实）。
-              //    它替代改造前那圈四面同色的 `#F0E2DA`，并且**只走这一圈**——
-              //    卡面要能透出页面底，整卡不能垫一层不透明底（见
-              //    `PetColors.deviceCardFace` 的透明度口径）。绘制复用首页模块卡那支
-              //    共享玻璃边（AGENTS §57/§59），`innerShading: false` 只要那一条线。
-              if (style == CameraCardBorderStyle.classic)
-                const HomeLiquidGlassRim(
-                  radius: 22,
-                  highlight: PetColors.deviceCardBacking,
-                  innerShading: false,
-                ),
-              // ② 卡面 + 底纹 + 内容：整体仍内缩原有那 1dp（`Padding(1)` 一字未动）。
-              Padding(
-                padding: const EdgeInsets.all(1),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _cardFace(style),
-                      // 可爱宠物纹理底纹：爪印 + 蜜糖圆点 + 珊瑚星芒，
-                      // 置于所有内容之下，不遮挡触控与可读性。
-                      const Positioned.fill(child: DeviceCardPattern()),
-                      content,
-                      if (style == CameraCardBorderStyle.softFeather)
-                        const Positioned.fill(
-                          child: SoftEdgeFeather(radius: 21),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              const Positioned.fill(child: DeviceCardPattern()),
+              content,
             ],
           ),
         ),
       ),
     );
-  }
-
-  /// 卡面：classic / 羽化两档是**半透暖玻璃**（页面底的模糊草坪透上来一层色相），
-  /// 两档渐变描边样式保留改造前那块不透明奶白。
-  ///
-  /// 为什么后两档不跟着转半透：「升级流光 / 蜜糖渐变」的装饰是**整块铺满卡盒**的
-  /// 不透明渐变，改造前靠不透明卡面把色相挡在 1dp 衬圈里；卡面一旦转半透，那层珊瑚 /
-  /// 蜜糖会从卡面下透上来把整张卡染色。所以这两档仍取 [PetColors.deviceCardFaceSolid]，
-  /// 观感与改造前一致（那两档的观感由各自的渐变边 + 光晕决定）。
-  Widget _cardFace(CameraCardBorderStyle style) {
-    switch (style) {
-      case CameraCardBorderStyle.techGlow:
-      case CameraCardBorderStyle.honeyGradient:
-        return const ColoredBox(color: PetColors.deviceCardFaceSolid);
-      case CameraCardBorderStyle.auto:
-      case CameraCardBorderStyle.classic:
-      case CameraCardBorderStyle.softFeather:
-        // 两层纯叠加面（卡面 + 右上柔光暖晕）录在同一个 RepaintBoundary 里：
-        // 两者都是静态的，滚动时只需重放一次缓存。
-        return const RepaintBoundary(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(gradient: PetColors.deviceCardFace),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(gradient: PetColors.deviceCardBloom),
-              ),
-            ],
-          ),
-        );
-    }
   }
 }
 
@@ -596,7 +437,6 @@ class DeviceMonitorHeader extends StatelessWidget {
     required this.statusLabel,
     required this.petId,
     required this.deviceId,
-    required this.onSettings,
     required this.onOpenDetail,
     this.aiEnabled = false,
     this.messages = const DeviceMessageCatalog.chinese(),
@@ -609,11 +449,10 @@ class DeviceMonitorHeader extends StatelessWidget {
   final String statusLabel;
   final String petId;
   final String deviceId;
-  final VoidCallback onSettings;
   final VoidCallback onOpenDetail;
   final DeviceMessageCatalog messages;
 
-  /// 已开通全能 AI（升级流光边框时在状态行展示小徽标）。
+  /// 已开通全能 AI（在状态行展示小徽标）。
   final bool aiEnabled;
 
   @override
@@ -638,9 +477,8 @@ class DeviceMonitorHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            // 行高与 [DeviceMonitorHead._buildSettingsButton] 的 44dp 命中方框
-            // 同高（用户口径 2026-11-05：设置按钮放大到 44）；下面状态行与这段
-            // 之间的间距同步由 6 收到 4，白区总高仍是 [deviceCardChromeHeight]。
+            // 标题行高 44，状态行与这段之间的间距 4，白区总高仍是
+            // [deviceCardChromeHeight]。
             height: 44,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -648,8 +486,6 @@ class DeviceMonitorHeader extends StatelessWidget {
                 DeviceProductThumb(type: type),
                 const SizedBox(width: 9),
                 Expanded(child: _buildTitleText()),
-                const SizedBox(width: 12),
-                _buildSettingsButton(),
               ],
             ),
           ),
@@ -673,8 +509,8 @@ class DeviceMonitorHeader extends StatelessWidget {
       Column(
         children: [
           SizedBox(
-            // 同上：行高跟设置按钮的 44dp 命中方框对齐，间距 6 → 4 把白区总高
-            // 留在 [deviceCardChromeHeight] 内。
+            // 标题行高 44，状态行与这段之间的间距 4，白区总高留在
+            // [deviceCardChromeHeight] 内。
             height: 44,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -684,11 +520,6 @@ class DeviceMonitorHeader extends StatelessWidget {
                 Expanded(child: _buildTitleText()),
                 const SizedBox(width: 8),
                 CollarAssociatedPetAvatar(petId: petId, deviceId: deviceId),
-                // 头像与右侧设置按钮**同组**：间距取与「设备名 ↔ 头像」相同的 8dp。
-                // 这里原来是两个相邻间距（8 + 12）叠成 20dp，头像与按钮被拉开成
-                // 两组（用户口径 2026-10-14：绑定的宠物头像要靠近右边的设置按钮）。
-                const SizedBox(width: 8),
-                _buildSettingsButton(),
               ],
             ),
           ),
@@ -733,37 +564,6 @@ class DeviceMonitorHeader extends StatelessWidget {
         height: PetTextHeight.title,
         fontWeight: PetTextWeight.bold,
         letterSpacing: 0,
-      ),
-    );
-  }
-
-  Widget _buildSettingsButton() {
-    // 用户口径 2026-11-05：「设备卡片上的设置按钮太小了」。命中方框 38 → 44、
-    // 齿轮 21 → 24：44 同时是无障碍最小触控边长（AGENTS §22），也与「分享设备」
-    // 弹层右上角叉号（44 方框 + 24 图标）同一口径。
-    //
-    // 2026-10-26 用户口径（附 `icon-gear.png`：「设备卡片右上角的设置也是一样」）：
-    // 自绘珊瑚线框齿轮 `SettingsPainter` 换成 3D 成品贴纸（[PetAssets.settingsGear]）。
-    // 贴纸自带 4% 透明留白，24 → **26dp** 才与原来 24dp 矢量图形的可见体量对齐；
-    // 命中方框仍是 44dp，圆角、按压色与语义一字未改。
-    return SizedBox.square(
-      key: ValueKey('devices-more-${type.id}'),
-      dimension: 44,
-      child: DeviceTapTarget(
-        onTap: onSettings,
-        semanticLabel: messages.deviceMoreActionsSemantics(displayName),
-        borderRadius: 12,
-        // 按压回执只看色：扁平口径下统一取全 App 那枚暖桃按压色（[PetColors.peach]）。
-        pressedColor: PetColors.peach,
-        child: Center(
-          child: Image.asset(
-            PetAssets.settingsGear,
-            width: 26,
-            height: 26,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-          ),
-        ),
       ),
     );
   }
@@ -1129,10 +929,10 @@ class DeviceOrbAction extends StatelessWidget {
                       // 图标换为这个」（附「饭碗-食物.png」）——喂食器圆钮改用成品 3D
                       // 饭碗贴纸；猫砂盆的「清理」圆钮仍是同一 painter 的铲子线条图标。
                       child: isFeeder
-                          ? Image.asset(
-                              PetAssets.deviceFeedBowlIcon,
-                              fit: BoxFit.contain,
-                              excludeFromSemantics: true,
+                          ? const Icon(
+                              LucideIcons.utensils,
+                              size: 26,
+                              color: PetColors.onCoral,
                             )
                           : const CustomPaint(
                               painter: QuickActionIconPainter(feeder: false),
@@ -1491,185 +1291,6 @@ Path devicePlayPath(Size size) {
     ..lineTo(center.dx - 5.7, center.dy + 6)
     ..lineTo(center.dx + 6.3, center.dy - 0.5)
     ..close();
-}
-
-/// 摄像头卡片边框装饰（经典暖白 / 升级流光 / 蜜糖渐变）。
-///
-/// 经典档（默认档，也是用户看到的那一档）本轮只留**两级落影 + 22 圆角**：
-/// 改造前那层不透明奶白底与那圈四面同色 `#F0E2DA` 描边分别下线，换成半透玻璃卡面
-/// （`PetColors.deviceCardFace`）与外圈 1dp 定向底衬（`PetColors.deviceCardBacking`，
-/// 由 `HomeLiquidGlassRim` 画在卡盒那一圈上）。**卡盒几何、圆角、衬圈宽度一概未动**。
-///
-/// 「升级流光 / 蜜糖渐变」两档保持原样（渐变描边 + 各自的光晕）：它们的观感由那条
-/// 渐变边定，卡面也仍是不透明的（见 `_DeviceMonitorCardState._cardFace`）。
-BoxDecoration _cardBorderDecoration(CameraCardBorderStyle style) {
-  return switch (style) {
-    CameraCardBorderStyle.classic => const BoxDecoration(
-      borderRadius: BorderRadius.all(Radius.circular(16)),
-      boxShadow: PetShadows.deviceCardShell,
-    ),
-    CameraCardBorderStyle.techGlow => BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF5DA4F5), Color(0xFFF59E0B)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x59FA784F),
-          offset: Offset(0, 8),
-          blurRadius: 24,
-        ),
-        BoxShadow(
-          color: Color(0x33F59E0B),
-          offset: Offset(0, 2),
-          blurRadius: 10,
-        ),
-      ],
-    ),
-    CameraCardBorderStyle.honeyGradient => BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFC76B), Color(0xFFFFE49A)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x4DF59E0B),
-          offset: Offset(0, 8),
-          blurRadius: 22,
-        ),
-      ],
-    ),
-    // 羽化柔边：边缘交给 `SoftEdgeFeather`（它自己画一圈化开的边），这里同样不给底、
-    // 不给描边，只留卡片自己的两级落影。
-    CameraCardBorderStyle.softFeather => const BoxDecoration(
-      borderRadius: BorderRadius.all(Radius.circular(16)),
-      boxShadow: PetShadows.deviceCardShell,
-    ),
-    CameraCardBorderStyle.auto => const BoxDecoration(),
-  };
-}
-
-/// 样式选择弹层里的小预览块装饰。
-BoxDecoration _cardStylePreviewDecoration(CameraCardBorderStyle style) {
-  final base = _cardBorderDecoration(style);
-  if (style == CameraCardBorderStyle.auto) {
-    return const BoxDecoration(
-      color: Color(0xFFFFFFFF),
-      border: Border.fromBorderSide(BorderSide(color: Color(0xFFE5E7EB))),
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-    );
-  }
-  // 经典档的底衬在新材质里由卡盒上那一层定向渐变画（`_cardBorderDecoration` 里已经
-  // 没有底了），预览块因此直接把同一支渐变铺成那圈 1dp 衬圈，缩略图与卡面观感一致。
-  if (style == CameraCardBorderStyle.classic) {
-    return const BoxDecoration(
-      gradient: PetColors.deviceCardBacking,
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-    );
-  }
-  if (style == CameraCardBorderStyle.softFeather) {
-    return const BoxDecoration(
-      color: Color(0xFFFFFFFF),
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-      boxShadow: [
-        BoxShadow(color: Color(0x3D684535), blurRadius: 4, spreadRadius: 1),
-      ],
-    );
-  }
-  return base.copyWith(
-    borderRadius: BorderRadius.circular(10),
-    boxShadow: const [],
-  );
-}
-
-/// 样式选择弹层的一行选项。
-class _CardStyleOption extends StatelessWidget {
-  const _CardStyleOption({
-    required this.style,
-    required this.selected,
-    required this.language,
-    required this.onTap,
-  });
-
-  final CameraCardBorderStyle style;
-  final bool selected;
-  final AppLanguage language;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DeviceTapTarget(
-        onTap: onTap,
-        semanticLabel: style.displayLabel(language),
-        borderRadius: 16,
-        // 2026-11-24 用户口径（逐字）：「里面的每一条的背景能不能不要是灰色，没有
-        // 背景卡片不行吗，有选中就行」——未选中行**不再垫灰底**（透明），只剩内容；
-        // 选中行改为白底 + 1.5dp 珊瑚发丝框与行尾勾号。
-        color: selected ? PetListSelectStyle.face : Colors.transparent,
-        pressedColor: PetColors.peach,
-        border: selected ? PetListSelectStyle.border : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 32,
-                decoration: _cardStylePreviewDecoration(style),
-                padding: EdgeInsets.all(
-                  style == CameraCardBorderStyle.classic ? 1 : 2,
-                ),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: PetColors.deviceCardFaceSolid,
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      style.displayLabel(language),
-                      textScaler: deviceTextScaler,
-                      style: const TextStyle(
-                        color: PetColors.text,
-                        fontSize: PetTextSize.body,
-                        fontWeight: PetTextWeight.heavy,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      style.displaySubtitle(language),
-                      textScaler: deviceTextScaler,
-                      style: const TextStyle(
-                        color: PetColors.textTertiary,
-                        fontSize: PetTextSize.micro,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected)
-                const ComicIcon(
-                  LucideIcons.circleCheck,
-                  color: PetFlatButtons.washInk,
-                  size: 20,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// 状态行的「全能AI已开启」小徽标。
