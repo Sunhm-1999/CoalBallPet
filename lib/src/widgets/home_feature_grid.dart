@@ -12,9 +12,8 @@ import 'home_auto_advance.dart';
 import 'knowledge_qa_mascot.dart';
 import 'pet_pressable.dart';
 
-/// 首页养宠问答卡的 AI 形象、光晕与右侧箭头圆尺寸。
-const double _askMascotWidth = 116;
-const double _askMascotHaloSize = 88;
+/// 首页养宠问答卡的 AI 形象与右侧箭头圆尺寸。
+const double _askMascotSize = 72;
 const double _askCtaArrowSize = 36;
 
 /// 首页养宠问答入口卡的数据槽位。
@@ -36,13 +35,13 @@ final class HomeAskEntry {
   /// 卡片标题（如「问问煤球」）。
   final String title;
 
-  /// 标题下方的一句具体说明。
+  /// 标题下方的一句说明。
   final String subtitle;
 
-  /// 视觉 CTA 上方自动打字的示例问题（逐字输入 → 停顿 → 逐字删空 → 换下一句）。
+  /// 底部问句条里自动打字的示例问题（逐字输入 → 停顿 → 逐字删空 → 换下一句）。
   final List<String> typingQuestions;
 
-  /// 底部问句条的视觉行动文案。
+  /// 示例问题为空时问句条的兜底文案。
   final String ctaLabel;
 
   final String semanticLabel;
@@ -69,7 +68,7 @@ class HomePetFeatureGrid extends StatelessWidget {
   }
 }
 
-/// 养宠问答入口：左侧满高 AI 形象 + 右侧标题/说明/示例问题/视觉 CTA。
+/// 养宠问答入口：上方 AI 形象 + 标题/说明，底部整宽问句条。
 ///
 /// 整张卡只有一个点击目标；示例问题只做逐字输入 / 删除的装饰态，不单独触发提问。
 class _AskEntryCard extends StatelessWidget {
@@ -88,66 +87,61 @@ class _AskEntryCard extends StatelessWidget {
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: PetCardDecoration.surface(),
-        child: Stack(
+        padding: const EdgeInsets.all(PetSpacing.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: _askMascotWidth,
-              child: _AskMascotPanel(),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _askMascotWidth + PetSpacing.s2,
-                PetSpacing.s3,
-                PetSpacing.s3,
-                PetSpacing.s3,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    entry.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: PetTypography.pageTitle,
-                  ),
-                  const SizedBox(height: PetSpacing.s1),
-                  Row(
+            Row(
+              children: [
+                const KnowledgeQaMascot(size: _askMascotSize),
+                const SizedBox(width: PetSpacing.s3),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const ExcludeSemantics(
-                        child: Padding(
-                          padding: EdgeInsets.only(top: PetSpacing.s1 / 2),
-                          child: ComicIcon(
-                            LucideIcons.sparkles,
-                            size: 12,
-                            color: PetColors.homeEntryAskDeep,
-                          ),
-                        ),
+                      Text(
+                        entry.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PetTypography.pageTitle,
                       ),
-                      const SizedBox(width: PetSpacing.s1),
-                      Expanded(
-                        child: Text(
-                          entry.subtitle,
-                          style: PetTypography.caption.copyWith(
-                            color: PetColors.homeEntryCardCaption,
+                      const SizedBox(height: PetSpacing.s1),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const ExcludeSemantics(
+                            child: Padding(
+                              padding: EdgeInsets.only(top: PetSpacing.s1 / 2),
+                              child: ComicIcon(
+                                LucideIcons.sparkles,
+                                size: 12,
+                                color: PetColors.homeEntryAskDeep,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: PetSpacing.s1),
+                          Expanded(
+                            child: Text(
+                              entry.subtitle,
+                              style: PetTypography.caption.copyWith(
+                                color: PetColors.homeEntryCardCaption,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: PetSpacing.s2),
-                  _AskTypingLine(
-                    id: entry.id,
-                    questions: entry.typingQuestions,
-                  ),
-                  const SizedBox(height: PetSpacing.s1),
-                  _AskCtaBar(label: entry.ctaLabel),
-                ],
-              ),
+                ),
+              ],
+            ),
+            const SizedBox(height: PetSpacing.s3),
+            _AskCtaBar(
+              id: entry.id,
+              questions: entry.typingQuestions,
+              fallbackLabel: entry.ctaLabel,
             ),
           ],
         ),
@@ -156,66 +150,27 @@ class _AskEntryCard extends StatelessWidget {
   }
 }
 
-/// 左侧满高 AI 形象：淡蓝渐变底 + 柔和光晕，形象完整显示、不拉伸不裁切。
-class _AskMascotPanel extends StatelessWidget {
-  const _AskMascotPanel();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [PetColors.homeEntryAskBarStart, PetColors.homeEntryAskSoft],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        alignment: Alignment.center,
-        children: [
-          Center(
-            child: Container(
-              width: _askMascotHaloSize,
-              height: _askMascotHaloSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    PetColors.surface,
-                    PetColors.infoSoft,
-                    PetColors.homeEntryAskSoft,
-                  ],
-                ),
-                boxShadow: PetShadows.xs,
-              ),
-            ),
-          ),
-          const KnowledgeQaMascot.expand(),
-        ],
-      ),
-    );
-  }
-}
-
-/// 位于「去问问」上方的示例问题打字机。
+/// 底部问句条：示例问题在条内逐字输入 → 停顿 → 逐字删空 → 换下一句。
 ///
-/// 恢复前天的节拍：逐字输入 → 完整问题停留 → 逐字删空 → 换下一句。减少动态时
-/// 静态展示第一句完整文案；退后台、切离毛球小屋时由 [homeCardMotionEnabled]
-/// 暂停推进。整行不参与读屏，避免逐字变化造成语义抖动。
-class _AskTypingLine extends ConsumerStatefulWidget {
-  const _AskTypingLine({required this.id, required this.questions});
+/// 视觉上的主 CTA；整张卡才是唯一的点击区域。减少动态时静态展示第一句完整
+/// 问题；退后台、切离毛球小屋时由 [homeCardMotionEnabled] 暂停推进。打字文本
+/// 不参与读屏，避免逐字变化造成语义抖动。
+class _AskCtaBar extends ConsumerStatefulWidget {
+  const _AskCtaBar({
+    required this.id,
+    required this.questions,
+    required this.fallbackLabel,
+  });
 
   final String id;
   final List<String> questions;
+  final String fallbackLabel;
 
   @override
-  ConsumerState<_AskTypingLine> createState() => _AskTypingLineState();
+  ConsumerState<_AskCtaBar> createState() => _AskCtaBarState();
 }
 
-class _AskTypingLineState extends ConsumerState<_AskTypingLine> {
+class _AskCtaBarState extends ConsumerState<_AskCtaBar> {
   Timer? _timer;
   int _index = 0;
   int _chars = 0;
@@ -232,7 +187,7 @@ class _AskTypingLineState extends ConsumerState<_AskTypingLine> {
   }
 
   @override
-  void didUpdateWidget(covariant _AskTypingLine oldWidget) {
+  void didUpdateWidget(covariant _AskCtaBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!listEquals(oldWidget.questions, widget.questions)) {
       _index = 0;
@@ -295,40 +250,12 @@ class _AskTypingLineState extends ConsumerState<_AskTypingLine> {
 
   @override
   Widget build(BuildContext context) {
-    final text = _current;
-    final shown = _chars >= text.length ? text : text.substring(0, _chars);
-    final textScaler = MediaQuery.textScalerOf(context);
-    final reservedHeight =
-        textScaler.scale(PetTextSize.label) * PetTextHeight.title * 2;
-    return ExcludeSemantics(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: reservedHeight),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: Text(
-            shown,
-            key: ValueKey('home-feature-ask-typing-${widget.id}'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: PetTypography.label.copyWith(
-              color: PetColors.homeEntryAskBarInk,
-              height: PetTextHeight.title,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 视觉上的主 CTA；整张卡才是唯一的点击区域。
-class _AskCtaBar extends StatelessWidget {
-  const _AskCtaBar({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
+    final question = _current;
+    final shown = widget.questions.isEmpty
+        ? widget.fallbackLabel
+        : (question.length <= _chars
+              ? question
+              : question.substring(0, _chars));
     return Container(
       constraints: const BoxConstraints(minHeight: PetSizes.touchTarget),
       padding: const EdgeInsets.only(left: PetSpacing.s3, right: PetSpacing.s2),
@@ -354,14 +281,17 @@ class _AskCtaBar extends StatelessWidget {
           ),
           const SizedBox(width: PetSpacing.s2),
           Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: PetTypography.body.copyWith(
-                color: PetColors.homeEntryAskBarInk,
-                fontWeight: PetTextWeight.medium,
+            child: ExcludeSemantics(
+              child: Text(
+                shown,
+                key: ValueKey('home-feature-ask-typing-${widget.id}'),
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: PetTypography.body.copyWith(
+                  color: PetColors.homeEntryAskBarInk,
+                  fontWeight: PetTextWeight.medium,
+                ),
               ),
             ),
           ),

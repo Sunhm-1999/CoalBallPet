@@ -26,12 +26,11 @@ final class KnowledgeQaMessageCatalog {
   /// 首页入口标题（与页面标题 [cardTitle] 解耦）。
   String get entryTitle => _english ? 'Ask Meiqiu' : '问问煤球';
 
-  /// 首页入口的说明：用具体问题举例，不再写「都懂」这类口号。
-  String get entrySubtitle => _english
-      ? 'Soft stool, shedding, switching food? Ask here.'
-      : '软便、掉毛、换粮，先问一句';
+  /// 首页入口的说明：一句话说明角色定位。
+  String get entrySubtitle =>
+      _english ? 'Your AI pet care assistant' : '您的AI养宠小助手';
 
-  /// 首页入口的示例问题（逐字输入 → 停顿 → 逐字删空 → 换下一句）。
+  /// 首页入口问句条内的示例问题（逐字输入 → 停顿 → 逐字删空 → 换下一句）。
   List<String> get entryTypingQuestions => _english
       ? const <String>[
           'My dog has soft stool, what should I do?',
@@ -40,7 +39,7 @@ final class KnowledgeQaMessageCatalog {
         ]
       : const <String>['狗狗最近软便，怎么调理？', '狗窝多久洗一次？', '夏天睡什么材质？'];
 
-  /// 首页入口视觉 CTA 的短文案。
+  /// 首页入口问句条在无示例问题时的兜底短文案。
   String get entryCtaLabel => _english ? 'Ask' : '去问问';
 
   String get entrySemanticLabel => _english ? 'Open Ask Meiqiu' : '打开问问煤球';

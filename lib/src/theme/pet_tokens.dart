@@ -1559,7 +1559,6 @@ abstract final class PetColors {
   static const homeEntryCheckInDeep = Color(0xFF4397F7);
   static const homeEntryCheckInSoft = Color(0xFFDAEBFE);
   static const homeEntryAskDeep = Color(0xFF4397F7);
-  static const homeEntryAskSoft = Color(0xFFDAEBFE);
 
   /// 任务中心入口：清单 + 对勾图形与同族徽标底座。
   static const homeEntryTasksDeep = Color(0xFF4397F7);
