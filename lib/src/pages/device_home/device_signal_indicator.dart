@@ -10,6 +10,7 @@ import 'device_runtime_status.dart';
 /// * 4G：左上「4G」字样 + 四根递增圆角柱，共 4 档。
 ///
 /// 在线时已点亮部分用品牌蓝、未点亮档位用浅灰轨道；离线或 0 档整组灰显。
+/// 图标高度与手机顶部状态栏图标一致，见 [DeviceStatusMetrics.iconHeight]。
 class DeviceSignalIndicator extends StatelessWidget {
   const DeviceSignalIndicator({
     super.key,

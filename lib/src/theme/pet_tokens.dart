@@ -2843,8 +2843,8 @@ abstract final class PetImageLimits {
 
 /// 设备主页顶部「居中产品大图 + 信息组」的几何尺寸。
 ///
-/// 2026-12-28 用户口径：信号图标与电池组件统一 `20px` 高；电池胶囊与
-/// 「经典电量条」方案的电芯等长（`1.62 × 高度`）。
+/// 信号图标与电池组件统一高度，电池胶囊与「经典电量条」方案的电芯等长
+/// （`1.62 × 高度`）。
 abstract final class DeviceHomeStageMetrics {
   /// 产品大图与下方信息组（官方产品名 / 在线状态 / 信号 / 电池）之间的间距。
   static const double infoGap = 14;
@@ -2862,9 +2862,12 @@ abstract final class DeviceHomeStageMetrics {
   static const double statusDotGap = 6;
 }
 
-/// 信号图标与电池组件的几何 —— 2026-12-28 用户口径「用 20px 就行了」。
+/// 信号图标与电池组件的几何。
+///
+/// 2026-12-29 用户口径：设备页各类型设备的信号、电量图标太大，视觉尺寸与手机
+/// 顶部状态栏图标（约 12dp 高）保持一致即可。
 abstract final class DeviceStatusMetrics {
-  static const double iconHeight = 20;
+  static const double iconHeight = 12;
 
   /// 电池胶囊宽度 = 高度 × 1.62（与参考稿方案 C 的电芯等长）。
   static const double batteryWidthFactor = 1.62;

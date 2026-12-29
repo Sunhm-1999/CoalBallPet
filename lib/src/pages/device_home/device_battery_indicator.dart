@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 
-/// 设备主页状态行里的电池组件（确认的方案 A，高度 20px）。
+/// 设备主页状态行里的电池组件（高度与手机顶部状态栏图标一致，见
+/// [DeviceStatusMetrics.iconHeight]）。
 ///
 /// * 实心电量色胶囊 + 白色数字 + 右侧端子，充电中时右侧加一颗黑色小闪电；
 /// * 电量 ≤20% 红、21–50% 橙、≥51% 绿；未知电量显示灰色「—」；
