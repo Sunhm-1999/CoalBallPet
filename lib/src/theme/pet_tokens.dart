@@ -3930,6 +3930,10 @@ abstract final class PetMotion {
   static const pointsRoll = Duration(milliseconds: 460);
   static const feedback = Duration(milliseconds: 520);
 
+  /// 首页「问问煤球」卡示例问题的打字机：逐字输入 / 删除的步进与完整句子停留。
+  static const homeAskTypingTick = Duration(milliseconds: 160);
+  static const homeAskTypingHold = Duration(milliseconds: 3200);
+
   /// 添加宠物庆祝页的一次性彩屑总时长（只播一遍，不循环）。
   static const petCreationConfetti = Duration(milliseconds: 2200);
 

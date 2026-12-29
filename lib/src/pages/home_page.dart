@@ -1101,6 +1101,7 @@ class _HomePageState extends ConsumerState<HomePage>
                   id: 'ask',
                   title: askMessages.entryTitle,
                   subtitle: askMessages.entrySubtitle,
+                  typingQuestions: askMessages.entryTypingQuestions,
                   ctaLabel: askMessages.entryCtaLabel,
                   semanticLabel: askMessages.entrySemanticLabel,
                   onTap: _openKnowledgeQa,

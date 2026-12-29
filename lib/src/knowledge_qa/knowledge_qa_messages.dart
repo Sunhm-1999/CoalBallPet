@@ -14,8 +14,8 @@ final class KnowledgeQaMessageCatalog {
 
   bool get _english => language == AppLanguage.english;
 
-  /// 问答页顶部标题与入口的统一口径（原「问问毛球」，2026-09 统一为
-  /// 「养宠问答」；[pageTitle] 与首页问问卡的胶囊标签都由它派生）。
+  /// 问答页顶部标题（原「问问毛球」，2026-09 统一为「养宠问答」；
+  /// 首页入口标题另见 [entryTitle]）。
   String get cardTitle => _english ? 'Pet Q&A' : '养宠问答';
 
   String get cardCta => _english ? 'Ask' : '去问问';
@@ -23,18 +23,27 @@ final class KnowledgeQaMessageCatalog {
   /// 宠物卡右下角紧凑入口的短标签（44 宽列内放不下四字长名）。
   String get entryShortLabel => _english ? 'Ask' : '问问';
 
-  /// 首页入口标题（对外口径用「养宠问答」，与页面标题 [cardTitle] 同值）。
-  String get entryTitle => _english ? 'Pet Q&A' : '养宠问答';
+  /// 首页入口标题（与页面标题 [cardTitle] 解耦）。
+  String get entryTitle => _english ? 'Ask Meiqiu' : '问问煤球';
 
   /// 首页入口的说明：用具体问题举例，不再写「都懂」这类口号。
   String get entrySubtitle => _english
       ? 'Soft stool, shedding, switching food? Ask here.'
       : '软便、掉毛、换粮，先问一句';
 
-  /// 首页入口底部问句条的文案。
-  String get entryCtaLabel => _english ? 'Ask a question' : '去问问';
+  /// 首页入口的示例问题（逐字输入 → 停顿 → 逐字删空 → 换下一句）。
+  List<String> get entryTypingQuestions => _english
+      ? const <String>[
+          'My dog has soft stool, what should I do?',
+          'How often should I wash the dog bed?',
+          'What material is best for summer?',
+        ]
+      : const <String>['狗狗最近软便，怎么调理？', '狗窝多久洗一次？', '夏天睡什么材质？'];
 
-  String get entrySemanticLabel => _english ? 'Open Pet Q&A' : '打开养宠问答';
+  /// 首页入口视觉 CTA 的短文案。
+  String get entryCtaLabel => _english ? 'Ask' : '去问问';
+
+  String get entrySemanticLabel => _english ? 'Open Ask Meiqiu' : '打开问问煤球';
 
   String get hotPrefix => _english ? 'Popular questions' : '大家都在问';
 
