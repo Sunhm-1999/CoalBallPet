@@ -5,9 +5,11 @@ import '../../device/device_messages.dart';
 import '../../device/device_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_tokens.dart';
+import '../../widgets/furball_toast.dart';
 import '../../widgets/prototype_pull_to_refresh.dart';
 import '../devices_common_types.dart';
 import 'device_home_actions.dart';
+import 'device_home_commerce.dart';
 import 'device_home_metrics.dart';
 import 'device_home_pet_binding.dart';
 import 'device_home_models.dart';
@@ -17,7 +19,8 @@ import 'device_home_stage.dart';
 
 /// 设备 Tab 的 v2「当前设备的产品主页」。
 ///
-/// 一台设备一张主页：官方大图舞台 → 今日三条 / 设备状态 → 常用功能盘。
+/// 一台设备一张主页：官方大图舞台 → 今日三条 / 设备状态 → 常用功能盘 →
+/// 耗材与服务（mock）。
 /// 多设备通过顶部 Action Bar 的当前设备入口点击切换，不离开当前页。
 class DeviceHomeBoard extends ConsumerStatefulWidget {
   const DeviceHomeBoard({
@@ -134,6 +137,15 @@ class _DeviceHomeBoardState extends ConsumerState<DeviceHomeBoard> {
             ),
           DeviceHomeSectionLabel(text: l10n.deviceHomeCommon),
           DeviceHomeFunctionGrid(actions: actions),
+          DeviceHomeCommerce(
+            key: ValueKey<String>('device-home-commerce-${selected.id}'),
+            device: selected,
+            messages: widget.deviceMessages,
+            onTap: () => showFurballToast(
+              context,
+              message: l10n.deviceHomeCommerceMockToast,
+            ),
+          ),
           const SizedBox(height: 28),
         ],
       ),
