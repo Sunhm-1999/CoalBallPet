@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>煤球宠物 · 首页卡片竞品调研与重设计评审</title>
+<link rel="stylesheet" href="assets/mock.css">
+<style>
+  :root {
+    --paper: #f6f4f1;
+    --paper-deep: #efebe5;
+    --white: #ffffff;
+    --ink: #18181b;
+    --muted: #6d6962;
+    --faint: #98938b;
+    --line: rgba(24, 24, 27, 0.11);
+    --line-strong: rgba(24, 24, 27, 0.2);
+    --accent: #135db3;
+    --accent-soft: #e7f1fd;
+    --warm: #a45f3d;
+    --warm-soft: #f8e9de;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --max: 1180px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  a:hover { color: var(--accent); }
+  img { max-width: 100%; height: auto; }
+  button { font: inherit; }
+  code {
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    background: rgba(24, 24, 27, 0.06);
+    font-family: var(--mono);
+    font-size: 0.86em;
+    color: #3c3833;
+  }
+  .wrap { width: min(100% - 64px, var(--max)); margin: 0 auto; }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(246, 244, 241, 0.9);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    width: min(100% - 64px, var(--max));
+    height: 64px;
+    margin: 0 auto;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .brand-mark { width: 20px; height: 20px; }
+  .nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+  .nav a {
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav a:hover { color: var(--ink); }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: 10px;
+    flex: 0 0 auto;
+  }
+  .toolbar-label { color: var(--faint); font-size: 11px; white-space: nowrap; }
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .seg button {
+    min-width: 40px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] {
+    color: var(--white);
+    background: var(--ink);
+  }
+  .seg button:focus-visible,
+  .nav a:focus-visible,
+  .brand:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.72fr);
+    gap: 64px;
+    align-items: end;
+    padding-top: 82px;
+    padding-bottom: 72px;
+  }
+  .kicker {
+    margin: 0 0 24px;
+    color: var(--warm);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(46px, 6.6vw, 86px);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.055em;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero-dek {
+    max-width: 35em;
+    margin: 28px 0 0;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.8;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .tag, .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+  .tag:hover { color: var(--ink); border-color: var(--line-strong); }
+  .tag.warm { color: var(--warm); border-color: rgba(164, 95, 61, 0.28); background: var(--warm-soft); }
+  .hero-note {
+    padding-top: 20px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .hero-note .note-kicker {
+    margin: 0 0 16px;
+    color: var(--faint);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .hero-note ol { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: conclusion; }
+  .hero-note li {
+    position: relative;
+    padding-left: 24px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+    counter-increment: conclusion;
+  }
+  .hero-note li::before {
+    content: "0" counter(conclusion);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    color: var(--warm);
+    font-family: var(--serif);
+    font-size: 12px;
+  }
+  .hero-note li strong { color: var(--ink); font-weight: 600; }
+  .hero-note .note-foot {
+    margin: 24px 0 0;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    color: var(--faint);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .section { padding-top: 78px; padding-bottom: 86px; border-top: 1px solid var(--line); scroll-margin-top: 64px; }
+  .section-head { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 0 28px; align-items: start; margin-bottom: 44px; }
+  .section-index { color: var(--faint); font-family: var(--serif); font-size: 17px; line-height: 1.2; }
+  .eyebrow { margin: 0 0 9px; color: var(--warm); font-size: 11px; font-weight: 600; letter-spacing: 0.17em; text-transform: uppercase; }
+  h2 { margin: 0; font-family: var(--serif); font-size: clamp(31px, 3.6vw, 48px); font-weight: 600; line-height: 1.12; letter-spacing: -0.035em; }
+  h3 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.45; }
+  h4 { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.5; }
+  .lede { max-width: 42em; margin: 16px 0 0; color: var(--muted); font-size: 15px; line-height: 1.8; }
+
+  .diag-grid { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 64px; align-items: start; }
+  .hero > *, .diag-grid > *, .demo-layout > *, .spec-grid > *, .footer-grid > * { min-width: 0; }
+  figure { margin: 0; }
+  .figure-caption { margin-top: 12px; color: var(--faint); font-size: 11px; line-height: 1.6; }
+  .figure-caption strong { color: var(--muted); font-weight: 500; }
+  .issues { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; counter-reset: issue; }
+  .issues li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); counter-increment: issue; }
+  .issues li::before {
+    content: counter(issue, decimal-leading-zero);
+    color: var(--warm);
+    font-family: var(--serif);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .issues h3 { margin-bottom: 4px; }
+  .issues p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+  .issues strong { color: var(--ink); font-weight: 600; }
+  .pullquote {
+    margin: 28px 0 0;
+    padding: 0 0 0 18px;
+    border-left: 2px solid var(--accent);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.6;
+  }
+  .code-note { margin-top: 20px; color: var(--faint); font-size: 11px; line-height: 1.7; }
+
+  .research-lede { max-width: 44em; margin: 0 0 36px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .board { margin: 0 0 38px; }
+  .board a { display: block; overflow: hidden; border: 1px solid var(--line); background: #f0f2f5; }
+  .board img { display: block; width: 100%; }
+  .board .figure-caption { max-width: 62em; }
+  .findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 42px 0 46px; border-top: 1px solid var(--line-strong); }
+  .finding { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 0 14px; padding: 22px 0 24px; border-bottom: 1px solid var(--line); }
+  .finding > span { color: var(--warm); font-family: var(--serif); font-size: 20px; line-height: 1.1; }
+  .finding h3 { margin-bottom: 6px; }
+  .finding p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+  .finding p em { font-style: normal; color: var(--ink); }
+  .table-title { display: flex; align-items: baseline; gap: 12px; margin: 38px 0 12px; }
+  .table-title small { color: var(--faint); font-size: 11px; font-weight: 400; letter-spacing: 0.02em; }
+  .table-wrap { overflow-x: auto; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+  table.data { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12.5px; line-height: 1.65; text-align: left; }
+  table.data th { padding: 11px 14px 10px 0; color: var(--faint); font-size: 11px; font-weight: 500; letter-spacing: 0.04em; vertical-align: bottom; white-space: nowrap; }
+  table.data td { padding: 12px 14px 12px 0; border-top: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+  table.data td:last-child, table.data th:last-child { padding-right: 0; }
+  table.data td strong { display: block; color: var(--ink); font-weight: 600; }
+  .app-link { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(24, 24, 27, 0.22); text-underline-offset: 3px; }
+  .rating { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; white-space: nowrap; }
+  .verdict { color: var(--ink); }
+  .rating-note { margin: 10px 0 0; color: var(--faint); font-size: 11px; }
+
+  .proposal-head { margin-bottom: 34px; }
+  .proposal-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 16px; }
+  .pill.rec { color: var(--white); background: var(--accent); border-color: var(--accent); }
+  .pill.alt { color: var(--muted); }
+  .demo-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; }
+  .demo-toolbar > span { color: var(--faint); font-size: 11px; letter-spacing: 0.03em; }
+  .demo-toolbar .seg button { min-width: auto; }
+  .demo-toolbar .seg { flex-wrap: wrap; border-radius: 16px; }
+  .demo-layout { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 64px; align-items: start; }
+  .demo-figure .m-view { margin: 0 auto; }
+  .demo-figure .figure-caption { padding-left: 2px; }
+  .design-notes { max-width: 36em; padding-top: 4px; }
+  .design-notes h3 { margin-bottom: 14px; }
+  .design-notes ul { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+  .design-notes li { position: relative; padding-left: 16px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+  .design-notes li::before { content: ""; position: absolute; left: 0; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--warm); }
+  .design-notes li strong { color: var(--ink); font-weight: 600; }
+  .note-card { margin-top: 26px; padding: 18px 20px; border-left: 2px solid var(--warm); background: rgba(248, 233, 222, 0.5); }
+  .note-card .note-title { margin: 0 0 6px; color: var(--warm); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .note-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+  .note-card p + p { margin-top: 8px; }
+  .anatomy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 42px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .anatomy { padding: 18px 18px 18px 0; border-right: 1px solid var(--line); }
+  .anatomy:last-child { border-right: 0; }
+  .anatomy .num { display: block; color: var(--ink); font-family: var(--serif); font-size: 24px; line-height: 1.1; }
+  .anatomy .label { display: block; margin-top: 6px; color: var(--faint); font-size: 11px; line-height: 1.5; }
+  .anatomy .desc { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+
+  .spec-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 52px; align-items: start; }
+  .spec-block + .spec-block { margin-top: 38px; }
+  .spec-block h3 { margin-bottom: 12px; }
+  .rules { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.65; text-align: left; }
+  .rules th { padding: 10px 12px 9px 0; color: var(--faint); font-size: 11px; font-weight: 500; vertical-align: bottom; border-bottom: 1px solid var(--line-strong); }
+  .rules td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+  .rules td:first-child { width: 29%; color: var(--ink); font-weight: 600; }
+  .rules td:last-child, .rules th:last-child { padding-right: 0; }
+  .compare { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.65; text-align: left; }
+  .compare th, .compare td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .compare th { color: var(--faint); font-size: 11px; font-weight: 500; border-bottom-color: var(--line-strong); }
+  .compare td:first-child { color: var(--ink); font-weight: 600; width: 22%; }
+  .compare td { color: var(--muted); }
+  .compare .a { color: var(--accent); }
+  .compare .b { color: var(--warm); }
+  .state-list { display: grid; gap: 0; margin: 16px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
+  .state-list li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 0 18px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+  .state-list b { color: var(--ink); font-weight: 600; }
+  .state-list code { white-space: normal; }
+  .next-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .next-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; color: var(--muted); font-size: 13px; line-height: 1.7; counter-increment: step; }
+  .next-steps li::before { content: counter(step); color: var(--warm); font-family: var(--serif); font-size: 15px; }
+  .next-steps strong { color: var(--ink); font-weight: 600; }
+  .boundary { margin-top: 34px; padding: 20px 22px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.4); }
+  .boundary h3 { margin-bottom: 8px; }
+  .boundary p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+  .boundary p + p { margin-top: 8px; }
+
+  .footer { padding-top: 34px; padding-bottom: 56px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11.5px; line-height: 1.7; }
+  .footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  .footer h4 { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .footer p { margin: 0 0 8px; }
+  .footer a { color: var(--muted); text-decoration-color: rgba(109, 105, 98, 0.3); text-underline-offset: 3px; }
+  .footer .source-list { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
+  .footer .source-list a { text-decoration: none; border-bottom: 1px solid var(--line); }
+
+  /* 现状还原（仅评审页使用） */
+  .old-ask {
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #f2f8ff 0%, #ffffff 52%, #daebfe 100%);
+    overflow: hidden;
+  }
+  .old-ask-head { display: flex; align-items: center; gap: 8px; padding-left: 6px; }
+  .old-orb-tile {
+    display: flex; align-items: center; justify-content: center;
+    flex: 0 0 40px; width: 40px; height: 40px;
+    border-radius: 12px; border: 1px solid #d8e9ef;
+    background: linear-gradient(135deg, #ffffff, #daebfe);
+  }
+  .old-orb-tile img { width: 36px; height: 36px; }
+  .old-orb-small { flex-basis: 28px; width: 28px; height: 28px; border-radius: 9px; }
+  .old-orb-small img { width: 25px; height: 25px; }
+  .old-ask-title { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .old-ai-badge {
+    display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+    padding: 2px 8px; border: 1px solid #d8e9ef; border-radius: 999px;
+    background: #fff; color: #5e7480; font-size: 10px; line-height: 1.4; font-weight: 700;
+  }
+  .old-ai-badge svg { width: 11px; height: 11px; color: #3e7a94; }
+  .old-arrow {
+    display: flex; align-items: center; justify-content: center; flex: 0 0 32px;
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid #d8e9ef;
+    background: #fff; color: #3e7a94;
+  }
+  .old-arrow svg { width: 17px; height: 17px; }
+  .old-bubble-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .old-row-right { justify-content: flex-end; }
+  .old-bubble { max-width: 78%; padding: 6px 11px; border-radius: 16px; font-size: 12px; line-height: 1.45; color: #111827; }
+  .old-bubble-user { background: #daebfe; }
+  .old-bubble-ai { border: 1px solid #d8e9ef; border-radius: 16px 16px 16px 4px; background: #fff; color: #5e7480; font-size: 12px; }
+  .old-dots { color: #3e7a94; letter-spacing: 0.08em; }
+  .old-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .old-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid #d8e9ef; border-radius: 999px; background: #fff; color: #5e7480; font-size: 10px; line-height: 1; font-weight: 500; white-space: nowrap; }
+  .old-finger { display: flex; align-items: center; gap: 12px; padding: 16px; }
+  .old-cal { flex: 0 0 64px; width: 64px; overflow: hidden; border: 1px solid #d8e9ef; border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); text-align: center; }
+  .old-cal-top { display: flex; align-items: center; justify-content: center; height: 22px; background: #135db3; color: #fff; font-size: 10px; line-height: 1; font-weight: 700; }
+  .old-cal-day { margin-top: 4px; color: #135db3; font-size: 24px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .old-cal-week { padding: 4px 0 6px; color: #4b5563; font-size: 10px; line-height: 1.2; }
+  .old-fcopy { flex: 1; min-width: 0; }
+  .old-f-title { font-size: 18px; line-height: 1.2; font-weight: 700; }
+  .old-f-sub { margin-top: 4px; color: #4b5563; font-size: 12px; line-height: 1.5; }
+  .old-f-arrow { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; background: #daebfe; color: #135db3; }
+  .old-f-arrow svg { width: 14px; height: 14px; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 42px; }
+    .hero-note { max-width: 560px; }
+    .nav { display: none; }
+    .toolbar { margin-left: auto; }
+    .diag-grid, .demo-layout, .spec-grid { grid-template-columns: 1fr; gap: 36px; }
+    .diag-grid .m-view, .demo-figure .m-view { margin-left: 0; }
+    .anatomy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .anatomy:nth-child(2) { border-right: 0; }
+    .anatomy:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    .findings { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; gap: 22px; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(100% - 36px, var(--max)); }
+    .topbar-inner { width: min(100% - 36px, var(--max)); gap: 12px; }
+    .brand { font-size: 11px; letter-spacing: 0.07em; }
+    .brand mark { display: none; }
+    .toolbar-label { display: none; }
+    .hero { padding-top: 52px; padding-bottom: 52px; }
+    .hero-dek { font-size: 15px; }
+    .section { padding-top: 56px; padding-bottom: 60px; }
+    .section-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 30px; }
+    .section-index { font-size: 14px; }
+    .finding { grid-template-columns: 34px minmax(0, 1fr); }
+    .anatomy { padding-right: 12px; }
+    .anatomy:nth-child(odd) { padding-left: 0; }
+    .board { margin-bottom: 26px; }
+    .state-list li { grid-template-columns: 1fr; gap: 4px; }
+    .pullquote { font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-demo-width="390">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <img class="brand-mark" src="assets/orb.svg" alt="">
+      <span>煤球宠物 <mark style="background:transparent;color:var(--faint);font-weight:400;">/ Home Cards</mark></span>
+    </a>
+    <nav class="nav" aria-label="页面目录">
+      <a href="#diagnosis">01 诊断</a>
+      <a href="#research">02 调研</a>
+      <a href="#proposal-a">03 方案 A</a>
+      <a href="#proposal-b">04 方案 B</a>
+      <a href="#spec">05 规格</a>
+    </nav>
+    <div class="toolbar" aria-label="预览宽度">
+      <span class="toolbar-label">预览宽度</span>
+      <div class="seg" role="group" aria-label="切换预览宽度">
+        <button type="button" data-set-width="320" aria-pressed="false">320</button>
+        <button type="button" data-set-width="390" aria-pressed="true">390</button>
+        <button type="button" data-set-width="430" aria-pressed="false">430</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="kicker">首页卡片评审 · 2026.12.29</p>
+      <h1>把入口，<br><em>做回一张卡片。</em></h1>
+      <p class="hero-dek">首页「养宠问答」与「指尖时光」的竞品调研、问题诊断，以及两套可以直接评审的重设计方向。先看别人怎么做，再看我们为什么吵，最后只改这两张卡。</p>
+      <div class="tags" aria-label="评审说明">
+        <span class="tag">未改动 App 代码</span>
+        <span class="tag">HTML 高保真示意</span>
+        <span class="tag warm">待你选方向</span>
+        <span class="tag">调研 28 个 App · 8 个 GitHub 项目</span>
+        <a class="tag" href="exports/before-after.png" target="_blank" rel="noopener">先看对比图 ↗</a>
+      </div>
+    </div>
+    <aside class="hero-note" aria-label="结论摘要">
+      <p class="note-kicker">先看结论</p>
+      <ol>
+        <li><strong>问题不是“不够多”，是“同时抢”。</strong>一张首页入口卡里放了角色、标题、AI 徽章、箭头、两个气泡、输入点和建议问题。</li>
+        <li><strong>首页只做门。</strong>成熟产品把完整对话、可选问题、照护记录都放在目的地；首页只留一个动作或一个当天状态。</li>
+        <li><strong>让“时间”真的出现。</strong>日期票根或一周轨道，比日历图标 + 标题更能解释「指尖时光」。</li>
+        <li><strong>两张卡需要同一种呼吸。</strong>同样的白卡、同样的标题和副标题、同样的 16/20 间距；只保留一个动作。</li>
+      </ol>
+      <p class="note-foot">本页所有手机界面均为 HTML 模拟，不是真机截图；页面底部的「调研样本」列出观察对象与来源。</p>
+    </aside>
+  </section>
+
+  <section id="diagnosis" class="section wrap">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <div>
+        <p class="eyebrow">Diagnosis</p>
+        <h2>不是丑，是吵。</h2>
+        <p class="lede">两张卡并没有“设计得差”，它们是八个人同时说话：每层都在提醒你“看我”，于是没有一层真正被看见。更麻烦的是，两张卡彼此也不像来自同一套系统。</p>
+      </div>
+    </div>
+    <div class="diag-grid">
+      <figure>
+        <div class="m-view" aria-label="当前两张首页卡片的 HTML 还原示意">
+          <div class="m-card old-ask" aria-label="当前养宠问答入口卡示意">
+            <div class="old-ask-head">
+              <span class="old-orb-tile"><img src="assets/orb.svg" alt=""></span>
+              <span class="old-ask-title">养宠问答</span>
+              <span class="old-ai-badge">
+                <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/></svg>
+                AI
+              </span>
+              <span class="old-arrow" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none"><path d="M6 14L14 6M8 6h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+            <div class="old-bubble-row old-row-right">
+              <span class="old-bubble old-bubble-user">狗狗最近软便，怎么调理？</span>
+            </div>
+            <div class="old-bubble-row">
+              <span class="old-orb-tile old-orb-small"><img src="assets/orb.svg" alt=""></span>
+              <span class="old-bubble old-bubble-ai"><span class="old-dots">•••</span> 煤球正在想…</span>
+            </div>
+            <div class="old-chips">
+              <span class="old-chip">第一次养猫买什么</span>
+              <span class="old-chip">狗狗掉毛严重怎么办</span>
+            </div>
+          </div>
+          <div class="m-card old-finger" aria-label="当前指尖时光入口卡示意">
+            <div class="old-cal">
+              <div class="old-cal-top">12月</div>
+              <div class="old-cal-day">29</div>
+              <div class="old-cal-week">周二</div>
+            </div>
+            <div class="old-fcopy">
+              <div class="old-f-title">指尖时光</div>
+              <div class="old-f-sub">把毛球一家的小日子，都收在这里</div>
+            </div>
+            <span class="old-f-arrow" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+        </div>
+        <figcaption class="figure-caption"><strong>现状还原</strong> · 依据 <code>home_feature_grid.dart</code> / <code>home_fingertip_moments_card.dart</code> 的 HTML 示意，非真机截图。</figcaption>
+      </figure>
+      <div>
+        <ol class="issues">
+          <li>
+            <div>
+              <h3>一张卡里，六个以上视觉噪音源</h3>
+              <p>毛球图标、18sp 标题、白色 AI 胶囊、圆形箭头、用户气泡、助手思考气泡、建议问题……每一件都在抢第一眼。<strong>没有一个“主角”</strong>，只剩下一张缩小的聊天页。</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>低价值动效：打字 → 删除 → 换下一句</h3>
+              <p>160ms/字的自动打字、3.2 秒停顿、再删除；用户想读一句也会被改写，减少动态效果时又突然变成静态长句。<strong>它一直在动，却没有在传递状态。</strong>对首页来说，这是注意力税。</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>小字 + 小胶囊 + 嵌套点击</h3>
+              <p>建议问题用 10sp 字、28dp 高胶囊，触控区靠外层补到 44dp；整卡可点，里面又嵌两个可点胶囊。<strong>视觉目标很小，读屏和点击语义也含糊。</strong>而这些问题在问答页里本来就有地方放。</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>冷蓝大渐变，和首页不在一个房间</h3>
+              <p>整张卡的冰蓝渐变 + 深青字 + 白胶囊，与暖白草坪底、白卡和暖色「快乐时光」照片卡不在一个色温；看起来像一张贴进来的广告，而不是首页自己的卡片。</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>「指尖时光」像一个被放大的列表项</h3>
+              <p>小日历 + 标题 + 副标题 + 圆形箭头，结构上没有错，但它只说明“这里有个日历”。<strong>它没有告诉我：今天有什么、下一件是什么、为什么现在要点它。</strong>“时间”没有成为主角。</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>两张卡没有共同的组件语言</h3>
+              <p>一边是满信息海报，一边是干净列表项；标题虽然同是 18sp，但内边距、圆角语气、强调色、视觉重量全部不同。用户看到的是两张互不认识的卡，而不是一套系统。</p>
+            </div>
+          </li>
+        </ol>
+        <p class="pullquote">首页卡不是目的地的缩小版。<br>它只需要在三秒内，给一个理由、一个动作。</p>
+        <p class="code-note">现状代码：自动打字与气泡在 <code>home_feature_grid.dart:319-511</code>，建议问题在 <code>:513-561</code>；指尖时光入口在 <code>home_fingertip_moments_card.dart:37-84</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="research" class="section wrap">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <div>
+        <p class="eyebrow">Research</p>
+        <h2>别人不是做得更多，<br>是留得更少。</h2>
+        <p class="lede">我们看了 22 个宠物相关 App、6 个跨品类的日记 / 日历参照，一共 28 个 App，以及 8 个 GitHub 项目；下面先放最有用的 14 张 App Store 界面，再用表格展开完整样本。结论很一致：<strong>入口卡负责“引路”，不负责“演完整段”。</strong></p>
+      </div>
+    </div>
+
+    <figure class="board">
+      <a href="assets/ask-board.jpg" target="_blank" rel="noopener" aria-label="打开问诊与问答入口的竞品截图拼图（新窗口）">
+        <img src="assets/ask-board.jpg" alt="六款宠物问诊与问答 App 的界面截图：Airvet、Lumsters、好好养宠物、宠智灵、小佩宠物、爱宠医生" loading="lazy">
+      </a>
+      <figcaption class="figure-caption"><strong>问诊 / 问答入口</strong> · Airvet 把首页欢迎视频下面的选项压成两行；Lumsters 的 AI 入口只是一条输入栏；好好养宠物把角色插画放在问答页里；宠智灵的建议问题留在对话页；小佩宠物让画面自己当主角；爱宠医生的服务宫格信息密度最高。点击图片可看原始拼图。</figcaption>
+    </figure>
+
+    <figure class="board">
+      <a href="assets/timeline-board.jpg" target="_blank" rel="noopener" aria-label="打开照护记录与时光界面的竞品截图拼图（新窗口）">
+        <img src="assets/timeline-board.jpg" alt="八款照护记录与日记 App 的界面截图：DogNote、DogLog、BoopLog、肥崽、Apple Journal、Day One、Structured、11pets" loading="lazy">
+      </a>
+      <figcaption class="figure-caption"><strong>照护 / 时光入口</strong> · DogNote 的 Today 卡、DogLog 的按日流水、BoopLog 的奶白手账、肥崽的暖纸面、Apple Journal 的照片拼贴建议、Day One 的「那年今日」、Structured 的纵向时间轴、11pets 的记录分组：情绪来自日期、留白与材质，而不是更多控件。</figcaption>
+    </figure>
+
+    <div class="findings">
+      <article class="finding">
+        <span>01</span>
+        <div>
+          <h3>首页只做门，把完整对话留在下一页</h3>
+          <p>Airvet 的首页先是一张欢迎视频，往下才是 <em>Video call</em> / <em>Chat</em> 两行简单选项；Lumsters 的 <em>Ask Lumsters AI</em> 只是一条输入栏。真正带气泡、建议问题和追问的界面，都在对话页/问诊页里。我们现在的首页卡，恰好把“目的地”搬到了门口。</p>
+        </div>
+      </article>
+      <article class="finding">
+        <span>02</span>
+        <div>
+          <h3>AI 可以有一个角色，但角色只用一次</h3>
+          <p>好好养宠物把猫医生插画放在 AI 问答页；Finch 让宠物角色承担情绪；Airvet 用真实兽医视频建立信任。角色出现一次就够了。<em>我们的毛球已经是成熟资产，应该放大它，而不是同时再发一枚“AI”徽章、再画两个思考气泡。</em></p>
+        </div>
+      </article>
+      <article class="finding">
+        <span>03</span>
+        <div>
+          <h3>时间感来自日期结构，不是日历图标</h3>
+          <p>DogNote 把「今天」做成一张有照片的事件卡，下面按日期分组；DogLog 的每一天有独立标题；Structured 用纵向时间轴；Apple Journal 把照片、地点和日期裹成“建议”。<em>把「指尖时光」的锚点做成年月日 / 一周轨道，比一个日历小图标更能唤起“记录”。</em></p>
+        </div>
+      </article>
+      <article class="finding">
+        <span>04</span>
+        <div>
+          <h3>记录的情绪来自留白与纸色，不来自堆叠</h3>
+          <p>BoopLog 的橄榄奶油底、肥崽的暖纸色浮动卡、Day One 的日期页，都没有多复杂的组件；它们靠克制的色温、图片和呼吸感让人愿意停留。<em>「指尖时光」可以有一张暖纸票根，但不需要另一套渐变、玻璃和阴影。</em></p>
+        </div>
+      </article>
+      <article class="finding">
+        <span>05</span>
+        <div>
+          <h3>建议问题是控件，不是装饰</h3>
+          <p>Vercel 的 AI Chatbot 把建议做成两列 / 可横滑的大号卡片，带 hover 和入场；LobeChat 的空态建议是带图标、标题、说明的 ghost row。每个建议都有完整的点击语义。<em>如果首页要放建议，就必须给它 44dp 以上、至少 8dp 间距和独立语义；否则它们更适合留在问答页的「大家都在问」。</em></p>
+        </div>
+      </article>
+      <article class="finding">
+        <span>06</span>
+        <div>
+          <h3>“更少”不等于“空”</h3>
+          <p>这些首页并不空：Airvet 有视频、Lumsters 有宠物头像环、好好养宠物有整屏插画、BoopLog 有白纸黑字的日记。它们只是<em>把信息层级压到一件东西上</em>——视频、头像、插画、或文字。我们的两张卡也应该各自只选一件东西：毛球，和日期。</p>
+        </div>
+      </article>
+    </div>
+
+    <h3 class="table-title">完整样本一 <small>问诊 / 问答 / 养宠助手 · App Store 公开页面（2026-12-29 采集）</small></h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>产品</th><th>我们看到的入口 / 卡片做法</th><th>值得借鉴</th><th>不照搬</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/airvet-for-pet-parents/id1448478595" target="_blank" rel="noopener">Airvet</a><span class="rating">4.9★ · 1.2 万条 · 美国</span></td>
+            <td class="verdict">首页顶部全宽欢迎视频，下面是 Video call / Chat 两行服务卡：标题 + 一句说明 + 箭头。</td>
+            <td>一个需求只占一行；“视频连线”和“文字提问”分清主次。</td>
+            <td>首页视频很重；我们的毛球舞台已经是视觉中心。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/pawp-24-7-vet-pet-care/id1594794194" target="_blank" rel="noopener">Pawp</a><span class="rating">4.9★ · 1.6 万条 · 美国</span></td>
+            <td class="verdict">宠物档案页用 Routine / Visits / Pet Details 分页，日常照护是一条条可执行的清单。</td>
+            <td>把“接下来该做什么”做成清单，而不是聊天预览。</td>
+            <td>服务入口藏在档案分页里，不适合我们首页的强入口。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/dutch-vet-online-vet-24-7/id6745529739" target="_blank" rel="noopener">Dutch</a><span class="rating">4.7★ · 1.1 千条 · 美国</span></td>
+            <td class="verdict">注册后直接进入与兽医的消息 / 视频会话；疗程和处方在会话流里管理。</td>
+            <td>对话就是对话页的产品，不需要再缩成卡片预览。</td>
+            <td>会员与处方流程复杂，不是我们的入口级参考。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/chewy-pet-care-pharmacy/id1149449468" target="_blank" rel="noopener">Chewy</a><span class="rating">4.9★ · 134.5 万条 · 美国</span></td>
+            <td class="verdict">首页由 Today's Deals、All About Pets、Rx Approvals 等内容卡组成；健康服务作为独立模块。</td>
+            <td>一个模块只讲一件事；内容卡用缩略图 + 短标题。</td>
+            <td>电商首页的模块数量与促销密度，不适合“家”的首页。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/lumsters-daily-pet-care/id1621861950" target="_blank" rel="noopener">Lumsters</a><span class="rating">4.6★ · 503 条 · 美国</span></td>
+            <td class="verdict"><em>Ask Lumsters AI</em> 是一条输入栏；宠物头像环、Today 清单、训练与日记卡分层排列。</td>
+            <td>AI 入口可以小到一条输入栏，重点是“随时可问”。</td>
+            <td>插画很治愈，但整体更偏游戏化；我们的底色更克制。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id850263595" target="_blank" rel="noopener">小佩宠物</a><span class="rating">4.8★ · 8.5 万条 · 中国</span></td>
+            <td class="verdict">首页顶部是设备画面的大卡（猫砂盆 / 喂食器实时画面），下方才是数据与功能。</td>
+            <td>画面优先的卡：让真实的猫、真实的设备成为主角。</td>
+            <td>我们已有宠物舞台；再放设备大图会重复。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id1021849951" target="_blank" rel="noopener">爱宠医生</a><span class="rating">4.9★ · 133 条 · 中国</span></td>
+            <td class="verdict">首页是 2×2 彩色服务卡（快速问诊 / 图片诊断 / 报告解读 / 在线医生）+ 六宫格工具。</td>
+            <td>服务型入口可以直接列出“能做什么”。</td>
+            <td>高饱和色块 + 宫格，做工具首页有效，放在养宠首页会太吵。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id1627407246" target="_blank" rel="noopener">好好养宠物</a><span class="rating">4.9★ · 3,019 条 · 中国</span></td>
+            <td class="verdict">暖米色插画首页；“AI 养宠问答”页用一只猫医生形象和整屏插画承接提问。</td>
+            <td>把角色插画放进对话上下文里；用“陪伴”而不是“诊断权威”说话。</td>
+            <td>满屏插画 + 渐变，适合活动页，不适合我们的入口卡。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id6740554558" target="_blank" rel="noopener">木一凹</a><span class="rating">4.9★ · 23 条 · 中国 · 新品样本</span></td>
+            <td class="verdict">粉紫马卡龙色的记录卡与日历；AI 助手叫“猫博士”，用一句话代替手工录入。</td>
+            <td>给 AI 一个稳定人格和固定入口，用户更容易记住。</td>
+            <td>等权卡太多、图标装饰太密；AI 入口不应和所有功能并列。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id6736894659" target="_blank" rel="noopener">宠智灵</a><span class="rating">4.7★ · 256 条 · 中国</span></td>
+            <td class="verdict">蓝渐变 AI 问诊页顶部是宠物医生 ip，回答上扬着建议问题胶囊；首页用功能网格。</td>
+            <td>建议问题放在对话流里，和“继续问”的语境一致。</td>
+            <td>首页网格密度高，蓝渐变也重；我们的入口卡不需要再演一遍。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id743561019" target="_blank" rel="noopener">E宠</a><span class="rating">4.3★ · 3,719 条 · 中国</span></td>
+            <td class="verdict">绿色品牌渐变首页；在线问诊是一条带插画的整宽 banner，下方是工具宫格与提醒。</td>
+            <td>“问诊”可以是单条 banner，而不是聊天气泡。</td>
+            <td>营销 banner 的色块感强，长期放首页容易疲劳。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id1079377993" target="_blank" rel="noopener">人人宠</a><span class="rating">5.0★ · 10 条 · 中国 · 小样本</span></td>
+            <td class="verdict">橙白医生列表 + 疾病百科；问诊通过“选择疾病 / 医生”的列表进入。</td>
+            <td>列表信息清晰、医生信息完整。</td>
+            <td>视觉陈旧、信息过长；只作为“专业信息完整度”的参考。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="rating-note">评分与条数为 App Store 公开页面四舍五入后的结果；部分新品评分量很小，仅作界面做法样本，不当作成熟度证明。</p>
+
+    <h3 class="table-title">完整样本二 <small>照护 / 记录 / 日历 / 日记 · App Store 公开页面（2026-12-29 采集）</small></h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>产品</th><th>我们看到的入口 / 卡片做法</th><th>值得借鉴</th><th>不照搬</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/11pets-pet-care/id1232470530" target="_blank" rel="noopener">11pets</a><span class="rating">3.3★ · 76 条 · 美国</span></td>
+            <td class="verdict">首页是 My Pets 卡 + 黄色进度卡；记录页按日期标题分组，行内带分类图标。</td>
+            <td>日期分组 + 记录行的清晰层级。</td>
+            <td>进度卡与强色块太像积分任务；我们只需要一点当天状态。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/doglog-track-your-dogs-life/id1229529595" target="_blank" rel="noopener">DogLog</a><span class="rating">4.8★ · 1.4 千条 · 美国</span></td>
+            <td class="verdict">红色顶栏；按 Monday, September 2 这样的日期标题组织活动，照片与文字混排。</td>
+            <td>“按天翻”的日记感；每行图标 + 事件 + 时间。</td>
+            <td>红顶栏和密集小图标是十年前的语言，不适合我们的清白系统。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/dognote-pet-journal-walks/id1527756855" target="_blank" rel="noopener">DogNote</a><span class="rating">4.7★ · 939 条 · 美国</span></td>
+            <td class="verdict">Today 区一张“事件 + 照片”的卡，下面按日期分组的记录行；Reminders 是干净列表。</td>
+            <td>卡片负责“今天的一个瞬间”，行负责“其他记录”；层级明确。</td>
+            <td>表情/emoji 图标风格，与应用的贴纸体系不同，不混用。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/booplog-a-simple-pet-journal/id6805765993" target="_blank" rel="noopener">BoopLog</a><span class="rating">4.8★ · 288 条 · 美国</span></td>
+            <td class="verdict">橄榄奶油底的手账流；白纸便签、照片、体重时间轴，几乎不用卡片阴影。</td>
+            <td>暖纸色 + 留白 + 一点点手写感，能承载“时光”。</td>
+            <td>手写体/贴纸密度高，更偏个人手帐而非工具。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id6456483691" target="_blank" rel="noopener">肥崽</a><span class="rating">4.8★ · 610 条 · 中国</span></td>
+            <td class="verdict">暖米白 + 杏橙，漂浮的圆角记录卡；【记录】是按日期排的图文小卡。</td>
+            <td>暖纸色、圆角与“小日子”的语气，和指尖时光天然接近。</td>
+            <td>多层浮动卡片与印章装饰，堆多了会抢内容。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id1569949561" target="_blank" rel="noopener">宠日常</a><span class="rating">4.5★ · 3.6 千条 · 中国</span></td>
+            <td class="verdict">明黄色卡通首页；今日 / 账单 / 工具宫格 + 大量图表。</td>
+            <td>工具型信息可以非常直接；数据图表反馈强。</td>
+            <td>颜色与密度都过高，不是“家”的入口气质。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id1478066726" target="_blank" rel="noopener">铲屎官的日常</a><span class="rating">4.7★ · 2.4 千条 · 中国</span></td>
+            <td class="verdict">白底首页，上方是小图标网格，下方是提醒卡与图文文章卡。</td>
+            <td>提醒卡把时间（11:30）做成最醒目的信息。</td>
+            <td>功能网格过密，文章与工具混排，入口焦点分散。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id6753718891" target="_blank" rel="noopener">爪搭搭</a><span class="rating">4.8★ · 32 条 · 中国 · 新品样本</span></td>
+            <td class="verdict">暖黄底；宠物档案 + 日期条 + 日常记录 + “未来计划”倒计时卡。</td>
+            <td>用日期条和倒计时把“时间”放到首页。</td>
+            <td>暖黄通栏 + 多个强调色，会盖过内容本身。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/cn/app/id6786173947" target="_blank" rel="noopener">暖爪</a><span class="rating">4.1★ · 9 条 · 中国 · 小样本</span></td>
+            <td class="verdict">天空渐变 + 宠物大图 + 底部当天摘要；首页还有 2 列功能小卡。</td>
+            <td>宠物真图 + 当天摘要能产生“我的家”的代入感。</td>
+            <td>渐变、3D 宠物、功能小卡同时出现，视觉上很满。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/petdesk/id631377773" target="_blank" rel="noopener">PetDesk</a><span class="rating">4.9★ · 52 万条 · 美国</span></td>
+            <td class="verdict">宠物页有宠物照片卡 + 医疗记录；To Do 页用一张带插画的主卡，下面接清单与进度。</td>
+            <td>照片 + 明确主行动 + 进度，信息顺序稳定。</td>
+            <td>医疗预约/积分体系，和我们的轻量照护日历不同。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="table-title">完整样本三 <small>时间线 / 日历 / 回忆 · 跨品类参照</small></h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>产品</th><th>做法</th><th>对「指尖时光」的启发</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/journal/id6447391597" target="_blank" rel="noopener">Apple Journal</a><span class="rating">4.8★ · 35.8 万条 · 美国</span></td>
+            <td class="verdict">照片拼贴、地点、反思提示卡在顶部推荐；条目用照片 + 短标题 + 正文摘要。</td>
+            <td>“建议”本身可以是一张内容卡；回忆不需要密集的工具。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/day-one-daily-journal-diary/id1044867788" target="_blank" rel="noopener">Day One</a><span class="rating">4.8★ · 11.9 万条 · 美国</span></td>
+            <td class="verdict">以日期为标题的日志流；On This Day / Daily Prompt 是独立的大卡。</td>
+            <td>日期是第一视觉锚点；“那一年的今天”是天然的回访理由。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/timetree-shared-calendar/id952578473" target="_blank" rel="noopener">TimeTree</a><span class="rating">4.9★ · 9.5 万条 · 美国</span></td>
+            <td class="verdict">月历上用颜色区分家庭 / 工作 / 提醒，单日事件以色条块排列。</td>
+            <td>颜色可以作为类别，而不是装饰；但入口卡不必放整张月历。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/structured-daily-planner-todo/id1499198946" target="_blank" rel="noopener">Structured</a><span class="rating">4.8★ · 17.1 万条 · 美国</span></td>
+            <td class="verdict">纵向时间轴 + 彩色时段块 + 图标；AI 用一句话生成当天计划。</td>
+            <td>时间轴是最直白的“时间感”；但适合全屏页，不适合首页小卡。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/finch-self-care-pet/id1528595748" target="_blank" rel="noopener">Finch</a><span class="rating">4.9★ · 79 万条 · 美国</span></td>
+            <td class="verdict">宠物角色占据首页主视觉，目标卡以白色圆角卡叠在场景上。</td>
+            <td>让角色承担情绪与记忆点；但不必复制其游戏化密度。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://apps.apple.com/us/app/google-photos-backup-edit/id962194608" target="_blank" rel="noopener">Google Photos</a><span class="rating">4.8★ · 177.7 万条 · 美国</span></td>
+            <td class="verdict">“Memories”是一张铺满屏幕的照片，底部压一行标题与日期。</td>
+            <td>照片本身就能承载情绪；我们的「快乐时光」已经在做这件事，所以「指尖时光」不应该再做一张大图卡。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="table-title">GitHub 里找到的<small>实现与模式 · star 数为 2026-12-29 抓取</small></h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>仓库</th><th>它怎么做</th><th>对我们的意义</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><a class="app-link" href="https://github.com/vercel/chatbot" target="_blank" rel="noopener">vercel/chatbot</a><span class="rating">21.1k★ · TypeScript</span></td>
+            <td class="verdict"><code>components/chat/suggested-actions.tsx</code>：桌面两列、移动端横滑；大号圆角建议卡、逐项入场、hover 浮起。</td>
+            <td>建议问题是真控件，就得有足够大的命中区、完整文案和状态；我们选择把首页建议移回问答页。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/assistant-ui/assistant-ui" target="_blank" rel="noopener">assistant-ui</a><span class="rating">13.8k★ · TypeScript</span></td>
+            <td class="verdict"><code>ThreadPrimitiveSuggestions</code> 等 suggestion primitives；把建议的渲染、语义与交互拆开。</td>
+            <td>如果未来首页必须保留建议，优先采用带标签、按钮语义和禁用/加载态的组件，而不是装饰胶囊。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/lobehub/lobehub" target="_blank" rel="noopener">LobeHub / LobeChat</a><span class="rating">87.0k★ · TypeScript</span></td>
+            <td class="verdict"><code>EmptySuggestions.tsx</code>：无边框 ghost row，图标 + 标题 + 说明，整行可点，hover 只换底色。</td>
+            <td>“低噪音的建议”比“白底描边小胶囊”更符合首页气质；也说明建议不一定要做成 pills。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/flyerhq/flutter_chat_ui" target="_blank" rel="noopener">flutter_chat_ui</a><span class="rating">2.4k★ · Dart</span></td>
+            <td class="verdict">气泡、分组、输入状态、空态一整套聊天组件；用完整 SDK 承接会话。</td>
+            <td>完整对话是一个“页面级”问题。我们已有自研问答页，不需要再加依赖；更不需要在首页复刻一半。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/softmarshmallow/flutter-timeline" target="_blank" rel="noopener">flutter_timeline</a><span class="rating">395★ · Dart</span></td>
+            <td class="verdict">用 CustomPaint 画时间线连接线、可拖动的 indicator 和事件卡；支持左右布局。</td>
+            <td>如果以后要展示完整的照护时间线，这是可参考的实现；首页入口卡只需要“看到时间”，不需要时间轴。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/CoderTitan/mahuaPet" target="_blank" rel="noopener">mahuaPet</a><span class="rating">242★ · Flutter</span></td>
+            <td class="verdict">宠物生活记录 App：月历、每日记录、发现社区；日历页以黄色摘要卡 + 列表呈现。</td>
+            <td>功能面完整（记录/日历/社区），但视觉密度高、暖黄通栏过重；只能当功能清单，不能当视觉答案。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/davefatkin/EinVault" target="_blank" rel="noopener">EinVault</a><span class="rating">92★ · SvelteKit</span></td>
+            <td class="verdict">自托管宠物照护：Needs attention 卡（头像 + 状态胶囊）、伙伴概览卡（体重 sparkline）、日记 + 情绪行 + 上传区。</td>
+            <td>紧凑状态胶囊 + 清晰分组可以让信息多的卡不显得吵；但 emoji 情绪与我们贴纸体系不一致，不照搬。</td>
+          </tr>
+          <tr>
+            <td><a class="app-link" href="https://github.com/idonafraid-create/oh-my-petcare" target="_blank" rel="noopener">oh-my-petcare</a><span class="rating">6★ · AI skill / 非 UI</span></td>
+            <td class="verdict">给猫狗的 AI 笔记本；强调“同一份记录，两种活法”：给医生看的严肃版，给自己/纪念的温暖版。</td>
+            <td>支持我们把“指尖时光”当记录/留念而不是又一个医疗入口；提醒我们 AI 应帮用户整理，而不是在首页冒充医生。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="proposal-a" class="section wrap">
+    <div class="section-head">
+      <span class="section-index">03</span>
+      <div>
+        <p class="eyebrow">Proposal A · Recommended</p>
+        <h2>方案一 · 纸感手账</h2>
+        <p class="lede">一张卡只做一件事：养宠问答把毛球放大，用一条按钮说“来问我”；指尖时光把今天做成可撕下来的日期票根。两者共享白卡、标题、副标题与 20dp 栅格，但一个用天空蓝，一个用一点暖纸色——不靠两套视觉语言区分。</p>
+      </div>
+    </div>
+    <div class="demo-toolbar" aria-label="方案一评审工具">
+      <span class="toolbar-label">指尖时光状态</span>
+      <div class="seg" role="group" aria-label="切换指尖时光的数据状态">
+        <button type="button" data-set-state="records" aria-pressed="true">今天有记录</button>
+        <button type="button" data-set-state="planned" aria-pressed="false">今天有安排</button>
+        <button type="button" data-set-state="next" aria-pressed="false">下一件</button>
+        <button type="button" data-set-state="empty" aria-pressed="false">空态</button>
+        <button type="button" data-set-state="loading" aria-pressed="false">加载中</button>
+      </div>
+      <span>顶部可切换 320 / 390 / 430 逻辑宽</span>
+    </div>
+    <div class="demo-layout">
+      <figure class="demo-figure">
+        <div class="m-view" aria-label="方案一：纸感手账，首页两张卡片的高保真示意">
+          <div class="m-card m-ask-a">
+            <div class="m-ask-head">
+              <div class="m-mascot" aria-hidden="true">
+                <div class="m-mascot-halo"></div>
+                <img class="m-mascot-img" src="assets/orb.svg" alt="">
+              </div>
+              <div class="m-ask-copy">
+                <h3 class="m-title">养宠问答</h3>
+                <p class="m-sub"><svg class="m-inline-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/><circle cx="10.2" cy="2.2" r=".9" fill="currentColor"/></svg>软便、掉毛、换粮…都问它</p>
+              </div>
+            </div>
+            <div class="m-cta" aria-hidden="true">
+              <svg class="m-cta-spark" viewBox="0 0 12 12" fill="none"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/><circle cx="10.2" cy="2.2" r=".9" fill="currentColor"/></svg>
+              <span class="m-cta-label">问问煤球</span>
+              <span class="m-cta-go">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="m-card m-finger-a">
+            <div class="m-ticket" aria-hidden="true">
+              <div class="m-ticket-month">12月</div>
+              <div class="m-ticket-day">29</div>
+              <div class="m-ticket-cut"></div>
+              <div class="m-ticket-week">周二</div>
+            </div>
+            <div class="m-fcopy">
+              <div class="m-fhead">
+                <h3 class="m-title">指尖时光</h3>
+                <svg class="m-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <p class="m-sub">把毛球一家的小日子，都收在这里</p>
+              <div class="m-meta js-meta">
+                <span class="m-dot"></span>
+                <span class="m-meta-text js-meta-text">今天记下了 2 件照护小事</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="figure-caption"><strong>方案一 · 纸感手账</strong> · 首页卡片区，<span class="js-width-label">390</span> 逻辑宽 · HTML 高保真示意，非真机截图。</figcaption>
+      </figure>
+      <aside class="design-notes">
+        <h3>为什么是它</h3>
+        <ul>
+          <li><strong>把“对话”还给问答页。</strong>首页只留「养宠问答 → 问问煤球」一个动作。问题示例、追问、气泡、思考动画，都属于目的地；首页卡不再重复它。</li>
+          <li><strong>让品牌角色承担 AI 识别。</strong>88dp 毛球 + 72dp 光晕已经足够；去掉 AI 徽章、右上箭头和两个气泡，视觉主次立刻清楚。</li>
+          <li><strong>「指尖时光」有了一件“东西”。</strong>可撕日期票根是视觉锚点：月份、日期、星期一眼读完；暖纸色仅用于这张物件，不抢品牌蓝。</li>
+          <li><strong>加一行当天状态。</strong>“今天记下了 2 件照护小事 / 下一件 · 11月2日”，给用户一个现在点进去的理由；没有数据时退回空态文案，不出现骨架闪烁。</li>
+          <li><strong>整卡一个按钮。</strong>没有嵌套点击，也没有 10sp 小胶囊；触控目标就是整张卡，读屏只念一次。</li>
+        </ul>
+        <div class="note-card">
+          <p class="note-title">取舍</p>
+          <p>去掉首页的快捷问题胶囊，是我建议的减法：它们和问答页空态里的「大家都在问」重复，而且在首页是 10sp 小字 + 嵌套点击。把示例问题放回问答页，入口更干净。</p>
+          <p>如果产品坚持首页要有一键直达的问题，请用 A 的卡但把底部 CTA 条换成两颗 <strong>至少 44dp 高、12sp 以上</strong>的胶囊，并且不要再同时放 CTA 条——两条路径选一条。</p>
+        </div>
+      </aside>
+    </div>
+    <div class="anatomy-grid" aria-label="方案一关键尺寸">
+      <div class="anatomy"><span class="num">88</span><span class="label">毛球角色 dp</span><span class="desc">沿用现有 ButlerPainter 造型；缩到 320 宽仍是 88，标题区可换行。</span></div>
+      <div class="anatomy"><span class="num">52</span><span class="label">主 CTA 高度 dp</span><span class="desc">整卡是点击目标；内部 CTA 只做视觉提示，没有第二个点击区。</span></div>
+      <div class="anatomy"><span class="num">18 / 12</span><span class="label">标题 / 副标题 sp</span><span class="desc"><code>PetTypography.pageTitle</code> / <code>caption</code>；正文不低于 12sp。</span></div>
+      <div class="anatomy"><span class="num">20 / 15</span><span class="label">页边距 / 卡间距 dp</span><span class="desc">保持首页现有栅格，不改动其他卡片与底栏。</span></div>
+    </div>
+  </section>
+
+  <section id="proposal-b" class="section wrap">
+    <div class="section-head">
+      <span class="section-index">04</span>
+      <div>
+        <p class="eyebrow">Proposal B · Alternates</p>
+        <h2>方案二 · 极简留白</h2>
+        <p class="lede">如果你更喜欢“系统自带应用”的安静感，方案 B 收掉暖纸与角色放大：养宠问答保留一枚小小的毛球徽标 + 一条问句条；指尖时光用一周轨道而不是票根，并把每天有没有照护记录变成小圆点。更冷、更轻、更数据导向。</p>
+      </div>
+    </div>
+    <div class="demo-layout">
+      <figure class="demo-figure">
+        <div class="m-view" aria-label="方案二：极简留白，首页两张卡片的高保真示意">
+          <div class="m-card m-ask-b">
+            <div class="m-brow">
+              <div class="m-icon-orb" aria-hidden="true"><img src="assets/orb.svg" alt=""></div>
+              <div class="m-bcopy">
+                <h3 class="m-title">养宠问答</h3>
+                <p class="m-sub">宠物的小疑问，煤球都懂</p>
+              </div>
+              <svg class="m-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="m-bar" aria-hidden="true">
+              <svg class="m-cta-spark" viewBox="0 0 12 12" fill="none"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/><circle cx="10.2" cy="2.2" r=".9" fill="currentColor"/></svg>
+              <span class="m-bar-txt">换粮、软便、掉毛…</span>
+              <span class="m-cta-go">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="m-card m-finger-b">
+            <div class="m-fhead">
+              <h3 class="m-title">指尖时光</h3>
+              <svg class="m-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <p class="m-sub">把毛球一家的小日子，都收在这里</p>
+            <div class="m-week" aria-hidden="true">
+              <div class="m-day"><span class="m-day-w">一</span><span class="m-day-d">28</span><span class="m-mark"></span></div>
+              <div class="m-day is-today"><span class="m-day-w">二</span><span class="m-day-d">29</span><span class="m-mark"></span></div>
+              <div class="m-day"><span class="m-day-w">三</span><span class="m-day-d">30</span></div>
+              <div class="m-day"><span class="m-day-w">四</span><span class="m-day-d">31</span></div>
+              <div class="m-day"><span class="m-day-w">五</span><span class="m-day-d">1</span></div>
+              <div class="m-day"><span class="m-day-w">六</span><span class="m-day-d">2</span></div>
+              <div class="m-day"><span class="m-day-w">日</span><span class="m-day-d">3</span></div>
+            </div>
+            <div class="m-meta js-meta">
+              <span class="m-dot"></span>
+              <span class="m-meta-text js-meta-text">今天记下了 2 件照护小事</span>
+            </div>
+          </div>
+        </div>
+        <figcaption class="figure-caption"><strong>方案二 · 极简留白</strong> · 首页卡片区，<span class="js-width-label">390</span> 逻辑宽 · HTML 高保真示意，非真机截图。</figcaption>
+      </figure>
+      <aside class="design-notes">
+        <h3>它适合谁</h3>
+        <ul>
+          <li><strong>更“系统原生”。</strong>所有强调色回到品牌蓝；没有暖纸票根，也没有大角色，视觉风险更低，更像 iOS / HyperOS 自带应用。</li>
+          <li><strong>一周状态一眼可见。</strong>7 个日期格 + 今天高亮 + 有记录的日期点：用户不用打开日历就知道这周有没有在记。</li>
+          <li><strong>数据要求更高。</strong>周轨道上的记录点需要读取当前宠物一周的照护记录；如果暂时只接“今天”的数据，建议先用方案 A 的票根 + 今日状态。</li>
+          <li><strong>更冷一些。</strong>它少了“在翻一本小日子”的情绪；如果品牌更想强调陪伴、纪念与温度，我会选 A。</li>
+        </ul>
+        <div class="note-card">
+          <p class="note-title">A 与 B 不是对错</p>
+          <p>它们共享同一套骨架：白卡、16dp 圆角、18/12 字体、20dp 栅格、整卡一个动作、无自动播放。差别只在“用角色和票根讲情绪”，还是“用一周轨道讲结构”。</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="spec" class="section wrap">
+    <div class="section-head">
+      <span class="section-index">05</span>
+      <div>
+        <p class="eyebrow">Specification</p>
+        <h2>落地规格与边界。</h2>
+        <p class="lede">下面这两页是给实现阶段的交底：用现有 token、现有组件、现有数据，不引入新依赖、不新增自动播放。所有尺寸按 390dp 逻辑宽给出；320–430 由弹性布局接管。</p>
+      </div>
+    </div>
+    <div class="spec-grid">
+      <div>
+        <div class="spec-block">
+          <h3>共享规则</h3>
+          <table class="rules">
+            <tbody>
+              <tr><td>卡片画布</td><td><code>PetColors.surface</code> 纯白；<code>PetRadius.card</code> 16dp；<code>PetShadows.card</code>；不用渐变、内发光、描边、玻璃。</td></tr>
+              <tr><td>文字</td><td>标题 18/700（<code>PetTypography.pageTitle</code>）；副标题 12/400（<code>caption</code>）；状态行 12/500（<code>label</code>）。</td></tr>
+              <tr><td>间距</td><td>页边距 20dp（<code>PetSizes.pageGutter</code>）；卡内边距 16dp；卡间距 15dp（<code>PetSpacing.homeCardStack</code>）。</td></tr>
+              <tr><td>触控</td><td>整张卡是一个按钮；不嵌套次级按钮。最小命中 ≥44dp；图标、毛球、票根、周轨道全部装饰化（<code>ExcludeSemantics</code>）。</td></tr>
+              <tr><td>动效</td><td>静态卡面；不加循环打字 / 闪烁 / 轮播。沿用现有整卡按压缩放；hover 仅桌面端用现有上浮 token；<code>disableAnimations</code> 下不产生运动。</td></tr>
+              <tr><td>自适应</td><td>行内文字可换行；<code>Expanded</code> / <code>Flexible</code> 承接宽度；票根、毛球、周轨道可固定或最小宽，不按 devicePixelRatio 算像素。</td></tr>
+              <tr><td>动画删除</td><td>移除 <code>_AskConversationPreview</code> 的 Timer / 打字状态；入口卡变回无状态展示。问答页内的打字点与气泡逻辑不动。</td></tr>
+              <tr><td>建议问题</td><td>首页不再承载「第一次养猫买什么 / 狗狗掉毛严重怎么办」。它们继续由问答页空态的「大家都在问」承接；若产品坚持放回首页，必须遵守 44dp + 8dp 间距 + 独立语义，并二选一（不再与 CTA 条并列）。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="spec-block">
+          <h3>A / B 关键差异</h3>
+          <table class="compare">
+            <thead><tr><th></th><th>A · 纸感手账（推荐）</th><th>B · 极简留白</th></tr></thead>
+            <tbody>
+              <tr><td>养宠问答</td><td class="a">88dp 毛球 + 大 CTA 条；整卡一个按钮，情绪最强。</td><td class="b">40dp 毛球徽标 + 问句条；更轻，更接近工具入口。</td></tr>
+              <tr><td>指尖时光</td><td class="a">可撕日期票根 + 今日状态；暖纸色只出现在这张物件里。</td><td class="b">一周轨道 + 今日高亮 + 记录点；信息更结构化。</td></tr>
+              <tr><td>颜色</td><td class="a">白 + 品牌蓝 + 暖纸色（新增 4 个纸面 token）。</td><td class="b">白 + 品牌蓝；不新增色相。</td></tr>
+              <tr><td>数据</td><td class="a">只需“当前宠物今天的状态”一行文案。</td><td class="b">今日状态 + 一周记录点；需要读取一周照护数据。</td></tr>
+              <tr><td>风险</td><td class="a">品牌感更强，但暖纸色若控制不好会显得“手帐化”。</td><td class="b">更稳、更冷；情绪与记忆感较弱，周轨道在 320 宽较紧。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="spec-block">
+          <h3>指尖时光 · 状态文案</h3>
+          <p class="lede" style="margin-top:0;font-size:13px;">例：当前宠物、今天（本地自然日）；与照护日历同一口径。加载/失败时不显示骨架，保留 16dp 行高，避免跳动。</p>
+          <ul class="state-list">
+            <li><b>今天有记录</b><span><code>今天记下了 {n} 件照护小事</code><br>EN: <code>{n} little care moment{s} logged today</code></span></li>
+            <li><b>今天有安排</b><span><code>今天有 {n} 件照护安排</code><br>EN: <code>{n} care plan{s} today</code></span></li>
+            <li><b>下一件</b><span><code>下一件 · {M月D日}</code><br>EN: <code>Next · {MMM d}</code></span></li>
+            <li><b>空态</b><span><code>从今天开始，收下第一件小事</code><br>EN: <code>Start with today's first little moment</code></span></li>
+            <li><b>加载 / 不可用</b><span>隐藏文案与圆点，保留 16dp 高度。</span></li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h3>方案 A 新增 token（建议）</h3>
+          <table class="rules">
+            <tbody>
+              <tr><td>票根纸面</td><td><code>homeFingertipTicketStart #FFF9F4</code>、<code>homeFingertipTicketEnd #FFEFE4</code></td></tr>
+              <tr><td>票根描边 / 墨</td><td><code>homeFingertipTicketBorder #F0D9CB</code>、<code>homeFingertipTicketInk #8A5A42</code>、<code>homeFingertipTicketDayInk #3F2B21</code></td></tr>
+              <tr><td>复用</td><td>问句条与光晕用 <code>infoSoft #F2F8FF</code>、<code>brandSoft #DAEBFE</code>、<code>coral / coralDeep</code>；不另造品牌色。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="spec-block">
+          <h3>文案变更（建议）</h3>
+          <p class="lede" style="margin-top:0;font-size:13px;">养宠问答副标题改为：<code>软便、掉毛、换粮…都问它</code>（EN: <code>Soft stool, shedding, switching food — just ask.</code>）；CTA 为 <code>问问煤球</code>（EN: <code>Ask Meiqiu</code>）。指尖时光的标题与副标题保持不变。</p>
+        </div>
+        <div class="boundary">
+          <h3>落地边界</h3>
+          <p><strong>本次只做设计评审，App 代码零改动。</strong>上面所有内容都在独立的 <code>design-review/</code> 目录里；当前 App 的 <code>lib/</code>、主题与测试没有被修改。</p>
+          <p>确认方向后再改：养宠问答入口卡、指尖时光入口卡、两处文案 catalog、票根相关 token。不新增依赖，不触碰其他首页卡片、照护日历页、问答页内的会话逻辑。</p>
+        </div>
+      </div>
+    </div>
+    <div class="boundary" style="margin-top:42px;">
+      <h3>建议的下一步</h3>
+      <ol class="next-steps">
+        <li><div><strong>你选方向。</strong>A 更有角色和手帐温度；B 更系统、更冷、更数据化。我个人推荐 A。</div></li>
+        <li><div><strong>确认两个产品取舍：</strong>首页快捷问题是否同意收回到问答页；指尖时光是否允许读取当前宠物今天的照护状态文案。</div></li>
+        <li><div><strong>我落 Flutter。</strong>先只改这两张卡 + token + 文案，格式化与 <code>flutter analyze</code> 后给你看代码层结果；不顺手改别的页面。</div></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <div class="footer-grid">
+    <div>
+      <h4>说明</h4>
+      <p>本页是设计评审稿，不是 App 截图。卡片为按真实字体、颜色、间距与文案在 HTML 中重建的高保真示意；毛球为现有 <code>ButlerPainter</code> 造型的 SVG 近似，实际 Flutter 实现直接复用现有组件与主题。</p>
+      <p>App Store 截图来自公开商品页，仅作内部设计研究；评分与条数在 2026-12-29 采集，后续会变化。GitHub star 数为同日抓取。</p>
+    </div>
+    <div>
+      <h4>主要来源</h4>
+      <ul class="source-list">
+        <li><a href="https://apps.apple.com/us/app/airvet-for-pet-parents/id1448478595" target="_blank" rel="noopener">Airvet</a></li>
+        <li><a href="https://apps.apple.com/us/app/lumsters-daily-pet-care/id1621861950" target="_blank" rel="noopener">Lumsters</a></li>
+        <li><a href="https://apps.apple.com/cn/app/id1627407246" target="_blank" rel="noopener">好好养宠物</a></li>
+        <li><a href="https://apps.apple.com/us/app/dognote-pet-journal-walks/id1527756855" target="_blank" rel="noopener">DogNote</a></li>
+        <li><a href="https://apps.apple.com/us/app/booplog-a-simple-pet-journal/id6805765993" target="_blank" rel="noopener">BoopLog</a></li>
+        <li><a href="https://apps.apple.com/us/app/day-one-daily-journal-diary/id1044867788" target="_blank" rel="noopener">Day One</a></li>
+        <li><a href="https://apps.apple.com/us/app/journal/id6447391597" target="_blank" rel="noopener">Apple Journal</a></li>
+        <li><a href="https://github.com/vercel/chatbot" target="_blank" rel="noopener">vercel/chatbot</a></li>
+        <li><a href="https://github.com/lobehub/lobehub" target="_blank" rel="noopener">LobeHub</a></li>
+        <li><a href="https://github.com/CoderTitan/mahuaPet" target="_blank" rel="noopener">mahuaPet</a></li>
+        <li><a href="https://github.com/davefatkin/EinVault" target="_blank" rel="noopener">EinVault</a></li>
+      </ul>
+      <p style="margin-top:14px;">完整产品样本、GitHub 对照与代码出处见 <code>research.md</code>。</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var body = document.body;
+
+    document.querySelectorAll('[data-set-width]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var width = button.getAttribute('data-set-width');
+        body.setAttribute('data-demo-width', width);
+        document.querySelectorAll('[data-set-width]').forEach(function (item) {
+          item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+        });
+        document.querySelectorAll('.js-width-label').forEach(function (label) {
+          label.textContent = width;
+        });
+      });
+    });
+
+    var states = {
+      records: { text: '今天记下了 2 件照护小事', empty: false },
+      planned: { text: '今天有 1 件照护安排', empty: false },
+      next: { text: '下一件 · 11月2日', empty: false },
+      empty: { text: '从今天开始，收下第一件小事', empty: false },
+      loading: { text: '', empty: true }
+    };
+
+    function setState(name) {
+      var state = states[name] || states.records;
+      document.querySelectorAll('.js-meta').forEach(function (meta) {
+        meta.classList.toggle('is-empty', state.empty);
+        var text = meta.querySelector('.js-meta-text');
+        if (text) text.textContent = state.text;
+      });
+      document.querySelectorAll('[data-set-state]').forEach(function (item) {
+        item.setAttribute('aria-pressed', item.getAttribute('data-set-state') === name ? 'true' : 'false');
+      });
+    }
+
+    document.querySelectorAll('[data-set-state]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        setState(button.getAttribute('data-set-state'));
+      });
+    });
+  })();
+</script>
+</body>
+</html>

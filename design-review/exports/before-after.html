@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>首页卡片 · 现状与方案一</title>
+<link rel="stylesheet" href="../assets/mock.css">
+<style>
+  :root { --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif; --warm: #a45f3d; --muted: #6d6962; --faint: #98938b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f6f4f1; color: #18181b; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; -webkit-font-smoothing: antialiased; }
+  .poster { width: 1230px; margin: 0 auto; padding: 46px 48px 30px; }
+  .kicker { margin: 0 0 12px; color: var(--warm); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 22px; border-bottom: 1px solid rgba(24,24,27,.14); }
+  h1 { margin: 0; font-family: var(--serif); font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -0.045em; }
+  .head > p { max-width: 30em; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; text-align: right; }
+  .head .kicker { max-width: none; color: var(--warm); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-align: left; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 66px; padding: 34px 0 26px; }
+  .col { min-width: 0; }
+  .col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .col-head h2 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
+  .col-head span { color: var(--faint); font-size: 10px; letter-spacing: 0.04em; }
+  .stage { display: flex; justify-content: center; }
+  .stage .m-view { box-shadow: 0 20px 50px rgba(61,48,39,.14), inset 0 0 0 1px rgba(255,255,255,.7); }
+  .caption { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+  .caption b { color: #18181b; font-weight: 600; }
+  footer { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid rgba(24,24,27,.14); padding-top: 12px; color: var(--faint); font-size: 10px; line-height: 1.6; }
+
+  .old-ask { padding: 12px 16px; background: linear-gradient(135deg, #f2f8ff 0%, #ffffff 52%, #daebfe 100%); overflow: hidden; }
+  .old-ask-head { display: flex; align-items: center; gap: 8px; padding-left: 6px; }
+  .old-orb-tile { display: flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; border: 1px solid #d8e9ef; background: linear-gradient(135deg, #ffffff, #daebfe); }
+  .old-orb-tile img { width: 36px; height: 36px; }
+  .old-orb-small { flex-basis: 28px; width: 28px; height: 28px; border-radius: 9px; }
+  .old-orb-small img { width: 25px; height: 25px; }
+  .old-ask-title { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .old-ai-badge { display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; padding: 2px 8px; border: 1px solid #d8e9ef; border-radius: 999px; background: #fff; color: #5e7480; font-size: 10px; line-height: 1.4; font-weight: 700; }
+  .old-ai-badge svg { width: 11px; height: 11px; color: #3e7a94; }
+  .old-arrow { display: flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #d8e9ef; background: #fff; color: #3e7a94; }
+  .old-arrow svg { width: 17px; height: 17px; }
+  .old-bubble-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .old-row-right { justify-content: flex-end; }
+  .old-bubble { max-width: 78%; padding: 6px 11px; border-radius: 16px; font-size: 12px; line-height: 1.45; color: #111827; }
+  .old-bubble-user { background: #daebfe; }
+  .old-bubble-ai { border: 1px solid #d8e9ef; border-radius: 16px 16px 16px 4px; background: #fff; color: #5e7480; font-size: 12px; }
+  .old-dots { color: #3e7a94; letter-spacing: 0.08em; }
+  .old-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .old-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid #d8e9ef; border-radius: 999px; background: #fff; color: #5e7480; font-size: 10px; line-height: 1; font-weight: 500; white-space: nowrap; }
+  .old-finger { display: flex; align-items: center; gap: 12px; padding: 16px; }
+  .old-cal { flex: 0 0 64px; width: 64px; overflow: hidden; border: 1px solid #d8e9ef; border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); text-align: center; }
+  .old-cal-top { display: flex; align-items: center; justify-content: center; height: 22px; background: #135db3; color: #fff; font-size: 10px; line-height: 1; font-weight: 700; }
+  .old-cal-day { margin-top: 4px; color: #135db3; font-size: 24px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .old-cal-week { padding: 4px 0 6px; color: #4b5563; font-size: 10px; line-height: 1.2; }
+  .old-fcopy { flex: 1; min-width: 0; }
+  .old-f-title { font-size: 18px; line-height: 1.2; font-weight: 700; }
+  .old-f-sub { margin-top: 4px; color: #4b5563; font-size: 12px; line-height: 1.5; }
+  .old-f-arrow { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; background: #daebfe; color: #135db3; }
+  .old-f-arrow svg { width: 14px; height: 14px; }
+</style>
+</head>
+<body data-demo-width="390">
+<main class="poster">
+  <header class="head">
+    <div>
+      <p class="kicker">煤球宠物 · 首页卡片重设计</p>
+      <h1>同一屏，换个顺序。</h1>
+    </div>
+    <p>左边是现在：两张卡各自说很多。<br>右边是方案一：每张卡只留一个动作、一个观察，<br>剩下的留给目的地。</p>
+  </header>
+  <div class="cols">
+    <section class="col">
+      <div class="col-head"><h2>现在</h2><span>BEFORE</span></div>
+      <div class="stage">
+        <div class="m-view" aria-label="现状：养宠问答与指尖时光的当前卡片示意">
+          <div class="m-card old-ask">
+            <div class="old-ask-head">
+              <span class="old-orb-tile"><img src="../assets/orb.svg" alt=""></span>
+              <span class="old-ask-title">养宠问答</span>
+              <span class="old-ai-badge"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/></svg>AI</span>
+              <span class="old-arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M6 14L14 6M8 6h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+            <div class="old-bubble-row old-row-right"><span class="old-bubble old-bubble-user">狗狗最近软便，怎么调理？</span></div>
+            <div class="old-bubble-row">
+              <span class="old-orb-tile old-orb-small"><img src="../assets/orb.svg" alt=""></span>
+              <span class="old-bubble old-bubble-ai"><span class="old-dots">•••</span> 煤球正在想…</span>
+            </div>
+            <div class="old-chips"><span class="old-chip">第一次养猫买什么</span><span class="old-chip">狗狗掉毛严重怎么办</span></div>
+          </div>
+          <div class="m-card old-finger">
+            <div class="old-cal"><div class="old-cal-top">12月</div><div class="old-cal-day">29</div><div class="old-cal-week">周二</div></div>
+            <div class="old-fcopy"><div class="old-f-title">指尖时光</div><div class="old-f-sub">把毛球一家的小日子，都收在这里</div></div>
+            <span class="old-f-arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>信息很多，焦点很少。</b>聊天气泡、思考态、建议问题被缩进首页卡；指尖时光只是一个被放大的日历列表项。</p>
+    </section>
+    <section class="col">
+      <div class="col-head"><h2>方案一 · 纸感手账</h2><span>AFTER · RECOMMENDED</span></div>
+      <div class="stage">
+        <div class="m-view" aria-label="方案一：纸感手账的两张新卡片">
+          <div class="m-card m-ask-a">
+            <div class="m-ask-head">
+              <div class="m-mascot" aria-hidden="true"><div class="m-mascot-halo"></div><img class="m-mascot-img" src="../assets/orb.svg" alt=""></div>
+              <div class="m-ask-copy">
+                <h2 class="m-title">养宠问答</h2>
+                <p class="m-sub"><svg class="m-inline-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/><circle cx="10.2" cy="2.2" r=".9" fill="currentColor"/></svg>软便、掉毛、换粮…都问它</p>
+              </div>
+            </div>
+            <div class="m-cta" aria-hidden="true">
+              <svg class="m-cta-spark" viewBox="0 0 12 12" fill="none"><path d="M6 .8l1.4 3.5L11 6 7.4 7.6 6 11.2 4.6 7.6 1 6l3.6-1.7L6 .8z" fill="currentColor"/><circle cx="10.2" cy="2.2" r=".9" fill="currentColor"/></svg>
+              <span class="m-cta-label">问问煤球</span>
+              <span class="m-cta-go"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+          </div>
+          <div class="m-card m-finger-a">
+            <div class="m-ticket" aria-hidden="true"><div class="m-ticket-month">12月</div><div class="m-ticket-day">29</div><div class="m-ticket-cut"></div><div class="m-ticket-week">周二</div></div>
+            <div class="m-fcopy">
+              <div class="m-fhead"><h2 class="m-title">指尖时光</h2><svg class="m-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <p class="m-sub">把毛球一家的小日子，都收在这里</p>
+              <div class="m-meta"><span class="m-dot"></span><span class="m-meta-text">今天记下了 2 件照护小事</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>毛球只出现一次，日期只占一张票根。</b>首页只留一个动作；今天的照护状态让「指尖时光」有了现在点进去的理由。</p>
+    </section>
+  </div>
+  <footer>
+    <span>首页卡片区 · 390 逻辑宽 · 20dp 页边距 · 15dp 卡间距</span>
+    <span>HTML 高保真示意 · 非真机截图 · App 代码未改动</span>
+  </footer>
+</main>
+</body>
+</html>
