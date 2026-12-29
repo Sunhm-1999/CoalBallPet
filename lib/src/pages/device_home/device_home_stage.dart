@@ -9,19 +9,19 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 import 'device_battery_indicator.dart';
-import 'device_home_copy.dart';
 import 'device_home_models.dart';
 import 'device_runtime_status.dart';
 import 'device_signal_indicator.dart';
 import 'device_status_dot.dart';
 
-/// 产品展示区：上方居中官方产品大图，下方官方产品名 + 在线状态 + 信号 + 电池。
+/// 产品展示区：上方居中官方产品大图，下方在线状态 + 信号 + 电池。
 ///
-/// 2026-12-28 用户口径：去掉白色卡片背景和边框，主打高清；这里只留官方产品名、
-/// 当前是否在线、Wi-Fi / 4G 信号，并在状态行内放电池组件。
+/// 2026-12-28 用户口径：去掉白色卡片背景和边框，主打高清；这里只留当前是否在线、
+/// Wi-Fi / 4G 信号，并在状态行内放电池组件。
 /// 代际、固件版本、自定义设备名不再出现在这里（固件版本只在设备设置页展示）。
 ///
 /// 2026-12-29 用户口径：产品大图放中间，不再左右分栏挤压图片；信息组随图片居中。
+/// 2026-12-29 用户口径：去掉产品图下方的设备名称标题。
 class DeviceHomeStage extends ConsumerWidget {
   const DeviceHomeStage({super.key, required this.device});
 
@@ -31,7 +31,6 @@ class DeviceHomeStage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final DeviceMessageCatalog messages = ref.watch(deviceMessagesProvider);
-    final String productName = deviceProductName(messages, device.type);
     final bool online = device.onlineStatus == DeviceOnlineStatus.online;
     final DeviceRuntimeStatus runtime = deviceRuntimeStatusOf(device);
     final DateTime? seenAt = device.lastSeenAt;
@@ -72,74 +71,52 @@ class DeviceHomeStage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: DeviceHomeStageMetrics.infoGap),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: DeviceHomeStageMetrics.statusGap,
+                runSpacing: DeviceHomeStageMetrics.statusWrapGap,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Text(
-                    productName,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: PetTextSize.page,
-                      height: PetTextHeight.title,
-                      fontWeight: PetTextWeight.heavy,
-                      color: PetColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: PetSpacing.s3),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: DeviceHomeStageMetrics.statusGap,
-                    runSpacing: DeviceHomeStageMetrics.statusWrapGap,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          DeviceStatusDot(status: device.onlineStatus, size: 7),
-                          const SizedBox(
-                            width: DeviceHomeStageMetrics.statusDotGap,
-                          ),
-                          Flexible(
-                            child: Text(
-                              statusText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: PetTextSize.label,
-                                height: PetTextHeight.single,
-                                fontWeight: PetTextWeight.bold,
-                                color: deviceStatusTextColor(
-                                  device.onlineStatus,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                      DeviceStatusDot(status: device.onlineStatus, size: 7),
+                      const SizedBox(
+                        width: DeviceHomeStageMetrics.statusDotGap,
                       ),
-                      DeviceSignalIndicator(
-                        networkType: runtime.networkType,
-                        level: runtime.signalLevel,
-                        online: online,
-                        semanticLabel: messages.signalSemantics(
-                          cellular:
-                              runtime.networkType ==
-                              DeviceNetworkType.cellular4g,
-                          level: runtime.signalLevel,
-                        ),
-                      ),
-                      DeviceBatteryIndicator(
-                        percent: device.batteryPercent,
-                        charging: online && runtime.charging,
-                        online: online,
-                        semanticLabel: messages.batterySemantics(
-                          percent: device.batteryPercent,
-                          charging: online && runtime.charging,
+                      Flexible(
+                        child: Text(
+                          statusText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: PetTextSize.label,
+                            height: PetTextHeight.single,
+                            fontWeight: PetTextWeight.bold,
+                            color: deviceStatusTextColor(device.onlineStatus),
+                          ),
                         ),
                       ),
                     ],
+                  ),
+                  DeviceSignalIndicator(
+                    networkType: runtime.networkType,
+                    level: runtime.signalLevel,
+                    online: online,
+                    semanticLabel: messages.signalSemantics(
+                      cellular:
+                          runtime.networkType == DeviceNetworkType.cellular4g,
+                      level: runtime.signalLevel,
+                    ),
+                  ),
+                  DeviceBatteryIndicator(
+                    percent: device.batteryPercent,
+                    charging: online && runtime.charging,
+                    online: online,
+                    semanticLabel: messages.batterySemantics(
+                      percent: device.batteryPercent,
+                      charging: online && runtime.charging,
+                    ),
                   ),
                 ],
               ),
