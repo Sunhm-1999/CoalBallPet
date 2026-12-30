@@ -187,8 +187,17 @@ final class _DomainVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (domain) {
-      HealthDomain.camera => _VisualStage(
-        painter: _CameraSketchPainter(color: color),
+      // 摄像头视觉源稿：`assets/pet_app/health-camera-hand.svg`；
+      // 运行时用 4x 透明 PNG，避免在 Dart 里模拟手绘笔触。
+      HealthDomain.camera => SizedBox(
+        height: 52,
+        width: double.infinity,
+        child: Image.asset(
+          'assets/pet_app/health-camera-hand.png',
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
       ),
       HealthDomain.gait => SizedBox(
         height: 52,
@@ -200,27 +209,13 @@ final class _DomainVisual extends StatelessWidget {
           ),
         ),
       ),
-      HealthDomain.exercise => _VisualStage(
-        painter: _ExerciseSketchPainter(color: color),
+      HealthDomain.exercise => SizedBox(
+        height: 52,
+        width: double.infinity,
+        child: CustomPaint(painter: _ExerciseSketchPainter(color: color)),
       ),
       _ => _IconBlob(icon: healthDomainIcon(domain), color: color),
     };
-  }
-}
-
-/// 领域卡底部视觉的统一画布，沿用原有的 150×52 视觉区。
-final class _VisualStage extends StatelessWidget {
-  const _VisualStage({required this.painter});
-
-  final CustomPainter painter;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      width: double.infinity,
-      child: CustomPaint(painter: painter),
-    );
   }
 }
 
@@ -273,312 +268,6 @@ final class _IconBlob extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// 摄像头卡底部视觉：手绘取景框、宠物头像与声波。
-///
-/// 与运动卡的手绘轨迹同一套笔触：马克笔底色、错位复描和轻微不对称的轮廓。
-final class _CameraSketchPainter extends CustomPainter {
-  const _CameraSketchPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    _drawMarkerWash(canvas, size);
-    _drawViewfinderCorners(canvas, size);
-    _drawPet(canvas, size);
-    _drawRecordingDot(canvas, size);
-    _drawSoundWaves(canvas, size);
-  }
-
-  void _drawMarkerWash(Canvas canvas, Size size) {
-    final wash = Path()
-      ..moveTo(size.width * 0.08, size.height * 0.76)
-      ..cubicTo(
-        size.width * 0.27,
-        size.height * 0.88,
-        size.width * 0.43,
-        size.height * 0.49,
-        size.width * 0.62,
-        size.height * 0.4,
-      )
-      ..cubicTo(
-        size.width * 0.78,
-        size.height * 0.33,
-        size.width * 0.86,
-        size.height * 0.45,
-        size.width * 0.92,
-        size.height * 0.28,
-      );
-    canvas.drawPath(
-      wash,
-      Paint()
-        ..color = color.withValues(alpha: 0.055)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.height * 0.36
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  void _drawViewfinderCorners(Canvas canvas, Size size) {
-    final width = size.width;
-    final height = size.height;
-    final corners = <Path>[
-      Path()
-        ..moveTo(width * 0.079, height * 0.41)
-        ..quadraticBezierTo(
-          width * 0.073,
-          height * 0.23,
-          width * 0.132,
-          height * 0.244,
-        ),
-      Path()
-        ..moveTo(width * 0.548, height * 0.232)
-        ..quadraticBezierTo(
-          width * 0.621,
-          height * 0.22,
-          width * 0.614,
-          height * 0.41,
-        ),
-      Path()
-        ..moveTo(width * 0.08, height * 0.62)
-        ..quadraticBezierTo(
-          width * 0.077,
-          height * 0.813,
-          width * 0.136,
-          height * 0.808,
-        ),
-      Path()
-        ..moveTo(width * 0.548, height * 0.812)
-        ..quadraticBezierTo(
-          width * 0.62,
-          height * 0.82,
-          width * 0.613,
-          height * 0.62,
-        ),
-    ];
-    for (final corner in corners) {
-      _drawSketchPath(canvas, corner, width: 2.2, alpha: 0.7);
-    }
-  }
-
-  void _drawPet(Canvas canvas, Size size) {
-    final headCenter = Offset(size.width * 0.335, size.height * 0.535);
-    final headWidth = size.height * 0.48;
-    final headHeight = size.height * 0.44;
-    for (final direction in <double>[-1, 1]) {
-      _drawEar(canvas, headCenter, headWidth, headHeight, direction);
-    }
-    final head = _headPath(headCenter, headWidth, headHeight);
-    canvas.drawPath(head, Paint()..color = PetColors.surface);
-    _drawSketchPath(canvas, head, width: 2, alpha: 0.74);
-    _drawFace(canvas, headCenter, headWidth, headHeight);
-  }
-
-  void _drawEar(
-    Canvas canvas,
-    Offset headCenter,
-    double headWidth,
-    double headHeight,
-    double direction,
-  ) {
-    final ear = Path()
-      ..addOval(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: headWidth * 0.31,
-          height: headHeight * 0.72,
-        ),
-      );
-    canvas.save();
-    canvas.translate(
-      headCenter.dx + direction * headWidth * 0.43,
-      headCenter.dy + headHeight * 0.03,
-    );
-    canvas.rotate(direction * 0.42);
-    canvas.drawPath(ear, Paint()..color = color.withValues(alpha: 0.12));
-    _drawSketchPath(canvas, ear, width: 1.8, alpha: 0.58);
-    canvas.restore();
-  }
-
-  Path _headPath(Offset center, double width, double height) {
-    final cx = center.dx;
-    final cy = center.dy;
-    final left = cx - width * 0.46;
-    return Path()
-      ..moveTo(left, cy + height * 0.02)
-      ..cubicTo(
-        cx - width * 0.5,
-        cy - height * 0.34,
-        cx - width * 0.3,
-        cy - height * 0.55,
-        cx + width * 0.01,
-        cy - height * 0.52,
-      )
-      ..cubicTo(
-        cx + width * 0.31,
-        cy - height * 0.56,
-        cx + width * 0.51,
-        cy - height * 0.34,
-        cx + width * 0.48,
-        cy + height * 0.02,
-      )
-      ..cubicTo(
-        cx + width * 0.5,
-        cy + height * 0.36,
-        cx + width * 0.28,
-        cy + height * 0.52,
-        cx,
-        cy + height * 0.5,
-      )
-      ..cubicTo(
-        cx - width * 0.29,
-        cy + height * 0.52,
-        cx - width * 0.49,
-        cy + height * 0.33,
-        left,
-        cy + height * 0.02,
-      )
-      ..close();
-  }
-
-  void _drawFace(Canvas canvas, Offset center, double width, double height) {
-    final cx = center.dx;
-    final cy = center.dy;
-    final ink = Paint()..color = color.withValues(alpha: 0.76);
-    for (final direction in <double>[-1, 1]) {
-      canvas.drawCircle(
-        Offset(cx + direction * width * 0.18, cy - height * 0.07),
-        height * 0.064,
-        ink,
-      );
-    }
-    final nose = Path()
-      ..moveTo(cx - 2.2, cy + 1.6)
-      ..quadraticBezierTo(cx, cy + 1.2, cx + 2.2, cy + 1.6)
-      ..quadraticBezierTo(cx + 0.8, cy + 3.8, cx, cy + 4)
-      ..quadraticBezierTo(cx - 0.8, cy + 3.8, cx - 2.2, cy + 1.6)
-      ..close();
-    canvas.drawPath(nose, ink);
-    final mouth = Path()
-      ..moveTo(cx, cy + 4)
-      ..quadraticBezierTo(cx - 0.6, cy + 5.9, cx - 2.4, cy + 4.9)
-      ..moveTo(cx, cy + 4)
-      ..quadraticBezierTo(cx + 0.6, cy + 5.9, cx + 2.4, cy + 4.9);
-    canvas.drawPath(
-      mouth,
-      Paint()
-        ..color = color.withValues(alpha: 0.52)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  void _drawRecordingDot(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.51, size.height * 0.35);
-    canvas.drawCircle(
-      center,
-      size.height * 0.046,
-      Paint()..color = color.withValues(alpha: 0.74),
-    );
-    _drawSketchPath(
-      canvas,
-      Path()
-        ..addOval(Rect.fromCircle(center: center, radius: size.height * 0.095)),
-      width: 1.6,
-      alpha: 0.4,
-    );
-  }
-
-  void _drawSoundWaves(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.68, size.height * 0.54);
-    for (var index = 0; index < 3; index++) {
-      final arc = Rect.fromCircle(
-        center: center + Offset(index * 0.7, index * 0.3),
-        radius: size.height * (0.2 + index * 0.125),
-      );
-      _drawSketchArc(
-        canvas,
-        arc,
-        -0.58 - index * 0.03,
-        1.12 - index * 0.07,
-        width: 2.1 - index * 0.15,
-        alpha: 0.58 - index * 0.13,
-      );
-    }
-  }
-
-  void _drawSketchPath(
-    Canvas canvas,
-    Path path, {
-    required double width,
-    required double alpha,
-  }) {
-    canvas.save();
-    canvas.translate(0.7, 0.6);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: alpha * 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.restore();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  void _drawSketchArc(
-    Canvas canvas,
-    Rect rect,
-    double startAngle,
-    double sweepAngle, {
-    required double width,
-    required double alpha,
-  }) {
-    canvas.save();
-    canvas.translate(0.6, 0.5);
-    canvas.drawArc(
-      rect,
-      startAngle + 0.03,
-      sweepAngle - 0.04,
-      false,
-      Paint()
-        ..color = color.withValues(alpha: alpha * 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
-    canvas.drawArc(
-      rect,
-      startAngle,
-      sweepAngle,
-      false,
-      Paint()
-        ..color = color.withValues(alpha: alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CameraSketchPainter oldDelegate) {
-    return oldDelegate.color != color;
   }
 }
 
