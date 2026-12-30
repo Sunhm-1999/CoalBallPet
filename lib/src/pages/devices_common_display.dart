@@ -30,7 +30,6 @@ class CircularDeviceGauge extends StatelessWidget {
     this.label,
     this.labelColor = const Color(0xFFA58677),
     this.labelSize = PetTextSize.caption,
-    this.showSurface = true,
     this.showTrack = true,
   });
 
@@ -50,18 +49,11 @@ class CircularDeviceGauge extends StatelessWidget {
   final Color labelColor;
   final double labelSize;
 
-  /// 是否绘制圆内的白色底与描边（默认 true，其余页面沿用）。
-  ///
-  /// 2026-11-12 用户口径（逐字）：「当前余粮和今日喂食的圆形不要灰色的卡片背景」——
-  /// 无摄像头喂食器详情顶部传 false：只保留进度/轨道环与文字，去掉圆内那块白色
-  /// 卡片面，圆形直接坐在页面背景上。
-  final bool showSurface;
-
   /// 是否绘制外圈灰色轨道（默认 true，其余页面沿用）。
   ///
   /// 2026-11-12 用户口径（逐字）：「圆形卡片只要白色，不要一周的灰色背景卡片」——
-  /// 无摄像头喂食器详情顶部传 false：只保留白色圆面（及余粮的彩色进度弧），
-  /// 圆外那圈灰色底不再出现。
+  /// 设备列表卡片传 false：只保留白色圆面（及余粮的彩色进度弧），圆外那圈灰色底
+  /// 不再出现。
   final bool showTrack;
 
   @override
@@ -75,22 +67,18 @@ class CircularDeviceGauge extends StatelessWidget {
         // 三个圆的外径因此一致。
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: showSurface ? const Color(0xFFFFFFFF) : Colors.transparent,
+          color: const Color(0xFFFFFFFF),
           // 2026-11-12 用户口径（逐字）：「当前余额的内圆怎么都漏出了后面的白色卡片」
           // ——白面描边由偏绿的 `0xB8E6D0C0` 换成暖灰，任何白底/照片背景上都能看到
           // 圆的边界，不再和背后的白色卡片融成一片。
-          border: showSurface
-              ? Border.all(color: const Color(0xFFE8DBD2))
-              : null,
-          boxShadow: showSurface
-              ? const [
-                  BoxShadow(
-                    color: Color(0x29915B3A),
-                    offset: Offset(0, 8),
-                    blurRadius: 18,
-                  ),
-                ]
-              : null,
+          border: Border.all(color: const Color(0xFFE8DBD2)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x29915B3A),
+              offset: Offset(0, 8),
+              blurRadius: 18,
+            ),
+          ],
         ),
         child: Padding(
           padding: const EdgeInsets.all(2),
@@ -119,10 +107,8 @@ class CircularDeviceGauge extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(inset),
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: showSurface
-                      ? const Color(0xFFFFFFFF)
-                      : Colors.transparent,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFFFFF),
                   shape: BoxShape.circle,
                 ),
                 child: Center(

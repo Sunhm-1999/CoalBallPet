@@ -260,14 +260,14 @@ final class DeviceSummary {
   /// SIM 卡 ICCID（流量卡号），仅设备所有者返回；后端未下发时为空。
   final String? iccid;
 
-  /// 是否具备摄像头能力（device 表 `camera_ability=1`）。
-  ///
-  /// 云回看等权益仅可绑定到该字段为 `true` 的设备；后端未下发该字段时为空，
-  /// 此时按设备类型回退判断（`DeviceType.camera` 视为具备摄像头）。
+  /// 服务端下发的摄像头能力标识（device 表 `camera_ability`）。
   final bool? cameraAbility;
 
-  /// 是否具备摄像头：优先取服务端 `camera_ability`，未下发时按设备类型回退。
-  bool get hasCamera => cameraAbility ?? type == DeviceType.camera;
+  /// 是否具备摄像头：摄像头与喂食器均带摄像头，其余设备取服务端能力标识。
+  bool get hasCamera =>
+      type == DeviceType.camera ||
+      type == DeviceType.feeder ||
+      cameraAbility == true;
 
   /// 设置页「产品型号」的展示值：**优先 `productId`**，其次 `modelCode`，
   /// 两者都为空时才用调用方的兜底文案。

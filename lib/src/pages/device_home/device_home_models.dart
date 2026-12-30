@@ -40,9 +40,6 @@ final class DeviceHomeDevice {
   bool get isOnline => onlineStatus == DeviceOnlineStatus.online;
   bool get isOwner => device?.isOwner ?? true;
 
-  /// 是否具备摄像头：喂食器带摄像头也能看实时画面。
-  bool get hasCamera => device?.cameraAbility ?? type == DeviceKind.camera;
-
   /// 产品舞台大图：五款设备统一使用 [PetAssets] 里的透明底产品图。
   String get heroAsset => switch (type) {
     DeviceKind.collar => PetAssets.deviceCollar,

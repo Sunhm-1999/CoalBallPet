@@ -74,7 +74,7 @@ final class SmartFeedingLastExecution {
 
 /// 智能喂食设备状态（`GET .../smart_feeding`）。
 ///
-/// [deviceSupported] 为 false 是**正常响应**（不是喂食器，或该机型无摄像头），
+/// [deviceSupported] 为 false 是**正常响应**（不是喂食器，或该机型不支持），
 /// 页面据此不展示入口；[entitled] 为 false 表示未开通或已到期，两者用
 /// [expiresAt] 是否已经过去区分（见 [expiredAt]）。
 final class SmartFeedingStatus {
@@ -97,7 +97,7 @@ final class SmartFeedingStatus {
   /// 回显的设备物理标识。
   final String license;
 
-  /// 设备是否支持智能喂食（false = 不是喂食器或无摄像头，正常响应）。
+  /// 设备是否支持智能喂食（false = 不是喂食器或该机型不支持，正常响应）。
   final bool deviceSupported;
 
   /// 当前账号是否已开通且未到期。

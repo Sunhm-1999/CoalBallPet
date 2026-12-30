@@ -3661,10 +3661,9 @@ class _CloudDevicePickerSheetState
     final state = ref.watch(deviceListStateProvider);
     final deviceMessages = ref.watch(deviceMessagesProvider);
     // 2026-11-25 用户口径（逐字）：「选择设备的列表里现在只需要有带摄像头的喂食器
-    // 设备，其他设备过滤掉」——原来看「有没有摄像头能力」，摄像头 / 猫砂盆也会进来；
-    // 现在只保留带摄像头能力的**喂食器**。
+    // 设备，其他设备过滤掉」——喂食器均带摄像头，只保留**喂食器**。
     final feederDevices = state.devices
-        .where((device) => device.hasCamera && device.type == DeviceType.feeder)
+        .where((device) => device.type == DeviceType.feeder)
         .toList(growable: false);
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     return PetBottomSheetSurface(

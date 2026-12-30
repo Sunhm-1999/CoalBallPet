@@ -4479,10 +4479,6 @@ abstract final class PetAssets {
   static const happyTimeMadeCompletePets =
       'assets/pet_app/happy-time-made-complete-pets.png';
 
-  /// 无摄像头喂食器详情底栏「设备」格的图标（2026-11-12 用户口径，附
-  /// `喂食器设备.png`：「底部导航栏设备的图标换为这个」）——奶油色喂食器 + 蓝色粮仓
-  /// 的 3D 成品图，256×256。
-
   /// 毛球小屋宠物卡底部「动作」入口左侧的成品贴纸（2026-10-27 用户口径，附
   /// `icon-dog-sonic.png`：「更换宠物卡片上的运动前面的图标」，随后确认就是「🎬动作」那一枚）。
   ///

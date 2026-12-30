@@ -28,7 +28,6 @@ class FeederFixedPageShell extends StatelessWidget {
     this.footer,
     this.contentTopInset = 0,
     this.safeTop = 0,
-    this.showHeader = true,
     this.showBackground = true,
   });
 
@@ -56,11 +55,7 @@ class FeederFixedPageShell extends StatelessWidget {
   /// `MediaQuery.paddingOf(context).top`，功能层里的页面保持默认 0，避免叠加。
   final double safeTop;
 
-  /// 是否渲染页头（返回 + 标题）与页底背景。
-  ///
-  /// 2026-11-12：喂食记录视图嵌进喂食器详情页（无摄像头那支）时传 false——详情页
-  /// 自己有顶栏与背景，这里只留内容（分段筛选 + 记录列表）。
-  final bool showHeader;
+  /// 是否渲染页底背景。
   final bool showBackground;
 
   @override
@@ -85,47 +80,44 @@ class FeederFixedPageShell extends StatelessWidget {
       children: [
         if (showBackground) const Positioned.fill(child: PetAppBackground()),
         Positioned(
-          top:
-              safeTop +
-              (showHeader ? PetSizes.pageHeaderHeight - contentTopInset : 0),
+          top: safeTop + PetSizes.pageHeaderHeight - contentTopInset,
           right: 0,
           bottom: footerSlotHeight,
           left: 0,
           child: ClipRect(child: child),
         ),
-        if (showHeader)
-          Positioned(
-            top: safeTop,
-            right: 0,
-            left: 0,
-            child: SizedBox(
-              height: PetSizes.pageHeaderHeight,
-              child: Padding(
-                padding: devicePageHeaderPadding(context),
-                child: Row(
-                  children: [
-                    DevicePrototypeBackButton(onTap: onBack),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        textScaler: deviceTextScaler,
-                        style: const TextStyle(
-                          color: PetColors.text,
-                          fontSize: PetTextSize.pageTitle,
-                          height: PetTextHeight.single,
-                          fontWeight: PetTextWeight.bold,
-                        ),
+        Positioned(
+          top: safeTop,
+          right: 0,
+          left: 0,
+          child: SizedBox(
+            height: PetSizes.pageHeaderHeight,
+            child: Padding(
+              padding: devicePageHeaderPadding(context),
+              child: Row(
+                children: [
+                  DevicePrototypeBackButton(onTap: onBack),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      textScaler: deviceTextScaler,
+                      style: const TextStyle(
+                        color: PetColors.text,
+                        fontSize: PetTextSize.pageTitle,
+                        height: PetTextHeight.single,
+                        fontWeight: PetTextWeight.bold,
                       ),
                     ),
-                    const SizedBox.square(dimension: 42),
-                  ],
-                ),
+                  ),
+                  const SizedBox.square(dimension: 42),
+                ],
               ),
             ),
           ),
+        ),
         if (footer != null)
           Positioned(right: 0, bottom: keyboardInset, left: 0, child: footer!),
       ],

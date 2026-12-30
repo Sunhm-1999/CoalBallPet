@@ -107,9 +107,7 @@ List<DeviceHomeAction> buildDeviceHomeActions({
           PetIconTones.violet,
         );
       }
-      if (device.hasCamera) {
-        detail(LucideIcons.video, l10n.deviceHomeActionLive, PetIconTones.blue);
-      }
+      detail(LucideIcons.video, l10n.deviceHomeActionLive, PetIconTones.blue);
     case DeviceKind.water:
       detail(
         LucideIcons.droplet,

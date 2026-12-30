@@ -307,7 +307,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
       _initialDetailScheduled = true;
       final startsCameraLive = switch (activeDetail) {
         DeviceKind.camera => _cameraDeviceSummary() != null,
-        DeviceKind.feeder => _cameraLiveTargetDevice()?.cameraAbility == true,
+        DeviceKind.feeder => _cameraLiveTargetDevice() != null,
         _ => false,
       };
       if (startsCameraLive) {
@@ -714,10 +714,6 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   }) {
     // 换页内层级（列表 → 详情）：上一层的 toast 不能跟着进详情页。
     hideFurballToast();
-    // 2026-11-12 用户口径（逐字）：「能够点击进入的呀，然后进入的默认是功能页面，
-    // 然后底部菜单栏就是设备、喂食计划和喂食记录」——取消 2026-11-11 的
-    // 「无摄像头喂食器卡片不响应点击」拦截：无摄像头喂食器同样进入详情页（顶部不
-    // 出现视频区、也不拉直播），底栏仍是「立即喂食 / 喂食计划 / 喂食记录」三格。
     _videoTimer?.cancel();
     unawaited(_ptzController.release());
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -729,13 +725,12 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
       collarInitialLocation: collarInitialLocation,
       collarInitialLocationFailure: collarInitialLocationFailure,
     );
-    // openDetail 之后 activeDetail/activeDevice 才写回；喂食器 cameraAbility
-    // 的判断必须用写回后的目标，否则卡片回调没带 device 时会误判为“无摄像头”
-    // 并停在加载态。
+    // openDetail 之后 activeDetail/activeDevice 才写回；喂食器的直播目标要按
+    // 写回后的设备解析，避免卡片回调没带 device 时停在加载态。
     final liveTarget = _cameraLiveTargetDevice() ?? device;
     final startsCameraLive = switch (type) {
       DeviceKind.camera => _cameraDeviceSummary() != null,
-      DeviceKind.feeder => liveTarget?.cameraAbility == true,
+      DeviceKind.feeder => liveTarget != null,
       _ => false,
     };
     if (!startsCameraLive) {
@@ -961,11 +956,10 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
   void _toggleVideoControls() {
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
     final cameraLiveState = ref.read(deviceCameraLiveStateProvider(_scopeKey));
-    // 摄像头详情与「cameraAbility=1」喂食器详情的顶部播放器都可切换控制条。
+    // 摄像头详情与喂食器详情的顶部播放器都可切换控制条。
     final isLiveDetail =
         (pageState.activeDetail == DeviceKind.camera ||
-            (pageState.activeDetail == DeviceKind.feeder &&
-                pageState.activeDevice?.cameraAbility == true)) &&
+            pageState.activeDetail == DeviceKind.feeder) &&
         cameraLiveState.active;
     if (!isLiveDetail && !pageState.videoReady) return;
     _pageNotifier.toggleVideoControls();
@@ -1166,8 +1160,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
       unawaited(_pushCameraMessages(device));
       return;
     }
-    // 「回看」直接进卡回看页：摄像头设备的卡片 / 详情入口，以及 2026-11-11 起
-    // 带摄像头能力的喂食器详情底栏那一格（`cameraAbility=1` 才出现）共用同一条链路，
+    // 「回看」直接进卡回看页：摄像头设备与喂食器详情底栏那一格共用同一条链路，
     // 回看界面就是摄像头设备那份 `CameraCardReviewPage`。
     if ((type == DeviceKind.camera || type == DeviceKind.feeder) &&
         label == '回看') {
@@ -1401,7 +1394,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     for (final device in _providerDeviceList()) {
       if (device.onlineStatus != DeviceOnlineStatus.online) continue;
       if (device.type == DeviceType.camera ||
-          (device.type == DeviceType.feeder && device.cameraAbility == true)) {
+          device.type == DeviceType.feeder) {
         target = device;
         break;
       }
@@ -1510,24 +1503,19 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
 
   /// 返回当前详情页要开摄像头直播的设备。
   ///
-  /// 喂食器仅当服务端下发 `cameraAbility=true` 时才具备摄像头能力；
-  /// 其它设备类型维持原有行为（摄像头设备从设备列表取）。
+  /// 摄像头与喂食器均带摄像头，按当前详情类型从设备列表解析。
   DeviceSummary? _cameraLiveTargetDevice() {
     final pageState = ref.read(devicesPageStateProvider(_scopeKey));
     final detail = pageState.activeDetail ?? _pendingInitialDetail;
     if (detail == DeviceKind.feeder) {
       final active = pageState.activeDevice;
-      if (active?.cameraAbility == true) return active;
+      if (active != null && active.type == DeviceType.feeder) return active;
       final initial = widget.initialDevice;
-      if (initial != null &&
-          initial.type == DeviceType.feeder &&
-          initial.cameraAbility == true) {
+      if (initial != null && initial.type == DeviceType.feeder) {
         return initial;
       }
       for (final device in _providerDeviceList()) {
-        if (device.type == DeviceType.feeder && device.cameraAbility == true) {
-          return device;
-        }
+        if (device.type == DeviceType.feeder) return device;
       }
       return null;
     }
@@ -1555,8 +1543,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage>
     // 执行记录，让「今日吃播」时间轴立刻反映这次改动，不必退回设备清单再进一次
     // 详情（用户口径 2026-11-18）。两个控制器刷新期间都会保留已加载数据，
     // 计划行不会先整列消失再冒出来。
-    if (feature.kind == DeviceFeatureKind.feedingPlan &&
-        feature.device?.cameraAbility == true) {
+    if (feature.kind == DeviceFeatureKind.feedingPlan) {
       final deviceId = feature.device?.deviceId.trim() ?? '';
       if (deviceId.isNotEmpty) {
         unawaited(

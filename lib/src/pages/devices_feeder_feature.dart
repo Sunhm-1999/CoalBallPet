@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../app/providers/profile_providers.dart';
@@ -85,7 +84,6 @@ class FeederFeatureContent extends ConsumerStatefulWidget {
     required this.onClose,
     required this.onNotice,
     this.device,
-    this.embedded = false,
   });
 
   final DeviceFeatureKind kind;
@@ -93,10 +91,6 @@ class FeederFeatureContent extends ConsumerStatefulWidget {
   final VoidCallback onClose;
   final ValueChanged<String> onNotice;
   final DeviceSummary? device;
-
-  /// 是否嵌在设备详情页里（2026-11-12：无摄像头喂食器详情页的「喂食记录」模块）。
-  /// 嵌入时不渲染记录页自己的页头与背景，只保留分段筛选 + 记录列表。
-  final bool embedded;
 
   @override
   ConsumerState<FeederFeatureContent> createState() =>
@@ -609,10 +603,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     final license = _feederLicense.trim();
     final deviceId = _deviceId;
     final deviceName = _productName;
-    if (!_canControlDevice ||
-        license.isEmpty ||
-        deviceId.isEmpty ||
-        widget.device?.cameraAbility != true) {
+    if (!_canControlDevice || license.isEmpty || deviceId.isEmpty) {
       return;
     }
     final provider = smartFeedingStateProvider(license);
@@ -778,16 +769,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
         ),
       ],
     );
-    // 2026-11-12 用户口径（逐字）：「功能里面有个喂食按钮」——嵌进无摄像头喂食器
-    // 详情页的「功能」tab 时不再套一层弹窗壳，直接是份数 + 喂食按钮。
-    if (widget.embedded) {
-      // 2026-11-12：嵌进详情页「功能」tab 时直接返回内容列（外层页面负责滚动），
-      // 下方还要接「喂食计划」入口。
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-        child: body,
-      );
-    }
     return DeviceFeatureModalShell(
       safeBottom: widget.safeBottom,
       onClose: widget.onClose,
@@ -843,22 +824,16 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
         schedulesState.isLive &&
         schedulesState.phase == DeviceSchedulesPhase.error &&
         schedulesState.schedules.isEmpty;
-    // 2026-11-16 用户口径：智能喂食只对「带摄像头的喂食器」生效，主入口放在
-    // 「喂食计划」链路顶部；无摄像头喂食器 / 预览态（无 license 或 deviceId）不展示。
+    // 2026-11-16 用户口径：智能喂食主入口放在「喂食计划」链路顶部；
+    // 预览态（无 license 或 deviceId）不展示。
     final smartFeedingLicense = widget.device?.license?.trim() ?? '';
     final smartFeedingDeviceId = widget.device?.deviceId.trim() ?? '';
     final showSmartFeeding =
-        widget.device?.cameraAbility == true &&
-        smartFeedingLicense.isNotEmpty &&
-        smartFeedingDeviceId.isNotEmpty;
+        smartFeedingLicense.isNotEmpty && smartFeedingDeviceId.isNotEmpty;
     return FeederFixedPageShell(
       title: messages.feederPlansTitle,
       onBack: widget.onClose,
       safeBottom: widget.safeBottom,
-      // 2026-11-12：无摄像头喂食器详情页把计划页做成底栏 tab 时嵌入（详情页自己
-      // 有顶栏与背景，这里只留内容）。
-      showHeader: !widget.embedded,
-      showBackground: !widget.embedded,
       // 2026-11-10 用户口径（逐字）：「感觉喂食计划页顶部的周几的切换有点太上面了，
       // 参考进食详情页顶部切换模块的高度」——撤销上一轮的 12dp 上提，页头下沿到
       // 切换器改为与进食详情一致的 16dp（见下面列表顶部内边距），不再压进标题栏。
@@ -1514,8 +1489,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     );
     // 2026-11-19：顶部那行「今日喂食 N 次 / 跳过 M 次」文案整行下线（用户口径：
     // 「今日喂食0次这个文案直接去掉」），近 7 天的趋势、计划/手动构成与跳过次数
-    // 统一交给记录列表上方的 [FeederFeedingStatsCard]。嵌入详情页时不放统计卡，
-    // 详情页顶部本来就有余粮 / 今日喂食 / 下次喂食三枚圆。
+    // 统一交给记录列表上方的 [FeederFeedingStatsCard]。
     // 首屏三态（只在列表为空时用得上）：
     // * 空态：服务端**成功**回过一页（`loaded`）且确实 0 条 —— 毛球 + 文案在页面上下居中；
     // * 失败态：首屏失败、没有可展示的旧列表 —— 给「点击重试」；
@@ -1531,46 +1505,6 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
         recordsState.failure == null;
     final failedState =
         !emptyState && records.isEmpty && recordsState.failure != null;
-    if (widget.embedded) {
-      // 2026-11-12 用户口径（逐字）：「喂食记录的下面应该不能够滑动，滑动也是整个
-      // 页面上下滑动」——嵌入详情页时记录列表不独立滚动（shrinkWrap +
-      // NeverScrollable），高度随内容，滚动交给详情页整页。
-      //
-      // 2026-11-18 用户口径（逐字）：「这个页面底下应该是一个大的板块，中间是记录，
-      // 而不是现在这样一个一个分开的」——记录收进同一块 [DeviceCarePanel] 面板里
-      // （白面 / 描边 / 柔影由面板给），面板高度随内容；行与行之间不再画发丝线
-      // （2026-11-23 用户口径：「每两个数据之间的横线去掉」）。
-      final Widget panelBody;
-      if (emptyState) {
-        panelBody = SizedBox(
-          height: 240,
-          child: Center(child: _recordsEmptyOrb(messages)),
-        );
-      } else if (records.isEmpty) {
-        panelBody = failedState
-            ? _recordsPlaceholderRow(
-                text: messages.feedingRecordsLoadFailed,
-                onRetry: recordsNotifier.refresh,
-              )
-            : _recordsPlaceholderRow(text: messages.feedingRecordsLoading);
-      } else {
-        panelBody = Column(
-          children: _recordRows(records: records, messages: messages),
-        );
-      }
-      return ListView(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
-        children: [
-          _embeddedRecordsHeader(messages),
-          const SizedBox(height: 10),
-          tabs,
-          const SizedBox(height: 14),
-          DeviceCarePanel(padding: EdgeInsets.zero, child: panelBody),
-        ],
-      );
-    }
     // 全屏记录页：顶部是当日摘要（喂食 / 跳过 / 异常计数）+ 分段筛选，其余整块交给
     // 记录面板——面板从分段下方一直撑到页面底部，记录在面板里滚动（滑到底自动翻页）。
     //
@@ -1655,41 +1589,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
       title: messages.feederRecordsTitle,
       onBack: widget.onClose,
       safeBottom: widget.safeBottom,
-      // 嵌入态（详情页「设备」tab）已在上面提前返回；这里只服务全屏记录页。
-      // 原先这里还留着一份「全屏版」的重复列表实现，它没有空态分支——服务端
-      // 正常返回空列表时因此被渲染成「加载失败」，与 `recordsBody` 的口径分裂。
       child: recordsBody,
-    );
-  }
-
-  /// 嵌入设备详情页时，记录模块左上角的「图标 + 喂食记录」标题行。
-  ///
-  /// 2026-11-12 用户口径（逐字）：「为啥喂食记录模块没有左上角的标题和图标」。
-  Widget _embeddedRecordsHeader(DeviceMessageCatalog messages) {
-    return Padding(
-      // 水平内距由外层嵌入列表统一给（18），这里不再叠一层，否则图标/标题会
-      // 比下方记录卡片右缩 18dp、看起来没有左对齐。
-      padding: const EdgeInsets.fromLTRB(0, 2, 0, 4),
-      child: Row(
-        children: [
-          const Icon(
-            LucideIcons.clipboardList,
-            size: 22,
-            color: PetColors.text,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            messages.feederRecordsTitle,
-            textScaler: deviceTextScaler,
-            style: const TextStyle(
-              color: PetColors.text,
-              fontSize: PetTextSize.section,
-              height: PetTextHeight.single,
-              fontWeight: PetTextWeight.bold,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

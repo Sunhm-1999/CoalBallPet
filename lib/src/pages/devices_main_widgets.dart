@@ -855,8 +855,7 @@ class DeviceOrbAction extends StatelessWidget {
   final VoidCallback onTap;
   final DeviceMessageCatalog messages;
 
-  /// 圆钮直径（默认 64，设备卡片入口沿用）；无摄像头喂食器详情顶部与余粮 /
-  /// 今日喂食圆同尺寸（92）。
+  /// 圆钮直径（默认 64，设备卡片入口沿用）。
   final double size;
 
   @override

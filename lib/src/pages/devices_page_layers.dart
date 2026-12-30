@@ -14,10 +14,8 @@ import '../device/device_control_models.dart';
 import '../device/device_messages.dart';
 import '../device/device_models.dart';
 import '../device/feeding_record_models.dart';
-import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/common_messages.dart';
-import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/decode_size.dart';
 import '../widgets/instant_scrim_bottom_sheet.dart';
 import '../widgets/pet_app_background.dart';
@@ -157,12 +155,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
   final Object _scopeKey = Object();
   final ScrollController _detailScrollController = ScrollController();
 
-  /// 无摄像头喂食器详情页的底栏 tab：0 = 设备（摘要 + 喂食记录），1 = 喂食计划。
-  ///
-  /// 2026-11-12 用户口径（逐字）：「底下导航栏要做成页面切换呀，点击设备就是进入
-  /// 设备页面，展示详情页里面的东西，点击喂食计划就是进入喂食计划页面」。
-  int _noCameraFeederTab = 0;
-
   /// 已经为哪台喂食器拉过「今日吃播」事件（按 license 去重，重复 didUpdateWidget
   /// 不会重复发请求）。
   String _feederEventsRequestedFor = '';
@@ -220,15 +212,14 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
 
   /// 拉取时间轴计划行的数据源：今日喂食计划 + 当日喂食记录。
   ///
-  /// 只有带摄像头能力的喂食器才展示计划行；无 license / deviceId 的预览态不发
-  /// 请求。两个控制器各自的 `load()` 都是幂等的（只发第一次请求，刷新走
+  /// 仅喂食器展示计划行；无 license / deviceId 的预览态不发请求。两个控制器各自
+  /// 的 `load()` 都是幂等的（只发第一次请求，刷新走
   /// `refresh()`），所以这里每次都补一次：计划 / 记录的状态按 `license` /
   /// 设备 ID 分档且是 `autoDispose`，一旦被回收重建（例如设备清单晚到时的
   /// 一帧没有监听），旧实现按 license / deviceId 去重就再也不会触发加载，
   /// provider 停在 `loading`，「今日吃播」的计划行要退出详情再进一次才出得来。
   void _ensureFeederPlanDataLoaded() {
     if (widget.type != DeviceKind.feeder) return;
-    if (widget.cameraDevice?.cameraAbility != true) return;
     final license = widget.deviceLicense.trim();
     if (license.isEmpty) return;
     unawaited(
@@ -268,18 +259,16 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
         ..add(
           ref.read(feederPlanRecordsStateProvider(license).notifier).refresh(),
         );
-      if (widget.cameraDevice?.cameraAbility == true) {
-        pending.add(
-          ref
-              .read(
-                cameraEventsStateProvider((
-                  license: license,
-                  preview: null,
-                )).notifier,
-              )
-              .refreshDay(today),
-        );
-      }
+      pending.add(
+        ref
+            .read(
+              cameraEventsStateProvider((
+                license: license,
+                preview: null,
+              )).notifier,
+            )
+            .refreshDay(today),
+      );
     }
     if (deviceId.isNotEmpty) {
       pending.add(
@@ -300,9 +289,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
 
   /// 带摄像头喂食器详情是否支持整页下拉刷新（「今日吃播」/ 每日精彩 / 计划行
   /// 用的是同一批真实数据源）；其它设备类型不套指示器、滚动物理也不变。
-  bool get _feederPullRefreshEnabled =>
-      widget.type == DeviceKind.feeder &&
-      widget.cameraDevice?.cameraAbility == true;
+  bool get _feederPullRefreshEnabled => widget.type == DeviceKind.feeder;
 
   /// 带摄像头喂食器详情套一层整页下拉刷新（毛小球指示器，与首页 / 设备页 /
   /// 好物页同一份实现）；其它设备类型原样返回，不改变它们的滚动手感。
@@ -324,10 +311,9 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
   /// 拉取「今日吃播」用的当天平台事件（与摄像头消息列表同源：
   /// `GET /coalballpet/devices/events`，`withCover=true`）。
   ///
-  /// 只有带摄像头能力的喂食器才发请求；无 license（预览/演示态）不发。
+  /// 仅喂食器发请求；无 license（预览/演示态）不发。
   void _ensureFeederEventsLoaded() {
     if (widget.type != DeviceKind.feeder) return;
-    if (widget.cameraDevice?.cameraAbility != true) return;
     final license = widget.deviceLicense.trim();
     if (license.isEmpty || license == _feederEventsRequestedFor) return;
     _feederEventsRequestedFor = license;
@@ -347,94 +333,10 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
   DeviceDetailUiKey get _uiKey => (scope: _scopeKey, type: widget.type);
 
   void _handleDetailAction(String label) {
-    // 2026-11-12：无摄像头喂食器的底栏两格做成页内 tab 切换——「设备」回设备内容、
-    // 「功能」切到功能页（立即喂食 / 喂食计划，不再打开覆盖式功能层）。
-    if (widget.type == DeviceKind.feeder &&
-        widget.cameraDevice?.cameraAbility != true) {
-      if (label == '喂食器') {
-        setState(() => _noCameraFeederTab = 0);
-        return;
-      }
-      if (label == '功能') {
-        setState(() => _noCameraFeederTab = 1);
-        return;
-      }
-    }
     widget.onFeature(label);
   }
 
-  /// 功能页的一行两张独立白卡：喂食 / 喂食计划。
-  ///
-  /// 2026-11-12 用户口径（逐字）：「一行两个卡片要是分开的呀」。
-  Widget _buildFunctionCards(DeviceMessageCatalog messages) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildFunctionTile(
-            key: const ValueKey('feeder-detail-feed-entry'),
-            icon: LucideIcons.utensils,
-            tone: PetIconTones.orange,
-            // 2026-11-12 用户口径（逐字）：「喂食文案要是四个字：立即喂食」。
-            label: messages.feedNowTitle,
-            onTap: () => widget.onFeature('立即喂食'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildFunctionTile(
-            key: const ValueKey('feeder-detail-plan-entry'),
-            icon: LucideIcons.calendarClock,
-            tone: PetIconTones.amber,
-            label: messages.feederPlansTitle,
-            onTap: () => widget.onFeature('喂食计划'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// 功能页的单张入口卡：白底、圆角、描边，内部图标 + 文案居中。
-  Widget _buildFunctionTile({
-    required Key key,
-    required IconData icon,
-    required PetIconTone tone,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return DeviceTapTarget(
-      key: key,
-      onTap: onTap,
-      semanticLabel: label,
-      color: PetColors.onCoral,
-      pressedColor: const Color(0xFFFFF5F0),
-      borderRadius: 16,
-      border: Border.all(color: const Color(0xFFE5E7EB)),
-      child: SizedBox(
-        height: 84,
-        // 2026-11-12 用户口径（逐字）：「排列是上面是图标，下面是文案」。
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            PetSoftIconBadge(icon: icon, tone: tone, size: 36, glyphSize: 20),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textScaler: deviceTextScaler,
-              style: const TextStyle(
-                color: PetColors.text,
-                fontSize: PetTextSize.body,
-                fontWeight: PetTextWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 真实 WebRTC 实时播放器：摄像头详情与 cameraAbility=1 喂食器详情共用。
+  /// 真实 WebRTC 实时播放器：摄像头详情与喂食器详情共用。
   ///
   /// [height] 是视频区高度（默认 224）；喂食器详情把播放器与「立即喂食」合成
   /// 同一张卡片后沿用这里传一档更矮的高度（见 [_feederPlayerStageHeight]）。
@@ -635,13 +537,12 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
               .summary
               ?.todayCount
         : null;
-    // 「今日吃播」数据源（2026-11-12 用户口径）：带摄像头能力的喂食器取
+    final isFeeder = widget.type == DeviceKind.feeder;
+    // 「今日吃播」数据源（2026-11-12 用户口径）：喂食器取
     // **摄像头消息列表同一份**平台事件 + 云抓图，只是沿用现在这块吃播 UI；
-    // 无摄像头能力 / 预览态仍用本地演示动态。
+    // 无 license 的预览态仍用本地演示动态。
     final feederEventsEnabled =
-        widget.type == DeviceKind.feeder &&
-        widget.cameraDevice?.cameraAbility == true &&
-        widget.deviceLicense.trim().isNotEmpty;
+        isFeeder && widget.deviceLicense.trim().isNotEmpty;
     final now = ref.watch(appClockProvider)();
     final todayLocal = _localDayOf(now);
     final feederEventsState = feederEventsEnabled
@@ -731,7 +632,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
     final feederHighlightsFailure = feederEventsEnabled && feederEventsReady
         ? feederEventsState.eventsFailure
         : null;
-    final sourceMessages = widget.type == DeviceKind.feeder
+    final sourceMessages = isFeeder
         ? (feederEventsEnabled
               ? feederEventMessages
               : <CameraFeedMessage>[
@@ -758,50 +659,18 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
         ? sourceEvents
         : <CameraEvent>[sourceEvents[math.min(detailUi.selectedTab - 1, 2)]];
     final safeTop = math.max(MediaQuery.paddingOf(context).top, 24.0);
-    // 带摄像头能力的喂食器（`cameraAbility=1`）：底部动作栏最左侧多一格「回看」，
-    // 点开就是摄像头设备那份卡回看页（见 `DevicesPage._openFeature` 的「回看」分支）。
-    // 无摄像头的喂食器与其它设备类型不出现这一格。
-    final feederShowsPlayback =
-        widget.type == DeviceKind.feeder &&
-        widget.cameraDevice?.cameraAbility == true;
-    // 2026-11-12 用户口径（逐字）：「删除无摄像头喂食器详情页的今日吃播模块，改为
-    // 一个喂食记录模块，底部导航栏的喂食记录就不要了」——无摄像头喂食器的记录
-    // 直接常驻在详情页内容区，底栏只保留「喂食器 / 喂食计划」。
-    final isNoCameraFeeder =
-        widget.type == DeviceKind.feeder &&
-        widget.cameraDevice?.cameraAbility != true;
-    // 2026-11-12 用户口径（逐字）：「立即喂食改为设备，然后所有东西都在设备页面，
-    // 然后立即喂食按钮放在顶部的两个圆形中间」——无摄像头喂食器底栏第一格从
-    // 「立即喂食」改成「设备」（立即喂食移进顶部两圆中间那枚圆按钮），
-    // 「喂食记录」已常驻页面内容、不再占格。
+    // 喂食器底部动作栏最左侧是「回看」（见 `DevicesPage._openFeature` 的「回看」
+    // 分支），其余设备按各自定义的详情动作展示。
     //
-    // 2026-11-12 用户口径（逐字）：「喂食按钮不要放在喂食器页面，而是底部菜单栏增加
-    // 第三个功能，然后功能里面有个喂食按钮」——无摄像头喂食器底栏：设备 / 功能
-    // （功能页里即立即喂食，含喂食按钮）。
-    //
-    // 2026-11-12 用户口径（逐字）：「把底部bar的立即喂食抽离出来，抽成一个方便用户
-    // 点击使用，一眼就能看到的按钮，方便用户在默认的详情界面可以直接点击立即投喂」
-    // ——带摄像头能力的喂食器同样不再让「立即喂食」占底栏一格。
-    //
-    // 2026-11-16 用户口径（逐字）：「这个界面的喂食按钮不要悬空了，放到摄像器的
-    // 播放卡片下面新增一个喂食的按钮 点击后进行喂食」——先移到播放卡片底部；
-    // 同日第三轮再改：「把立即喂食，用…核销按钮这样的效果，在底部 bar 突出一块」，
-    // 最终入口是底栏中间的突起圆钮（`DeviceDetailMenu.raisedActionLabel`）。
-    //
-    // 同日第四轮：「再去掉喂食记录的底部 bar，这样立即喂食左右两边就协调了」——
-    // 带摄像头喂食器底栏只剩 回看 / 立即喂食（圆钮）/ 喂食计划；喂食记录
-    // 改由播放器卡片摘要行右侧的入口进入（见 `_buildFeederPlayerCard`）。
-    final isFeeder = widget.type == DeviceKind.feeder;
-    final baseActions = isNoCameraFeeder
-        ? const <String>['喂食器', '功能']
-        : <String>[
-            for (final action in widget.type.detailActions)
-              // 2026-11-16 用户口径：「再去掉喂食记录的底部 bar，这样立即喂食
-              // 左右两边就协调了」——带摄像头喂食器底栏只剩「回看 / 喂食计划」
-              // 两格，中间突起圆钮正好居中；喂食记录改从播放器卡片的入口进入。
-              if (action != '立即喂食' && action != '喂食记录') action,
-          ];
-    final detailActions = feederShowsPlayback
+    // 2026-11-16 用户口径（逐字）：「把立即喂食，用…核销按钮这样的效果，在底部 bar
+    // 突出一块」——喂食器底栏只剩「回看 / 喂食计划」，立即喂食走中间突起圆钮
+    // （`DeviceDetailMenu.raisedActionLabel`）；喂食记录改由播放器卡片摘要行右侧
+    // 的入口进入（见 `_buildFeederPlayerCard`）。
+    final baseActions = <String>[
+      for (final action in widget.type.detailActions)
+        if (action != '立即喂食' && action != '喂食记录') action,
+    ];
+    final detailActions = isFeeder
         ? <String>['回看', ...baseActions]
         : baseActions;
     final hasDetailMenu = detailActions.isNotEmpty;
@@ -811,11 +680,8 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
               ? _buildCameraLivePlayer()
               : _buildDetailVideoPlaceholder()
         : null;
-    // 服务端标记 cameraAbility=1 的喂食器：详情顶部展示摄像头实时播放器，
-    // 开流方式与摄像头设备一致；无摄像头能力的喂食器不展示视频区。
-    final feederLiveStage =
-        widget.type == DeviceKind.feeder &&
-            widget.cameraDevice?.cameraAbility == true
+    // 喂食器详情顶部展示摄像头实时播放器，开流方式与摄像头设备一致。
+    final feederLiveStage = isFeeder
         ? widget.cameraLiveActive
               ? _buildCameraLivePlayer(height: _feederPlayerStageHeight)
               : _buildDetailVideoPlaceholder(height: _feederPlayerStageHeight)
@@ -844,49 +710,6 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
               onNotice: widget.onNotice,
             ),
           )
-        else if (isNoCameraFeeder)
-          Positioned(
-            top: safeTop + PetSizes.pageHeaderHeight,
-            right: 0,
-            bottom: detailContentBottom,
-            left: 0,
-            // 底栏三格 = 页内三个 tab：设备（摘要 + 喂食记录）/ 喂食计划 / 功能
-            //（立即喂食，含喂食按钮）。
-            child: _noCameraFeederTab == 1
-                ? ListView(
-                    key: const ValueKey('feeder-detail-tab-functions-scroll'),
-                    // 2026-11-17 吸底适配复核：这一列已抬到底栏（82dp）之上，
-                    // 底部安全区由底栏自己让，列表再补一次会多出一条空带。
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-                    children: [
-                      // 2026-11-12 用户口径（逐字）：「一行两个卡片要是分开的呀」——
-                      // 一行两张独立白卡：喂食 / 喂食计划。
-                      _buildFunctionCards(messages),
-                    ],
-                  )
-                : ListView(
-                    key: const ValueKey('feeder-detail-device-scroll'),
-                    padding: const EdgeInsets.only(bottom: 8),
-                    children: [
-                      _DeviceDetailSummary(
-                        type: widget.type,
-                        deviceLicense: widget.deviceLicense,
-                        deviceId: widget.deviceId,
-                        feederRoundedOnly: true,
-                      ),
-                      // 2026-11-12：记录模块嵌入为 shrinkWrap 列表，滚动交给本页。
-                      FeederFeatureContent(
-                        key: const ValueKey('feeder-detail-tab-device'),
-                        kind: DeviceFeatureKind.feedingRecord,
-                        embedded: true,
-                        safeBottom: 0,
-                        onClose: widget.onBack,
-                        onNotice: widget.onNotice,
-                        device: widget.cameraDevice,
-                      ),
-                    ],
-                  ),
-          )
         else
           Positioned(
             top: safeTop + PetSizes.pageHeaderHeight,
@@ -898,7 +721,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
               child: ListView(
                 key: const ValueKey('devices-detail-scroll'),
                 controller: _detailScrollController,
-                // 带摄像头喂食器：内容再短也要能下拉出毛小球指示器（与设备页
+                // 喂食器：内容再短也要能下拉出毛小球指示器（与设备页
                 // 列表同一档物理：Clamping 让出 overscroll 通知，不走安卓拉伸
                 // 过冲）。其它设备类型保持原物理不变。
                 physics: _feederPullRefreshEnabled
@@ -916,16 +739,16 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                   // 首页的 7dp 差 1dp 不可感）：毛球 ↔ 首卡的距离回到与毛球小屋
                   // 同一档（首页同样不传 `contentTopInset`，此处保持一致，否则
                   // 这段留白会被指示器补偿掉）。
-                  // 只对套了整页下拉刷新的带摄像头喂食器生效；其它设备类型顶距
+                  // 只对套了整页下拉刷新的喂食器生效；其它设备类型顶距
                   // 仍为 0，版式不变。
                   top: _feederPullRefreshEnabled ? PetSpacing.s2 : 0,
-                  // 2026-11-16：悬浮圆钮的 96dp 底部预留早已下线；带摄像头喂食器的
+                  // 2026-11-16：悬浮圆钮的 96dp 底部预留早已下线；喂食器的
                   // 底栏中间圆钮向上突出一截，内容区底部再补 24dp，最后一条消息滚动
                   // 到底时不被圆钮压住。
                   bottom: widget.type == DeviceKind.collar
                       ? 28
                       : hasDetailMenu
-                      ? (feederShowsPlayback ? 46 : 22)
+                      ? (isFeeder ? 46 : 22)
                       : 22 + MediaQuery.paddingOf(context).bottom,
                 ),
                 children: widget.type == DeviceKind.collar
@@ -946,7 +769,7 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                         // 组件，可以把播放器的高度稍微缩小一些，然后给立即喂食让出一些
                         // 空间」——播放器与「立即喂食」合成同一张卡（见
                         // `_buildFeederPlayerCard`）。
-                        if (isFeeder && feederLiveStage != null)
+                        if (feederLiveStage != null)
                           _buildFeederPlayerCard(
                             feederLiveStage,
                             messages,
@@ -1135,16 +958,12 @@ class DeviceDetailLayerState extends ConsumerState<DeviceDetailLayer> {
                   // 不变）。
                   deviceActionLabel(label, language),
               ],
-              selectedLabel: isNoCameraFeeder
-                  ? (_noCameraFeederTab == 1 ? '功能' : '喂食器')
-                  : null,
+              selectedLabel: null,
               // 2026-11-16 用户口径（逐字）：「把立即喂食，用如图所示的核销按钮
-              // 这样的效果，在底部 bar 突出一块，用作立即喂食的按钮」——只有带
-              // 摄像头能力的喂食器（3 格底栏）出现中间突起圆钮。
-              raisedActionLabel: feederShowsPlayback ? '立即喂食' : null,
-              raisedActionDisplayLabel: feederShowsPlayback
-                  ? messages.feedNowTitle
-                  : null,
+              // 这样的效果，在底部 bar 突出一块，用作立即喂食的按钮」——喂食器
+              // （3 格底栏）出现中间突起圆钮。
+              raisedActionLabel: isFeeder ? '立即喂食' : null,
+              raisedActionDisplayLabel: isFeeder ? messages.feedNowTitle : null,
               onSelected: _handleDetailAction,
             ),
           ),
@@ -1332,30 +1151,19 @@ class _DeviceDetailSummary extends StatelessWidget {
     required this.type,
     required this.deviceLicense,
     required this.deviceId,
-    this.feederRoundedOnly = false,
   });
 
   final DeviceKind type;
   final String deviceLicense;
   final String deviceId;
 
-  /// 无摄像头喂食器详情页：顶部只留三枚圆（余量 / 今日喂食 / 下次喂食），
-  /// 不带白色卡片背景；带摄像头能力的喂食器不再挂摘要卡（2026-11-16 起智能喂食
-  /// 状态卡也整块下线，顶部信息带为空）。
-  final bool feederRoundedOnly;
-
   @override
   Widget build(BuildContext context) {
     return switch (type) {
-      DeviceKind.camera => const SizedBox.shrink(),
+      DeviceKind.camera || DeviceKind.feeder => const SizedBox.shrink(),
       // 2026-11-12 用户口径（逐字）：「去掉播放器下面的今日进食、当前余量、今日喂食、
-      // 下次喂食」——带摄像头能力的喂食器详情不再挂四列摘要卡；2026-11-16 用户口径：
-      // 开启 / 关闭智能喂食的状态卡也从详情页下线，顶部信息带不再有任何卡片。
-      // 无摄像头喂食器仍保留三枚圆（余量 / 今日喂食 / 下次喂食）。
-      DeviceKind.feeder =>
-        feederRoundedOnly
-            ? FeederDetailSummary(license: deviceLicense, deviceId: deviceId)
-            : const SizedBox.shrink(),
+      // 下次喂食」——喂食器详情不再挂四列摘要卡；2026-11-16 用户口径：开启 / 关闭
+      // 智能喂食的状态卡也从详情页下线，顶部信息带不再有任何卡片。
       DeviceKind.litter => const LitterDetailSummary(),
       DeviceKind.water => WaterDetailSummary(license: deviceLicense),
       DeviceKind.collar => const SizedBox.shrink(),
@@ -1390,7 +1198,7 @@ class DeviceMessagesSection extends StatelessWidget {
   final List<CameraFeedMessage> visibleMessages;
 
   /// 今日喂食计划行（「今日吃播」时间轴）：与 [visibleMessages] 一起按时间倒序
-  /// 合并展示。其它设备 / 无摄像头喂食器为空。
+  /// 合并展示。其它设备为空。
   final List<FeederPlanTimelineEntry> planEntries;
 
   /// 与 [visibleMessages] 一一对应的真实平台事件（仅「今日吃播」有值）。
