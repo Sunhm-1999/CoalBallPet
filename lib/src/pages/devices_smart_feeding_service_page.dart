@@ -13,6 +13,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
@@ -283,19 +284,19 @@ class _SmartFeedingServicePageState
             // 图文讲清楚「它怎么判断」：碗里有粮 → 这顿不投喂；碗吃空了 → 照常投喂。
             _BowlDecisionCard(messages: messages),
             const SizedBox(height: PetSpacing.s4),
-            // 两条好处只留标题 + 3D 图标：每条标题本身已是完整一句，不再配解释行
+            // 两条好处只留标题 + 标准图标：每条标题本身已是完整一句，不再配解释行
             //（2026-11-17「落地页里有很多废话，先去掉」；同日再按「一袋量最多能吃几天
             // 好像没有」撤掉省粮那条）。
             _BenefitShowcaseCard(
               title: messages.smartFeedingBenefitsTitle,
               benefits: [
                 (
-                  image: PetAssets.deviceFeedBowlIcon,
+                  icon: LucideIcons.utensils,
                   title: messages.smartFeedingBenefit1,
                   background: PetColors.peach,
                 ),
                 (
-                  image: PetAssets.deviceFeedRecordIcon,
+                  icon: LucideIcons.clipboardList,
                   title: messages.smartFeedingBenefit2,
                   background: PetColors.successSoft,
                 ),
@@ -326,7 +327,7 @@ class _SmartFeedingServicePageState
     unawaited(
       openServiceAgreementH5(
         context,
-        url: smartFeedingServiceAgreementUrl,
+        assetPath: smartFeedingServiceAgreementAsset,
         title: messages.smartFeedingAgreementTitle,
         language: messages.language,
       ),
@@ -360,8 +361,6 @@ class _SmartFeedingServicePageState
     );
     if (!mounted) return;
     if (method == null) {
-      // 埋点：购买浮层被用户关闭（未选渠道即退出）⇒ `abandoned{panel_close}`。
-      ref.read(servicePurchaseControllerProvider.notifier).abandonPanelClosed();
       return;
     }
     // 浮层停留期间目录可能被刷新（价格变更 / 档位下架）：以回来时的档位为准。
@@ -484,12 +483,7 @@ class _ServiceHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.surfaceBorder),
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        boxShadow: PetShadows.deviceCardShell,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -595,12 +589,7 @@ class _ServiceSectionCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.surfaceBorder),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        boxShadow: PetShadows.deviceCardShell,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -653,7 +642,7 @@ class _BowlDecisionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _DecisionTile(
-                  image: PetAssets.deviceFeedBowlIcon,
+                  icon: LucideIcons.soup,
                   badge: messages.smartFeedingDecisionFullBadge,
                   title: messages.smartFeedingDecisionFullTitle,
                   detail: messages.smartFeedingDecisionFullDetail,
@@ -664,7 +653,7 @@ class _BowlDecisionCard extends StatelessWidget {
               const SizedBox(width: PetSpacing.s2),
               Expanded(
                 child: _DecisionTile(
-                  image: PetAssets.feederDeviceEntryIcon,
+                  icon: LucideIcons.utensils,
                   badge: messages.smartFeedingDecisionEmptyBadge,
                   title: messages.smartFeedingDecisionEmptyTitle,
                   detail: messages.smartFeedingDecisionEmptyDetail,
@@ -682,7 +671,7 @@ class _BowlDecisionCard extends StatelessWidget {
 
 class _DecisionTile extends StatelessWidget {
   const _DecisionTile({
-    required this.image,
+    required this.icon,
     required this.badge,
     required this.title,
     required this.detail,
@@ -690,7 +679,7 @@ class _DecisionTile extends StatelessWidget {
     required this.badgeForeground,
   });
 
-  final String image;
+  final IconData icon;
   final String badge;
   final String title;
   final String detail;
@@ -709,12 +698,7 @@ class _DecisionTile extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: 76,
-            child: Image.asset(
-              image,
-              fit: BoxFit.contain,
-              cacheWidth: 256,
-              excludeFromSemantics: true,
-            ),
+            child: Icon(icon, size: 44, color: badgeForeground),
           ),
           const SizedBox(height: PetSpacing.s2),
           Container(
@@ -778,7 +762,7 @@ class _BenefitShowcaseCard extends StatelessWidget {
   const _BenefitShowcaseCard({required this.title, required this.benefits});
 
   final String title;
-  final List<({String image, String title, Color background})> benefits;
+  final List<({IconData icon, String title, Color background})> benefits;
 
   @override
   Widget build(BuildContext context) {
@@ -788,7 +772,7 @@ class _BenefitShowcaseCard extends StatelessWidget {
         for (var index = 0; index < benefits.length; index++) ...[
           if (index > 0) const SizedBox(height: PetSpacing.s3),
           _BenefitShowcaseRow(
-            image: benefits[index].image,
+            icon: benefits[index].icon,
             title: benefits[index].title,
             background: benefits[index].background,
           ),
@@ -800,12 +784,12 @@ class _BenefitShowcaseCard extends StatelessWidget {
 
 class _BenefitShowcaseRow extends StatelessWidget {
   const _BenefitShowcaseRow({
-    required this.image,
+    required this.icon,
     required this.title,
     required this.background,
   });
 
-  final String image;
+  final IconData icon;
   final String title;
   final Color background;
 
@@ -822,12 +806,7 @@ class _BenefitShowcaseRow extends StatelessWidget {
             color: background,
             borderRadius: BorderRadius.circular(PetRadius.control),
           ),
-          child: Image.asset(
-            image,
-            fit: BoxFit.contain,
-            cacheWidth: 256,
-            excludeFromSemantics: true,
-          ),
+          child: Icon(icon, size: 36, color: PetColors.iconFaceCoral),
         ),
         const SizedBox(width: PetSpacing.s3),
         Expanded(

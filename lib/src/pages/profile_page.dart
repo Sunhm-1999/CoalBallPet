@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
@@ -37,7 +38,6 @@ import '../orders/orders_messages.dart';
 import '../orders/orders_models.dart';
 import '../orders/orders_repository.dart';
 import '../payments/payment_models.dart';
-import '../payments/service_agreement_link.dart';
 import '../payments/service_purchase_controller_notifier.dart';
 import '../pet_share/pet_share_messages.dart';
 import '../pet_share/pet_share_repository.dart';
@@ -62,6 +62,7 @@ import '../widgets/pet_footer_safe_area.dart';
 import '../widgets/pet_gender.dart';
 import '../widgets/pet_name_field.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/pet_weight_picker.dart';
 import '../widgets/tab_shell_bridge.dart';
 import '../widgets/profile_settings_widgets.dart';
@@ -2862,10 +2863,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           ProfileSettingsGroup(
             children: [
               ProfileSettingsTile(
-                // 2026-10-26 用户口径（附 `icon-phone.png`）：手机号那行换成成品贴纸
-                // （奶油手机壳 + 蓝屏 + 白听筒）。
-                leading: const ProfileSettingsStickerIcon(
-                  PetAssets.profilePhoneIcon,
+                leading: PetSoftIconBadge(
+                  vector: MiuixIcons.os4.phone,
+                  tone: PetIconTones.blue,
+                  size: PetProfileSettingsStyle.iconSize,
+                  glyphSize: 18,
                 ),
                 title: _messages.phoneShortLabel,
                 // 2026-11-12 用户口径（逐字）：「账户与安全页面的副标题也要去掉」。
@@ -2875,10 +2877,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
               ),
               ProfileSettingsTile(
                 key: const ValueKey('profile-open-password'),
-                // 2026-10-26 用户口径（附 `icon-lock.png`）：修改密码那行换成成品贴纸
-                // （黄挂锁 + 珊瑚铅笔）。
-                leading: const ProfileSettingsStickerIcon(
-                  PetAssets.profilePasswordIcon,
+                leading: PetSoftIconBadge(
+                  vector: MiuixIcons.os4.lock,
+                  tone: PetIconTones.amber,
+                  size: PetProfileSettingsStyle.iconSize,
+                  glyphSize: 18,
                 ),
                 title: _messages.changePasswordLabel,
                 value: _messages.passwordSetDetail,
@@ -2988,8 +2991,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           NoticeCard(
             title: _messages.deactivationNoticeHeadline,
             copy: _messages.deactivationIrreversibleCopy,
-            // 与设置里「注销账号」入口同一枚贴纸（用户口径 2026-10-26）。
-            imageAsset: PetAssets.profileDeactivateIcon,
           ),
           const SizedBox(height: 14),
           DeactivationNotice(messages: _messages),
@@ -4003,13 +4004,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    PetAssets.helpFeedbackIcon,
-                    width: 32,
-                    height: 32,
-                    cacheWidth: 128,
-                    filterQuality: FilterQuality.medium,
-                    excludeFromSemantics: true,
+                  MiuixIcon(
+                    vector: MiuixIcons.os4.messages,
+                    size: 24,
+                    tint: PetColors.text,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -4048,13 +4046,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    PetAssets.helpContactIcon,
-                    width: 32,
-                    height: 32,
-                    cacheWidth: 128,
-                    filterQuality: FilterQuality.medium,
-                    excludeFromSemantics: true,
+                  MiuixIcon(
+                    vector: MiuixIcons.os4.phone,
+                    size: 24,
+                    tint: PetColors.text,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -4105,27 +4100,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
       background: const ColoredBox(color: ProfileCenterStyle.pageBackground),
       child: AboutContent(
         messages: _messages,
-        onAgreement: () => _openClientLegalH5(userAgreement: true),
-        onPrivacy: () => _openClientLegalH5(userAgreement: false),
-      ),
-    );
-  }
-
-  /// 打开客户端《用户协议》/《隐私政策》的线上 H5（2026-11-19）。
-  ///
-  /// 用户口径（逐字）：「我用线上的了，请你把登录、注册和我的页面的所有客户端写死的
-  /// 协议页面改为调用线上的这两个h5」——「我的」页这两个入口原来走页内 surface
-  /// （[ProfileLegalDocumentBody] 内置长文本），现在与付费服务协议同一套
-  /// [AgreementH5Page]：App 内 WebView 打开线上页面，加载失败时由它自己兜底。
-  void _openClientLegalH5({required bool userAgreement}) {
-    unawaited(
-      openClientLegalH5(
-        context,
-        userAgreement: userAgreement,
-        title: userAgreement
-            ? _messages.userAgreementTitle
-            : _messages.privacyPolicyTitle,
-        language: _messages.language,
+        onAgreement: () => _open(_ProfileSurface.userAgreement),
+        onPrivacy: () => _open(_ProfileSurface.privacyPolicy),
       ),
     );
   }

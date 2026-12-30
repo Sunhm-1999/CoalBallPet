@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>煤球宠物·全能 AI 服务协议 · 煤球宠物</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",sans-serif;
+  color:#2f2a27;background:#faf7f5;line-height:1.85;
+  font-size:15px;-webkit-font-smoothing:antialiased;
+}
+code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.86em;background:#f3ece7;color:#a34a2c;
+  padding:.12em .4em;border-radius:5px;word-break:break-word;
+}
+.layout{display:flex;align-items:flex-start;max-width:1400px;margin:0 auto}
+
+/* 侧栏 */
+.side{
+  position:sticky;top:0;flex:0 0 290px;height:100vh;overflow-y:auto;
+  padding:26px 18px 40px;background:#fff;border-right:1px solid #eee3dc;
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-bottom:4px;color:#1f1b19}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#ff9a76,#ff6b4a);flex:0 0 auto}
+.side-sub{font-size:12px;color:#9b8d85;margin:0 0 6px;line-height:1.6}
+.side h3{font-size:11px;letter-spacing:.14em;color:#b3a49b;font-weight:700;margin:20px 0 8px;text-transform:uppercase}
+.side ol{list-style:none;margin:2px 0 8px;padding:0 0 0 6px;border-left:1px solid #f0e2da;margin-left:6px}
+.side ol a{display:block;padding:3px 8px;font-size:12.4px;color:#7d6f68;text-decoration:none;border-radius:6px}
+.side ol a:hover{background:#fdf1ec;color:#e0603f}
+.side ul.others{list-style:none;margin:2px 0 8px;padding:0}
+.side ul.others a{
+  display:block;padding:6px 9px;font-size:12.4px;color:#8a7a72;text-decoration:none;
+  border-radius:8px;border:1px solid #f2e6e0;margin-bottom:5px;background:#fffdfc;
+}
+.side ul.others a:hover{background:#fff4ef;border-color:#f6c6b3;color:#d4552f}
+.tools{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
+.tools button{
+  font:inherit;font-size:12.5px;padding:7px 13px;border-radius:9px;cursor:pointer;
+  border:1px solid #f0ddd4;background:#fff;color:#8a5a48;
+}
+.tools button:hover{background:#fff4ef;border-color:#f6c6b3}
+
+/* 正文 */
+main{flex:1 1 auto;min-width:0;padding:0 0 90px;background:#faf7f5}
+.hero{padding:44px 56px 30px;background:linear-gradient(160deg,#fff 0%,#fdf3ee 100%);border-bottom:1px solid #f2e5de}
+.hero h1{margin:0 0 8px;font-size:26px;letter-spacing:-.2px;color:#1f1b19;line-height:1.4}
+.hero p{margin:0;color:#8b7c74;font-size:13.6px}
+.hero .meta{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;background:#fff;border:1px solid #f2e0d7;color:#a2735f;padding:4px 10px;border-radius:999px}
+.doc{padding:34px 56px 10px}
+h2{
+  font-size:16.5px;margin:34px 0 10px;color:#1f1b19;
+  display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;scroll-margin-top:20px;
+}
+h2 .clause-no{color:#e0603f;font-weight:750;flex:0 0 auto}
+h2 .clause-name{font-weight:650}
+h3{font-size:14.5px;margin:22px 0 8px;color:#3a322e}
+h4{font-size:13.5px;margin:18px 0 6px;color:#4a403a}
+p{margin:9px 0;color:#3d3733}
+strong{color:#241f1c;font-weight:700}
+ul,ol{margin:9px 0;padding-left:22px}
+li{margin:5px 0;color:#3d3733}
+hr.rule{border:none;border-top:1px solid #f0e4dd;margin:30px 0}
+blockquote{
+  margin:14px 0;padding:14px 18px;background:#fff;border-left:3px solid #ffc4ac;
+  border-radius:0 10px 10px 0;color:#5a4f49;
+}
+blockquote p{margin:5px 0;font-size:14px}
+.table-wrap{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.4px;background:#fff;border-radius:10px;overflow:hidden}
+th,td{border:1px solid #f0e4dd;padding:8px 11px;text-align:left;vertical-align:top}
+th{background:#fdf3ee;font-weight:700;color:#4a3f39;white-space:nowrap}
+tbody tr:nth-child(even){background:#fdfaf8}
+em{color:#8b7c74;font-style:normal;font-size:13px}
+.foot{padding:0 56px;color:#a99a92;font-size:12.5px}
+
+/* 目录页 */
+.hub{max-width:880px;margin:0 auto;padding:70px 26px 90px}
+.hub h1{font-size:27px;margin:0 0 6px;color:#1f1b19}
+.hub .lead{color:#8b7c74;font-size:13.8px;margin:0 0 6px}
+.hub .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 34px}
+.cards{display:grid;gap:14px}
+.card{
+  display:block;text-decoration:none;background:#fff;border:1px solid #f1e5de;
+  border-radius:14px;padding:20px 22px;transition:.16s;color:inherit;
+}
+.card:hover{border-color:#f6c6b3;box-shadow:0 6px 22px rgba(224,96,63,.09);transform:translateY(-1px)}
+.card .t{font-size:16.5px;font-weight:700;color:#1f1b19;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card .t::before{content:"";width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#ff9a76,#ff6b4a);flex:0 0 auto}
+.card .d{font-size:13.2px;color:#8b7c74;line-height:1.7}
+.card .m{margin-top:10px;font-size:12px;color:#b3a49b}
+.card .m b{color:#e0603f;font-weight:650}
+
+/* 打印 */
+@media print{
+  body{background:#fff;font-size:11.5pt;line-height:1.7}
+  .side,.tools,.hub .meta{display:none!important}
+  .layout{display:block;max-width:none}
+  .hero{padding:0 0 16px;background:#fff;border-bottom:1px solid #ccc}
+  .doc{padding:0}
+  .foot{padding:0}
+  h2{page-break-after:avoid}
+  table,.table-wrap,blockquote{page-break-inside:avoid}
+  a{color:inherit;text-decoration:none}
+  blockquote{background:#fff}
+}
+@media (max-width:940px){
+  .layout{display:block}
+  .side{position:static;height:auto;flex:none;border-right:none;border-bottom:1px solid #eee3dc}
+  .hero{padding:30px 22px 22px}
+  .doc{padding:22px 22px 0}
+  .foot{padding:0 22px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand"><span class="dot"></span>煤球宠物 · 服务协议</div>
+    <p class="side-sub">南京煤球科技有限公司</p>
+    <h3>本协议目录</h3>
+    <ol><li><a href="#ai-1">重要提示</a></li><li><a href="#ai-2">第一条 协议主体与适用范围</a></li><li><a href="#ai-3">第二条 定义</a></li><li><a href="#ai-4">第三条 服务内容</a></li><li><a href="#ai-5">第四条 开通条件与生效</a></li><li><a href="#ai-6">第五条 费用与扣费规则</a></li><li><a href="#ai-7">第六条 退款与售后</a></li><li><a href="#ai-8">第七条 您的权利与义务</a></li><li><a href="#ai-9">第八条 人工智能生成内容的说明与限制</a></li><li><a href="#ai-10">第九条 服务可用性、变更与终止</a></li><li><a href="#ai-11">第十条 责任限制</a></li><li><a href="#ai-12">第十一条 未成年人</a></li><li><a href="#ai-13">第十二条 协议更新</a></li><li><a href="#ai-14">第十三条 法律适用与争议解决</a></li><li><a href="#ai-15">第十四条 联系我们</a></li><li><a href="#ai-16">第十五条 附则</a></li></ol>
+    <div class="tools">
+      <button type="button" onclick="window.print()">打印 / 导出 PDF</button>
+      <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部</button>
+    </div>
+  </aside>
+  <main>
+    <div class="hero">
+      <h1>煤球宠物·全能 AI 服务协议</h1>
+      <p>AI 万物检测 · 全天总结 · 搜索 · 自定义关注</p>
+      <div class="meta">
+        <span class="tag">运营主体：南京煤球科技有限公司</span>
+        <span class="tag">拟稿日期：2026-10-14</span>
+        <span class="tag">联系渠道：App 内「我的」→「帮助与反馈」</span>
+      </div>
+    </div>
+    <section class="doc">
+<p><strong>版本信息</strong></p>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody><tr><td>协议名称</td><td>煤球宠物·全能 AI 服务协议</td></tr><tr><td>运营主体</td><td>南京煤球科技有限公司</td></tr><tr><td>拟稿日期</td><td>2026 年 10 月 14 日</td></tr><tr><td>发布 / 生效日期</td><td>以正式上线时页面公示为准</td></tr><tr><td>适用功能</td><td>煤球宠物 App「全能 AI」（AI 万物检测、AI 全天总结、AI 搜索、自定义关注）</td></tr><tr><td>上位协议</td><td>《煤球宠物用户协议》（2026 年 8 月 6 日版）、《煤球宠物隐私政策》（2026 年 8 月 5 日版）</td></tr></tbody></table></div>
+<hr class="rule" />
+<h2 id="ai-1"><span class="clause-no">重要提示</span><span class="clause-name"></span></h2>
+<p>请您在开通「全能 AI」服务前，仔细阅读本协议，<strong>尤其是以加粗方式提示的付费与扣费规则、AI 识别结果的局限性与免责、退款规则及责任限制条款</strong>。您勾选同意、完成支付或实际使用本服务，即表示您已阅读并同意本协议；如您不同意，请停止使用本服务。</p>
+<p><strong>特别提示：本服务由人工智能大模型提供，识别结果仅供提醒参考，不构成任何安全承诺，也不能替代专业的安防、医疗或救助服务。请勿将本服务的提示作为您作出人身、财产或宠物健康相关决策的唯一依据。</strong></p>
+<p>本协议是《煤球宠物用户协议》项下针对「全能 AI」服务的专项规则，与《煤球宠物用户协议》《煤球宠物隐私政策》共同构成您使用本服务的规则。本协议与《煤球宠物用户协议》不一致的，就该专项服务以本协议为准，但不得减损您依法享有的权利。</p>
+<p><strong>本协议不排除或限制您依照法律法规享有的消费者权利，也不免除我们依法应承担的责任。</strong></p>
+<hr class="rule" />
+<h2 id="ai-2"><span class="clause-no">第一条</span><span class="clause-name">协议主体与适用范围</span></h2>
+<p>1.1 本协议由您与南京煤球科技有限公司（以下简称“我们”）共同订立。</p>
+<p>1.2 本协议适用于煤球宠物 App 内「全能 AI」服务，包括 AI 万物检测、AI 全天总结、AI 搜索、自定义关注，以及与上述能力相关的权益开通、生效、到期与续费。</p>
+<p>1.3 本协议不适用于云回看（云存储）、宠友圈动态权益、专属形象等其它需要单独开通的服务；该等服务适用其各自的专项规则。</p>
+<p>1.4 本服务与设备（摄像机）的绑定、设备的连接与控制，适用《煤球宠物用户协议》及相关页面规则。</p>
+<h2 id="ai-3"><span class="clause-no">第二条</span><span class="clause-name">定义</span></h2>
+<p>2.1 <strong>「全能 AI」</strong>：指我们基于人工智能大模型，对摄像机采集的音视频与设备事件进行分析、描述、归纳与检索的服务。</p>
+<p>2.2 <strong>「AI 权益」</strong>：指您通过本服务取得的、在指定摄像机上使用全能 AI 能力的权益。</p>
+<p>2.3 <strong>「套餐」</strong>：指本服务的计费与有效期单位，如月卡、年卡等，具体以开通页面展示为准。</p>
+<p>2.4 <strong>「生效设备」</strong>：指本次开通所适用并绑定的一台摄像机。<strong>一份权益对应一台摄像机。</strong></p>
+<p>2.5 <strong>「AI 报告 / 全天总结」</strong>：指本服务按日自动归纳当日重要事件生成的报告，其生成需消耗可用次数。</p>
+<p>2.6 <strong>「识别结果」</strong>：指本服务输出的事件描述、标签、报告、检索结果等全部内容。</p>
+<h2 id="ai-4"><span class="clause-no">第三条</span><span class="clause-name">服务内容</span></h2>
+<p>3.1 <strong>AI 万物检测</strong>：将设备原本笼统的提示（如“宠物出现”）细化为更具体的描述（如“宠物在猫爬架活动”“快递到了”）。</p>
+<p>3.2 <strong>AI 全天总结</strong>：自动归纳每日发生的重要事件，生成每日报告（通常在每日 09:30 生成，具体以页面展示为准），减少您逐条查阅消息的时间。<strong>该功能按可用次数使用，剩余可用次数会在页面展示。</strong></p>
+<p>3.3 <strong>AI 搜索</strong>：支持以关键词检索历史事件（如“老人跌倒”“快递送达”）。</p>
+<p>3.4 <strong>自定义关注</strong>：支持您自定义关注家中真正重要的场景，使告警更贴合您的家庭情况。</p>
+<p>3.5 本服务为<strong>软件与云服务</strong>，不包含任何硬件设备。您需另行拥有并绑定支持的摄像机设备。</p>
+<p>3.6 本服务的能力范围、页面入口与呈现形式可能随产品迭代调整，具体以 App 内实际展示为准。</p>
+<h2 id="ai-5"><span class="clause-no">第四条</span><span class="clause-name">开通条件与生效</span></h2>
+<p>4.1 <strong>设备条件</strong>：本服务仅适用于支持的摄像机设备。<strong>不支持全能 AI 的设备无法开通</strong>，请在开通前确认页面所示设备。</p>
+<p>4.2 <strong>绑定关系</strong>：权益绑定于生效设备的设备关系之上。<strong>为客厅摄像机购买的权益不会同时作用于其它摄像机</strong>；您可以在付款前切换适用设备。</p>
+<p>4.3 <strong>生效时间</strong>：支付成功后权益立即生效，具体到期时刻可在订单及「我的 - 我的订单」中查看。</p>
+<p>4.4 <strong>使用前提</strong>：使用期间请确保设备在线并保持固件为较新版本。<strong>设备离线、断电、断网、存储或网络异常期间，相关事件可能无法被采集、分析或推送。</strong></p>
+<p>4.5 <strong>有效期与续费</strong>：套餐有效期以页面展示为准（月卡 30 天、年卡 365 天）。<strong>套餐到期后本服务停止，需要您手动续费。</strong> 在到期前续购的，新购时长自当前到期时刻起顺延，已剩余时长不予作废。</p>
+<h2 id="ai-6"><span class="clause-no">第五条</span><span class="clause-name">费用与扣费规则</span></h2>
+<p>5.1 本服务以<strong>法币</strong>计费，支持微信支付、支付宝；在 iPhone 上，已开通 App Store 支付的账号通过 App Store 支付，其它账号使用微信或支付宝。具体可用渠道以开通页面展示为准。</p>
+<p>5.2 <strong>当前页面价格口径</strong>：月卡 <strong>¥69 / 30 天</strong>；年卡 <strong>¥699 / 365 天</strong>（划线价 ¥828）。<strong>最终价格、优惠与档位以您下单时页面实时展示及服务端返回为准。</strong></p>
+<p>5.3 价格可能因运营需要调整。<strong>价格调整仅适用于调整后新产生的订单，不影响您已完成支付所取得的权益。</strong> 下单时我们会对实时价格进行复核，价格已发生变化的，页面将提示您重新确认。</p>
+<p>5.4 <strong>关于自动续订</strong>：仅当您选择的档位在开通页面明确标注为自动续订时，才会按页面展示的周期与金额自动扣费，您可随时按页面指引关闭。其余档位均为一次性购买，不自动续费。</p>
+<p>5.5 同一账号或同一设备重复开通同一时段的权益，我们将按页面规则处理（如顺延或提示），不会因系统原因重复计费。</p>
+<h2 id="ai-7"><span class="clause-no">第六条</span><span class="clause-name">退款与售后</span></h2>
+<p>6.1 通过微信支付、支付宝支付的订单，如需退款，您可通过「我的 - 我的订单」提交退款申请，由平台按照订单状态审核处理，退款按支付渠道原路退回。</p>
+<p>6.2 <strong>通过 App Store 支付的订单，其退款请求需依照 Apple 的相关规则向 Apple 提出</strong>；我们将在收到 Apple 的处理结果后，同步处理相应的权益。</p>
+<p>6.3 权益已生效并已实际使用的，原则上不支持退款；法律另有规定或页面另有明确承诺的除外。</p>
+<p>6.4 如发生误扣、重复扣除或系统故障导致的计费异常，您可通过本协议载明的联系方式与我们联系核查，我们将在核实后依法予以更正。</p>
+<h2 id="ai-8"><span class="clause-no">第七条</span><span class="clause-name">您的权利与义务</span></h2>
+<p>7.1 您应合法使用本服务，<strong>不得将本服务用于监视他人隐私、跟踪、骚扰等侵害他人合法权益的用途</strong>，不得违反法律法规及公序良俗。</p>
+<p>7.2 您不得对本服务进行反向工程、批量抓取、转售、出租，或以超出本协议约定的方式使用；不得利用本服务输出违法或侵权内容。</p>
+<p>7.3 您应妥善保管账号信息，并对账号项下的一切行为负责。因设备共享、家庭成员共同使用等情形产生的操作，视为您的行为。</p>
+<p>7.4 您理解并同意，本服务的分析结果依赖设备采集的音视频质量、网络状况与算法能力，<strong>您应结合实际情况自行判断，并在必要时通过其它方式核实</strong>。</p>
+<h2 id="ai-9"><span class="clause-no">第八条</span><span class="clause-name">人工智能生成内容的说明与限制</span></h2>
+<p>8.1 <strong>本服务由人工智能大模型提供，个别结果可能有所误差。</strong> 页面与报告中的相关内容会标注“内容由 AI 生成”。</p>
+<p>8.2 识别结果可能存在<strong>漏报、误报、描述不准确或表述偏差</strong>，也可能因光线、遮挡、角度、距离、网络与设备状态等因素而失效。<strong>该等情形属于人工智能服务的技术特性，不构成服务质量问题，但我们仍会持续优化。</strong></p>
+<p>8.3 <strong>本服务不是紧急救援、专业安防、专业医疗或人身/财产安全保障服务。</strong> 请勿将本服务的提示作为您作出人身、财产或宠物健康相关决策的唯一依据，也不得将其作为认定事实的唯一证据。</p>
+<p>8.4 如您发现识别结果不准确，可通过消息详情页的「识别不准?」等入口向我们反馈，以帮助我们改进。</p>
+<h2 id="ai-10"><span class="clause-no">第九条</span><span class="clause-name">服务可用性、变更与终止</span></h2>
+<p>9.1 本服务依赖网络、设备、第三方支付渠道及上游模型与云服务，可能因上述环节的原因出现延迟、中断或暂不可用。<strong>因设备离线、断电、断网或第三方服务故障导致的分析失败或推送失败，我们不承担超出法律规定的责任。</strong></p>
+<p>9.2 我们可能根据业务规划对服务进行升级、调整、暂停或下线。<strong>如涉及您已付费购买且尚未交付或尚未使用完毕的权益，我们将依法妥善处理</strong>，包括提供替代方案、继续履行或按比例退还等。</p>
+<p>9.3 如您违反本协议或《煤球宠物用户协议》，我们可依据法律法规及协议约定，对相关内容或账号采取提示整改、限制功能、暂停服务等措施。采取措施前或后，我们将在法律允许且不影响风险处置的范围内向您说明理由，并提供申诉渠道。</p>
+<h2 id="ai-11"><span class="clause-no">第十条</span><span class="clause-name">责任限制</span></h2>
+<p>10.1 <strong>本协议不排除或限制您依照法律法规享有的消费者权利，也不免除我们依法应承担的责任。</strong></p>
+<p>10.2 在适用法律允许的范围内，<strong>对于因依赖识别结果而作出决策所产生的间接损失、预期利益损失，我们不承担赔偿责任</strong>；但我们存在故意或重大过失、违反法定义务，或依法不得免责的情形除外。</p>
+<p>10.3 因自然灾害、公共卫生事件、政府行为、网络基础设施故障、通信运营商故障、黑客攻击等不可预见、不可避免且不可克服的事件导致服务中断的，各方根据法律规定承担责任。我们会采取合理措施降低影响并尽快恢复服务。</p>
+<h2 id="ai-12"><span class="clause-no">第十一条</span><span class="clause-name">未成年人</span></h2>
+<p>11.1 若您为未满 18 周岁的未成年人，应在监护人的陪同下阅读本协议，并在取得监护人同意后使用本服务；涉及付费的，应事先取得监护人同意。</p>
+<p>11.2 如监护人发现未成年人在未经同意的情况下进行了付费，可通过本协议载明的联系方式与我们联系处理。</p>
+<h2 id="ai-13"><span class="clause-no">第十二条</span><span class="clause-name">协议更新</span></h2>
+<p>12.1 我们可能因法律法规、监管要求或服务变化更新本协议。对您的权利义务产生重大影响的更新，我们会通过弹窗、站内信、公告或其它显著方式通知，并在依法需要时重新取得您的同意。</p>
+<p>12.2 更新内容自通知载明的日期生效。如您不同意，可停止使用本服务。<strong>更新前已经产生的交易和权益，原则上按照当时有效的规则处理，法律另有规定的除外。</strong></p>
+<h2 id="ai-14"><span class="clause-no">第十三条</span><span class="clause-name">法律适用与争议解决</span></h2>
+<p>13.1 本协议的订立、生效、履行、解释及争议解决，适用中华人民共和国大陆地区法律。</p>
+<p>13.2 因本协议或本服务发生争议，双方应先友好协商；协商不成的，您可向有关行政部门、消费者协会等机构投诉或申请调解，也可依法向有管辖权的人民法院提起诉讼。<strong>本条不限制消费者依法选择争议解决地域管辖的权利。</strong></p>
+<h2 id="ai-15"><span class="clause-no">第十四条</span><span class="clause-name">联系我们</span></h2>
+<p>如您对本协议或本服务有疑问、投诉或建议，可通过以下方式联系我们：</p>
+<ul><li>运营主体：南京煤球科技有限公司</li><li>联系渠道：App 内「我的」→「帮助与反馈」</li></ul>
+<p>我们会在核验必要信息后尽快处理。</p>
+<h2 id="ai-16"><span class="clause-no">第十五条</span><span class="clause-name">附则</span></h2>
+<p>15.1 本协议未尽事宜，适用《煤球宠物用户协议》《煤球宠物隐私政策》及相关页面规则。</p>
+<p>15.2 本协议部分条款被认定为无效或不可执行的，不影响其他条款的效力。</p>
+
+    </section>
+  </main>
+</div>
+</body>
+</html>

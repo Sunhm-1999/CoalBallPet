@@ -50,7 +50,7 @@ const profilePrivacyLeadEn =
     'Meiqiu Pet Privacy Policy\n'
     '南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
     'Effective Date: August 5, 2026\n'
-    'Privacy contact email: zhushidevelop@zhushiai.com\n\n'
+    'Privacy contact: Me → Help & feedback in the app\n\n'
     'Note: this policy applies to the "Meiqiu Pet" app and the related services operated by 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.). Please read it carefully before use, and pay particular attention to the clauses on sensitive personal information, system permissions, third-party sharing and your rights, which are highlighted in bold.';
 
 /// 用户协议 → 末尾「联系我们」段。
@@ -58,12 +58,12 @@ const profileUserAgreementContactEn =
     'Contact us\n\n'
     'If you have questions, complaints or suggestions about this agreement, your account, orders, devices, membership, "Furballs" or other services, you can contact us in the following ways:\n\n'
     'Operating entity: 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
-    'Contact email: zhushidevelop@zhushiai.com\n\n'
+    'Contact: Me → Help & feedback in the app\n\n'
     'We will deal with it as soon as possible after verifying the necessary information. The handling period for requests concerning personal information rights is governed by the Meiqiu Pet Privacy Policy and applicable law.';
 
 /// 隐私政策 → 末尾「联系我们」段。
 const profilePrivacyContactEn =
-    'If you have questions, comments or complaints about this policy, our handling of personal information or the protection of minors, or if you wish to exercise your rights, please email us. We will handle your request and reply in accordance with the law after verifying your identity.';
+    'If you have questions, comments or complaints about this policy, our handling of personal information or the protection of minors, or if you wish to exercise your rights, please contact us through "Me" → "Help & feedback" in the app. We will handle your request and reply in accordance with the law after verifying your identity.';
 
 // ---------- 《Meiqiu Pet用户协议》正文（18 章，与 _userAgreementSections 一一对应） ----------
 
@@ -280,14 +280,14 @@ const profilePrivacySectionsEn = <(String, String)>[
   ),
   (
     '9. How you manage your personal information',
-    'You can manage your information through the "Me", "Settings", "Pet management", "Device management", "Family sharing" and "Orders" pages in the app, or contact us at the email address listed in this policy. We will handle your request in accordance with the law after verifying your identity.\n\n'
+    'You can manage your information through the "Me", "Settings", "Pet management", "Device management", "Family sharing" and "Orders" pages in the app, or contact us through the "Me" → "Help & feedback" entry in the app. We will handle your request in accordance with the law after verifying your identity.\n\n'
         'Right|How to exercise it\n'
         'Access and copy|View account, pet, device, health, order, membership and content information; you can contact us to request a copy\n'
         'Correct and complete|Edit your details on the relevant page, or contact us about information you cannot change yourself\n'
         'Delete|Delete pet profiles, manual records, videos or sharing relationships; if you cannot delete something yourself, you can submit a request\n'
         'Withdraw consent|Turn off system permissions, leave a sharing relationship, unbind devices or stop using the relevant features; withdrawal does not affect the lawfulness of earlier handling\n'
         'Account deletion|Submit through "Me — Settings — Account and security — Delete account"; before deletion you need to deal with unfinished orders, after-sales matters, device binding or other necessary items\n'
-        'Complaints and explanations|Email zhushidevelop@zhushiai.com\n\n'
+        'Complaints and explanations|Submit via "Me" → "Help & feedback" in the app\n\n'
         'To keep things secure, we may ask you to verify your account identity. In principle we will reply within fifteen working days; if the case is complex or the law provides otherwise, we will explain the progress. For requests that are unreasonably repetitive, beyond a reasonable scope, likely to harm other people\'s lawful rights, or that the law allows us to refuse, we may decline in accordance with the law and explain why.',
   ),
   (
@@ -296,7 +296,7 @@ const profilePrivacySectionsEn = <(String, String)>[
   ),
   (
     '11. Protection of minors',
-    'Meiqiu Pet is mainly intended for adults. Users under 18 should use it under the guidance of a guardian; for children under 14, a guardian should read and agree to the relevant rules on the protection of children\'s personal information before use. If we find that we have handled a child\'s personal information without the guardian\'s consent, we will verify this in accordance with the law and delete it or take other necessary measures as soon as possible. Guardians can contact us at the email address listed in this policy.',
+    'Meiqiu Pet is mainly intended for adults. Users under 18 should use it under the guidance of a guardian; for children under 14, a guardian should read and agree to the relevant rules on the protection of children\'s personal information before use. If we find that we have handled a child\'s personal information without the guardian\'s consent, we will verify this in accordance with the law and delete it or take other necessary measures as soon as possible. Guardians can contact us through "Me" → "Help & feedback" in the app.',
   ),
   (
     '12. Policy updates',
@@ -305,6 +305,6 @@ const profilePrivacySectionsEn = <(String, String)>[
   (
     '13. Contact us',
     'Operator: 南京煤球科技有限公司 (Nanjing Meiqiu Technology Co., Ltd.)\n'
-        'Privacy contact email: zhushidevelop@zhushiai.com',
+        'Privacy contact: Me → Help & feedback in the app',
   ),
 ];

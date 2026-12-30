@@ -3,33 +3,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
 import '../auth/auth_background.dart';
 import '../auth/auth_messages.dart';
 import '../home/home_image_preloader.dart';
 import '../home/home_models.dart';
-import '../home/pet_idle_animations.dart';
 import '../network/api_transport_types.dart';
-import '../payments/service_agreement_link.dart';
 import '../pages/auth_page.dart';
+import '../pages/client_legal_document_page.dart';
 import '../pages/main_tab_page.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/splash_to_home_route.dart';
-import 'providers/analytics_providers.dart';
 import 'providers/app_exit_providers.dart';
 import 'providers/app_providers.dart';
 import 'providers/navigation_providers.dart';
-import 'providers/new_user_registration_providers.dart';
-import 'providers/pet_animation_providers.dart';
 import 'providers/profile_providers.dart';
 import 'providers/realtime_providers.dart';
 import 'providers/infrastructure_providers.dart';
 import 'providers/splash_providers.dart';
-import 'providers/startup_timing_providers.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -52,13 +43,6 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   /// 第一阶段（pets 列表）预取结果；图片预取在跳转后后台进行（§7.1）。
   Future<List<HomePet>?>? _homePetsPreload;
   bool _homeImagePreloadStarted = false;
-
-  /// 首页 pets 预取计时（`onboard_startup.home_pets_preload_result.costMs`）：
-  /// 从预取发起到 800ms 预算用完（或被取消）为止。
-  Stopwatch? _homePetsPreloadWatch;
-
-  /// 本次启动的预取结果是否已经上报（成功 / 超时 / 取消只报一条）。
-  bool _homePetsPreloadReported = false;
 
   bool _destinationHandled = false;
   bool _startupReadyNotified = false;
@@ -94,7 +78,6 @@ class _SplashGateState extends ConsumerState<SplashGate> {
       _homeImagePreloader = HomeImagePreloader(
         homeRepository,
         timeout: _homeImagePreloadTimeout,
-        warmIdleAssets: _warmIdleAssets,
       );
     }
   }
@@ -109,19 +92,10 @@ class _SplashGateState extends ConsumerState<SplashGate> {
     _homeImagePreloadStarted = true;
     final cancellation = RequestCancellation();
     _homeImagePreloadCancellation = cancellation;
-    final watch = Stopwatch()..start();
-    _homePetsPreloadWatch = watch;
     // §7.1：Splash 只等「pets 列表」这一阶段（路由先推），图片预取在跳转后
     // 后台继续（结果只影响图片缓存，不影响跳转时机）。
     final preload = preloader.fetchPets(cancellation: cancellation);
     _homePetsPreload = preload;
-    // 计时停在「预取真正落定」那一刻，而不是调用方来取结果时：会话恢复可能比
-    // pets 预取慢，按取结果时刻算会把等待会话的时间也算进预取耗时。
-    unawaited(
-      preload
-          .then<void>((_) => watch.stop())
-          .catchError((Object _) => watch.stop()),
-    );
   }
 
   void _cancelHomeImagePreload() {
@@ -129,91 +103,16 @@ class _SplashGateState extends ConsumerState<SplashGate> {
     _homeImagePreloadCancellation = null;
   }
 
-  /// 埋点：`onboard_startup.home_pets_preload_result`（04-A §1）。
-  ///
-  /// 只在「启动分派到首页、800ms 预算用完」这一个出口上报（成功 / 超时 / 失败都算）。
-  /// 去登录页 / 无宠物小屋的启动不报：那条路没有首页首屏要归因，报了只会把
-  /// 「预取失败率」的分母撑大。
-  /// `dashboardOk` 不上报：dashboard 预取结果由首页 initialize 在自己的预算内消费，
-  /// 启动页拿不到结论，填假值反而会污染失败率。
-  void _reportHomePetsPreloadResult({
-    required List<HomePet>? pets,
-    required bool cancelled,
-    bool timedOut = false,
-  }) {
-    if (!mounted || _homePetsPreloadReported) return;
-    final Stopwatch? watch = _homePetsPreloadWatch;
-    if (watch == null) return;
-    _homePetsPreloadReported = true;
-    final bool ok = pets != null && pets.isNotEmpty && !cancelled;
-    final String failureCode = timedOut
-        ? AnalyticsClientCodes.timeout
-        : cancelled
-        ? AnalyticsClientCodes.canceled
-        : AnalyticsClientCodes.unknown;
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.homePetsPreloadResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.onboardSplash,
-          flowId: AnalyticsFlowId.onboardStartup,
-          params: <String, Object?>{
-            'ok': ok,
-            'costMs': watch.elapsedMilliseconds,
-            'petsCount': pets?.length ?? 0,
-            if (!ok) 'code': failureCode,
-          },
-        );
-  }
-
-  /// 「云端品种待机素材」的**下载 + 校验预热**（见 [HomeImagePreloader.warmIdleAssets]）。
-  ///
-  /// 与首页 `PetIdleCloudImage` 走**同一条解析链**（`resolveIdleForRendering`）：冷启动
-  /// 第一次进首页时，那张宠物卡要么直接同步命中刚落盘的文件，要么至少不必从零开始下载。
-  /// 判据与渲染层同一份：没有素材集 id、或这套素材还没上云（现网＝全部猫的品种形象，
-  /// 走包内 assets，没有可预热的远程件）就直接跳过。
-  ///
-  /// 用户口径 2026-10-16：「冷启动进入 app 毛球小屋，启动页完成进入毛球小屋的时候有点卡」
-  /// —— 只有冷启动第一次出现，正是"进首页后才开始下这几 MB"的表现。
-  void _warmIdleAssets(HomePet pet, {required bool reduceMotion}) {
-    final setId = pet.homeAnimationSetId?.trim() ?? '';
-    if (setId.isEmpty || petIdleAnimationUsesBundledAssets(setId)) return;
-    final cache = ref.read(petAnimationCacheProvider);
-    // 回调只要副作用（下载 + 落盘 + 填缓存表），路径由渲染层自己再同步取一次。
-    unawaited(
-      cache
-          .resolveIdleForRendering(
-            setId,
-            reduceMotion: reduceMotion,
-            onPaths: (_, _) {},
-          )
-          .catchError((Object _) => null),
-    );
-  }
-
   void _handleDestination(SplashStartupDestination destination) {
     if (_destinationHandled || destination == SplashStartupDestination.none) {
       return;
     }
     _destinationHandled = true;
-    // 埋点：启动分派完成（`onboard_startup.startup_destination`，漏斗「启动中断率」分子）。
-    _reportStartupDestination(destination);
     switch (destination) {
       case SplashStartupDestination.auth:
         _notifyStartupReady();
         break;
       case SplashStartupDestination.newUserHome:
-        // 会话恢复落到无宠物毛球小屋：不是刚注册落进来的，注册礼引导不弹。
-        ref.read(ordinaryLoginEntryProvider.notifier).set(true);
-        // 冷启动漏斗收尾：首帧同样由主界面（`MainTabPage`）上报，这里只是登记
-        // 「首帧落在无宠物小屋」这条线索；无宠物时不预取 pets，`preloaded=false`。
-        ref
-            .read(startupHomeFirstFrameProvider.notifier)
-            .markPending(
-              toPage: AnalyticsPageId.onboardNewUserHome,
-              preloaded: false,
-            );
         unawaited(
           Navigator.of(
             context,
@@ -229,26 +128,6 @@ class _SplashGateState extends ConsumerState<SplashGate> {
     }
   }
 
-  /// 上报一次启动分派结论（每个启动页实例最多一条）。
-  void _reportStartupDestination(SplashStartupDestination destination) {
-    final String? wireValue = switch (destination) {
-      SplashStartupDestination.auth => 'auth',
-      SplashStartupDestination.authenticatedHome => 'authenticatedHome',
-      SplashStartupDestination.newUserHome => 'newUserHome',
-      SplashStartupDestination.none => null,
-    };
-    if (wireValue == null) return;
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.startupDestination,
-          etype: AnalyticsEtype.step,
-          pageId: AnalyticsPageId.onboardSplash,
-          flowId: AnalyticsFlowId.onboardStartup,
-          params: <String, Object?>{'destination': wireValue},
-        );
-  }
-
   Future<void> _openAuthenticatedHome() async {
     HomePet? preloadedPet;
     List<HomePet>? preloadedPets;
@@ -256,24 +135,16 @@ class _SplashGateState extends ConsumerState<SplashGate> {
     final cancellation = _homeImagePreloadCancellation;
     // §7.1 路由先推：只等 pets 列表这一阶段（带与原实现一致的 800ms 预算），
     // 图片预取改为跳转后台继续（不再阻塞进入首页）。
-    var petsPreloadTimedOut = false;
     if (_homePetsPreload case final preload?) {
       try {
         preloadedPets = await preload.timeout(_homeImagePreloadTimeout);
       } on TimeoutException {
-        petsPreloadTimedOut = true;
         preloadedPets = null;
       } on Object {
         preloadedPets = null;
       }
     }
     if (!mounted) return;
-    // 埋点：pets 预取结束（800ms 预算用完 / 失败各算一次结束，只报一条）。
-    _reportHomePetsPreloadResult(
-      pets: preloadedPets,
-      cancelled: cancellation?.isCancelled ?? false,
-      timedOut: petsPreloadTimedOut,
-    );
     if (preloader != null &&
         preloadedPets != null &&
         preloadedPets.isNotEmpty &&
@@ -313,14 +184,6 @@ class _SplashGateState extends ConsumerState<SplashGate> {
       ref.read(homePreloadedPetProvider.notifier).set(null);
     }
     unawaited(ref.read(petMotionRealtimeStateProvider.notifier).connect());
-    // 冷启动漏斗收尾：登记待上报的首帧，由主界面（`MainTabPage`）首帧渲染完成后
-    // 才上报 `home_first_frame`（含 `coldStartMs`）——push 之后的那一帧才是真的首帧。
-    ref
-        .read(startupHomeFirstFrameProvider.notifier)
-        .markPending(
-          toPage: AnalyticsPageId.roomHome,
-          preloaded: preloadedPets != null && preloadedPets.isNotEmpty,
-        );
     Navigator.of(context).pushReplacement<void, void>(
       SplashToHomeRoute(
         page: const MainTabPage(),
@@ -344,15 +207,12 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   }
 
   void _openLegalDocument(ProfileLegalDocument document) {
-    // 2026-11-19 用户口径（逐字）：「我用线上的了，请你把登录、注册和我的页面的所有
-    // 客户端写死的协议页面改为调用线上的这两个h5」——首屏隐私弹窗里的两个协议名与
-    // 登录注册页、「我的」页走同一份线上 H5；不再写一次性 provider 跳 `/profile`
-    // 去渲染客户端内置长文本。
+    // 协议正文以 App 内置的南京煤球版本为准，不再打开旧域名上的线上 H5。
     final AuthMessageCatalog messages =
         widget.authMessages ?? ref.read(authMessagesProvider);
     final userAgreement = document == ProfileLegalDocument.userAgreement;
     unawaited(
-      openClientLegalH5(
+      openClientLegalDocument(
         context,
         userAgreement: userAgreement,
         title: userAgreement
@@ -407,34 +267,27 @@ class _SplashGateState extends ConsumerState<SplashGate> {
         else
           const Positioned.fill(child: AuthBackground()),
         if (state.showPrivacyDialog && _privacyDialogVisible)
-          AnalyticsPageView(
-            pageId: AnalyticsPageId.onboardConsent,
-            entry: 'dialog',
-            child: _PrivacyConsentOverlay(
-              accepting: state.acceptingPrivacyConsent,
-              messages: authMessages,
-              onAccept: () => unawaited(
-                ref
-                    .read(splashGateStateProvider.notifier)
-                    .acceptPrivacyConsent(),
-              ),
-              onDecline: _declinePrivacyConsent,
-              onOpenLegalDocument: _openLegalDocument,
-              // 从底部升起（用户口径 2026-10-15）；系统开了「减弱动态效果」时直接就位。
-              animate: !reduceMotion,
+          _PrivacyConsentOverlay(
+            accepting: state.acceptingPrivacyConsent,
+            messages: authMessages,
+            onAccept: () => unawaited(
+              ref.read(splashGateStateProvider.notifier).acceptPrivacyConsent(),
             ),
+            onDecline: _declinePrivacyConsent,
+            onOpenLegalDocument: _openLegalDocument,
+            // 从底部升起（用户口径 2026-10-15）；系统开了「减弱动态效果」时直接就位。
+            animate: !reduceMotion,
           ),
       ],
     );
   }
 }
 
-/// 首启隐私同意弹层：**居中的「萌宠探头奶油卡片」弹窗**。
+/// 首启隐私同意弹层：**居中的奶油白卡片弹窗**。
 ///
-/// 用户口径 2026-10-16：「这个弹窗还是不要从底部弹出来了，就从中间，这样这个弹窗就能够
-/// 好好使用了」——面板从「贴底的整宽卡片」改回**居中弹窗**：卡片宽 = 屏宽 − 两侧边距
-/// （上限 [_cardMaxWidth]），高按素材的可见比例（卡面下沿落在卡片底边），内容左右与顶部
-/// 避开素材透明边与探头猫狗；内容超高时**只有正文区滚动**，两枚按钮始终钉在卡面底部。
+/// 卡片宽 = 屏宽 − 两侧边距（上限 [_cardMaxWidth]），高度按内容自适应并由
+/// [_panelMaxHeightRatio] 限制；内容超高时**只有正文区滚动**，两枚按钮始终钉在
+/// 卡片底部。弹层不再使用任何探头插画底图，卡片底色、圆角与阴影均由原生布局绘制。
 /// 入场是遮罩淡入 + 卡片轻微放大到位，`animate == false`（系统开了「减弱动态效果」）时
 /// 直接就位。
 class _PrivacyConsentOverlay extends StatefulWidget {
@@ -474,23 +327,8 @@ class _PrivacyConsentOverlayState extends State<_PrivacyConsentOverlay>
   /// 卡片左右与屏幕边的距离（居中弹窗，不贴边）。
   static const _cardSideMargin = 12.0;
 
-  /// 内容在「卡面内沿」之外再补的留白（素材卡面本身左右各内缩约 7.7%）。
-  ///
-  /// 2026-10-19 由 **12 加到 26**：用户口径「隐私的文字够小了，但是两边距离卡片边缘太近了，
-  /// 同意并继续的按钮也是」——原先内衬只比卡面内沿多 12，在圆角卡面上读起来像贴着边；
-  /// 标题、正文滚动区、两枚按钮共用这一处变量，改一处三处同步内缩。
-  static const _cardContentSideExtra = 26.0;
-
   /// 卡片最高占屏高：再高就把遮罩后面的欢迎页压得看不见了。
   static const _panelMaxHeightRatio = 0.88;
-
-  /// 卡片底部给按钮留的最小净空（与 `safeBottom` 取较大者）。
-  ///
-  /// 卡片底边就是**卡面下沿**（见 `PetPeekCardStyle.visibleAspect`），而卡面下沿有一圈
-  /// 半径 ≈ 卡宽 × `100 / 940` 的圆角：按钮贴到底会"骑"在圆角上显得出框。
-  /// 2026-10-16 由 30 收到 **16**：用户口径「弹窗里，同意并继续和不同意并退出稍微往下面
-  /// 移动一些」——两枚按钮整体下移，卡面底部留白随之变窄。
-  static const _cardBottomInset = 16.0;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -530,24 +368,16 @@ class _PrivacyConsentOverlayState extends State<_PrivacyConsentOverlay>
     final mediaSize = MediaQuery.sizeOf(context);
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final maxHeight = mediaSize.height * _panelMaxHeightRatio;
-    // 「萌宠探头奶油卡片」弹窗的几何（用户口径 2026-10-16：「这个弹窗…就从中间」）：
-    // 卡片**居中**、宽 = 屏宽 − 两侧边距（上限 [_cardMaxWidth]），高按素材的**可见比例**
-    // 取（卡面下沿落在卡片底边），再被屏高上限夹住；内容左右 / 顶部避开素材透明边与探头
-    // 猫狗（比例只写在 `PetPeekCardStyle` 一份）。
+    // 弹窗卡片的几何（用户口径 2026-10-16：「这个弹窗…就从中间」）：
+    // 卡片**居中**、宽 = 屏宽 − 两侧边距（上限 [_cardMaxWidth]），高度随内容自适应，
+    // 并由屏高上限夹住；内容超高时只有正文区滚动。
     final cardWidth = (mediaSize.width - _cardSideMargin * 2).clamp(
       0.0,
       _cardMaxWidth,
     );
-    final cardHeight = (cardWidth * PetPeekCardStyle.visibleAspect).clamp(
-      0.0,
-      maxHeight,
-    );
-    final cardSideInset =
-        cardWidth * PetPeekCardStyle.sideFraction + _cardContentSideExtra;
-    final cardTopInset = cardHeight * PetPeekCardStyle.topFraction;
-    final cardBottomInset = safeBottom < _cardBottomInset
-        ? _cardBottomInset
-        : safeBottom;
+    final cardBottomInset = safeBottom > PetSpacing.s4
+        ? safeBottom
+        : PetSpacing.s4;
     return Positioned.fill(
       key: const ValueKey('privacy-consent-overlay'),
       child: Stack(
@@ -567,157 +397,129 @@ class _PrivacyConsentOverlayState extends State<_PrivacyConsentOverlay>
                 scale: _scale,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: maxHeight),
-                  // 卡面里的内容（含正文滚动）**只能出现在卡面内**，所以裁切显式做：
-                  // ① `Container` 的 `clipBehavior` 依赖 `decoration` 的形状 —— 纯色透明底时
-                  // 它既不裁切、还会让整块卡面（图 + 文案 + 按钮）完全不画，屏幕只剩那层遮罩，
-                  // 就是先前"一大块纯灰"的根因（用户口径 2026-10-16：「怎么还是纯灰色的」）；
-                  // ② 正文区是 `SingleChildScrollView`，没有这层 `ClipRect` 时滚动内容会滑到
-                  // 卡片外面（同日再一条：「里面的文字滑动应该在卡片内滑动呀，怎么都滑动到卡片
-                  // 外面了」）。卡片形状、圆角与探头猫狗仍全部由素材提供。
-                  child: ClipRect(
-                    child: SizedBox(
-                      width: cardWidth,
-                      height: cardHeight,
-                      child: Stack(
+                  // 卡片是纯原生布局：底色、圆角、阴影都写在这里，不再依赖任何
+                  // 背景图片素材。正文负责滚动，按钮固定贴在卡片底部。
+                  child: Container(
+                    width: cardWidth,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: PetColors.surface,
+                      borderRadius: BorderRadius.circular(PetRadius.feature),
+                      boxShadow: const <BoxShadow>[
+                        BoxShadow(
+                          color: Color(0x29000000),
+                          blurRadius: 28,
+                          offset: Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: PetType.withFixedTextScaling(
+                      context: context,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 底图：按卡片宽等比铺满、顶部对齐，底部那段透明区被裁掉。
-                          Positioned.fill(
-                            child: Image.asset(
-                              PetPeekCardStyle.asset,
-                              fit: BoxFit.fitWidth,
-                              alignment: Alignment.topCenter,
-                              // 卡面只作装饰，读屏听的是正文与按钮。
-                              excludeFromSemantics: true,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              PetSpacing.s6,
+                              PetSpacing.s6,
+                              PetSpacing.s6,
+                              0,
+                            ),
+                            child: Text(
+                              messages.privacyConsentTitle,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFF1F1B18),
+                                decoration: TextDecoration.none,
+                                fontSize: PetTextSize.pageTitle,
+                                height: PetTextHeight.title,
+                                fontWeight: PetTextWeight.heavy,
+                                letterSpacing: 0,
+                              ),
                             ),
                           ),
-                          Positioned.fill(
-                            child: PetType.withFixedTextScaling(
-                              context: context,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  // 标题**固定**在卡面顶部，不参与滚动（用户口径 2026-10-16：
-                                  // 「应该标题，欢迎使用煤球宠物是不动，可以滑动下面的」）——
-                                  // 原先标题和正文一起塞在滚动区里，一滑就跟着跑到卡面上沿之外、
-                                  // 压在上方探头的猫狗身上。
-                                  //
-                                  // 标题居中（用户口径 2026-10-15：「欢迎使用煤球宠物」文案要居中）。
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      cardSideInset,
-                                      cardTopInset,
-                                      cardSideInset,
-                                      0,
-                                    ),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: Text(
-                                        messages.privacyConsentTitle,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Color(0xFF1F1B18),
-                                          decoration: TextDecoration.none,
-                                          fontSize: PetTextSize.pageTitle,
-                                          height: PetTextHeight.title,
-                                          fontWeight: PetTextWeight.heavy,
-                                          letterSpacing: 0,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  // 正文区：**只有这一块滚动**，可视范围被 `Flexible` 夹在
-                                  // 「标题下方 → 按钮上方」之间，因此怎么滑都不会离开卡面；
-                                  // 下面两枚按钮始终留在卡面底部。
-                                  Flexible(
-                                    child: SingleChildScrollView(
-                                      padding: EdgeInsets.fromLTRB(
-                                        cardSideInset,
-                                        0,
-                                        cardSideInset,
-                                        6,
-                                      ),
-                                      child: _PrivacyConsentCopy(
-                                        messages: messages,
-                                        onOpenUserAgreement: () =>
-                                            widget.onOpenLegalDocument(
-                                              ProfileLegalDocument
-                                                  .userAgreement,
-                                            ),
-                                        onOpenPrivacyPolicy: () =>
-                                            widget.onOpenLegalDocument(
-                                              ProfileLegalDocument
-                                                  .privacyPolicy,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      cardSideInset,
-                                      18,
-                                      cardSideInset,
-                                      cardBottomInset,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        // 2026-11-23 用户口径（逐字）：「首次启动的欢迎使用
-                                        // 煤球宠物的协议提示框里，同意并继续的按钮好像并没有
-                                        // 使用 app 里通用的红色带阴影的按钮」——原本是手写的
-                                        // 纯色 coral 容器（0xFFEF7861 + 单层 boxShadow），与全
-                                        // App 唯一的主行动按钮材质不一致，整块换成
-                                        // [PetPrimaryActionButton]（珊瑚渐变 + 3D 底座 +
-                                        // 阳光投影 + 白字）；几何沿用调用方原值（高 51 /
-                                        // 圆角 17 / 字号 section），accepting 期间保持主行动
-                                        // 面片，只把点击关掉。
-                                        PetPrimaryActionButton(
-                                          faceKey: const ValueKey(
-                                            'privacy-consent-accept',
-                                          ),
-                                          label: widget.accepting
-                                              ? messages.privacyConsentAccepting
-                                              : messages.privacyConsentAccept,
-                                          onTap: widget.accepting
-                                              ? null
-                                              : widget.onAccept,
-                                          height: 51,
-                                          radius: 17,
-                                          fontSize: PetTextSize.section,
-                                          keepPrimaryFaceWhenDisabled: true,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        TextButton(
-                                          key: const ValueKey(
-                                            'privacy-consent-decline',
-                                          ),
-                                          onPressed: widget.accepting
-                                              ? null
-                                              : widget.onDecline,
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: const Color(
-                                              0xFF8A7C74,
-                                            ),
-                                            textStyle: const TextStyle(
-                                              decoration: TextDecoration.none,
-                                              fontSize: PetTextSize.bodyLarge,
-                                              height: PetTextHeight.fixed,
-                                              fontWeight: PetTextWeight.bold,
-                                              letterSpacing: 0,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            messages.privacyConsentDecline,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                          const SizedBox(height: PetSpacing.s3),
+                          // 正文区：**只有这一块滚动**，可视范围被 `Flexible` 夹在
+                          // 「标题下方 → 按钮上方」之间，因此怎么滑都不会离开卡片；
+                          // 下面两枚按钮始终留在卡片底部。
+                          Flexible(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(
+                                PetSpacing.s6,
+                                0,
+                                PetSpacing.s6,
+                                PetSpacing.s2,
                               ),
+                              child: _PrivacyConsentCopy(
+                                messages: messages,
+                                onOpenUserAgreement: () =>
+                                    widget.onOpenLegalDocument(
+                                      ProfileLegalDocument.userAgreement,
+                                    ),
+                                onOpenPrivacyPolicy: () =>
+                                    widget.onOpenLegalDocument(
+                                      ProfileLegalDocument.privacyPolicy,
+                                    ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              PetSpacing.s6,
+                              PetSpacing.s4,
+                              PetSpacing.s6,
+                              cardBottomInset,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 2026-11-23 用户口径（逐字）：「首次启动的欢迎使用
+                                // 煤球宠物的协议提示框里，同意并继续的按钮好像并没有
+                                // 使用 app 里通用的红色带阴影的按钮」——原本是手写的
+                                // 纯色 coral 容器（0xFFEF7861 + 单层 boxShadow），与全
+                                // App 唯一的主行动按钮材质不一致，整块换成
+                                // [PetPrimaryActionButton]（珊瑚渐变 + 3D 底座 +
+                                // 阳光投影 + 白字）；几何沿用调用方原值（高 51 /
+                                // 圆角 17 / 字号 section），accepting 期间保持主行动
+                                // 面片，只把点击关掉。
+                                PetPrimaryActionButton(
+                                  faceKey: const ValueKey(
+                                    'privacy-consent-accept',
+                                  ),
+                                  label: widget.accepting
+                                      ? messages.privacyConsentAccepting
+                                      : messages.privacyConsentAccept,
+                                  onTap: widget.accepting
+                                      ? null
+                                      : widget.onAccept,
+                                  height: 51,
+                                  radius: 17,
+                                  fontSize: PetTextSize.section,
+                                  keepPrimaryFaceWhenDisabled: true,
+                                ),
+                                const SizedBox(height: 4),
+                                TextButton(
+                                  key: const ValueKey(
+                                    'privacy-consent-decline',
+                                  ),
+                                  onPressed: widget.accepting
+                                      ? null
+                                      : widget.onDecline,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFF8A7C74),
+                                    textStyle: const TextStyle(
+                                      decoration: TextDecoration.none,
+                                      fontSize: PetTextSize.bodyLarge,
+                                      height: PetTextHeight.fixed,
+                                      fontWeight: PetTextWeight.bold,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                  child: Text(messages.privacyConsentDecline),
+                                ),
+                              ],
                             ),
                           ),
                         ],

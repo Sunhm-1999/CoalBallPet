@@ -16,9 +16,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../camera/camera_messages.dart';
 import '../device/device_messages.dart';
@@ -27,7 +24,6 @@ import '../orders/device_service_package_controller_notifier.dart';
 import '../orders/device_service_package_models.dart';
 import '../orders/orders_models.dart';
 import '../payments/device_service_payment_runner.dart';
-import '../payments/payment_analytics.dart';
 import '../payments/service_agreement_link.dart';
 import '../payments/service_payment_channels.dart';
 import '../payments/service_purchase_controller_notifier.dart';
@@ -41,9 +37,6 @@ import 'devices_cloud_service_widgets.dart';
 import 'devices_common.dart';
 
 import '../theme/pet_typography.dart';
-
-/// 全能 AI 套餐在服务端 `packageType` 里的取值（`6/7` 属全能 AI）。
-const String _aiPackageType = '6';
 
 /// 全能 AI 宣传视频：暂复用公开的 COS mp4 地址作为兜底。
 ///
@@ -105,12 +98,6 @@ class _CameraAiUpgradePageState extends ConsumerState<CameraAiUpgradePage> {
   AiServiceControllerArgs get _args =>
       (license: widget.license, deviceId: widget.deviceId);
 
-  /// 支付埋点：面板曝光与选渠道（全能 AI 属设备服务，业务流 `order_service`）。
-  PaymentAnalytics get _paymentAnalytics => PaymentAnalytics(
-    ref.read(analyticsClientProvider),
-    businessFlowId: AnalyticsFlowId.orderService,
-  );
-
   @override
   void initState() {
     super.initState();
@@ -118,41 +105,10 @@ class _CameraAiUpgradePageState extends ConsumerState<CameraAiUpgradePage> {
       if (!mounted) return;
       unawaited(ref.read(aiServiceStateProvider(_args).notifier).load());
     });
-    // `order_service.service_view`：全能 AI 落地页曝光（packageType=6）。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.serviceView2,
-            etype: AnalyticsEtype.page,
-            pageId: AnalyticsPageId.orderAiUpgrade,
-            params: <String, Object?>{
-              'packageType': _aiPackageType,
-              'entryPoint': 'device',
-            },
-          );
-      // 漏斗第 1 段：底栏「档位 + 支付方式」支付面板曝光（一次页面生命周期只发一次）。
-      _paymentAnalytics.funnelView(entry: 'ai_service');
-    });
   }
 
-  /// 点选档位卡：先记 `order_service.package_select`，再切换选中态。
+  /// 点选档位卡，切换选中态。
   void _selectPackage(int index, DeviceServicePackageOffer package) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.packageSelect,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.orderAiUpgrade,
-          params: <String, Object?>{
-            'packageId': package.packageId,
-            'packageCode': package.packageCode,
-            'packageType': package.packageType.value.toString(),
-            'priceMinor': package.priceMinor,
-            'deviceId': widget.deviceId,
-          },
-        );
     setState(() => _selectedIndex = index);
   }
 
@@ -226,8 +182,6 @@ class _CameraAiUpgradePageState extends ConsumerState<CameraAiUpgradePage> {
       return;
     }
     if (state.submitting) return;
-    // 漏斗第 2 段：用户选定渠道（尚未下单；渠道不可用 / 未勾选协议被拦下的不算）。
-    _paymentAnalytics.funnelChannelSelected(method.name);
     final outcome = await ref
         .read(provider.notifier)
         .purchase(
@@ -312,7 +266,7 @@ class _CameraAiUpgradePageState extends ConsumerState<CameraAiUpgradePage> {
     unawaited(
       openServiceAgreementH5(
         context,
-        url: allRoundAiServiceAgreementUrl,
+        assetPath: allRoundAiServiceAgreementAsset,
         title: messages.aiAgreementTitle,
         language: messages.language,
       ),
@@ -353,11 +307,6 @@ class _CameraAiUpgradePageState extends ConsumerState<CameraAiUpgradePage> {
             title: messages.upgradeAiServiceLabel,
             backLabel: messages.backLabel,
             onBack: () {
-              // 埋点：支付进行中用户主动返回 ⇒ `abandoned{reason: user_exit}`；
-              // 没有在飞的尝试时（submitting=false）自动 no-op。
-              ref
-                  .read(servicePurchaseControllerProvider.notifier)
-                  .abandonUserExit();
               unawaited(Navigator.of(context).maybePop());
             },
           ),
@@ -628,14 +577,12 @@ class _HeroIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 24, 18, 22),
-      decoration: BoxDecoration(
+      decoration: PetCardDecoration.face(
         gradient: const LinearGradient(
           colors: [Color(0xFFF2F8FF), Color(0xFFF6FAFF)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBDDAFC)),
       ),
       child: Column(
         children: [
@@ -1304,7 +1251,6 @@ class _DevicePackageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return CameraAiCard(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      radius: 14,
       child: Row(
         children: [
           Expanded(

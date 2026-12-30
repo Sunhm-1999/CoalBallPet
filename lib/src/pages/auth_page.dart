@@ -5,15 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
-import '../app/providers/auth_config_providers.dart';
-import '../app/providers/new_user_registration_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../app/providers/pet_archive_calendar_providers.dart';
 import '../app/providers/profile_providers.dart';
@@ -22,12 +14,12 @@ import '../auth/auth_models.dart';
 import '../auth/auth_page_controller_notifier.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
-import '../payments/service_agreement_link.dart';
 import '../auth/auth_messages.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/auth_terms_prompt_dialog.dart';
 import 'auth_page_sheet.dart';
+import 'client_legal_document_page.dart';
 import 'auth_page_welcome.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -54,6 +46,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     with TickerProviderStateMixin {
   static const _sheetOpenDuration = Duration(milliseconds: 420);
   static const _sheetReturnDuration = Duration(milliseconds: 180);
+  static const AuthIdentityType _identityType = AuthIdentityType.phone;
 
   AuthMessageCatalog get _messages =>
       widget.messages ?? ref.read(authMessagesProvider);
@@ -77,9 +70,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   void initState() {
     super.initState();
     _authFlowController = ref.read(authPageStateProvider.notifier);
-    // 部署身份走启动旁路预取；这里再兜底一次（幂等），保证直接进入登录页时
-    // 也能拿到 auth_config，而不是永远停在默认手机号。
-    unawaited(ref.read(authConfigProvider.notifier).load());
     _sheetOpen = false;
     _welcomeEntry = AnimationController(
       vsync: this,
@@ -188,15 +178,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   /// 打开登录面板；从欢迎页进入时保留上次输入。
   void _openSheet() {
     FocusScope.of(context).unfocus();
-    // 埋点：登录面板打开（04-A §5 `panel_open`）。登录默认验证码方式。
-    final AnalyticsClient analytics = ref.read(analyticsClientProvider);
-    analytics.track(
-      AnalyticsEventKey.panelOpen,
-      etype: AnalyticsEtype.click,
-      pageId: AnalyticsPageId.authLogin,
-      flowId: AnalyticsFlowId.authLogin,
-      params: const <String, Object?>{'mode': 'code'},
-    );
     _welcomeReturn
       ..stop()
       ..value = 1;
@@ -218,10 +199,10 @@ class _AuthPageState extends ConsumerState<AuthPage>
       callback(document);
       return;
     }
-    // 协议页面统一走线上 H5，不本地渲染长文本。
+    // 协议正文以 App 内置的南京煤球版本为准，不再打开旧域名上的线上 H5。
     final userAgreement = document == ProfileLegalDocument.userAgreement;
     unawaited(
-      openClientLegalH5(
+      openClientLegalDocument(
         context,
         userAgreement: userAgreement,
         title: userAgreement
@@ -279,15 +260,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
     FocusScope.of(context).unfocus();
     await Future<void>.delayed(const Duration(milliseconds: 180));
     if (!mounted) return false;
-    // 埋点：未勾协议就提交 → 弹窗，本次提交被吞（04-A §5 `terms_prompt_shown`）。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.termsPromptShown,
-          etype: AnalyticsEtype.view,
-          pageId: AnalyticsPageId.authLogin,
-          flowId: AnalyticsFlowId.authLogin,
-        );
     final accepted = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -352,7 +324,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   Future<void> _completeLoginSuccess({
     required AuthFlowOutcome outcome,
     required AuthPageControllerNotifier controller,
-    required Stopwatch loginWatch,
   }) async {
     final petsProbe = _probeAccountPets();
     await Future<void>.delayed(const Duration(milliseconds: 720));
@@ -362,10 +333,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     unawaited(_resumeCareArchiveAfterLogin());
     final pets = await petsProbe;
     if (!mounted || !controller.isAuthCurrent(outcome.generation)) return;
-    // 普通登录：注册礼引导不弹。
-    ref.read(ordinaryLoginEntryProvider.notifier).set(true);
     if (pets != null && pets.isEmpty) {
-      _trackLoginDone(loginWatch, destination: 'new_user_home');
       Navigator.of(
         context,
       ).pushNamedAndRemoveUntil('/new-user-home', (_) => false);
@@ -375,7 +343,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
       // 交给首页当 seed：`HomePage.initialize` 直接复用，跳过重复拉取。
       ref.read(homePreloadedPetsProvider.notifier).set(pets);
     }
-    _trackLoginDone(loginWatch, destination: 'home');
     Navigator.of(context).pushNamedAndRemoveUntil('/home', (_) => false);
   }
 
@@ -395,12 +362,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
   }
 
   Future<void> _sendLoginCode() async {
-    final identityType = ref.read(authConfigProvider).identityType;
     final identity = _loginPhone.text.trim();
     final controller = ref.read(authPageStateProvider.notifier);
     final validation = controller.validateSendLoginCode(
       identity: identity,
-      identityType: identityType,
+      identityType: _identityType,
       messages: _messages,
     );
     if (!mounted) return;
@@ -417,7 +383,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final wasSent = ref.read(authPageStateProvider).loginCodeHasSent;
     final outcome = await controller.sendLoginCode(
       identity: identity,
-      identityType: identityType,
+      identityType: _identityType,
       messages: _messages,
       now: widget.now,
     );
@@ -448,13 +414,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
   Future<void> _submitCodeLogin() async {
     FocusScope.of(context).unfocus();
     if (!await _ensureTermsAccepted()) return;
-    final Stopwatch loginWatch = Stopwatch()..start();
     final controller = ref.read(authPageStateProvider.notifier);
-    final identityType = ref.read(authConfigProvider).identityType;
     final identity = _loginPhone.text.trim();
     final outcome = await controller.submitCodeLogin(
       identity: identity,
-      identityType: identityType,
+      identityType: _identityType,
       verificationCode: _loginCode.text,
       acceptTerms: ref.read(authPageStateProvider).acceptTerms,
       messages: _messages,
@@ -477,29 +441,9 @@ class _AuthPageState extends ConsumerState<AuthPage>
         if (toast != null && toast.isNotEmpty) _showToast(toast);
         return;
       case AuthFlowOutcomeKind.succeeded:
-        await _completeLoginSuccess(
-          outcome: outcome,
-          controller: controller,
-          loginWatch: loginWatch,
-        );
+        await _completeLoginSuccess(outcome: outcome, controller: controller);
         return;
     }
-  }
-
-  /// 上报 `auth_login.login_done`：整段登录耗时 + 最终去向（04-A §5）。
-  void _trackLoginDone(Stopwatch watch, {required String destination}) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.loginDone,
-          etype: AnalyticsEtype.step,
-          pageId: AnalyticsPageId.authLogin,
-          flowId: AnalyticsFlowId.authLogin,
-          params: <String, Object?>{
-            'costMs': watch.elapsedMilliseconds,
-            'destination': destination,
-          },
-        );
   }
 
   /// 探一次当前账号的宠物列表（判断登录后进首页还是无宠物入口）。
@@ -507,23 +451,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   /// 与登录成功动画并行跑，预算 900ms：失败 / 取消 / 没注入仓库都返回 null
   /// （＝不确定，调用方按既有路径进首页）。
   Future<List<HomePet>?> _probeAccountPets() async {
-    final AnalyticsClient analytics = ref.read(analyticsClientProvider);
-    final Stopwatch watch = Stopwatch()..start();
-    void report({required bool ok, int? petsCount, String? code}) {
-      analytics.track(
-        AnalyticsEventKey.petsProbeResult,
-        etype: AnalyticsEtype.result,
-        pageId: AnalyticsPageId.authLogin,
-        flowId: AnalyticsFlowId.authLogin,
-        params: <String, Object?>{
-          'ok': ok,
-          'petsCount': ?petsCount,
-          'code': ?code,
-          'costMs': watch.elapsedMilliseconds,
-        },
-      );
-    }
-
     final repository = ref.read(homeRepositoryProvider);
     if (repository == null) return null;
     try {
@@ -532,12 +459,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
       );
       switch (result) {
         case HomeSucceeded<List<HomePet>>(:final value):
-          report(ok: true, petsCount: value.length);
           return value;
         case HomeFailed<List<HomePet>>():
-          // 失败/取消不细分机器码：这一步只决定「去 home 还是 new_user_home」，
-          // 客户端拿不到可用的服务端码时统一按 CLIENT_UNKNOWN 记。
-          report(ok: false, code: AnalyticsClientCodes.unknown);
           return null;
       }
     } on Object {
@@ -571,21 +494,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final safe = MediaQuery.paddingOf(context);
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final keyboardOpen = keyboardInset > 0;
-    final identityType = ref.watch(
-      authConfigProvider.select((s) => s.identityType),
-    );
-    // 部署身份在首屏预取回来后可能从默认手机号切到邮箱：清掉按旧形态输入的
-    // 手机号 / 验证码，避免把手机号当邮箱提交。
-    ref.listen<AuthIdentityType>(
-      authConfigProvider.select((s) => s.identityType),
-      (previous, next) {
-        if (!mounted || previous == null || previous == next) return;
-        _loginPhone.clear();
-        _loginCode.clear();
-        _loginCodeFocus.unfocus();
-        ref.read(authPageStateProvider.notifier).resetForIdentityTypeChange();
-      },
-    );
+    const identityType = _identityType;
     final flow = ref.watch(
       authPageStateProvider.select(
         (s) => (
@@ -602,170 +511,149 @@ class _AuthPageState extends ConsumerState<AuthPage>
         ),
       ),
     );
-    return AnalyticsPageView(
-      pageId: AnalyticsPageId.authLogin,
-      flowId: AnalyticsFlowId.authLogin,
-      child: PopScope(
-        canPop: !_sheetOpen,
-        onPopInvokedWithResult: (didPop, result) {
-          if (!didPop && _sheetOpen) {
-            _closeSheet();
-          }
-        },
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: AuthCleanStyle.backdropBase,
-            systemNavigationBarIconBrightness: Brightness.dark,
-          ),
-          child: Scaffold(
-            resizeToAvoidBottomInset: false,
-            // 与背景图解码前的兜底色一致：超宽屏锁 390 居中时两侧不出现色差条。
-            backgroundColor: AuthCleanStyle.backdropBase,
-            body: Center(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // 手机一律铺满屏宽：≥600 的超宽屏仍锁设计稿 390 宽居中。
-                  final canvasWidth = constraints.maxWidth >= 600
-                      ? 390.0
-                      : constraints.maxWidth;
-                  final canvasHeight = constraints.maxHeight;
-                  final scaleX = canvasWidth / 390;
-                  final scaleY = canvasHeight / 844;
-                  final layoutScale = math.min(scaleX, scaleY);
-                  final sheetHeight = _sheetHeightFor(
-                    canvasHeight: canvasHeight,
-                    safe: safe,
-                    keyboardInset: keyboardInset,
-                  );
-                  final sheetDragFraction = sheetHeight <= 0
-                      ? 0.0
-                      : (_sheetDragOffset / sheetHeight)
-                            .clamp(0.0, 1.04)
-                            .toDouble();
-                  final sheetSlideOffset = _sheetOpen
-                      ? Offset(0, sheetDragFraction)
-                      : Offset.zero;
-                  final sheetSlideDuration =
-                      reduceMotion ||
-                          _sheetDragging ||
-                          (_sheetOpen && _authTransition.isAnimating)
-                      ? Duration.zero
-                      : (!_sheetOpen
-                            ? Duration.zero
-                            : (_sheetSettlingDrag
-                                  ? _sheetReturnDuration
-                                  : _sheetOpenDuration));
-                  return SizedBox(
-                    key: const ValueKey('auth-canvas'),
-                    width: canvasWidth,
-                    height: canvasHeight,
-                    child: ClipRect(
-                      child: Stack(
-                        children: [
-                          // 欢迎页与登录 / 注册表单页共用这一张进入 App 的背景图。
-                          const Positioned.fill(child: AuthBackground()),
-                          PetType.withFixedTextScaling(
-                            context: context,
-                            child: WelcomeReturnEffect(
-                              animation: _welcomeReturn,
-                              child: AuthWelcomeView(
-                                safeTop: safe.top,
-                                safeBottom: safe.bottom,
-                                scale: layoutScale,
-                                authMode: _sheetOpen,
-                                authTransition: _authTransition,
-                                identityType: identityType,
-                                messages: _messages,
-                                onLogin: _openSheet,
-                                onBack: _closeSheet,
-                                entryAnimation: _welcomeEntry,
-                              ),
+    return PopScope(
+      canPop: !_sheetOpen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _sheetOpen) {
+          _closeSheet();
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: AuthCleanStyle.backdropBase,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          // 与背景图解码前的兜底色一致：超宽屏锁 390 居中时两侧不出现色差条。
+          backgroundColor: AuthCleanStyle.backdropBase,
+          body: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // 手机一律铺满屏宽：≥600 的超宽屏仍锁设计稿 390 宽居中。
+                final canvasWidth = constraints.maxWidth >= 600
+                    ? 390.0
+                    : constraints.maxWidth;
+                final canvasHeight = constraints.maxHeight;
+                final scaleX = canvasWidth / 390;
+                final scaleY = canvasHeight / 844;
+                final layoutScale = math.min(scaleX, scaleY);
+                final sheetHeight = _sheetHeightFor(
+                  canvasHeight: canvasHeight,
+                  safe: safe,
+                  keyboardInset: keyboardInset,
+                );
+                final sheetDragFraction = sheetHeight <= 0
+                    ? 0.0
+                    : (_sheetDragOffset / sheetHeight)
+                          .clamp(0.0, 1.04)
+                          .toDouble();
+                final sheetSlideOffset = _sheetOpen
+                    ? Offset(0, sheetDragFraction)
+                    : Offset.zero;
+                final sheetSlideDuration =
+                    reduceMotion ||
+                        _sheetDragging ||
+                        (_sheetOpen && _authTransition.isAnimating)
+                    ? Duration.zero
+                    : (!_sheetOpen
+                          ? Duration.zero
+                          : (_sheetSettlingDrag
+                                ? _sheetReturnDuration
+                                : _sheetOpenDuration));
+                return SizedBox(
+                  key: const ValueKey('auth-canvas'),
+                  width: canvasWidth,
+                  height: canvasHeight,
+                  child: ClipRect(
+                    child: Stack(
+                      children: [
+                        // 欢迎页与登录 / 注册表单页共用这一张进入 App 的背景图。
+                        const Positioned.fill(child: AuthBackground()),
+                        PetType.withFixedTextScaling(
+                          context: context,
+                          child: WelcomeReturnEffect(
+                            animation: _welcomeReturn,
+                            child: AuthWelcomeView(
+                              safeTop: safe.top,
+                              safeBottom: safe.bottom,
+                              scale: layoutScale,
+                              authMode: _sheetOpen,
+                              authTransition: _authTransition,
+                              identityType: identityType,
+                              messages: _messages,
+                              onLogin: _openSheet,
+                              onBack: _closeSheet,
+                              entryAnimation: _welcomeEntry,
                             ),
                           ),
-                          if (_sheetOpen)
-                            Positioned(
-                              key: const ValueKey('auth-sheet-position'),
-                              left: 0,
-                              right: 0,
-                              bottom: keyboardOpen ? keyboardInset : 0,
-                              height: sheetHeight,
-                              child: AnimatedSlide(
-                                key: const ValueKey('auth-sheet-slide'),
-                                offset: sheetSlideOffset,
-                                duration: sheetSlideDuration,
-                                curve: const Cubic(0.22, 0.8, 0.22, 1),
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {},
-                                  child: AuthSheet(
-                                    keyboardOpen: keyboardOpen,
-                                    safeBottom: safe.bottom,
-                                    authTransition: _authTransition,
-                                    errorPulse: flow.errorPulse,
-                                    submitting: flow.submitting,
-                                    sendingLoginCode: flow.sendingLoginCode,
-                                    loginCodeSubmitPhase:
-                                        flow.loginCodeSubmitPhase,
-                                    identityType: identityType,
-                                    loginCodeSeconds: flow.loginCodeSeconds,
-                                    loginCodeRateLimited:
-                                        flow.loginCodeRateLimited,
-                                    loginCodeLabel: _loginCodeLabel,
-                                    acceptTerms: flow.acceptTerms,
-                                    loginPhone: _loginPhone,
-                                    loginCode: _loginCode,
-                                    loginCodeFocus: _loginCodeFocus,
-                                    loginPhoneError: flow.loginPhoneError,
-                                    loginCodeError: flow.loginCodeError,
-                                    termsError: flow.termsError,
-                                    onAcceptTerms: () {
-                                      // 埋点：勾选协议（04-A §5 `terms_toggle.checked`）。
-                                      final bool checked = !ref
-                                          .read(authPageStateProvider)
-                                          .acceptTerms;
-                                      ref
-                                          .read(analyticsClientProvider)
-                                          .track(
-                                            AnalyticsEventKey.termsToggle,
-                                            etype: AnalyticsEtype.click,
-                                            pageId: AnalyticsPageId.authLogin,
-                                            flowId: AnalyticsFlowId.authLogin,
-                                            params: <String, Object?>{
-                                              'checked': checked,
-                                            },
-                                          );
-                                      ref
-                                          .read(authPageStateProvider.notifier)
-                                          .toggleAcceptTerms();
-                                    },
-                                    onOpenUserAgreement: () =>
-                                        _openLegalDocument(
-                                          ProfileLegalDocument.userAgreement,
-                                        ),
-                                    onOpenPrivacyPolicy: () =>
-                                        _openLegalDocument(
-                                          ProfileLegalDocument.privacyPolicy,
-                                        ),
-                                    onSendLoginCode: _sendLoginCode,
-                                    onSubmitCodeLogin: _submitCodeLogin,
-                                    messages: _messages,
-                                    fieldSideInset:
-                                        AuthCleanStyle.fieldSideInsetFor(
-                                          canvasWidth,
-                                        ),
+                        ),
+                        if (_sheetOpen)
+                          Positioned(
+                            key: const ValueKey('auth-sheet-position'),
+                            left: 0,
+                            right: 0,
+                            bottom: keyboardOpen ? keyboardInset : 0,
+                            height: sheetHeight,
+                            child: AnimatedSlide(
+                              key: const ValueKey('auth-sheet-slide'),
+                              offset: sheetSlideOffset,
+                              duration: sheetSlideDuration,
+                              curve: const Cubic(0.22, 0.8, 0.22, 1),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {},
+                                child: AuthSheet(
+                                  keyboardOpen: keyboardOpen,
+                                  safeBottom: safe.bottom,
+                                  authTransition: _authTransition,
+                                  errorPulse: flow.errorPulse,
+                                  submitting: flow.submitting,
+                                  sendingLoginCode: flow.sendingLoginCode,
+                                  loginCodeSubmitPhase:
+                                      flow.loginCodeSubmitPhase,
+                                  identityType: identityType,
+                                  loginCodeSeconds: flow.loginCodeSeconds,
+                                  loginCodeRateLimited:
+                                      flow.loginCodeRateLimited,
+                                  loginCodeLabel: _loginCodeLabel,
+                                  acceptTerms: flow.acceptTerms,
+                                  loginPhone: _loginPhone,
+                                  loginCode: _loginCode,
+                                  loginCodeFocus: _loginCodeFocus,
+                                  loginPhoneError: flow.loginPhoneError,
+                                  loginCodeError: flow.loginCodeError,
+                                  termsError: flow.termsError,
+                                  onAcceptTerms: () {
+                                    ref
+                                        .read(authPageStateProvider.notifier)
+                                        .toggleAcceptTerms();
+                                  },
+                                  onOpenUserAgreement: () => _openLegalDocument(
+                                    ProfileLegalDocument.userAgreement,
                                   ),
+                                  onOpenPrivacyPolicy: () => _openLegalDocument(
+                                    ProfileLegalDocument.privacyPolicy,
+                                  ),
+                                  onSendLoginCode: _sendLoginCode,
+                                  onSubmitCodeLogin: _submitCodeLogin,
+                                  messages: _messages,
+                                  fieldSideInset:
+                                      AuthCleanStyle.fieldSideInsetFor(
+                                        canvasWidth,
+                                      ),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -81,13 +81,12 @@ dependencies:
   # `package:record/` 已 0 import。设备实时对讲走原生 `AudioRecord`
   # （`android/.../voicetalk/VoiceTalkBridge.kt`），不受影响。
   flutter_glass_ui_kit: ^1.0.5
-  # 学业鉴定「提交举证」的相册多选（图片 + 短视频混合，含数量上限与视频封
-  # 面/缩略图能力）；工程此前没有相册选择能力，不与其他插件重复。
+  # 相册多选（图片 + 短视频混合，含数量上限与视频封面/缩略图能力）；
+  # 工程此前没有相册选择能力，不与其他插件重复。
   wechat_assets_picker: ^10.1.3
-  # 教学视频云端素材的完整性校验：下载后按清单里的 sha256 校验内容，不符就
-  # 不落盘、回退包内素材。工程此前没有哈希能力，而 crypto 本来就是依赖树里的
-  # 传递依赖（无新增体积），这里显式声明以满足 depend_on_referenced_packages。
-  # 见 `lib/src/learning/pet_learning_video_cache.dart`。
+  # 云端素材的完整性校验：下载后按清单里的 sha256 校验内容，不符就不落盘。
+  # 工程此前没有哈希能力，而 crypto 本来就是依赖树里的传递依赖（无新增体积），
+  # 这里显式声明以满足 depend_on_referenced_packages。
   crypto: ^3.0.7
   # 全局头像编辑器在后台 isolate 里摆正方向、裁切并编码 JPEG；原本已在锁文件里
   # 作为传递依赖存在，这里显式声明以满足 depend_on_referenced_packages。
@@ -150,17 +149,10 @@ flutter:
     - assets/fonts/OFL-ZenMaruGothic.txt
     # 登录协议句对齐 QQ 所用 MiSans 字体的许可说明。
     - assets/fonts/MiSans-NOTICE.txt
+    # 付费服务协议全文：随包内置，避免继续展示旧品牌/旧公司的线上 H5。
+    - assets/legal/
     - assets/pet_app/
-    # ⚠ 卡回看时间轴游标的「品种走姿」素材（115 组 / 230 支 WebP，约 12 MB）
-    # **已上云并从包里下线（2026-11-17）**：整套素材已从 `assets/pet_app/` 移到
-    # `assets/pet_cloud_only/walk_progress/`（与下面「已上云下线」的素材集同一处，
-    # **有意不在这里声明** ⇒ 不进包）；运行时只认云端 —— 清单
-    # `GET /furball_home/pets/walk-progress` 下拉后按需下载 + `bytes`/`sha256` 校验，
-    # 见 `lib/src/walk_progress/`。拿不到 / 校验不过时游标本帧不画图，不回退包内素材。
-    # 文件**仍保留在仓库里**（备份）：云端清单
-    # `docs/卡回看时间轴-品种走姿云端清单.json` 的 `localPath` 与重出素材脚本
-    # `tool/walk_progress_assets.py` 都按 `assets/pet_cloud_only/walk_progress/` 读盘
-    # （File(path)，不走 asset bundle）。重新入包才需要在上面补一行目录声明。
+    # 卡回看时间轴游标的「品种走姿」云端素材功能已下线，相关资源不再声明。
     # ⚠ **已上云并从包里下线的素材集另放一处**：`assets/pet_cloud_only/<setId>/`
     # **不在这里声明**（有意不进包）。这套素材运行时只认云端，云端没下到就停在加载占位
     # （见 `lib/src/config/feature_flags.dart` 的 `petCloudOnlySetIds` 与
@@ -1551,13 +1543,6 @@ flutter:
     # 720×720 方形，品种立绘 / 专属形象立绘（透明底 WebP）+ 用户实拍（1:1 裁切）。
     # 生成口径与裁剪框见 `tool/prepare_signature_look_guide_assets.py`，
     # 单张体积 68~88KB。**同样在子目录里，必须单独声明一行**。
-    # 铲屎官中心的**五档等级徽章位图**（2026-10-15 入包，用户口径「把我的-铲屎官中心
-    # 里面的等级图标对应替换成这个，注意入口那也要换」）：青铜 / 白银 / 黄金 / 铂金 /
-    # 钻石各一张，美术原图 512×512 透明底 PNG（图案上下各留 36 的透明边距、内容高 440），
-    # 按原样入包、未裁切未压缩，文件名 `tier-<档位名>.png`。档位 id → 素材的映射只有一处
-    # （`profileMembershipTierBadgeAsset`），铲屎官中心 Hero 与「我的」页入口摘要卡共用
-    # 同一支 `ProfileMembershipLevelBadge` 渲染。**在子目录里，必须单独声明一行**。
-    - assets/pet_app/membership_badges/
     # 新手指南页（`pages/pet_guide_page.dart`）的四类素材（用户提供美术原图）：
     # ① 首屏封面横幅 2 张（犬版 / 猫版），**1600×900（16:9）**，卡片按同比例铺满，不裁不糊；
     # ② 四个章节的 96dp 圆角方头图 8 张（犬 / 猫 × 四章），384×384，四色族
@@ -1581,18 +1566,6 @@ flutter:
     # 纯货架成品（营养膏 / 鱼油 / 洁齿骨 / 益生菌…）的商品图（2026-10-22 入包，用户提供
     # 7 张 2048×2048）：套餐详情逐件、营养说明的来源胶囊、营养推荐胶囊都按商品 id 取图。
     - assets/pet_food/products/
-    # 「品种百科」三个榜单的图标（2026-10-16 入包，用户口径「把品种百科那三个榜单图标换成
-    # 这三个」）：美术给的 724×724 透明底 PNG，压到 60KB 上下入包，命名
-    # `ranking-<榜>.png`（beginner＝小狗扒绿勾 / companion＝小猫抱爱心 / family＝小狗在房子里）。
-    # 榜位 id → 素材的映射只有一处（`PetAssets.breedRanking*` + `petBreedWikiListIconAsset`），
-    # 列表页与词条详情页共用同一支 `PetBreedWikiListChips`。**在子目录里，必须单独声明一行**。
-    - assets/pet_app/breed_ranking/
-    # 「品种百科」词条详情里两块建议的**标题图标**（2026-10-19 用户提供美术原图并要求
-    # 「作为图标，标题改为图标➕文案」）：`feeding.png`＝饲养建议（猫狗 + 食盆），
-    # `health.png`＝健康建议（猫狗 + 听诊器 + 绿十字）。原图 1024×1024 带白底圆角方框，
-    # 按标签内 20dp 展示（3x 下 60px）缩到 120×120 PNG 入包（各约 25KB），
-    # 展示盒再按解码宽取（见 `PetDetailSection` 的 `titleIconAsset`）。**必须单独声明一行**。
-    - assets/pet_app/breed_guide/
     - assets/pet_app/home-camera.jpg
     - assets/pet_app/home-camera-v2.jpg
     # 品种专属待机动画（非骨骼品种，见 lib/src/home/pet_idle_animations.dart）：
@@ -1643,41 +1616,6 @@ flutter:
     #       assets/pet_app/pet-speech-bubble-base.webp \
     #       --crop 104,115,1432,504 --body-height 128 --middle 2
     - assets/pet_app/pet-speech-bubble-base.webp
-    # 品种选择页的**物种头像**（美术出的 200×200 透明底 PNG 狗头）。
-    # 用在「修改物种与品种」列表每行左侧的 30×30 胶囊里，**替代「狗狗 / 猫咪」文案**
-    # （用户口径 2026-09-24）。透明底自带，不需要再去底；显示尺寸 22dp，
-    # 解码宽度按展示盒给（见 `PetBreedPickerPage` 的 `cacheWidth`）。
-    # 猫这边 2026-10-12 起不再单独出一张：`pet-species-cat.png` 已按用户口径删除，
-    # 猫头统一用品种目录里那张兜底图 `assets/pet_app/breeds/cat-generic.png`
-    # （见 `PetAssets.petSpeciesCatHead` / `breedCatGeneric`）。
-    - assets/pet_app/pet-species-dog.png
-    # 气泡里的 24 枚小图标（美术出的一张 4×6 集合图，脚本切成 48×48 透明底，
-    # 每句台词配一枚，映射表见 lib/src/home/pet_speech_lines.dart）：
-    #   python3 tool/pet_speech_icons.py <集合图> --size 48 --inner 42
-    - assets/pet_app/pet-speech-icon-01.webp
-    - assets/pet_app/pet-speech-icon-02.webp
-    - assets/pet_app/pet-speech-icon-03.webp
-    - assets/pet_app/pet-speech-icon-04.webp
-    - assets/pet_app/pet-speech-icon-05.webp
-    - assets/pet_app/pet-speech-icon-06.webp
-    - assets/pet_app/pet-speech-icon-07.webp
-    - assets/pet_app/pet-speech-icon-08.webp
-    - assets/pet_app/pet-speech-icon-09.webp
-    - assets/pet_app/pet-speech-icon-10.webp
-    - assets/pet_app/pet-speech-icon-11.webp
-    - assets/pet_app/pet-speech-icon-12.webp
-    - assets/pet_app/pet-speech-icon-13.webp
-    - assets/pet_app/pet-speech-icon-14.webp
-    - assets/pet_app/pet-speech-icon-15.webp
-    - assets/pet_app/pet-speech-icon-16.webp
-    - assets/pet_app/pet-speech-icon-17.webp
-    - assets/pet_app/pet-speech-icon-18.webp
-    - assets/pet_app/pet-speech-icon-19.webp
-    - assets/pet_app/pet-speech-icon-20.webp
-    - assets/pet_app/pet-speech-icon-21.webp
-    - assets/pet_app/pet-speech-icon-22.webp
-    - assets/pet_app/pet-speech-icon-23.webp
-    - assets/pet_app/pet-speech-icon-24.webp
     # 哈士奇「走两步」「跑两步」舞台动作：**640×480 宽画布**（动作横向幅度天然
     # 大于纵向，正方画布装不下奔跑时伸出的前腿与甩起的尾巴）、只保留**纯动作循环**
     # （`--trim` 裁掉 AI 出片首尾的起手/收势站姿，否则每循环一圈都会闪回一次站姿）、
@@ -12101,37 +12039,12 @@ flutter:
     # `maineCoonOrangeRunLeftAction`。
 
     - assets/pet_app/pet-golden-shaded.png
-    # 「陪他成长」页背景底图（主人在草地陪金毛玩飞盘；页面复用统一的
-    # BoxFit.cover + 高斯模糊 + 暖白蒙层）。
-    - assets/pet_app/task-center-background.jpg
-    # 首页照护入口卡（一起长大）照片带的 6 帧：1260×540、21:9，与卡位比例严格
-    # 一致；照片带在上、白色文案带在下拼接成整卡，照片带由用户手动左右滑动
-    # （出门 / 洗澡 / 去医院 / 去学校 / 去比赛 / 公园玩耍，
-    # 顺序见 PetAssets.homeCarePhotos）。
-    - assets/pet_app/home-care-outing.webp
-    - assets/pet_app/home-care-bath.webp
-    - assets/pet_app/home-care-hospital.webp
-    - assets/pet_app/home-care-school.webp
-    - assets/pet_app/home-care-match.webp
-    - assets/pet_app/home-care-play.webp
     - assets/pet_app/device-feeder.png
     - assets/pet_app/device-litter-box.png
     - assets/pet_app/device-collar.png
     - assets/pet_app/device-water-fountain.png
     - assets/pet_app/device-camera.png
     - assets/pet_app/device-camera-event.png
-    # 「我的订单」列表卡与订单详情的**分类小图标**（2026-11-01 入包，需求方即梦出图）：
-    # 会员卡 / 毛线球 / 相机+云 / 小票，分别对会员、增购毛球、设备云服务与契约外
-    # 兜底分类；渲染见 lib/src/widgets/profile_orders_widgets.dart 的
-    # `OrderCategoryIcon`。素材源图是 2048² 的即梦导出，**右下角带「即梦AI」
-    # 水印**（用户口径：要裁掉），入包命令（源图目录见用户桌面「我的订单页小图标」）：
-    #   python3 tool/order_icons.py <源图目录>
-    # 该脚本按画布高 **0.90** 切掉整条底部陪葬带（水印实测落在 0.92 以下，
-    # 主体区 0~0.80 完整保留），再等比缩到 **256×230** 存 PNG。
-    - assets/pet_app/order-icon-membership.png
-    - assets/pet_app/order-icon-points.png
-    - assets/pet_app/order-icon-device-service.png
-    - assets/pet_app/order-icon-fallback.png
     # ⚠️ 2026-10-09：原「骨骼动画」素材（Spine 4.3 导出，`spine/jinmao-*` 与
     # `spine/zongsetaidi-*` 共 6 套 / 18 文件 / 20.61MB）已整体删除。依据：
     # 骨骼通道的加载逻辑早于 2026-09-24 就整条移除（原
@@ -12144,8 +12057,6 @@ flutter:
     # 用户口径「这几个特殊的动作可以直接删除了」）连同它们的逐帧素材目录一起删除：
     # `tianping-husky/`（48 帧）· `qiqiu-husky/`（48）· `tiaosheng-husky/`（60）·
     # `kualan-husky/`（25），合计 181 帧 / 约 3.6MB，声明也一并撤掉。
-    # AI 总结报告标题图标（与 xiaohe 项目同一资源）。
-    - assets/ai/
     # ⚠️ 2026-10-09：原「柯基主体序列帧」`assets/pet_action/corgi/`
     # （158 文件 / 3.92MB，400×400 透明底、8 个动作：坐着卖萌/走路/跑步/跳跃/
     # 转身/睡觉/吃饭/喝水、共用地面基准线 y≈0.95H）已整体删除。依据：该通道的

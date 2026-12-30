@@ -3593,38 +3593,6 @@ abstract final class PetProgressBarStyle {
   static const sweepHighlightOnFill = Color(0xFFFFE7C4);
 }
 
-/// 「萌宠探头奶油卡片」底图（[PetAssets.checkinReminderCard]）的**素材几何**。
-///
-/// 素材是 940×1672 的透明底整卡：上方探头的小猫小狗（到 y401 是爪子）、中间奶油卡面
-/// （主体下沿在 y1551）、再往下 121px 是透明区、圆角约 100px。
-///
-/// 2026-10-16 起有两个宿主共用这张卡——签到提醒弹窗
-/// （`widgets/checkin_reminder_overlay.dart`）与首启底部隐私弹窗（`app/splash_gate.dart`）
-/// ——按 §56/§58 把**素材比例**收到这一份，两处只各自决定内容留白，不再各写一遍
-/// `1672 / 940` 这类换算。
-abstract final class PetPeekCardStyle {
-  static const asset = PetAssets.checkinReminderCard;
-
-  /// 整图宽高比（1672/940）：按宽度定高、一点不裁时的比例（只作换算说明用）。
-  static const artAspect = 1672 / 940;
-
-  /// **可见**比例（卡面下沿 1551/940）：容器按它定高，底图走 `BoxFit.fitWidth` +
-  /// 顶部对齐，底部那 121px 透明区被裁掉，卡面下沿正好落在容器底边。
-  static const visibleAspect = 1551 / 940;
-
-  /// 内容起点（分母是**可见高度** 1551）：避开上方探头的猫狗。
-  static const topFraction = 390 / 1551;
-
-  /// 卡面左右内沿（按整图宽度折算）：内容越过它就会画到卡面外的透明区里。
-  ///
-  /// 也用来给「内容内衬」兜底：两处宿主（签到弹窗、首启隐私弹窗）的正文左右内衬都取
-  /// `卡片宽 × 它 + 一点额外留白`，否则文字会压到卡面外的透明区。
-  static const sideFraction = 72 / 940;
-
-  /// 卡面圆角（按整图宽度折算）。
-  static const radiusFactor = 100 / 940;
-}
-
 /// 欢迎页按钮的软糖形变；幅度相对按钮自身尺寸，不改变布局占位。
 abstract final class PetWelcomeJellyStyle {
   static const loginDelayMs = 760;
@@ -25251,23 +25219,6 @@ abstract final class PetAssets {
       'assets/pet_app/auth-british-blue-idle-b.webp';
   static const authBritishBlueIdleC =
       'assets/pet_app/auth-british-blue-idle-c.webp';
-
-  /// 签到提醒弹窗的**卡片底**（用户口径 2026-10-15：「萌宠探头奶油卡片模板」）。
-  ///
-  /// 美术给的整卡模板：940×1672、**透明底**，上方是探头的小猫小狗（含两颗星星，
-  /// y 101~401），下方是奶油白大圆角卡片（x 72~870、y 401~1551，圆角很大、
-  /// 卡面接近 `#FDFBF5`）。弹窗按图片宽高比（940:1672）定卡片高度、用
-  /// `BoxFit.fill` 铺满——比例一致，所以既不变形也不用拆图。
-  ///
-  /// 入包前转成有损 WebP（q92，94KB；原 PNG 1.1MB、无损 WebP 620KB）。
-  /// **⚠ 2026-10-16 由 `.webp` 换成 `.png`（345KB）**：原先那份"有损 WebP（q92，94KB）"是
-  /// **VP8X 容器格式**、`background` 字段为不透明白，在这台设备上 Flutter 只画了那层白背景、
-  /// 没画图像 —— 首启隐私弹窗与签到提醒弹窗都因此显示成一整块纯灰（用户口径：「有个灰色的
-  /// 东西占满了」）。PNG 无此元数据，换过来即恢复；原 `.webp` 文件保留在目录里未删。
-  ///
-  /// 内容区避开宠物与底部圆弧：见 `widgets/checkin_reminder_overlay.dart` 里
-  /// `_cardArtTopFraction` / `_cardArtBottomFraction` 两个比例。
-  static const checkinReminderCard = 'assets/pet_app/checkin-reminder-card.png';
 
   static const samoyedWalkLoop =
       'assets/pet_app/samoyed-walk-loop-300x300.webp';

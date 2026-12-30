@@ -2686,13 +2686,10 @@ class _CloudPayPawPressed extends StatelessWidget {
                 child: Transform.scale(
                   scale: 1 - press * 0.06,
                   alignment: Alignment.bottomRight,
-                  child: Image.asset(
-                    PetAssets.cloudPayPaw,
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    excludeFromSemantics: true,
+                  child: const Icon(
+                    LucideIcons.pawPrint,
+                    size: 52,
+                    color: PetColors.coral,
                   ),
                 ),
               ),
@@ -3141,7 +3138,7 @@ class _CloudPlanSheetState extends ConsumerState<_CloudPlanSheet> {
             onLinkTap: () => unawaited(
               openServiceAgreementH5(
                 context,
-                url: cloudStorageServiceAgreementUrl,
+                assetPath: cloudStorageServiceAgreementAsset,
                 title: messages.cloudAgreementTitle,
                 language: messages.language,
               ),
