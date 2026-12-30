@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -441,11 +443,91 @@ final class _SummaryVitalityIcon extends StatelessWidget {
         color: healthSoftTint(PetColors.iconFaceGreen),
         shape: BoxShape.circle,
       ),
-      child: const Icon(
-        LucideIcons.clover,
-        size: PetIconSize.large,
-        color: PetColors.iconFaceGreen,
+      child: const SizedBox.square(
+        dimension: PetIconSize.large,
+        child: CustomPaint(painter: _CloverPainter()),
       ),
     );
   }
+}
+
+final class _CloverPainter extends CustomPainter {
+  const _CloverPainter();
+
+  /// 用户提供的三叶草 SVG 外轮廓；去掉内部留白后作为实心图标绘制。
+  static final Path _cloverPath = _buildCloverPath();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = _cloverPath.getBounds();
+    final scale = math.min(
+      size.width / bounds.width,
+      size.height / bounds.height,
+    );
+    canvas.save();
+    canvas.translate(
+      (size.width - bounds.width * scale) / 2 - bounds.left * scale,
+      (size.height - bounds.height * scale) / 2 - bounds.top * scale,
+    );
+    canvas.scale(scale);
+    canvas.drawPath(
+      _cloverPath,
+      Paint()
+        ..color = PetColors.iconFaceGreen
+        ..style = PaintingStyle.fill,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _CloverPainter oldDelegate) => false;
+}
+
+Path _buildCloverPath() {
+  return Path()
+    ..moveTo(227.508, 114.1)
+    ..cubicTo(213.806, 118.096, 203.872, 126.66, 197.478, 139.905)
+    ..cubicTo(194.167, 146.756, 193.939, 148.241, 193.939, 159.316)
+    ..cubicTo(193.939, 168.908, 194.509, 172.904, 196.679, 179.298)
+    ..cubicTo(201.931, 194.827, 218.374, 224.857, 232.304, 244.04)
+    ..cubicTo(235.387, 248.265, 237.899, 252.033, 237.899, 252.261)
+    ..cubicTo(237.899, 252.946, 235.958, 252.261, 212.779, 244.383)
+    ..cubicTo(202.388, 240.843, 186.973, 236.047, 178.524, 233.764)
+    ..cubicTo(164.708, 229.996, 161.625, 229.653, 148.836, 229.539)
+    ..cubicTo(134.449, 229.539, 134.449, 229.539, 125.771, 233.878)
+    ..cubicTo(101.907, 245.639, 92.887, 274.413, 106.132, 296.907)
+    ..cubicTo(109.443, 302.73, 116.522, 309.353, 121.889, 311.979)
+    ..cubicTo(125.771, 313.806, 125.771, 313.806, 124.173, 317.688)
+    ..cubicTo(112.754, 344.864, 134.107, 376.492, 164.936, 378.319)
+    ..cubicTo(184.347, 379.461, 200.447, 371.468, 216.433, 352.628)
+    ..cubicTo(224.083, 343.608, 236.529, 324.882, 243.837, 311.522)
+    ..cubicTo(247.034, 305.471, 250.002, 301.132, 250.231, 301.817)
+    ..cubicTo(250.459, 302.616, 249.774, 307.183, 248.746, 312.093)
+    ..cubicTo(243.494, 335.729, 229.792, 362.905, 213.007, 383.001)
+    ..cubicTo(206.042, 391.222, 204.558, 394.99, 207.298, 397.73)
+    ..cubicTo(208.097, 398.53, 210.038, 399.101, 211.865, 399.101)
+    ..cubicTo(214.263, 399.101, 216.433, 397.388, 221.799, 391.222)
+    ..cubicTo(238.927, 371.354, 251.373, 347.376, 258.452, 320.999)
+    ..lineTo(261.421, 309.695)
+    ..lineTo(267.472, 327.28)
+    ..cubicTo(282.545, 371.24, 295.447, 388.596, 318.284, 395.104)
+    ..cubicTo(332.328, 399.215, 350.141, 395.447, 361.559, 386.084)
+    ..cubicTo(373.092, 376.721, 377.887, 366.444, 377.659, 351.372)
+    ..cubicTo(377.431, 342.123, 377.545, 342.009, 380.514, 341.21)
+    ..cubicTo(390.219, 338.926, 402.208, 329.449, 406.89, 320.429)
+    ..cubicTo(411.457, 311.522, 412.942, 302.844, 411.457, 293.71)
+    ..cubicTo(408.26, 272.7, 394.672, 258.541, 373.092, 253.403)
+    ..cubicTo(359.618, 250.206, 320.339, 251.348, 287.797, 255.915)
+    ..lineTo(283.001, 256.6)
+    ..lineTo(287.112, 252.718)
+    ..cubicTo(289.396, 250.663, 297.959, 242.784, 306.18, 235.362)
+    ..cubicTo(322.28, 220.747, 335.525, 206.131, 341.463, 196.654)
+    ..cubicTo(353.681, 177.129, 352.31, 153.265, 338.037, 137.051)
+    ..cubicTo(329.36, 127.117, 313.945, 120.837, 301.156, 121.979)
+    ..cubicTo(292.935, 122.778, 283.23, 126.203, 279.462, 129.743)
+    ..lineTo(276.835, 132.141)
+    ..lineTo(270.555, 125.747)
+    ..cubicTo(262.106, 116.954, 254.227, 113.529, 242.124, 112.958)
+    ..cubicTo(236.415, 112.73, 230.705, 113.186, 227.508, 114.1)
+    ..close();
 }
