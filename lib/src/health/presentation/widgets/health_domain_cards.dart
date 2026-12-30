@@ -187,18 +187,6 @@ final class _DomainVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (domain) {
-      // 摄像头视觉源稿：`assets/pet_app/health-camera-hand.svg`；
-      // 运行时用 4x 透明 PNG，避免在 Dart 里模拟手绘笔触。
-      HealthDomain.camera => SizedBox(
-        height: 52,
-        width: double.infinity,
-        child: Image.asset(
-          'assets/pet_app/health-camera-hand.png',
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.medium,
-          excludeFromSemantics: true,
-        ),
-      ),
       HealthDomain.gait => SizedBox(
         height: 52,
         width: double.infinity,
