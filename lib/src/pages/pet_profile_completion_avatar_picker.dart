@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../first_use/first_use_messages.dart';
 import '../first_use/pet_profile_completion_messages.dart';
+import '../home/home_pet_display.dart';
 import '../home/home_models.dart';
 import '../theme/pet_profile_completion_tokens.dart';
 import '../theme/pet_tokens.dart';
@@ -20,6 +21,7 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
   const PetProfileCompletionAvatarPicker({
     required this.messages,
     required this.species,
+    this.breed,
     required this.avatarPreview,
     required this.avatarUrl,
     required this.enabled,
@@ -30,17 +32,14 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
 
   final FirstUseMessageCatalog messages;
   final HomePetSpecies species;
+  final String? breed;
   final Uint8List? avatarPreview;
   final String? avatarUrl;
   final bool enabled;
   final VoidCallback onPickFromAlbum;
   final VoidCallback onTakePhoto;
 
-  String get _fallbackAsset => switch (species) {
-    HomePetSpecies.cat => PetAssets.petTypeCatPortrait,
-    HomePetSpecies.dog ||
-    HomePetSpecies.unknown => PetAssets.petTypeDogPortrait,
-  };
+  String get _fallbackAsset => homePetAvatarFallbackAsset(breed, species);
 
   @override
   Widget build(BuildContext context) {

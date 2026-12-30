@@ -119,11 +119,6 @@ class _PetProfileCompletionPageState
     super.dispose();
   }
 
-  bool get _hasAvatar =>
-      _avatarPreview != null ||
-      (_avatarObjectKey?.trim().isNotEmpty ?? false) ||
-      (widget.pet.avatarUrl?.trim().isNotEmpty ?? false);
-
   String _stepLabel(
     FirstUseMessageCatalog messages, [
     PetProfileCompletionStep? step,
@@ -176,10 +171,6 @@ class _PetProfileCompletionPageState
           return;
         }
       case PetProfileCompletionStep.avatar:
-        if (!_hasAvatar) {
-          _toast(messages.petProfileCompletionAvatarRequired);
-          return;
-        }
         unawaited(_saveProfile());
         return;
     }
@@ -278,11 +269,7 @@ class _PetProfileCompletionPageState
     final breed = _breed?.trim();
     final sex = _sex;
     final weightKg = _weightKg;
-    if (breed == null ||
-        breed.isEmpty ||
-        sex == null ||
-        weightKg == null ||
-        !_hasAvatar) {
+    if (breed == null || breed.isEmpty || sex == null || weightKg == null) {
       return;
     }
 
@@ -469,7 +456,7 @@ class _PetProfileCompletionPageState
       PetProfileCompletionStep.gender => _sex != null,
       PetProfileCompletionStep.birthday => true,
       PetProfileCompletionStep.weight => _weightKg != null,
-      PetProfileCompletionStep.avatar => _hasAvatar,
+      PetProfileCompletionStep.avatar => true,
       PetProfileCompletionStep.breed => true,
     };
 
@@ -612,6 +599,7 @@ class _PetProfileCompletionPageState
         return PetProfileCompletionAvatarPicker(
           messages: messages,
           species: widget.pet.species,
+          breed: _breed,
           avatarPreview: _avatarPreview,
           avatarUrl: widget.pet.avatarUrl,
           enabled: !_submitting && !_pickingPhoto,

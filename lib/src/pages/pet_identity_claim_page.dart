@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../first_use/first_use_messages.dart';
 import '../first_use/pet_profile_completion_messages.dart';
+import '../home/home_pet_display.dart';
 import '../home/home_models.dart';
 import '../pet_archive_calendar/care_archive_messages.dart';
 import '../pet_archive_calendar/care_archive_models.dart';
@@ -43,11 +44,8 @@ class PetIdentityClaimPage extends StatelessWidget {
   /// 展示的就是用户刚选的照片。
   final Uint8List? avatarPreview;
 
-  String get _fallbackAsset => switch (pet.species) {
-    HomePetSpecies.cat => PetAssets.petTypeCatPortrait,
-    HomePetSpecies.dog ||
-    HomePetSpecies.unknown => PetAssets.petTypeDogPortrait,
-  };
+  String get _fallbackAsset =>
+      homePetAvatarFallbackAsset(pet.breed, pet.species);
 
   @override
   Widget build(BuildContext context) {

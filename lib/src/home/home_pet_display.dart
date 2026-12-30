@@ -1,6 +1,23 @@
 import '../data/pet_breed_catalog.dart';
+import '../theme/pet_tokens.dart';
 import 'home_messages.dart';
 import 'home_models.dart';
+
+/// 宠物暂无自定义头像时的兜底：优先取当前品种的品种头像，
+/// 品种无法识别时再按物种回落到通用犬 / 通用猫。
+String homePetAvatarFallbackAsset(String? breed, HomePetSpecies species) {
+  final petType = switch (species) {
+    HomePetSpecies.cat => '猫咪',
+    HomePetSpecies.dog => '狗狗',
+    HomePetSpecies.unknown => null,
+  };
+  return petBreedAvatarAssetFor(breed ?? '', petType) ??
+      switch (species) {
+        HomePetSpecies.cat => PetAssets.breedCatGeneric,
+        HomePetSpecies.dog ||
+        HomePetSpecies.unknown => PetAssets.breedDogGeneric,
+      };
+}
 
 /// 宠物卡与切换弹层共用的「品种 · 年龄」展示文案。
 String homePetMetaLabel(HomePet pet, HomeMessageCatalog messages) {
