@@ -8,7 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 ///
 /// 防漂移：`test/app_info/app_version_info_test.dart` 会读 `pubspec.yaml`，
 /// 断言本常量与 `version:` 的 `+` 前半段逐字一致——版本号一升，测试即红。
-const String kFallbackAppVersionName = '1.3.7';
+const String kFallbackAppVersionName = '1.0.0';
 
 /// App 版本名来源（接口形式，便于测试 / 预览注入替身）。
 abstract interface class AppVersionInfoSource {
