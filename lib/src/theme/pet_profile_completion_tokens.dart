@@ -15,9 +15,10 @@ abstract final class PetProfileCompletionVisuals {
   static const double avatarBorderWidth = 4;
   static const int avatarDecodeWidth = 512;
   // 品种头像素材是头在上、身体在下的方形图；兜底展示时按头部居中，
-  // 缩小一点给耳朵留出圆框边距，再下移让头部落在圆框中央。
-  static const double avatarHeadScale = 0.85;
-  static const double avatarHeadAnchor = 0.27;
+  // 略缩一点给圆框留出耳朵边距，再下移让头部落在圆框中央偏下位置，
+  // 保留少量胸口、裁掉下半身。
+  static const double avatarHeadScale = 0.92;
+  static const double avatarHeadAnchor = 0.35;
   static const Color avatarBorder = PetColors.surface;
   static const LinearGradient avatarHaloGradient = LinearGradient(
     begin: Alignment.topLeft,

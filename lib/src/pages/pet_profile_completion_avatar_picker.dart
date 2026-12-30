@@ -17,7 +17,7 @@ import '../widgets/pet_completion_pill_button.dart';
 ///
 /// 页头、步骤条、背景与底部主按钮仍由 `PetProfileCompletionPage` 的原有表单壳
 /// 负责；这里只负责参考图里的三个内容组件。
-/// 当前先去掉头像的圆形边框与裁切，直接完整展示原图。
+/// 没有照片时画当前品种的品种头像，圆形取景以头部为中心。
 class PetProfileCompletionAvatarPicker extends StatelessWidget {
   const PetProfileCompletionAvatarPicker({
     required this.messages,
@@ -53,7 +53,7 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
       avatarImage = Image.memory(
         preview,
         key: const ValueKey('pet-completion-avatar-preview'),
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         alignment: Alignment.center,
         cacheWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
         gaplessPlayback: true,
@@ -63,17 +63,15 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
         imageKey: const ValueKey('pet-completion-avatar-network'),
         asset: _fallbackAsset,
         networkUrl: networkUrl,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         alignment: Alignment.center,
         decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     } else {
-      avatarImage = Image.asset(
-        _fallbackAsset,
-        key: const ValueKey('pet-completion-avatar-fallback'),
-        fit: BoxFit.contain,
-        alignment: Alignment.center,
-        cacheWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
+      avatarImage = PetProfileCompletionAvatarImage(
+        asset: _fallbackAsset,
+        imageKey: const ValueKey('pet-completion-avatar-fallback'),
+        decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     }
 
@@ -81,11 +79,20 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
       image: true,
       label: messages.petAvatarPhotoSemantic,
       child: ExcludeSemantics(
-        child: SizedBox(
+        child: Container(
           key: const ValueKey('pet-completion-avatar-stage'),
           width: PetProfileCompletionVisuals.avatarSize,
           height: PetProfileCompletionVisuals.avatarSize,
-          child: avatarImage,
+          decoration: BoxDecoration(
+            gradient: PetProfileCompletionVisuals.avatarHaloGradient,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: PetProfileCompletionVisuals.avatarBorder,
+              width: PetProfileCompletionVisuals.avatarBorderWidth,
+            ),
+            boxShadow: PetProfileCompletionVisuals.avatarHaloShadow,
+          ),
+          child: ClipOval(child: avatarImage),
         ),
       ),
     );
