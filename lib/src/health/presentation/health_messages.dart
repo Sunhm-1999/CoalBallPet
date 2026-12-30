@@ -103,8 +103,8 @@ final class HealthMessages {
       HealthSummaryPeriod.year => _en ? 'the previous 12 months' : '前 12 个月',
     };
     return _en
-        ? 'Comparison: current daily average vs $previous. No health status is judged.'
-        : '统计口径：本周期日均值对比$previous；仅展示数据变化，不判断健康状态。';
+        ? 'Comparison: current daily average vs $previous. Only direction is shown; no health status is judged.'
+        : '统计口径：本周期日均值对比$previous；仅展示升降趋势，不判断健康状态。';
   }
 
   String get summaryLoading => _en ? 'Loading health summary…' : '正在加载健康摘要…';
@@ -144,21 +144,22 @@ final class HealthMessages {
     };
   }
 
-  String summaryChange(double? percent) {
-    if (percent == null) return '—';
-    if (percent.abs() < 0.05) return _en ? 'Flat' : '持平';
-    final sign = percent > 0 ? '+' : '-';
-    return '$sign${percent.abs().toStringAsFixed(1)}%';
+  String summaryTrend(double? percent) {
+    if (percent == null) return _en ? 'No comparison' : '暂无对比';
+    if (percent.abs() < 0.05) return _en ? 'Unchanged' : '持平';
+    return percent > 0 ? (_en ? 'Up' : '上升') : (_en ? 'Down' : '下降');
   }
 
-  String summaryChangeSemantics(HealthSummaryPeriod period, double? percent) {
+  String summaryTrendSemantics(HealthSummaryPeriod period, double? percent) {
     final baseline = summaryComparisonLabel(period);
     if (percent == null) {
       return _en ? 'No prior data' : '暂无上期数据';
     }
-    if (percent.abs() < 0.05) return _en ? '$baseline, flat' : '$baseline，持平';
-    final sign = percent > 0 ? '+' : '-';
-    return '$baseline $sign${percent.abs().toStringAsFixed(1)}%';
+    if (percent.abs() < 0.05) {
+      return _en ? '$baseline, unchanged' : '$baseline，持平';
+    }
+    final direction = percent > 0 ? (_en ? 'up' : '上升') : (_en ? 'down' : '下降');
+    return _en ? '$baseline, $direction' : '$baseline，$direction';
   }
 
   String _formatSummaryMinutes(int minutes) {

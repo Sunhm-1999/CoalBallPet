@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -179,7 +177,7 @@ final class _SummaryContent extends StatelessWidget {
               ),
             ),
             const SizedBox(width: PetSpacing.s3),
-            const _SummaryOrbit(),
+            const _SummaryVitalityIcon(),
           ],
         ),
         const SizedBox(height: PetSpacing.s3),
@@ -217,15 +215,17 @@ final class _SummaryMetricRow extends StatelessWidget {
     final label = messages.summaryMetricLabel(metric.kind);
     final value = messages.summaryMetricValue(metric.kind, metric.current);
     final change = metric.changePercent;
-    final isFlat = change == null || change.abs() < 0.05;
-    final icon = isFlat
-        ? LucideIcons.minus
-        : change > 0
-        ? LucideIcons.arrowUpRight
-        : LucideIcons.arrowDownRight;
+    final IconData icon;
+    if (change == null || change.abs() < 0.05) {
+      icon = LucideIcons.minus;
+    } else if (change > 0) {
+      icon = LucideIcons.arrowUp;
+    } else {
+      icon = LucideIcons.arrowDown;
+    }
     final semanticLabel =
         '$label，${messages.summaryAverageLabel} $value，'
-        '${messages.summaryChangeSemantics(period, change)}';
+        '${messages.summaryTrendSemantics(period, change)}';
 
     return Semantics(
       container: true,
@@ -284,7 +284,7 @@ final class _SummaryMetricRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 2),
                   Text(
-                    messages.summaryChange(change),
+                    messages.summaryTrend(change),
                     style: PetTypography.caption.copyWith(
                       color: PetColors.textSecondary,
                       fontWeight: PetTextWeight.medium,
@@ -428,55 +428,24 @@ final class _SummaryEmpty extends StatelessWidget {
   }
 }
 
-final class _SummaryOrbit extends StatelessWidget {
-  const _SummaryOrbit();
+final class _SummaryVitalityIcon extends StatelessWidget {
+  const _SummaryVitalityIcon();
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
+    return Container(
       width: 56,
       height: 56,
-      child: CustomPaint(painter: _OrbitPainter()),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: healthSoftTint(PetColors.iconFaceGreen),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        LucideIcons.clover,
+        size: PetIconSize.large,
+        color: PetColors.iconFaceGreen,
+      ),
     );
   }
-}
-
-final class _OrbitPainter extends CustomPainter {
-  const _OrbitPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    const accent = HealthDashboardColors.move;
-    for (var i = 0; i < 3; i++) {
-      final radius = size.width * (0.18 + i * 0.12);
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1
-          ..color = accent.withValues(alpha: 0.16 + i * 0.06),
-      );
-    }
-    for (var i = 0; i < 3; i++) {
-      final angle = -0.7 + i * math.pi * 2 / 3;
-      final radius = size.width * 0.36;
-      final point = center + Offset(math.cos(angle), math.sin(angle)) * radius;
-      canvas.drawCircle(
-        point,
-        i == 1 ? 6 : 4.2,
-        Paint()..color = accent.withValues(alpha: 0.5 + i * 0.16),
-      );
-    }
-    canvas.drawCircle(
-      center,
-      8,
-      Paint()..color = accent.withValues(alpha: 0.85),
-    );
-    canvas.drawCircle(center, 2.6, Paint()..color = PetColors.onCoral);
-  }
-
-  @override
-  bool shouldRepaint(covariant _OrbitPainter oldDelegate) => false;
 }
