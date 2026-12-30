@@ -62,7 +62,7 @@ class DeviceHomeFunctionGrid extends StatelessWidget {
           final int columns = actions.length.clamp(2, 5);
           final double itemWidth = constraints.maxWidth / columns;
           return Wrap(
-            alignment: WrapAlignment.center,
+            alignment: WrapAlignment.start,
             runSpacing: 10,
             children: <Widget>[
               for (final DeviceHomeAction action in actions)
