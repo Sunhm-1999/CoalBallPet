@@ -472,7 +472,6 @@ class _HealthTabPageState extends ConsumerState<HealthTabPage>
                   petName: pet.name,
                   messages: messages,
                   onRetry: () => ref.invalidate(healthSummaryProvider),
-                  onViewDetails: () => _scrollToDomain(HealthDomain.exercise),
                 ),
               ),
             ),

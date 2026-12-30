@@ -57,7 +57,6 @@ final class HealthMessages {
   bool get _en => language == AppLanguage.english;
 
   String get healthSummary => _en ? 'Health summary' : '健康摘要';
-  String get viewDetails => _en ? 'View details' : '查看详情';
   String summaryIntro(String petName) {
     final name = petName.isEmpty ? (_en ? 'Your pet' : '宠物') : petName;
     return _en ? 'Health data summary for $name:' : '$name的健康数据分析总结如下：';

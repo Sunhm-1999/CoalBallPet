@@ -23,7 +23,6 @@ final class HealthSummarySection extends StatelessWidget {
     required this.petName,
     required this.messages,
     required this.onRetry,
-    required this.onViewDetails,
     super.key,
   });
 
@@ -32,48 +31,13 @@ final class HealthSummarySection extends StatelessWidget {
   final String petName;
   final HealthMessages messages;
   final VoidCallback onRetry;
-  final VoidCallback onViewDetails;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        HealthSectionTitle(
-          title: messages.healthSummary,
-          trailing: Semantics(
-            button: true,
-            excludeSemantics: true,
-            label: '${messages.viewDetails}，${messages.healthSummary}',
-            child: Material(
-              color: PetColors.surface.withValues(alpha: 0),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: onViewDetails,
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        messages.viewDetails,
-                        style: PetTypography.caption.copyWith(
-                          color: PetColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        LucideIcons.chevronRight,
-                        size: PetIconSize.inline,
-                        color: PetColors.textSecondary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        HealthSectionTitle(title: messages.healthSummary),
         const SizedBox(height: PetSpacing.s2),
         Container(
           decoration: BoxDecoration(
