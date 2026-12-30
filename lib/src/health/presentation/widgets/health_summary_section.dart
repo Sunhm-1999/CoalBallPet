@@ -130,7 +130,7 @@ final class _SummaryContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          messages.summaryIntro(petName, period),
+          messages.summaryIntro(petName),
           style: PetTypography.body.copyWith(color: PetColors.textSecondary),
         ),
         const SizedBox(height: PetSpacing.s3),
@@ -150,7 +150,7 @@ final class _SummaryContent extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: <Widget>[
                         Text(
-                          messages.summaryWindowValue(period),
+                          messages.summaryChangeCountValue,
                           style: PetTypography.display.copyWith(
                             fontFeatures: const <FontFeature>[
                               FontFeature.tabularFigures(),
@@ -159,7 +159,7 @@ final class _SummaryContent extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          messages.summaryWindowUnit(period),
+                          messages.summaryChangeCountUnit,
                           style: PetTypography.body.copyWith(
                             color: PetColors.textSecondary,
                           ),
@@ -169,8 +169,7 @@ final class _SummaryContent extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${messages.summaryAverageLabel} · '
-                    '${messages.summaryComparisonLabel(period)}',
+                    messages.summaryAttentionLabel,
                     style: PetTypography.caption.copyWith(
                       color: PetColors.textSecondary,
                     ),
@@ -210,6 +209,16 @@ final class _SummaryMetricRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final comparison = messages.summaryMetricComparison(metric, period);
+    final change = metric.changePercent;
+    final trend = messages.summaryTrend(change);
+    final IconData trendIcon;
+    if (change == null || change.abs() < 0.05) {
+      trendIcon = LucideIcons.minus;
+    } else if (change > 0) {
+      trendIcon = LucideIcons.arrowUp;
+    } else {
+      trendIcon = LucideIcons.arrowDown;
+    }
 
     return Semantics(
       container: true,
@@ -219,7 +228,12 @@ final class _SummaryMetricRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: <Widget>[
-            HealthDomainBadge(domain: _domainFor(metric.kind), size: 28),
+            HealthDomainBadge(
+              domain: _domainFor(metric.kind),
+              icon: _metricIconFor(metric.kind),
+              accent: _metricAccentFor(metric.kind),
+              size: 28,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -231,6 +245,40 @@ final class _SummaryMetricRow extends StatelessWidget {
                     FontFeature.tabularFigures(),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(width: PetSpacing.s2),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PetSpacing.s2,
+                vertical: PetSpacing.s1,
+              ),
+              decoration: BoxDecoration(
+                color: PetColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(
+                  HealthDashboardSpacing.radiusFull,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    trendIcon,
+                    size: PetIconSize.inline,
+                    color: PetColors.textSecondary,
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    trend,
+                    style: PetTypography.caption.copyWith(
+                      color: PetColors.textSecondary,
+                      fontWeight: PetTextWeight.medium,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -246,6 +294,22 @@ HealthDomain _domainFor(HealthSummaryMetricKind kind) => switch (kind) {
   HealthSummaryMetricKind.foodGrams ||
   HealthSummaryMetricKind.waterMl => HealthDomain.feeding,
   HealthSummaryMetricKind.sleepMinutes => HealthDomain.sleep,
+};
+
+IconData _metricIconFor(HealthSummaryMetricKind kind) => switch (kind) {
+  HealthSummaryMetricKind.activeMinutes => LucideIcons.timer,
+  HealthSummaryMetricKind.steps => LucideIcons.footprints,
+  HealthSummaryMetricKind.foodGrams => LucideIcons.utensils,
+  HealthSummaryMetricKind.waterMl => LucideIcons.droplets,
+  HealthSummaryMetricKind.sleepMinutes => LucideIcons.moonStar,
+};
+
+Color _metricAccentFor(HealthSummaryMetricKind kind) => switch (kind) {
+  HealthSummaryMetricKind.activeMinutes => HealthDashboardColors.move,
+  HealthSummaryMetricKind.steps => PetColors.iconFaceGreen,
+  HealthSummaryMetricKind.foodGrams => HealthDashboardColors.feeding,
+  HealthSummaryMetricKind.waterMl => HealthDashboardColors.water,
+  HealthSummaryMetricKind.sleepMinutes => HealthDashboardColors.sleep,
 };
 
 final class _SummaryLoading extends StatelessWidget {

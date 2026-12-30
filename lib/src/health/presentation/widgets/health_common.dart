@@ -135,23 +135,32 @@ final class HealthUnitValue extends StatelessWidget {
 
 /// 领域标题前的 22dp 柔色图标底。
 final class HealthDomainBadge extends StatelessWidget {
-  const HealthDomainBadge({required this.domain, this.size = 24, super.key});
+  const HealthDomainBadge({
+    required this.domain,
+    this.size = 24,
+    this.icon,
+    this.accent,
+    super.key,
+  });
 
   final HealthDomain domain;
   final double size;
+  final IconData? icon;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
-    final accent = healthDomainAccent(domain);
+    final resolvedAccent = accent ?? healthDomainAccent(domain);
+    final resolvedIcon = icon ?? healthDomainIcon(domain);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: healthSoftTint(accent),
+        color: healthSoftTint(resolvedAccent),
         borderRadius: BorderRadius.circular(size * 0.34),
       ),
       alignment: Alignment.center,
-      child: Icon(healthDomainIcon(domain), size: size * 0.58, color: accent),
+      child: Icon(resolvedIcon, size: size * 0.58, color: resolvedAccent),
     );
   }
 }

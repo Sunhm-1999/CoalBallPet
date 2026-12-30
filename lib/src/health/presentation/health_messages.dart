@@ -58,43 +58,15 @@ final class HealthMessages {
 
   String get healthSummary => _en ? 'Health summary' : '健康摘要';
   String get viewDetails => _en ? 'View details' : '查看详情';
-  String summaryIntro(String petName, HealthSummaryPeriod period) {
+  String summaryIntro(String petName) {
     final name = petName.isEmpty ? (_en ? 'Your pet' : '宠物') : petName;
-    return switch (period) {
-      HealthSummaryPeriod.week =>
-        _en
-            ? 'Daily averages for $name over the last 7 days, compared with last week:'
-            : '$name近 7 天的日均数据，较上周变化如下：',
-      HealthSummaryPeriod.month =>
-        _en
-            ? 'Daily averages for $name over the last 30 days, compared with last month:'
-            : '$name近 30 天的日均数据，较上月变化如下：',
-      HealthSummaryPeriod.year =>
-        _en
-            ? 'Daily averages for $name over the last 12 months, compared with the same period last year:'
-            : '$name近 12 个月的日均数据，较去年同期变化如下：',
-    };
+    return _en ? 'Health data summary for $name:' : '$name的健康数据分析总结如下：';
   }
 
-  String summaryWindowValue(HealthSummaryPeriod period) => switch (period) {
-    HealthSummaryPeriod.week => '7',
-    HealthSummaryPeriod.month => '30',
-    HealthSummaryPeriod.year => '12',
-  };
-
-  String summaryWindowUnit(HealthSummaryPeriod period) => switch (period) {
-    HealthSummaryPeriod.week => _en ? 'days' : '天',
-    HealthSummaryPeriod.month => _en ? 'days' : '天',
-    HealthSummaryPeriod.year => _en ? 'months' : '个月',
-  };
-
-  String get summaryAverageLabel => _en ? 'Daily average' : '日均值';
-
-  String summaryComparisonLabel(HealthSummaryPeriod period) => switch (period) {
-    HealthSummaryPeriod.week => _en ? 'vs last week' : '较上周',
-    HealthSummaryPeriod.month => _en ? 'vs last month' : '较上月',
-    HealthSummaryPeriod.year => _en ? 'vs same period last year' : '较去年同期',
-  };
+  String get summaryChangeCountValue => '7';
+  String get summaryChangeCountUnit => _en ? 'items' : '项';
+  String get summaryAttentionLabel =>
+      _en ? 'Notable changes to watch.' : '数据变化明显需关注。';
 
   String get summaryLoading => _en ? 'Loading health summary…' : '正在加载健康摘要…';
   String get summaryLoadFailed =>
@@ -114,28 +86,30 @@ final class HealthMessages {
     HealthSummaryMetric metric,
     HealthSummaryPeriod period,
   ) {
+    final label = summaryMetricLabel(metric.kind);
     if (metric.previous == 0) {
-      return _en ? 'No prior data to compare' : '暂无上期数据';
+      return _en ? '$label: no prior data' : '$label暂无上期数据';
     }
     final baseline = _summaryComparisonBaseline(period);
-    final label = summaryMetricLabel(metric.kind);
-    final delta = metric.current - metric.previous;
-    final magnitude = _summaryMagnitude(metric.kind, delta);
-    if (magnitude == 0) {
-      return _en
-          ? 'Average ${label.toLowerCase()} is unchanged vs $baseline'
-          : '环比$baseline平均$label持平';
+    final change = metric.changePercent!;
+    if (change.abs() < 0.05) {
+      return _en ? '$label unchanged vs $baseline' : '$label较$baseline持平';
     }
-    final amount = _summaryDeltaAmount(metric.kind, magnitude);
     if (_en) {
-      final verb = delta > 0 ? 'increased by' : 'decreased by';
-      return 'Average ${label.toLowerCase()} $verb $amount vs $baseline';
+      final verb = change > 0 ? 'increased' : 'decreased';
+      return '$label $verb vs $baseline';
     }
     final verb = switch (metric.kind) {
-      HealthSummaryMetricKind.activeMinutes => delta > 0 ? '上升' : '下降',
-      _ => delta > 0 ? '增加' : '减少',
+      HealthSummaryMetricKind.activeMinutes => change > 0 ? '上升' : '下降',
+      _ => change > 0 ? '增加' : '减少',
     };
-    return '环比$baseline平均$label$verb$amount';
+    return '$label较$baseline有$verb';
+  }
+
+  String summaryTrend(double? percent) {
+    if (percent == null) return _en ? 'No comparison' : '暂无对比';
+    if (percent.abs() < 0.05) return _en ? 'Unchanged' : '持平';
+    return percent > 0 ? (_en ? 'Up' : '上升') : (_en ? 'Down' : '下降');
   }
 
   String _summaryComparisonBaseline(HealthSummaryPeriod period) =>
@@ -144,48 +118,6 @@ final class HealthMessages {
         HealthSummaryPeriod.month => _en ? 'last month' : '上月',
         HealthSummaryPeriod.year => _en ? 'the same period last year' : '去年同期',
       };
-
-  double _summaryMagnitude(HealthSummaryMetricKind kind, double delta) {
-    final absolute = delta.abs();
-    return switch (kind) {
-      HealthSummaryMetricKind.foodGrams => (absolute * 10).round() / 10,
-      HealthSummaryMetricKind.activeMinutes ||
-      HealthSummaryMetricKind.steps ||
-      HealthSummaryMetricKind.waterMl ||
-      HealthSummaryMetricKind.sleepMinutes => absolute.roundToDouble(),
-    };
-  }
-
-  String _summaryDeltaAmount(HealthSummaryMetricKind kind, double magnitude) {
-    return switch (kind) {
-      HealthSummaryMetricKind.activeMinutes ||
-      HealthSummaryMetricKind.sleepMinutes => _formatSummaryMinutes(
-        magnitude.round(),
-      ),
-      HealthSummaryMetricKind.steps =>
-        _en
-            ? '${formatInt(magnitude.round())} $stepUnit'
-            : '${formatInt(magnitude.round())}$stepUnit',
-      HealthSummaryMetricKind.foodGrams =>
-        _en
-            ? '${formatFood(magnitude)} $gramUnit'
-            : '${formatFood(magnitude)}$gramUnit',
-      HealthSummaryMetricKind.waterMl =>
-        _en
-            ? '${magnitude.round()} $milliliterUnit'
-            : '${magnitude.round()}$milliliterUnit',
-    };
-  }
-
-  String _formatSummaryMinutes(int minutes) {
-    if (!_en) return formatDuration(minutes);
-    if (minutes < 60) return '$minutes $minuteUnit';
-    final hours = minutes ~/ 60;
-    final rest = minutes % 60;
-    return rest == 0
-        ? '$hours $hourUnit'
-        : '$hours $hourUnit $rest $minuteUnit';
-  }
 
   String get movement => _en ? 'Movement' : '运动';
   String get feeding => _en ? 'Feeding' : '进食';
