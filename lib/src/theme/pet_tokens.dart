@@ -4423,13 +4423,6 @@ abstract final class PetAssets {
   /// `HappyTimePlayMark` 按调用方给的边长铺开（素材卡 18 / 完成弹窗 12 /
   /// 回忆封面 11 / 全屏播放键 27dp），暂停键不换。
 
-  /// 快乐时光「制作完成」弹窗的成品底图（2026-11-12 用户口径，附
-  /// `hello2.png`）：「换为这个」——猫狗趴在奶油色便签牌上的**正方形**插画
-  /// （1024×1024、带透明通道），弹窗按 1:1 铺整图；16:9 成品视频落在白色板面内、
-  /// 左右几乎占满，「稍后再看 / 查看视频」两枚按钮放在卡片下方外面、左右排列。
-  static const happyTimeMadeCompleteBoard =
-      'assets/pet_app/happy-time-made-complete-board.png';
-
   /// 「虚拟体验」快乐时光的两段演示素材（2026-11-24 用户口径：用
   /// `公园散步.mp4` / `草地玩耍.mp4` 这两条，旧文件删除）。均 1280×720、约 15s。
   ///
@@ -4438,14 +4431,6 @@ abstract final class PetAssets {
   /// 缓存目录，再把文件路径作为素材的 `videoUrl`。
   static const happyTimeVirtualDemoParkWalkVideo =
       'assets/pet_app/happy-time-demo-park-walk.mp4';
-  static const happyTimeVirtualDemoGrassPlayVideo =
-      'assets/pet_app/happy-time-demo-grass-play.mp4';
-
-  /// 快乐时光「制作完成」弹窗：**白卡上沿的猫狗探头贴纸**（2026-11-24 用户口径，
-  /// 附 `可爱萌宠探头.png`：「卡片居中上方趴着个这个」）。透明底 RGBA，
-  /// 1787×880 裁掉透明边后按 900 宽入库；无 alpha 的方图不要换上来。
-  static const happyTimeMadeCompletePets =
-      'assets/pet_app/happy-time-made-complete-pets.png';
 
   /// 毛球小屋宠物卡底部「动作」入口左侧的成品贴纸（2026-10-27 用户口径，附
   /// `icon-dog-sonic.png`：「更换宠物卡片上的运动前面的图标」，随后确认就是「🎬动作」那一枚）。
@@ -4611,40 +4596,6 @@ abstract final class PetAssets {
   /// 的地方打卡**（自驾出游那张图正好配它），不是每天遛弯。轮播仍由用户手动左右滑动，
   /// 不自动播放。
 
-  /// 「日常护理」列表里**体检 / 疫苗**两行的配图（命名沿用早期的 `store-task-*`）。
-  ///
-  /// 两张都已换成成品插画（用户原图「年度体检.png」与「疫苗.png」）。
-  static const storeTaskCheckup = 'assets/pet_app/store-task-checkup.webp';
-  static const storeTaskVaccine = 'assets/pet_app/store-task-vaccine.webp';
-
-  // --- 「陪他成长 · 任务卡」行首配图（用户口径 2026-10-12） -----------------------
-  //
-  // 一条任务一张方形小图，一眼看出这条在做什么。犬版 13 张 + 猫版 12 张默认是
-  // **程序生成**的扁平矢量插画（512×512 WebP，无文字无品牌），出图脚本
-  // `tool/generate_task_card_art.py`，素材规格与「想换成照片」的做法见
-  // `output/imagegen/task_cards/任务卡配图提示词.md`；2026-10-27 起**「每日必做」11 张
-  // （犬 6 + 猫 5）全部换成成品插画**（同名覆盖，重跑脚本会盖回矢量图）。
-  // 取名口径：`task-<分类>-<动作>-<物种>.webp`，谁配哪张见 `widgets/pet_task_art.dart`。
-  static const taskCareBathDog = 'assets/pet_app/task-care-bath-dog.webp';
-  static const taskCareBrushingDog =
-      'assets/pet_app/task-care-brushing-dog.webp';
-  static const taskCareEarsDog = 'assets/pet_app/task-care-ears-dog.webp';
-  static const taskCareDentalDog = 'assets/pet_app/task-care-dental-dog.webp';
-  static const taskCareNailsDog = 'assets/pet_app/task-care-nails-dog.webp';
-  static const taskCareDewormingDog =
-      'assets/pet_app/task-care-deworming-dog.webp';
-
-  // 猫版 12 张（2026-10-19 补）：猫的每日必做没有「遛弯」，因此比犬版少一张。
-  // 同一套构图与人物站位，只把犬换成橘猫，并把玩耍 / 便便的道具换成逗猫棒 / 猫砂盆。
-  static const taskCareBathCat = 'assets/pet_app/task-care-bath-cat.webp';
-  static const taskCareBrushingCat =
-      'assets/pet_app/task-care-brushing-cat.webp';
-  static const taskCareEarsCat = 'assets/pet_app/task-care-ears-cat.webp';
-  static const taskCareDentalCat = 'assets/pet_app/task-care-dental-cat.webp';
-  static const taskCareNailsCat = 'assets/pet_app/task-care-nails-cat.webp';
-  static const taskCareDewormingCat =
-      'assets/pet_app/task-care-deworming-cat.webp';
-
   /// 养宠问答页右上角**历史问答**按钮的贴纸图标（用户口径 2026-10-27 三次、2026-10-28 一次：
   /// 先是 `icon-help.png` 问号气泡 → `icon-chat-reminder.png` 气泡 + 回看时钟 →
   /// 2026-10-28 再换 `icon-clock-loop.png` 蓝色回看时钟）。
@@ -4678,19 +4629,8 @@ abstract final class PetAssets {
   /// （20dp，沿用原 `LucideIcons.trash2` 的尺寸）；按钮触控区、tooltip、
   /// 删除确认与接口流程都不动。源图同样按 alpha 包围盒裁切 → 补 4% 留白 → 192×192 PNG。
 
-  /// 猫版**疫苗**行配图（用户原图「打疫苗.png」，2026-10-27 成品插画）。
-  ///
-  /// 护理列表的「体检 / 疫苗」两行历史上共用 `storeTaskCheckup / storeTaskVaccine`
-  /// （不分物种）；本轮起两行都按物种分开：猫账号取猫版这两张，狗与未知物种仍取共享图
-  /// （见 `widgets/pet_task_art.dart` 的 `vaccine` / `checkup`）。
-  static const taskCareVaccineCat = 'assets/pet_app/task-care-vaccine-cat.webp';
-
-  /// 猫版**体检**行配图（用户原图「年度体检.png」的猫版，2026-10-27 成品插画）。
-  static const taskCareCheckupCat = 'assets/pet_app/task-care-checkup-cat.webp';
-
   static const petSamoyed = 'assets/pet_app/pet-samoyed.png';
   static const petGoldenShaded = 'assets/pet_app/pet-golden-shaded.png';
-  static const petCream = 'assets/pet_app/pet-cream.jpg';
   static const petCat = 'assets/pet_app/pet-cat.jpg';
 
   /// 「品种百科」物种 Tab 的两枚**头像图标**（用户口径 2026-12-03：把汪星人 / 喵星人的图标
@@ -4861,17 +4801,6 @@ abstract final class PetAssets {
   ///
   /// 展示侧只有一处：`pet_food_daily_page.dart` 的「今天推荐套餐」标题行。
 
-  static const welcomePets = 'assets/pet_app/welcome-pets.png';
-  static const authEntryPets = 'assets/pet_app/auth-pet-pair-user-cutout.png';
-
-  /// 登录 / 注册「手机号已注册 / 未注册」引导弹窗的**猫狗留言牌**插画（2026-10-30
-  /// 用户口径：「注册页面，怎么已注册的手机号的弹窗没有使用这个弹窗，里面的内容和
-  /// 按钮要对应适配一下」）。
-  ///
-  /// 源图 960×960、透明底（奶油留言牌 + 从牌子上沿探头的橘猫 / 白狗 + 星星）；存 WebP
-  /// q92（82KB），3x 屏 360dp 弹窗按原尺寸显示，不放大。
-  static const authGuidanceCard = 'assets/pet_app/auth-guidance-card.webp';
-
   /// 进入 App 的欢迎 / 登录注册页背景（用户提供的图 3，淡紫渐变，1280×2772）。
   /// 宿主见 `lib/src/auth/auth_background.dart`，欢迎页、表单页与启动判断间隙共用。
   static const authBackground = 'assets/pet_app/auth-background.webp';
@@ -4953,26 +4882,6 @@ abstract final class PetAssets {
   // 已随用户口径删除。
   // `assets/spine/` 目录在 pubspec 里的声明同步移除；`spine_flutter` 依赖保留，
   // 现在只服务**专属形象**（素材由云端下发、不进包）。
-
-  /// 宠物卡「台词气泡」的**九宫格底**素材（2026-09-16 入包）：**无字**空白气泡，
-  /// 文字由运行时画（文案池见 `lib/src/home/pet_speech_lines.dart`）。
-  ///
-  /// 165×154 透明底无损 WebP，由 `tool/pet_speech_bubble_base.py` 从美术白底图
-  /// （图1「V 形尾 · 朝下 · 靠左」）裁单枚 + 抠底 + 归一 + 把可拉伸中段压到 2px 产出：
-  ///
-  /// ```
-  /// python3 tool/pet_speech_bubble_base.py <源图> \
-  ///     assets/pet_app/pet-speech-bubble-base.webp \
-  ///     --crop 104,115,1432,504 --body-height 128 --middle 2
-  /// ```
-  ///
-  /// **只有一张**：底里没有字，所以「尾巴朝右」由渲染侧翻图形得到（不会出反字），
-  /// 不需要镜像素材。几何（切片 / 本体高 / 尾尖）见 `PetSpeechBubbleSpec`。
-  ///
-  /// 旧方案（`pet-speech-bubble-walk*.webp` / `pet-speech-bubble-jump*.webp`，把整句话
-  /// 烧进贴纸）已于同批**弃用**：文案要随机换，烧字得为每句话各出一张图。
-  static const petSpeechBubbleBase =
-      'assets/pet_app/pet-speech-bubble-base.webp';
 
   /// 宠物卡「台词气泡」里的 24 枚**小图标**（2026-09-16 入包，美术出的一张 4×6 集合图）。
   ///
@@ -25220,14 +25129,6 @@ abstract final class PetAssets {
   static const authBritishBlueIdleC =
       'assets/pet_app/auth-british-blue-idle-c.webp';
 
-  static const samoyedWalkLoop =
-      'assets/pet_app/samoyed-walk-loop-300x300.webp';
-  static const dogWalkExample = 'assets/pet_app/dog-walk-example.webp';
-  static const dogWalkIdle = 'assets/pet_app/dog-walk-idle.png';
-
-  static const homeCamera = 'assets/pet_app/home-camera.jpg';
-  static const homeCameraV2 = 'assets/pet_app/home-camera-v2.jpg';
-
   /// 五款设备的**唯一产品图**（1024×1024 透明底 PNG）。
   ///
   /// 设备主页、列表卡、设置页、商品详情与云服务选择器全部复用这五张；
@@ -29986,13 +29887,6 @@ abstract final class PetAssets {
   /// alpha 包围盒裁切（718×702）→ 补 4% 留白成方形 → LANCZOS **192×192**；
   /// `pages/care_order_page.dart` 的 `_StatusHeader` 在 56dp 状态位满铺。
 
-  /// 预约单「取消预约」确认弹窗的**哭泣猫狗告示牌**插画（2026-10-30 用户口径：
-  /// 「取消预约的弹窗改为使用统一的这个卡片样式」）。
-  ///
-  /// 源图 1254×1254、透明底（白色圆角告示牌 + 探头哭泣的布偶猫 / 柯基 + 星星）。
-  /// 缩到 **1080×1080** 存 WebP q90（≈100KB）；卡片不透明下沿实测 y≈0.961。
-  static const careCancelCard = 'assets/pet_app/care-cancel-card.webp';
-
   /// 「我的预约」/「我的订单」里**年度体检**护理项目卡的图标（2026-10-30 用户口径，
   /// 附「清单-医疗.png」）。
   ///
@@ -31519,13 +31413,6 @@ abstract final class PetAssets {
   /// * [guideDetailsIcon]：翻开的书 + 放大镜＝「详细做法」。
   ///
   /// 展示 24dp（与 18dp 功能标签同高），按 3x 解码 72。
-
-  /// 页尾收束卡的**完成态插画**（毛球与四枚勾选）：720×540 进包，页面按圆形取景
-  /// 显示 [PetGuideStyle.completionArtSize]。
-  ///
-  /// 它是**不透明**插画（不是抠像素材）：画的是犬猫并排坐在暖白空间里、面前浮着
-  /// 四枚勾选方块，所以圆形取景的中心正好落在两只毛球与勾选方块之间。
-  static const petGuideCompletion = 'assets/pet_guide/guide-completion.png';
 
   // —— 狸花猫「白脚」（`dragon_li_white_paws`，**品种专属形象**，2026-10-29 入包；
   // 素材只走云端、本地文件放 `assets/pet_cloud_only/dragon_li_white_paws/`）——

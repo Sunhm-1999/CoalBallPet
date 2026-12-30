@@ -137,7 +137,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/data/
     # 底部导航切换的短促点击音（素材来自参考视频里抽离、归一后的单次声音）。
     - assets/audio/
     # 首页宠物舞台：所有猫、狗共用的默认动画及同帧静态首图。
@@ -1566,8 +1565,6 @@ flutter:
     # 纯货架成品（营养膏 / 鱼油 / 洁齿骨 / 益生菌…）的商品图（2026-10-22 入包，用户提供
     # 7 张 2048×2048）：套餐详情逐件、营养说明的来源胶囊、营养推荐胶囊都按商品 id 取图。
     - assets/pet_food/products/
-    - assets/pet_app/home-camera.jpg
-    - assets/pet_app/home-camera-v2.jpg
     # 品种专属待机动画（非骨骼品种，见 lib/src/home/pet_idle_animations.dart）：
     # ⚠ **2026-10-29 哈士奇（`hashiqi`）整批重导**：10 支宠物卡素材 +
     #   小屋坐姿 2 支全部改放 `assets/pet_cloud_only/hashiqi/`（**本文件不声明该目录，
@@ -1610,12 +1607,6 @@ flutter:
     # ⚠ 旧版包内哈士奇待机（`assets/pet_app/home-husky-idle*.webp`，480×480 /
     # 48 帧 @12fps）已于 2026-10-29 随整批重导下线：素材改放
     # `assets/pet_cloud_only/hashiqi/`（上面那段注释），运行时只认云端。
-    # 宠物卡「台词气泡」的九宫格底（**无字**，文字运行时画；6 组 84 条文案池见
-    # lib/src/home/pet_speech_lines.dart）。165×154 无损 WebP，产出命令：
-    #   python3 tool/pet_speech_bubble_base.py <美术白底图> \
-    #       assets/pet_app/pet-speech-bubble-base.webp \
-    #       --crop 104,115,1432,504 --body-height 128 --middle 2
-    - assets/pet_app/pet-speech-bubble-base.webp
     # 哈士奇「走两步」「跑两步」舞台动作：**640×480 宽画布**（动作横向幅度天然
     # 大于纵向，正方画布装不下奔跑时伸出的前腿与甩起的尾巴）、只保留**纯动作循环**
     # （`--trim` 裁掉 AI 出片首尾的起手/收势站姿，否则每循环一圈都会闪回一次站姿）、
