@@ -127,6 +127,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   int _editorPortions = 4;
   String _editorTime = '12:30';
   late final TextEditingController _planNameController;
+  late final FocusNode _planNameFocusNode;
   FixedExtentScrollController? _hourController;
   FixedExtentScrollController? _minuteController;
   int _pickerHour = 12;
@@ -173,6 +174,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
     // ——控制器先建空；2026-11-17 起新建计划在 `_openPlanEditor` 里按当前时间
     // 预填默认名（早餐 / 午餐 / 晚餐 / 加餐），编辑仍沿用该计划自己的名称。
     _planNameController = TextEditingController();
+    _planNameFocusNode = FocusNode();
     // 计划页打开时按 kind 拉一次云端计划；无数据源时保持本地演示状态。
     if (widget.kind == DeviceFeatureKind.feedingPlan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -202,6 +204,7 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
   void dispose() {
     _timer?.cancel();
     _planNameController.dispose();
+    _planNameFocusNode.dispose();
     _hourController?.dispose();
     _minuteController?.dispose();
     _recordsScrollController?.dispose();
@@ -1268,33 +1271,49 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: TextField(
-                      key: const ValueKey('feeder-plan-name'),
-                      controller: _planNameController,
-                      maxLines: 1,
-                      textAlignVertical: TextAlignVertical.center,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [LengthLimitingTextInputFormatter(4)],
-                      // 点输入框外的空白处收键盘：底部「保存喂食计划」固定贴底，键盘
-                      // 不顶起它（2026-11-12 口径），收起键盘即可点到保存。
-                      onTapOutside: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
-                      style: const TextStyle(
-                        color: Color(0xFF1F2937),
-                        fontSize: PetTextSize.body,
-                        fontWeight: PetTextWeight.heavy,
-                      ),
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        border: InputBorder.none,
-                        // 新建计划已按当前时段预填默认名（早餐 / 午餐 / 晚餐 / 加餐，
-                        // 2026-11-17 口径），这句灰色占位只在用户把名称清空后出现，
-                        // 保证输入框里始终有内容可读。
-                        hintText: messages.planNameHint,
-                        hintStyle: const TextStyle(
-                          color: Color(0xFFB3A7A1),
-                          fontSize: PetTextSize.label,
-                          fontWeight: PetTextWeight.medium,
+                    // 整块输入区（含文字上下的空白）都算输入框的命中区：点空白处
+                    // 聚焦且不触发 `onTapOutside` 先收键盘；点名称框外才收键盘。
+                    child: TextFieldTapRegion(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _planNameFocusNode.requestFocus,
+                        // `isCollapsed` 让输入框按文字自身高度布局；Row 的
+                        // `stretch` 会把它拉满 46dp，但文字仍贴在顶部。这里让输入
+                        // 框在整格里垂直居中，触控高度仍是完整的 46dp。
+                        child: Center(
+                          child: TextField(
+                            key: const ValueKey('feeder-plan-name'),
+                            focusNode: _planNameFocusNode,
+                            controller: _planNameController,
+                            maxLines: 1,
+                            textAlignVertical: TextAlignVertical.center,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(4),
+                            ],
+                            // 点输入框外的空白处收键盘：底部「保存喂食计划」固定贴底，
+                            // 键盘不顶起它（2026-11-12 口径），收起键盘即可点到保存。
+                            onTapOutside: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            style: const TextStyle(
+                              color: Color(0xFF1F2937),
+                              fontSize: PetTextSize.body,
+                              fontWeight: PetTextWeight.heavy,
+                            ),
+                            decoration: InputDecoration(
+                              isCollapsed: true,
+                              border: InputBorder.none,
+                              // 新建计划已按当前时段预填默认名（早餐 / 午餐 / 晚餐 /
+                              // 加餐，2026-11-17 口径），这句灰色占位只在用户把名称
+                              // 清空后出现，保证输入框里始终有内容可读。
+                              hintText: messages.planNameHint,
+                              hintStyle: const TextStyle(
+                                color: Color(0xFFB3A7A1),
+                                fontSize: PetTextSize.label,
+                                fontWeight: PetTextWeight.medium,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -1530,9 +1549,9 @@ class FeederFeatureContentState extends ConsumerState<FeederFeatureContent> {
       );
     } else {
       panelBody = ClipRRect(
-        // 面板圆角 20、描边 1：内容按内圆角裁一刀——滚动时行间的发丝线会经过面板
-        // 上沿，不裁的话会在圆角外的透明区里露出一小截线头。
-        borderRadius: BorderRadius.circular(14),
+        // 面板与记录行同圆角：滚动内容按面板外圆角裁一刀，圆角处不漏出线头，
+        // 也不再因为旧的 1dp 描边而比面板少 2dp。
+        borderRadius: BorderRadius.circular(PetRadius.card),
         child: ListView(
           key: const ValueKey('feeder-records-scroll'),
           primary: false,

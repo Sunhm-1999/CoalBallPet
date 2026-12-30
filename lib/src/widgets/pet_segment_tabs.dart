@@ -155,6 +155,9 @@ class PetSegmentTabs<T> extends StatelessWidget {
   /// 给它加底座会被轨道裁掉一半、看着像漏出来一块。
   ///
   /// 传值后**轨高不变**：选中胶囊的总高仍是 [height]，主面让出这几 dp 当底座。
+  ///
+  /// 2026-12-25 Miuix 扁平化后 [PetSolidActionFace] 不再绘制 3D 底座，本参数
+  /// 仅保留兼容；选中片始终与未选中档同槽同高，避免旧实现继续加高造成底边贴死。
   final double thumbDepth;
 
   /// 是否把选中片的柔影 / 阳光投影裁在轨道内腔里；默认 true。
@@ -229,7 +232,6 @@ class PetSegmentTabs<T> extends StatelessWidget {
                   : height - trackBorderWidth * 2 - trackInset * 2,
               fontSize: fontSize,
               shadowed: thumbShadow,
-              thumbDepth: thumbDepth,
               // 2026-11-13 用户口径（逐字）：「红色按钮和后面色白色卡片感觉圆角有点
               // 不一致」——红片比轨道内缩 3dp，圆角同步减到 15，外缘与轨道内缘同心，
               // 视觉上才是与白卡相同的圆角。
@@ -263,7 +265,6 @@ class _SegmentTab extends StatelessWidget {
     required this.onTap,
     this.leadingBuilder,
     this.shadowed = true,
-    this.thumbDepth = 0,
     this.radius = PetRadius.round,
     super.key,
   });
@@ -278,9 +279,6 @@ class _SegmentTab extends StatelessWidget {
 
   /// 选中胶囊是否带柔影（由 [PetSegmentTabs.thumbShadow] 透传）。
   final bool shadowed;
-
-  /// 选中胶囊的 3D 底座厚度（见 `PetSegmentTabs.thumbDepth`）。
-  final double thumbDepth;
 
   /// 轨道 / 选中片的圆角（由 [PetSegmentTabs.radius] 透传）。
   final double radius;
@@ -340,33 +338,16 @@ class _SegmentTab extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: selected
-            ? (thumbDepth > 0
-                  ? OverflowBox(
-                      // 2026-10-29 用户口径（逐字）：「按钮不上下居中呀，在框内」——
-                      // 3D 面片的总高 = 主面 + 底座：直接按内腔高给，主面会少掉底座那几
-                      // dp 并贴顶，中心比未选中态的文字高一半底座。按「内腔 + 底座」绘制
-                      // 并顶对齐、向下溢出：主面正好填满内腔、与未选中态同中心，底座与
-                      // 阳光投影落到轨道那圈内衬里。
-                      alignment: Alignment.topCenter,
-                      minHeight: height + thumbDepth,
-                      maxHeight: height + thumbDepth,
-                      child: PetAccentCapsuleFace(
-                        height: height + thumbDepth,
-                        radius: radius,
-                        depth: thumbDepth,
-                        contentPadding: EdgeInsets.zero,
-                        shadowed: shadowed,
-                        child: content,
-                      ),
-                    )
-                  : PetAccentCapsuleFace(
-                      height: height,
-                      radius: radius,
-                      depth: 0,
-                      contentPadding: EdgeInsets.zero,
-                      shadowed: shadowed,
-                      child: content,
-                    ))
+            // 选中片与未选中档同槽同高：旧版按「内腔 + 底座」向下溢出绘制，Miuix
+            // 扁平化后底座不再绘制，继续留这 4dp 会让选中片底边贴死轨道、上下留白不一致。
+            ? PetAccentCapsuleFace(
+                height: height,
+                radius: radius,
+                depth: 0,
+                contentPadding: EdgeInsets.zero,
+                shadowed: shadowed,
+                child: content,
+              )
             : Center(child: content),
       ),
     );
