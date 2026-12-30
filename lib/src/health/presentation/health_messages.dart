@@ -96,17 +96,6 @@ final class HealthMessages {
     HealthSummaryPeriod.year => _en ? 'vs same period last year' : '较去年同期',
   };
 
-  String summaryFootnote(HealthSummaryPeriod period) {
-    final previous = switch (period) {
-      HealthSummaryPeriod.week => _en ? 'the previous 7 days' : '前 7 天',
-      HealthSummaryPeriod.month => _en ? 'the previous 30 days' : '前 30 天',
-      HealthSummaryPeriod.year => _en ? 'the previous 12 months' : '前 12 个月',
-    };
-    return _en
-        ? 'Comparison: current daily average vs $previous. Only direction is shown; no health status is judged.'
-        : '统计口径：本周期日均值对比$previous；仅展示升降趋势，不判断健康状态。';
-  }
-
   String get summaryLoading => _en ? 'Loading health summary…' : '正在加载健康摘要…';
   String get summaryLoadFailed =>
       _en ? 'Could not load the health summary.' : '健康摘要加载失败，请重试。';

@@ -191,11 +191,6 @@ final class _SummaryContent extends StatelessWidget {
             messages: messages,
           ),
         ],
-        const SizedBox(height: PetSpacing.s3),
-        Text(
-          messages.summaryFootnote(period),
-          style: PetTypography.caption.copyWith(color: PetColors.textSecondary),
-        ),
       ],
     );
   }
