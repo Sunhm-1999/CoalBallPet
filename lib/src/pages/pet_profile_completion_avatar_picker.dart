@@ -12,7 +12,6 @@ import '../theme/pet_profile_completion_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_completion_pill_button.dart';
-import '../widgets/pet_profile_completion_avatar_image.dart';
 
 /// 「继续完善」头像步骤的**中间内容区**：大圆头像 + 两枚描边胶囊按钮。
 ///

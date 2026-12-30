@@ -16,6 +16,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../theme/pet_profile_completion_tokens.dart';
 import 'pet_network_image.dart';
 import 'pet_signed_url_image.dart';
 
@@ -48,7 +49,7 @@ class PetAvatarImage extends StatelessWidget {
       // 服务端头像 URL 每次都带**不同的签名**（`q-sign-time` 是响应时刻）。不传稳定键
       // 时 Flutter 会把同一张图当成不同 URL：宠物清单每次刷新（含切换形象后的就地
       // 写回）都会把头像重新下载 + 解码一遍，头顶那枚头像就闪一下。去掉签名参数后的
-      // 对象键才是「同一张图」的身份（与形象库缩略图 / 擂台作品图同一个出口）。
+      // 对象键才是「同一张图」的身份（与形象库缩略图同一个出口）。
       cacheIdentity: petStableMediaIdentity(networkUrl ?? ''),
       imageKey: imageKey,
       fit: fit,
@@ -70,6 +71,45 @@ class PetAvatarImage extends StatelessWidget {
       fit: fit,
       alignment: alignment,
       cacheWidth: decodeWidth,
+    );
+  }
+}
+
+/// 「继续完善」里的品种头像兜底图。
+///
+/// 品种头像原图把头部放在上方、身体延伸到底部；直接塞进圆框会裁到耳朵。
+/// 这里先缩小留出圆框边距，再把头部中心（约原图高度的 27%）下移到圆心，
+/// 让猫 / 狗的头完整露出，同时只保留上方一小截身体。
+class PetProfileCompletionAvatarImage extends StatelessWidget {
+  const PetProfileCompletionAvatarImage({
+    required this.asset,
+    required this.imageKey,
+    required this.decodeWidth,
+    super.key,
+  });
+
+  final String asset;
+  final Key imageKey;
+  final int decodeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionalTranslation(
+      translation: const Offset(
+        0,
+        PetProfileCompletionVisuals.avatarHeadScale *
+            (0.5 - PetProfileCompletionVisuals.avatarHeadAnchor),
+      ),
+      child: Transform.scale(
+        scale: PetProfileCompletionVisuals.avatarHeadScale,
+        child: Image.asset(
+          asset,
+          key: imageKey,
+          fit: BoxFit.contain,
+          alignment: Alignment.center,
+          cacheWidth: decodeWidth,
+        ),
+      ),
     );
   }
 }

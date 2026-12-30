@@ -16,7 +16,6 @@ import '../theme/pet_typography.dart';
 import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_celebration_confetti.dart';
 import '../widgets/pet_completion_pill_button.dart';
-import '../widgets/pet_profile_completion_avatar_image.dart';
 
 /// 「继续完善」全部保存后的证件领取结果页。
 ///
