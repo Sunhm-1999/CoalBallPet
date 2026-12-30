@@ -108,9 +108,11 @@ class CareModuleHistoryPage extends ConsumerWidget {
         semanticLabel: messages.composeRecordSemantic(type),
         tooltip: messages.composeRecordSemantic(type),
         onPressed: () => Navigator.of(context).pop(),
+        plate: false,
+        contentSize: PetIconSize.base,
         child: const Icon(
           LucideIcons.squarePen,
-          size: PetGlassIconButton.iconSize,
+          size: PetIconSize.base,
           color: PetColors.text,
         ),
       ),

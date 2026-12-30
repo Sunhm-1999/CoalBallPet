@@ -18,6 +18,8 @@ import '../theme/pet_archive_calendar_tokens.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
+import '../widgets/pet_chevron.dart';
+import '../widgets/pet_flat_button.dart';
 import '../widgets/pet_glass_icon_button.dart';
 import '../widgets/pet_pressable.dart';
 import 'care_module_history_page.dart';
@@ -104,9 +106,11 @@ class _CareRecordComposerPageState
         semanticLabel: messages.historyListSemantic(widget.type),
         tooltip: messages.historyListSemantic(widget.type),
         onPressed: _openHistory,
+        plate: false,
+        contentSize: PetIconSize.base,
         child: const Icon(
           LucideIcons.list,
-          size: PetGlassIconButton.iconSize,
+          size: PetIconSize.base,
           color: PetColors.text,
         ),
       ),
@@ -123,8 +127,8 @@ class _CareRecordComposerPageState
         bottom + PetArchiveCalendarStyle.sectionGap,
       ),
       child: Container(
-        decoration: CareRecordComposerStyle.cardDecoration(),
-        padding: CareRecordComposerStyle.cardPadding,
+        decoration: PetArchiveVisuals.healthCardDecoration(),
+        padding: PetArchiveCalendarStyle.cardPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -178,10 +182,12 @@ class _CareRecordComposerPageState
               ),
             ],
             const SizedBox(height: CareRecordComposerStyle.publishGap),
-            _ComposerPublishButton(
+            PetFlatButton(
               label: messages.publishAction,
-              loading: _saving,
               onTap: _saving ? null : () => unawaited(_publish(messages)),
+              loading: _saving,
+              expand: true,
+              height: PetSizes.controlLarge,
             ),
           ],
         ),
@@ -471,7 +477,7 @@ class _ComposerPhotoTile extends StatelessWidget {
                         ),
                         child: const Icon(
                           LucideIcons.x,
-                          size: CareRecordComposerStyle.photoRemoveGlyphSize,
+                          size: PetIconSize.inline,
                           color: PetColors.surface,
                         ),
                       ),
@@ -512,21 +518,20 @@ class _ComposerAddPhotoTile extends StatelessWidget {
           width: size,
           height: size,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: CareRecordComposerStyle.photoTileFace,
-            borderRadius: BorderRadius.circular(PetRadius.sm),
+          decoration: PetArchiveCalendarStyle.fieldDecoration(
+            radius: PetRadius.sm,
           ),
           child: Container(
-            width: CareRecordComposerStyle.photoAddSize,
-            height: CareRecordComposerStyle.photoAddSize,
+            width: PetArchiveVisuals.healthAddVisualSize,
+            height: PetArchiveVisuals.healthAddVisualSize,
             decoration: const BoxDecoration(
-              color: CareRecordComposerStyle.photoAddFace,
+              color: PetColors.surfaceMuted,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               LucideIcons.plus,
-              size: PetIconSize.small,
-              color: CareRecordComposerStyle.photoAddInk,
+              size: PetArchiveVisuals.healthAddGlyphSize,
+              color: PetColors.textSecondary,
             ),
           ),
         ),
@@ -550,7 +555,7 @@ class _ComposerTitleField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = PetTypography.section.copyWith(
+    final style = PetTypography.body.copyWith(
       color: PetColors.text,
       fontWeight: PetTextWeight.medium,
     );
@@ -569,7 +574,9 @@ class _ComposerTitleField extends StatelessWidget {
             style: style,
             decoration: InputDecoration.collapsed(
               hintText: hintText,
-              hintStyle: style.copyWith(color: PetColors.textSecondary),
+              hintStyle: PetTypography.body.copyWith(
+                color: PetColors.textTertiary,
+              ),
             ),
           ),
         ),
@@ -597,7 +604,7 @@ class _ComposerContentField extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = PetTypography.body.copyWith(
       color: PetColors.text,
-      height: PetTextHeight.body,
+      fontWeight: PetTextWeight.medium,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -617,7 +624,9 @@ class _ComposerContentField extends StatelessWidget {
             style: style,
             decoration: InputDecoration.collapsed(
               hintText: hintText,
-              hintStyle: style.copyWith(color: PetColors.textTertiary),
+              hintStyle: PetTypography.body.copyWith(
+                color: PetColors.textTertiary,
+              ),
             ),
           ),
         ),
@@ -685,8 +694,8 @@ class _ComposerDateRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: PetTypography.bodyLarge.copyWith(
-                    color: PetColors.text,
+                  style: PetTypography.caption.copyWith(
+                    color: PetColors.textTertiary,
                   ),
                 ),
               ),
@@ -697,83 +706,16 @@ class _ComposerDateRow extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     value,
-                    style: PetTypography.bodyLarge.copyWith(
-                      color: PetColors.text,
-                    ),
+                    style: PetArchiveCalendarStyle.fieldValueStyle,
                   ),
                 ),
               ),
               const SizedBox(width: PetArchiveCalendarStyle.tightGap),
               const ExcludeSemantics(
-                child: Icon(
-                  LucideIcons.chevronRight,
-                  size: PetArchiveCalendarStyle.iconSmall,
-                  color: PetColors.textTertiary,
-                ),
+                child: PetChevron(height: 16, color: PetColors.textTertiary),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ComposerPublishButton extends StatelessWidget {
-  const _ComposerPublishButton({
-    required this.label,
-    required this.loading,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool loading;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null && !loading;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: PetPressable(
-        onTap: enabled ? onTap : null,
-        enabled: enabled,
-        borderRadius: PetRadius.round,
-        feedback: PetPressFeedback.pressBounce,
-        clip: false,
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(
-            minHeight: CareRecordComposerStyle.publishMinHeight,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: PetSpacing.s5,
-            vertical: PetSpacing.s3,
-          ),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: CareRecordComposerStyle.actionFace,
-            borderRadius: BorderRadius.circular(PetRadius.round),
-          ),
-          child: loading
-              ? const SizedBox.square(
-                  dimension: CareRecordComposerStyle.publishIndicatorSize,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: CareRecordComposerStyle.actionInk,
-                  ),
-                )
-              : Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: PetTypography.bodyLarge.copyWith(
-                    color: CareRecordComposerStyle.actionInk,
-                    fontWeight: PetTextWeight.bold,
-                  ),
-                ),
         ),
       ),
     );

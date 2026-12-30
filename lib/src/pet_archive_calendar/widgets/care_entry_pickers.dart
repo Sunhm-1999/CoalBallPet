@@ -26,46 +26,43 @@ Future<CarePhotoSource?> showCarePhotoSourceSheet(
     barrierColor: PetColors.modalScrim,
     builder: (sheetContext) {
       final bottom = MediaQuery.paddingOf(sheetContext).bottom;
-      return SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: PetArchiveCalendarStyle.contentMaxWidth,
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: PetArchiveCalendarStyle.contentMaxWidth,
+          ),
+          child: PetBottomSheetSurface(
+            padding: EdgeInsets.fromLTRB(
+              PetArchiveCalendarStyle.pageGutter,
+              PetArchiveCalendarStyle.smallGap,
+              PetArchiveCalendarStyle.pageGutter,
+              PetArchiveCalendarStyle.blockGap + bottom,
             ),
-            child: PetBottomSheetSurface(
-              padding: EdgeInsets.fromLTRB(
-                PetArchiveCalendarStyle.pageGutter,
-                PetArchiveCalendarStyle.smallGap,
-                PetArchiveCalendarStyle.pageGutter,
-                PetArchiveCalendarStyle.blockGap + bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SheetTitle(
-                    title: messages.addPhoto,
-                    onClose: () => Navigator.of(sheetContext).pop(),
-                    closeLabel: messages.close,
-                  ),
-                  const SizedBox(height: PetArchiveCalendarStyle.smallGap),
-                  _PhotoSourceTile(
-                    icon: LucideIcons.camera,
-                    label: messages.takePhoto,
-                    onTap: () =>
-                        Navigator.of(sheetContext).pop(CarePhotoSource.camera),
-                  ),
-                  const SizedBox(height: PetArchiveCalendarStyle.smallGap),
-                  _PhotoSourceTile(
-                    icon: LucideIcons.image,
-                    label: messages.chooseFromAlbum,
-                    onTap: () =>
-                        Navigator.of(sheetContext).pop(CarePhotoSource.album),
-                  ),
-                ],
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SheetTitle(
+                  title: messages.addPhoto,
+                  onClose: () => Navigator.of(sheetContext).pop(),
+                  closeLabel: messages.close,
+                ),
+                const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+                _PhotoSourceTile(
+                  icon: LucideIcons.camera,
+                  label: messages.takePhoto,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(CarePhotoSource.camera),
+                ),
+                const SizedBox(height: PetArchiveCalendarStyle.smallGap),
+                _PhotoSourceTile(
+                  icon: LucideIcons.image,
+                  label: messages.chooseFromAlbum,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(CarePhotoSource.album),
+                ),
+              ],
             ),
           ),
         ),
