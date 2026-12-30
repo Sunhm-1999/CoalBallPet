@@ -177,7 +177,7 @@ final class CareEntryDetails {
     this.customTitle = '',
     this.location = '',
     this.note = '',
-    this.photoPath,
+    this.photoPaths = const <String>[],
   });
 
   final String vaccineName;
@@ -205,7 +205,12 @@ final class CareEntryDetails {
   /// 预约的「地点 / 门店」；完成健康事项时，疫苗 / 就医会用它预填医院。
   final String location;
   final String note;
-  final String? photoPath;
+
+  /// 这条记录的照片（本地文件路径，最多由发布页限制为 9 张）。
+  final List<String> photoPaths;
+
+  /// 旧版本单图字段的兼容读取入口：优先取首张照片。
+  String? get photoPath => photoPaths.isEmpty ? null : photoPaths.first;
 
   CareEntryDetails copyWith({
     String? vaccineName,
@@ -227,7 +232,7 @@ final class CareEntryDetails {
     String? customTitle,
     String? location,
     String? note,
-    Object? photoPath = _unset,
+    List<String>? photoPaths,
   }) {
     return CareEntryDetails(
       vaccineName: vaccineName ?? this.vaccineName,
@@ -257,9 +262,7 @@ final class CareEntryDetails {
       customTitle: customTitle ?? this.customTitle,
       location: location ?? this.location,
       note: note ?? this.note,
-      photoPath: identical(photoPath, _unset)
-          ? this.photoPath
-          : photoPath as String?,
+      photoPaths: photoPaths ?? this.photoPaths,
     );
   }
 }

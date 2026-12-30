@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -14,6 +16,7 @@ import '../pet_archive_calendar/widgets/pet_archive_detail_frame.dart';
 import '../pet_archive_calendar/widgets/pet_identity_card.dart';
 import '../theme/pet_archive_calendar_tokens.dart';
 import '../theme/pet_page_transitions.dart';
+import '../widgets/furball_toast.dart';
 import 'care_entry_form_page.dart';
 import 'care_module_page.dart';
 import 'pet_identity_detail_page.dart';
@@ -133,15 +136,21 @@ class _ArchiveBody extends ConsumerWidget {
           pet: pet,
           latest: weight,
           messages: messages,
-          onTap: () => _openModule(context, CareEntryType.weight),
+          onTap: () {
+            unawaited(_openModule(context, CareEntryType.weight, messages));
+          },
         ),
         const SizedBox(height: PetArchiveVisuals.healthCardGap),
         _CareOverviewGrid(
           petId: pet.petId,
           data: data,
           messages: messages,
-          onOpen: (CareEntryType type) => _openModule(context, type),
-          onAdd: (CareEntryType type) => _openRecordForm(context, type),
+          onOpen: (CareEntryType type) {
+            unawaited(_openModule(context, type, messages));
+          },
+          onAdd: (CareEntryType type) {
+            unawaited(_openRecordForm(context, type, messages));
+          },
         ),
       ],
     );
@@ -155,21 +164,34 @@ class _ArchiveBody extends ConsumerWidget {
     );
   }
 
-  void _openModule(BuildContext context, CareEntryType type) {
-    Navigator.of(context).push<void>(
-      petSlideRoute<void>(
+  Future<void> _openModule(
+    BuildContext context,
+    CareEntryType type,
+    PetArchiveCalendarMessages messages,
+  ) async {
+    final result = await Navigator.of(context).push<bool>(
+      petSlideRoute<bool>(
         pageBuilder: (_) => CareModulePage(petId: pet.petId, type: type),
       ),
     );
+    if (!context.mounted || result != true) return;
+    showFurballToast(context, message: messages.publishSuccess);
   }
 
-  void _openRecordForm(BuildContext context, CareEntryType type) {
-    Navigator.of(context).push<void>(
-      petSlideRoute<void>(
-        pageBuilder: (_) =>
-            CareEntryFormPage(petId: pet.petId, initialType: type),
+  Future<void> _openRecordForm(
+    BuildContext context,
+    CareEntryType type,
+    PetArchiveCalendarMessages messages,
+  ) async {
+    final result = await Navigator.of(context).push<bool>(
+      petSlideRoute<bool>(
+        pageBuilder: (_) => type == CareEntryType.weight
+            ? CareEntryFormPage(petId: pet.petId, initialType: type)
+            : CareModulePage(petId: pet.petId, type: type),
       ),
     );
+    if (!context.mounted || result != true) return;
+    showFurballToast(context, message: messages.publishSuccess);
   }
 }
 

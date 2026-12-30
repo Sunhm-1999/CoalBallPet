@@ -23,8 +23,12 @@ import '../widgets/pet_flat_button.dart';
 import '../widgets/pet_row_avatar.dart';
 import 'care_entry_detail_page.dart';
 import 'care_entry_form_page.dart';
+import 'care_record_composer_page.dart';
 
-/// 五类健康档案模块的记录列表页；体重模块带折线图与「比上次」。
+/// 五类健康档案模块的二级页入口。
+///
+/// 疫苗 / 驱虫 / 就医 / 用药进入发布页 [CareRecordComposerPage]；体重保持原有
+/// 记录列表、折线图与「比上次」。
 class CareModulePage extends ConsumerWidget {
   const CareModulePage({required this.petId, required this.type, super.key});
 
@@ -34,6 +38,9 @@ class CareModulePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     assert(type.isHealth);
+    if (type != CareEntryType.weight) {
+      return CareRecordComposerPage(petId: petId, type: type);
+    }
     final messages = ref.watch(petArchiveCalendarMessagesProvider);
     final homeMessages = ref.watch(homeMessagesProvider);
     final pets = ref.watch(homePetsProvider);

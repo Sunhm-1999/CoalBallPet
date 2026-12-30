@@ -7,7 +7,7 @@ import 'care_archive_models.dart';
 
 Map<String, Object?> careArchiveDataToJson(CareArchiveData data) {
   return <String, Object?>{
-    'version': 4,
+    'version': 5,
     'entries': [for (final entry in data.entries) careEntryToJson(entry)],
     'series': [for (final series in data.series) careSeriesToJson(series)],
     'neuters': <String, Object?>{
@@ -30,7 +30,7 @@ CareArchiveData careArchiveDataFromJson(Object? raw) {
   }
   final map = raw.cast<String, Object?>();
   final version = _intValue(map['version']) ?? 1;
-  if (version != 1 && version != 2 && version != 3 && version != 4) {
+  if (version < 1 || version > 5) {
     throw FormatException('Unsupported care archive version: $version');
   }
   final entries = <CareEntry>[];
@@ -236,14 +236,22 @@ Map<String, Object?> careDetailsToJson(CareEntryDetails details) {
     if (details.customTitle.isNotEmpty) 'customTitle': details.customTitle,
     if (details.location.isNotEmpty) 'location': details.location,
     if (details.note.isNotEmpty) 'note': details.note,
-    if (details.photoPath != null && details.photoPath!.isNotEmpty)
-      'photoPath': details.photoPath,
+    if (details.photoPaths.isNotEmpty) ...<String, Object?>{
+      'photoPaths': details.photoPaths,
+      // 旧版本只认单图字段；保留首张，便于回退版本继续看到照片。
+      'photoPath': details.photoPaths.first,
+    },
   };
 }
 
 CareEntryDetails careDetailsFromJson(Object? raw) {
   if (raw is! Map) return const CareEntryDetails();
   final map = raw.cast<String, Object?>();
+  final legacyPhotoPath = _nullableString(map['photoPath']);
+  final photoPaths = _stringList(map['photoPaths']);
+  if (photoPaths.isEmpty && legacyPhotoPath != null) {
+    photoPaths.add(legacyPhotoPath);
+  }
   return CareEntryDetails(
     vaccineName: _stringValue(map['vaccineName']),
     doseNumber: _stringValue(map['doseNumber']),
@@ -268,7 +276,7 @@ CareEntryDetails careDetailsFromJson(Object? raw) {
     customTitle: _stringValue(map['customTitle']),
     location: _stringValue(map['location']),
     note: _stringValue(map['note']),
-    photoPath: _nullableString(map['photoPath']),
+    photoPaths: List<String>.unmodifiable(photoPaths),
   );
 }
 

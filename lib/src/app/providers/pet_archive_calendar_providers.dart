@@ -501,7 +501,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
           for (final item in data.entries) {
             if (item.seriesId == series.id &&
                 (item.seriesIndex ?? -1) > anchorIndex) {
-              removedPhotos.add(item.details.photoPath);
+              removedPhotos.addAll(item.details.photoPaths);
               continue;
             }
             if (item.id == updated.id) {
@@ -553,7 +553,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
             continue;
           }
           final index = item.seriesIndex!;
-          oldPhotoPaths.add(item.details.photoPath);
+          oldPhotoPaths.addAll(item.details.photoPaths);
           final nextDate = nextSeries.dateForIndex(index);
           if (nextSeries.endDate != null &&
               nextDate.isAfter(nextSeries.endDate!)) {
@@ -584,7 +584,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         if (firstRemovedIndex != null) {
           nextSeries = nextSeries.copyWith(nextIndex: firstRemovedIndex);
         }
-        oldPhotoPaths.add(series.details.photoPath);
+        oldPhotoPaths.addAll(series.details.photoPaths);
         final seriesList = <CareSeries>[
           for (final item in data.series)
             if (item.id == series.id) nextSeries else item,
@@ -613,7 +613,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
         return _commit(
           accountId,
           _replaceEntry(data, detached),
-          removedPhotoCandidates: <String?>[entry.details.photoPath],
+          removedPhotoCandidates: entry.details.photoPaths,
         );
       }
       final newSeries = CareSeries(
@@ -654,7 +654,7 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
       return _commit(
         accountId,
         expanded.data,
-        removedPhotoCandidates: <String?>[entry.details.photoPath],
+        removedPhotoCandidates: entry.details.photoPaths,
       );
     });
   }
@@ -779,18 +779,18 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
                 if (item.id != entry.id) item,
             ],
           ),
-          removedPhotoCandidates: <String?>[entry.details.photoPath],
+          removedPhotoCandidates: entry.details.photoPaths,
         );
       }
       final removedIds = <String>{entry.id};
       final removedPhotos = <String?>[
-        entry.details.photoPath,
-        series.details.photoPath,
+        ...entry.details.photoPaths,
+        ...series.details.photoPaths,
       ];
       for (final item in data.entries) {
         if (item.seriesId == series.id) {
           removedIds.add(item.id);
-          removedPhotos.add(item.details.photoPath);
+          removedPhotos.addAll(item.details.photoPaths);
         }
       }
       return _commit(
@@ -1064,11 +1064,8 @@ final class CareArchiveNotifier extends Notifier<CareArchiveState> {
     Iterable<String?> candidates,
   ) {
     final referenced = <String>{
-      for (final entry in data.entries)
-        if (entry.details.photoPath case final path? when path.isNotEmpty) path,
-      for (final series in data.series)
-        if (series.details.photoPath case final path? when path.isNotEmpty)
-          path,
+      for (final entry in data.entries) ...entry.details.photoPaths,
+      for (final series in data.series) ...series.details.photoPaths,
     };
     for (final candidate in candidates.toSet()) {
       if (candidate == null ||

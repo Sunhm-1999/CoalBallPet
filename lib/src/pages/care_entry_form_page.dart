@@ -741,7 +741,9 @@ class _CareEntryFormBodyState extends ConsumerState<_CareEntryFormBody> {
       customTitle: _customTitleController.text.trim(),
       location: '',
       note: _noteController.text.trim(),
-      photoPath: photoPath,
+      photoPaths: <String>[
+        if (photoPath != null && photoPath.isNotEmpty) photoPath,
+      ],
     );
   }
 }

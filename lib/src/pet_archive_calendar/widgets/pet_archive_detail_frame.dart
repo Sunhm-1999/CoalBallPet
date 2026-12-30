@@ -15,18 +15,24 @@ class PetArchiveDetailFrame extends StatelessWidget {
     required this.title,
     required this.child,
     required this.messages,
+    this.trailing,
+    this.trailingWidth = 44,
     super.key,
   });
 
   final String title;
   final Widget child;
   final HomeMessageCatalog messages;
+  final Widget? trailing;
+  final double trailingWidth;
 
   @override
   Widget build(BuildContext context) {
     return HomeDetailFrame(
       title: title,
       messages: messages,
+      trailing: trailing,
+      trailingWidth: trailingWidth,
       background: const PetArchiveBackdrop(),
       headerHeight: PetArchiveVisuals.archiveHeaderHeight,
       headerHorizontalPadding: PetArchiveVisuals.archiveHeaderHorizontalPadding,

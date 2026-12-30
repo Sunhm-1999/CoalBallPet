@@ -129,6 +129,10 @@ final class PetArchiveCalendarMessages {
       ? '${_enMonthsShort[date.month - 1]} ${date.day}, ${date.year}'
       : '${date.year}/${date.month}/${date.day}';
 
+  String dateIso(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${_two(date.month)}-${_two(date.day)}';
+
   String dateFull(DateTime date) => _en
       ? '${_enMonths[date.month - 1]} ${date.day}, ${date.year}'
       : '${date.year}年${date.month}月${date.day}日';
@@ -356,6 +360,60 @@ final class PetArchiveCalendarMessages {
     'Tap "Log now" to record a ${typeLabel(type).toLowerCase()} that already happened.',
   );
   String get moduleRecordsTitle => _t('全部记录', 'All records');
+
+  // ---------------------------------------------------------------- 健康记录发布
+  String get recordTitleLabel => _t('标题', 'Title');
+  String get recordContentLabel => _t('文本内容', 'Details');
+  String get occurredAtLabel => _t('发生时间', 'Date');
+  String get publishAction => _t('立即发布', 'Post now');
+  String get publishSuccess => _t('已发布', 'Posted');
+  String get historyEmptyHint =>
+      _t('发布后会出现在这里', 'Post a record to see it here');
+
+  String historyListSemantic(CareEntryType type) => _t(
+    '查看${typeLabel(type)}历史记录',
+    'View ${typeLabel(type).toLowerCase()} history',
+  );
+  String composeRecordSemantic(CareEntryType type) =>
+      _t('记录${typeLabel(type)}', 'Log ${typeLabel(type).toLowerCase()}');
+  String recordHistoryTitle(CareEntryType type) =>
+      _t('${typeLabel(type)}记录', '${typeLabel(type)} history');
+
+  /// 发布页标题的默认值：按点击的健康卡片对照。
+  String composerTitleDefault(CareEntryType type) => switch (type) {
+    CareEntryType.vaccine => _t('快来记录宠物的疫苗信息吧', "Log your pet's vaccine"),
+    CareEntryType.deworming => _t('快来记录宠物的驱虫信息吧', "Log your pet's deworming"),
+    CareEntryType.medical => _t('快来记录宠物症状吧～', "Log your pet's symptoms"),
+    CareEntryType.medication => _t('快来记录宠物的用药信息吧', "Log your pet's medication"),
+    CareEntryType.weight || CareEntryType.grooming || CareEntryType.other => '',
+  };
+
+  /// 发布页文本内容的占位提示：按点击的健康卡片对照。
+  String composerContentHint(CareEntryType type) => switch (type) {
+    CareEntryType.vaccine => _t(
+      '快来记录疫苗的详细信息吧～',
+      'Add details about the vaccine…',
+    ),
+    CareEntryType.deworming => _t(
+      '快来记录驱虫的详细信息吧～',
+      'Add details about the deworming…',
+    ),
+    CareEntryType.medical => _t('快来记录诊断信息吧～', 'Add diagnosis details…'),
+    CareEntryType.medication => _t(
+      '快来记录用药的详细信息吧～',
+      'Add details about the medication…',
+    ),
+    CareEntryType.weight || CareEntryType.grooming || CareEntryType.other => '',
+  };
+
+  String get takePhoto => _t('拍照', 'Take photo');
+  String get chooseFromAlbum => _t('从相册选择', 'Choose from album');
+  String get photoCaptureHint => _t('拍下宠物的情况', 'Capture what you see');
+  String get photoCaptureConfirm => _t('使用这张照片', 'Use this photo');
+  String photoRemoveSemantic(int index) =>
+      _t('移除第 $index 张照片', 'Remove photo $index');
+  String addPhotosSemantic({required int count, required int max}) =>
+      _t('添加照片，已添加 $count 张，最多 $max 张', 'Add photos, $count of $max added');
   String get moduleWeightTrendTitle => _t('体重变化', 'Weight trend');
   String get weightFirstRecord => _t('首次记录', 'First record');
   String get weightNoPrevious => _t('暂无上次记录', 'No previous record');
