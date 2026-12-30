@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -186,20 +187,8 @@ final class _DomainVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (domain) {
-      HealthDomain.camera => SizedBox(
-        height: 52,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _EventBarsPainter(
-            values: <int>[
-              overview.camera.vocalizations,
-              overview.camera.scratchingMinutes,
-              overview.camera.vomitingCount,
-              overview.camera.softStoolCount,
-            ],
-            color: color,
-          ),
-        ),
+      HealthDomain.camera => _VisualStage(
+        painter: _CameraViewfinderPainter(color: color),
       ),
       HealthDomain.gait => SizedBox(
         height: 52,
@@ -211,8 +200,27 @@ final class _DomainVisual extends StatelessWidget {
           ),
         ),
       ),
+      HealthDomain.exercise => _VisualStage(
+        painter: _ExerciseSketchPainter(color: color),
+      ),
       _ => _IconBlob(icon: healthDomainIcon(domain), color: color),
     };
+  }
+}
+
+/// 领域卡底部视觉的统一画布，沿用原有的 150×52 视觉区。
+final class _VisualStage extends StatelessWidget {
+  const _VisualStage({required this.painter});
+
+  final CustomPainter painter;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      width: double.infinity,
+      child: CustomPaint(painter: painter),
+    );
   }
 }
 
@@ -268,40 +276,385 @@ final class _IconBlob extends StatelessWidget {
   }
 }
 
-final class _EventBarsPainter extends CustomPainter {
-  const _EventBarsPainter({required this.values, required this.color});
+/// 摄像头卡底部视觉：柔和圆角的取景框、宠物剪影与声波。
+///
+/// 旧版把叫声次数、抓挠分钟数、呕吐次数和软便次数放进同一组无标签柱形，
+/// 既混用单位，也没有可读的比较关系。这里改为不承载伪造数据的领域小场景。
+final class _CameraViewfinderPainter extends CustomPainter {
+  const _CameraViewfinderPainter({required this.color});
 
-  final List<int> values;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) return;
-    final maxValue = values.fold<int>(0, math.max);
-    final gap = size.width * 0.06;
-    final barWidth = (size.width - gap * (values.length - 1)) / values.length;
-    final baseline = size.height - 2;
-    final maxHeight = size.height - 4;
-    for (var i = 0; i < values.length; i++) {
-      final ratio = maxValue <= 0 ? 0.0 : values[i] / maxValue;
-      final height = maxValue <= 0
-          ? 5.0
-          : (maxHeight * ratio).clamp(6.0, maxHeight);
-      final left = i * (barWidth + gap);
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, baseline - height, barWidth, height),
-        Radius.circular(barWidth * 0.32),
+    final width = size.width;
+    final height = size.height;
+
+    canvas.drawCircle(
+      Offset(width * 0.13, height * 0.52),
+      height * 0.32,
+      Paint()..color = color.withValues(alpha: 0.1),
+    );
+
+    canvas.save();
+    canvas.translate(width * 0.88, height * 0.62);
+    canvas.rotate(0.26);
+    final backdropSize = height * 0.5;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: backdropSize,
+          height: backdropSize,
+        ),
+        Radius.circular(backdropSize * 0.34),
+      ),
+      Paint()..color = color.withValues(alpha: 0.09),
+    );
+    canvas.restore();
+
+    final viewfinder = RRect.fromRectAndRadius(
+      Rect.fromLTWH(width * 0.09, height * 0.14, width * 0.56, height * 0.73),
+      Radius.circular(height * 0.26),
+    );
+    canvas.drawRRect(
+      viewfinder,
+      Paint()..color = color.withValues(alpha: 0.085),
+    );
+    canvas.drawRRect(
+      viewfinder,
+      Paint()
+        ..color = color.withValues(alpha: 0.32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+
+    final headCenter = Offset(width * 0.35, height * 0.53);
+    final headWidth = height * 0.48;
+    final headHeight = height * 0.42;
+    final silhouette = Paint()..color = color.withValues(alpha: 0.76);
+
+    for (final direction in <double>[-1, 1]) {
+      canvas.save();
+      canvas.translate(
+        headCenter.dx + direction * headWidth * 0.42,
+        headCenter.dy + headHeight * 0.05,
       );
-      canvas.drawRRect(
-        rect,
-        Paint()..color = color.withValues(alpha: 0.28 + (0.2 * i)),
+      canvas.rotate(direction * 0.46);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: headWidth * 0.34,
+          height: headHeight * 0.78,
+        ),
+        silhouette,
+      );
+      canvas.restore();
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: headCenter, width: headWidth, height: headHeight),
+      silhouette,
+    );
+
+    final face = Paint()..color = PetColors.surface;
+    final eyeRadius = height * 0.028;
+    for (final direction in <double>[-1, 1]) {
+      canvas.drawCircle(
+        headCenter + Offset(direction * headWidth * 0.19, -headHeight * 0.06),
+        eyeRadius,
+        face,
+      );
+    }
+    final nose = Path()
+      ..moveTo(headCenter.dx, headCenter.dy + headHeight * 0.08)
+      ..quadraticBezierTo(
+        headCenter.dx + headWidth * 0.1,
+        headCenter.dy + headHeight * 0.18,
+        headCenter.dx,
+        headCenter.dy + headHeight * 0.22,
+      )
+      ..quadraticBezierTo(
+        headCenter.dx - headWidth * 0.1,
+        headCenter.dy + headHeight * 0.18,
+        headCenter.dx,
+        headCenter.dy + headHeight * 0.08,
+      )
+      ..close();
+    canvas.drawPath(nose, face);
+
+    final pulseCenter = Offset(
+      viewfinder.right - width * 0.07,
+      viewfinder.top + height * 0.15,
+    );
+    canvas.drawCircle(
+      pulseCenter,
+      height * 0.05,
+      Paint()..color = color.withValues(alpha: 0.78),
+    );
+    canvas.drawCircle(
+      pulseCenter,
+      height * 0.095,
+      Paint()
+        ..color = color.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    final signalCenter = Offset(width * 0.7, height * 0.52);
+    for (var index = 0; index < 3; index++) {
+      final radius = height * (0.18 + index * 0.125);
+      canvas.drawArc(
+        Rect.fromCircle(center: signalCenter, radius: radius),
+        -0.62,
+        1.24,
+        false,
+        Paint()
+          ..color = color.withValues(alpha: 0.34 - index * 0.09)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _EventBarsPainter oldDelegate) {
-    return oldDelegate.values != values || oldDelegate.color != color;
+  bool shouldRepaint(covariant _CameraViewfinderPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
+/// 运动卡底部视觉：手绘轨迹、爪印和终点旗。
+///
+/// 标题旁仍是路线图标，但这里是完整的小场景，不再复用同一个字形。
+final class _ExerciseSketchPainter extends CustomPainter {
+  const _ExerciseSketchPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trail = _trailPath(size);
+    final metrics = trail.computeMetrics().toList(growable: false);
+
+    canvas.drawPath(
+      trail,
+      Paint()
+        ..color = color.withValues(alpha: 0.06)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.height * 0.38
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    canvas.save();
+    canvas.translate(size.width * 0.006, size.height * 0.018);
+    canvas.drawPath(
+      trail,
+      Paint()
+        ..color = color.withValues(alpha: 0.2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+
+    final dashes = Paint()
+      ..color = color.withValues(alpha: 0.76)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final metric in metrics) {
+      _drawSketchDashes(canvas, metric, dashes);
+    }
+
+    if (metrics.isNotEmpty) {
+      final metric = metrics.first;
+      final start = metric.getTangentForOffset(0)?.position;
+      if (start != null) {
+        final radius = size.height * 0.08;
+        canvas.drawCircle(
+          start,
+          radius,
+          Paint()..color = color.withValues(alpha: 0.12),
+        );
+        canvas.drawCircle(
+          start,
+          radius,
+          Paint()
+            ..color = color.withValues(alpha: 0.76)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
+
+      for (final step in <({double progress, double side})>[
+        (progress: 0.36, side: -1),
+        (progress: 0.68, side: 1),
+      ]) {
+        final tangent = metric.getTangentForOffset(
+          metric.length * step.progress,
+        );
+        if (tangent == null) continue;
+        final normal = Offset(-tangent.vector.dy, tangent.vector.dx);
+        final center =
+            tangent.position + normal * (size.height * 0.16 * step.side);
+        _drawPaw(
+          canvas,
+          center,
+          math.atan2(tangent.vector.dy, tangent.vector.dx) +
+              math.pi / 2 +
+              step.side * 0.08,
+          size,
+        );
+      }
+    }
+
+    _drawFlag(canvas, size);
+  }
+
+  Path _trailPath(Size size) {
+    final width = size.width;
+    final height = size.height;
+    return Path()
+      ..moveTo(width * 0.08, height * 0.78)
+      ..cubicTo(
+        width * 0.17,
+        height * 0.82,
+        width * 0.21,
+        height * 0.51,
+        width * 0.3,
+        height * 0.48,
+      )
+      ..cubicTo(
+        width * 0.38,
+        height * 0.45,
+        width * 0.4,
+        height * 0.7,
+        width * 0.49,
+        height * 0.71,
+      )
+      ..cubicTo(
+        width * 0.58,
+        height * 0.72,
+        width * 0.61,
+        height * 0.43,
+        width * 0.68,
+        height * 0.4,
+      )
+      ..cubicTo(
+        width * 0.76,
+        height * 0.37,
+        width * 0.78,
+        height * 0.57,
+        width * 0.84,
+        height * 0.55,
+      )
+      ..cubicTo(
+        width * 0.86,
+        height * 0.54,
+        width * 0.87,
+        height * 0.6,
+        width * 0.875,
+        height * 0.575,
+      );
+  }
+
+  void _drawSketchDashes(Canvas canvas, PathMetric metric, Paint paint) {
+    const dashLengths = <double>[9, 6, 10, 6];
+    const gapLengths = <double>[5, 4, 5, 4];
+    var cursor = 0.0;
+    var index = 0;
+    while (cursor < metric.length) {
+      final end = math.min(
+        cursor + dashLengths[index % dashLengths.length],
+        metric.length,
+      );
+      if (end > cursor) {
+        canvas.drawPath(metric.extractPath(cursor, end), paint);
+      }
+      cursor = end + gapLengths[index % dashLengths.length];
+      index++;
+    }
+  }
+
+  void _drawFlag(Canvas canvas, Size size) {
+    final baseX = size.width * 0.875;
+    final baseY = size.height * 0.58;
+    final topY = size.height * 0.12;
+    final pole = Path()
+      ..moveTo(baseX, baseY)
+      ..quadraticBezierTo(baseX + 1.5, size.height * 0.34, baseX + 0.8, topY);
+    canvas.drawPath(
+      pole,
+      Paint()
+        ..color = color.withValues(alpha: 0.78)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+    final flag = Path()
+      ..moveTo(baseX + 0.8, topY)
+      ..cubicTo(
+        baseX + 4.5,
+        topY - 1.8,
+        baseX + 8.8,
+        topY + 2.7,
+        baseX + 13.2,
+        topY + 2.2,
+      )
+      ..cubicTo(
+        baseX + 10.2,
+        topY + 5.5,
+        baseX + 6.1,
+        topY + 7,
+        baseX + 1.3,
+        topY + 6.8,
+      )
+      ..close();
+    canvas.drawPath(flag, Paint()..color = color.withValues(alpha: 0.16));
+    canvas.drawPath(
+      flag,
+      Paint()
+        ..color = color.withValues(alpha: 0.74)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  void _drawPaw(Canvas canvas, Offset center, double rotation, Size size) {
+    final height = size.height;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation);
+    final pawPaint = Paint()..color = color.withValues(alpha: 0.46);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(0, height * 0.035),
+        width: height * 0.14,
+        height: height * 0.108,
+      ),
+      pawPaint,
+    );
+    final toeRadius = height * 0.029;
+    final toeY = -height * 0.05;
+    final toeSpread = height * 0.069;
+    for (final offset in <Offset>[
+      Offset(-toeSpread, toeY + height * 0.012),
+      Offset(-toeSpread * 0.4, toeY - height * 0.026),
+      Offset(toeSpread * 0.4, toeY - height * 0.026),
+      Offset(toeSpread, toeY + height * 0.012),
+    ]) {
+      canvas.drawCircle(offset, toeRadius, pawPaint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ExerciseSketchPainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }
 
