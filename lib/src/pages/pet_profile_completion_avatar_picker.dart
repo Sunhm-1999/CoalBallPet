@@ -12,11 +12,13 @@ import '../theme/pet_profile_completion_tokens.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_completion_pill_button.dart';
+import '../widgets/pet_profile_completion_avatar_image.dart';
 
 /// 「继续完善」头像步骤的**中间内容区**：大圆头像 + 两枚描边胶囊按钮。
 ///
 /// 页头、步骤条、背景与底部主按钮仍由 `PetProfileCompletionPage` 的原有表单壳
 /// 负责；这里只负责参考图里的三个内容组件。
+/// 没有照片时画当前品种的品种头像，并让头部完整居中显示。
 class PetProfileCompletionAvatarPicker extends StatelessWidget {
   const PetProfileCompletionAvatarPicker({
     required this.messages,
@@ -68,12 +70,10 @@ class PetProfileCompletionAvatarPicker extends StatelessWidget {
         decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     } else {
-      avatarImage = Image.asset(
-        _fallbackAsset,
-        key: const ValueKey('pet-completion-avatar-fallback'),
-        fit: BoxFit.contain,
-        alignment: Alignment.center,
-        cacheWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
+      avatarImage = PetProfileCompletionAvatarImage(
+        asset: _fallbackAsset,
+        imageKey: const ValueKey('pet-completion-avatar-fallback'),
+        decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     }
 

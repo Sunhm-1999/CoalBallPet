@@ -16,6 +16,7 @@ import '../theme/pet_typography.dart';
 import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_celebration_confetti.dart';
 import '../widgets/pet_completion_pill_button.dart';
+import '../widgets/pet_profile_completion_avatar_image.dart';
 
 /// 「继续完善」全部保存后的证件领取结果页。
 ///
@@ -74,12 +75,10 @@ class PetIdentityClaimPage extends StatelessWidget {
         decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     } else {
-      heroImage = Image.asset(
-        _fallbackAsset,
-        key: const ValueKey('pet-identity-claim-avatar-fallback'),
-        fit: BoxFit.contain,
-        alignment: Alignment.center,
-        cacheWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
+      heroImage = PetProfileCompletionAvatarImage(
+        asset: _fallbackAsset,
+        imageKey: const ValueKey('pet-identity-claim-avatar-fallback'),
+        decodeWidth: PetProfileCompletionVisuals.avatarDecodeWidth,
       );
     }
 
