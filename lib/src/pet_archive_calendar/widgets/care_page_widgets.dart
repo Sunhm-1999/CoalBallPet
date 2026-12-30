@@ -147,35 +147,11 @@ CareTypeVisual careQuickTypeVisual(String? quickTypeId) {
   );
 }
 
-class CareLocalOnlyNote extends StatelessWidget {
-  const CareLocalOnlyNote({required this.messages, super.key});
-
-  final PetArchiveCalendarMessages messages;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Icon(LucideIcons.lock, size: 16, color: PetColors.textTertiary),
-        const SizedBox(width: PetArchiveCalendarStyle.tightGap),
-        Flexible(
-          child: Text(
-            messages.localOnlyNote,
-            textAlign: TextAlign.center,
-            style: PetTypography.caption,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class CareEmptyState extends StatelessWidget {
   const CareEmptyState({
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     this.actionLabel,
     this.onAction,
     super.key,
@@ -183,7 +159,7 @@ class CareEmptyState extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+  final String? hint;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -207,8 +183,14 @@ class CareEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: PetTypography.section,
           ),
-          const SizedBox(height: PetArchiveCalendarStyle.tightGap),
-          Text(hint, textAlign: TextAlign.center, style: PetTypography.caption),
+          if (hint != null) ...[
+            const SizedBox(height: PetArchiveCalendarStyle.tightGap),
+            Text(
+              hint!,
+              textAlign: TextAlign.center,
+              style: PetTypography.caption,
+            ),
+          ],
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: PetArchiveCalendarStyle.blockGap),
             PetFlatButton(label: actionLabel!, onTap: onAction, expand: true),
@@ -239,8 +221,6 @@ class CareNoPetView extends ConsumerWidget {
             actionLabel: messages.addPetAction,
             onAction: () => addCarePet(context, ref),
           ),
-          const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-          CareLocalOnlyNote(messages: messages),
         ],
       ),
     );
@@ -556,92 +536,6 @@ class CarePetChoiceChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class CareNotificationStatusBanner extends ConsumerWidget {
-  const CareNotificationStatusBanner({
-    required this.hasPendingReminders,
-    super.key,
-  });
-
-  final bool hasPendingReminders;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!hasPendingReminders) return const SizedBox.shrink();
-    final status = ref.watch(careNotificationStatusProvider);
-    return status.when(
-      loading: () => const SizedBox.shrink(),
-      error: (Object _, StackTrace _) => const SizedBox.shrink(),
-      data: (value) {
-        if (!value.supported) return const SizedBox.shrink();
-        final messages = ref.watch(petArchiveCalendarMessagesProvider);
-        final needsPermission = !value.enabled;
-        final needsExact = value.enabled && !value.exactAlarmsEnabled;
-        if (!needsPermission && !needsExact) return const SizedBox.shrink();
-        return Container(
-          margin: const EdgeInsets.only(
-            bottom: PetArchiveCalendarStyle.blockGap,
-          ),
-          padding: PetArchiveCalendarStyle.topBannerPadding,
-          decoration: PetArchiveCalendarStyle.fieldDecoration(
-            color: PetColors.dangerSoft,
-            border: PetColors.surfaceBorder,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    LucideIcons.bellOff,
-                    size: PetArchiveCalendarStyle.icon,
-                    color: PetColors.danger,
-                  ),
-                  const SizedBox(width: PetArchiveCalendarStyle.smallGap),
-                  Expanded(
-                    child: Text(
-                      needsPermission
-                          ? messages.reminderOff
-                          : messages.exactAlarmOffTitle,
-                      style: PetTypography.cardTitle,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: PetArchiveCalendarStyle.tightGap),
-              Text(
-                needsPermission
-                    ? messages.goSystemSettingsHint
-                    : messages.exactAlarmOffBody,
-                style: PetTypography.caption,
-              ),
-              const SizedBox(height: PetArchiveCalendarStyle.smallGap),
-              PetFlatButton(
-                label: needsPermission
-                    ? messages.openSystemSettings
-                    : messages.exactAlarmAllow,
-                onTap: () async {
-                  final scheduler = ref.read(
-                    careArchiveNotificationSchedulerProvider,
-                  );
-                  if (needsPermission) {
-                    await scheduler.openNotificationSettings();
-                  } else {
-                    await scheduler.requestExactAlarmPermission();
-                  }
-                  ref.invalidate(careNotificationStatusProvider);
-                },
-                tone: PetFlatButtonTone.secondary,
-                height: PetArchiveCalendarStyle.touchTarget,
-                expand: true,
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

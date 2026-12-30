@@ -73,7 +73,6 @@ class PetIdentityDetailPage extends ConsumerWidget {
           child: CareEmptyState(
             icon: LucideIcons.circleAlert,
             title: messages.loadFailed,
-            hint: messages.localOnlyNote,
             actionLabel: messages.retry,
             onAction: () =>
                 unawaited(ref.read(careArchiveProvider.notifier).retry()),
@@ -220,8 +219,6 @@ class _IdentityDetailBody extends ConsumerWidget {
           tone: PetFlatButtonTone.secondary,
           expand: true,
         ),
-        const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-        CareLocalOnlyNote(messages: messages),
       ],
     );
   }

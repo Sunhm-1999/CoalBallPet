@@ -131,7 +131,6 @@ class _CareCalendarPageState extends ConsumerState<CareCalendarPage> {
           child: CareEmptyState(
             icon: LucideIcons.circleAlert,
             title: messages.loadFailed,
-            hint: messages.localOnlyNote,
             actionLabel: messages.retry,
             onAction: () =>
                 unawaited(ref.read(careArchiveProvider.notifier).retry()),

@@ -27,8 +27,6 @@ final class PetArchiveCalendarMessages {
   String get healthInfoTitle => _t('健康信息', 'Health info');
   String get calendarEntryHint =>
       _t('喂食、驱虫、疫苗，记在这里', 'Log meals, deworming and vaccines here');
-  String get localOnlyNote =>
-      _t('记录只保存在这台手机上', 'Records stay on this phone only');
   String fieldLabelForDetail(String label) =>
       _en ? label.replaceAll(' (optional)', '') : label.replaceAll('（选填）', '');
   String get timeOnlyLabel => _t('时间', 'Time');
@@ -269,17 +267,6 @@ final class PetArchiveCalendarMessages {
 
   // ---------------------------------------------------------------- 入口 / 切换
   String get recordOne => _t('记一笔', 'Log now');
-  String get bookOne => _t('去预约', 'Book');
-  String get bookAppointment => _t('约一次', 'Book an appointment');
-  String get recordChooserTitle => _t('想记录什么？', 'What would you like to log?');
-  String get recordChooserHint => _t(
-    '记下已经发生的，或者约好以后的事。',
-    'Log something that happened, or plan something ahead.',
-  );
-  String get logEntrySubtitle =>
-      _t('记录已经发生的照护', 'Log care that already happened');
-  String get planEntrySubtitle =>
-      _t('预约以后的事，可设提醒', 'Plan ahead with reminders');
   String get chooseTypeTitle => _t('选择类型', 'Choose type');
   String get chooseTypeHint =>
       _t('前五类会进入档案；洗护和其他只在日历里。', 'The first five also go into the archive.');
@@ -356,9 +343,7 @@ final class PetArchiveCalendarMessages {
   ];
 
   String get latestLabel => _t('最近', 'Latest');
-  String get nextLabel => _t('下次', 'Next');
   String get noRecordsYet => _t('还没有记录', 'No records yet');
-  String get noUpcomingAppointment => _t('暂无预约', 'No upcoming appointment');
   String get recordEmptyHint =>
       _t('记下第一条，之后查看更方便', 'Log the first one to see it here');
   String moduleTitle(CareEntryType type) => typeLabel(type);
@@ -595,9 +580,7 @@ final class PetArchiveCalendarMessages {
 
   // ---------------------------------------------------------------- 表单字段
   String get recordDateLabel => _t('发生日期', 'Date it happened');
-  String get planDateLabel => _t('预约日期', 'Appointment date');
   String get timeLabelText => _t('时间（选填）', 'Time (optional)');
-  String get locationLabel => _t('地点 / 门店（选填）', 'Place / store (optional)');
   String get noteLabel => _t('备注（选填）', 'Notes (optional)');
   String get photoLabel => _t('照片（选填，最多 1 张）', 'Photo (optional, up to 1)');
   String get addPhoto => _t('添加照片', 'Add photo');
@@ -608,12 +591,8 @@ final class PetArchiveCalendarMessages {
       _t('没有选择照片或无法读取', 'No photo selected or it could not be read');
   String get photoSaveFailed => _t('照片保存失败', 'Could not save the photo');
   String get photoFallback => _t('照片', 'Photo');
-  String get dateFutureForRecordError => _t(
-    '发生日期不能晚于今天，请改用日历的「约一次」',
-    'The date cannot be in the future. Use "Book an appointment" in the calendar instead.',
-  );
-  String get dateInPastForPlanError =>
-      _t('预约日期不能早于今天', 'The appointment date cannot be in the past.');
+  String get dateFutureForRecordError =>
+      _t('发生日期不能晚于今天', 'The date cannot be in the future.');
   String get endDateBeforeStart =>
       _t('结束日期不能早于开始日期', 'The end date cannot be before the start date.');
   String get vaccineNameLabel => _t('疫苗名称', 'Vaccine name');
@@ -635,17 +614,11 @@ final class PetArchiveCalendarMessages {
   String get weightLabelText => _t('体重（kg，1 位小数）', 'Weight (kg, 1 decimal)');
   String get weightNoteLabel => _t('备注（选填）', 'Notes (optional)');
   String get groomingKindLabelText => _t('洗护类型', 'Grooming type');
-  String get groomingKindOptionalLabel =>
-      _t('洗护类型（选填）', 'Grooming type (optional)');
   String get customTitleLabel => _t('标题', 'Title');
-  String get customTitleOptionalLabel => _t('标题（选填）', 'Title (optional)');
   String get requiredFieldError => _t('请填写', 'Required');
   String get typeRequiredError => _t('请选择类型', 'Choose a type');
   String get stepTitle => _t('补充信息', 'More details');
-  String get reminderTitle => _t('提醒', 'Reminders');
-  String get repeatTitle => _t('重复', 'Repeat');
   String get saveRecordAction => _t('保存记录', 'Save record');
-  String get savePlanAction => _t('保存预约', 'Save appointment');
   String get saveCompleteAction => _t('保存并记入档案', 'Save to archive');
   String formTitle(String base, String type) =>
       _en ? '$base · $type' : '$base · $type';
@@ -654,12 +627,10 @@ final class PetArchiveCalendarMessages {
     return _t('记一笔 · $label', 'Log · $label');
   }
 
-  String planFormTitle(CareEntryType type, {String? typeName}) {
-    final label = typeName ?? typeLabel(type);
-    return _t('约一次 · $label', 'Book · $label');
-  }
-
   // ---------------------------------------------------------------- 提醒
+  String get reminderTitle => _t('提醒', 'Reminders');
+  String get reminderChannelDescription =>
+      _t('照护日程提醒', 'Care schedule reminders');
   String get reminderOff => _t('未开启提醒', 'Reminders off');
   String get reminderAtTime => _t('准时提醒', 'On time');
   String get reminderFiveMinutes => _t('提前5分钟', '5 minutes before');

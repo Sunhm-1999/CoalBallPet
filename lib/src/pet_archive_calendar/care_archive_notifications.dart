@@ -265,7 +265,7 @@ final class CareArchiveNotificationScheduler {
         AndroidNotificationChannel(
           channelId,
           messages.reminderTitle,
-          description: messages.localOnlyNote,
+          description: messages.reminderChannelDescription,
           importance: Importance.high,
         ),
       );
@@ -311,7 +311,7 @@ final class CareArchiveNotificationScheduler {
             android: AndroidNotificationDetails(
               channelId,
               messages.reminderTitle,
-              channelDescription: messages.localOnlyNote,
+              channelDescription: messages.reminderChannelDescription,
               importance: Importance.high,
               priority: Priority.high,
             ),

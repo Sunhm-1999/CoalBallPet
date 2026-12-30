@@ -80,7 +80,6 @@ class _ArchiveLoadError extends StatelessWidget {
       child: CareEmptyState(
         icon: LucideIcons.circleAlert,
         title: messages.loadFailed,
-        hint: messages.localOnlyNote,
         actionLabel: messages.retry,
         onAction: onRetry,
       ),
@@ -105,7 +104,6 @@ class _ArchiveBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final messages = ref.watch(petArchiveCalendarMessagesProvider);
     final neuter = data.neuters[pet.petId] ?? PetNeuterInfo.unknown;
-    final hasReminders = hasActiveReminders(data.entries, pet.petId);
     final bottom = MediaQuery.paddingOf(context).bottom;
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -123,8 +121,6 @@ class _ArchiveBody extends ConsumerWidget {
           onOpenDetails: () => _openIdentity(context),
         ),
         const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-        if (hasReminders)
-          const CareNotificationStatusBanner(hasPendingReminders: true),
         Semantics(
           header: true,
           child: Text(
@@ -144,7 +140,6 @@ class _ArchiveBody extends ConsumerWidget {
           petId: pet.petId,
           data: data,
           messages: messages,
-          today: today,
           onOpen: (CareEntryType type) => _openModule(context, type),
           onAdd: (CareEntryType type) => _openRecordForm(context, type),
         ),
@@ -183,7 +178,6 @@ class _CareOverviewGrid extends StatelessWidget {
     required this.petId,
     required this.data,
     required this.messages,
-    required this.today,
     required this.onOpen,
     required this.onAdd,
   });
@@ -191,7 +185,6 @@ class _CareOverviewGrid extends StatelessWidget {
   final String petId;
   final CareArchiveData data;
   final PetArchiveCalendarMessages messages;
-  final DateTime today;
   final ValueChanged<CareEntryType> onOpen;
   final ValueChanged<CareEntryType> onAdd;
 
@@ -208,7 +201,6 @@ class _CareOverviewGrid extends StatelessWidget {
       type: type,
       data: data,
       messages: messages,
-      today: today,
       onOpen: () => onOpen(type),
       onAdd: () => onAdd(type),
     );

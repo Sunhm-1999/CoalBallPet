@@ -71,7 +71,6 @@ class CareModulePage extends ConsumerWidget {
           child: CareEmptyState(
             icon: LucideIcons.circleAlert,
             title: messages.loadFailed,
-            hint: messages.localOnlyNote,
             actionLabel: messages.retry,
             onAction: () =>
                 unawaited(ref.read(careArchiveProvider.notifier).retry()),
@@ -131,10 +130,6 @@ class _ModuleBody extends ConsumerWidget {
               children: [
                 _PetLine(pet: pet, messages: messages),
                 const SizedBox(height: PetArchiveCalendarStyle.smallGap),
-                CareLocalOnlyNote(messages: messages),
-                const SizedBox(height: PetArchiveCalendarStyle.blockGap),
-                if (hasActiveReminders(data.entries, pet.petId))
-                  const CareNotificationStatusBanner(hasPendingReminders: true),
                 _ModuleActions(pet: pet, type: type, messages: messages),
                 if (type == CareEntryType.weight && ascending.isNotEmpty) ...[
                   const SizedBox(height: PetArchiveCalendarStyle.blockGap),
@@ -182,7 +177,7 @@ class _ModuleBody extends ConsumerWidget {
                 title: messages.moduleEmptyTitle(type),
                 hint: messages.moduleEmptyHint(type),
                 actionLabel: messages.recordOne,
-                onAction: () => _openForm(context, asAppointment: false),
+                onAction: () => _openForm(context),
               ),
             ),
           )
@@ -215,14 +210,11 @@ class _ModuleBody extends ConsumerWidget {
     );
   }
 
-  void _openForm(BuildContext context, {required bool asAppointment}) {
+  void _openForm(BuildContext context) {
     Navigator.of(context).push<void>(
       petSlideRoute<void>(
-        pageBuilder: (_) => CareEntryFormPage(
-          petId: pet.petId,
-          initialType: type,
-          startAsAppointment: asAppointment,
-        ),
+        pageBuilder: (_) =>
+            CareEntryFormPage(petId: pet.petId, initialType: type),
       ),
     );
   }
@@ -294,43 +286,16 @@ class _ModuleActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: PetFlatButton(
-            label: messages.recordOne,
-            onTap: () => Navigator.of(context).push<void>(
-              petSlideRoute<void>(
-                pageBuilder: (_) => CareEntryFormPage(
-                  petId: pet.petId,
-                  initialType: type,
-                  startAsAppointment: false,
-                ),
-              ),
-            ),
-            expand: true,
-            height: PetArchiveCalendarStyle.touchTarget,
-          ),
+    return PetFlatButton(
+      label: messages.recordOne,
+      onTap: () => Navigator.of(context).push<void>(
+        petSlideRoute<void>(
+          pageBuilder: (_) =>
+              CareEntryFormPage(petId: pet.petId, initialType: type),
         ),
-        const SizedBox(width: PetArchiveCalendarStyle.smallGap),
-        Expanded(
-          child: PetFlatButton(
-            label: messages.bookOne,
-            onTap: () => Navigator.of(context).push<void>(
-              petSlideRoute<void>(
-                pageBuilder: (_) => CareEntryFormPage(
-                  petId: pet.petId,
-                  initialType: type,
-                  startAsAppointment: true,
-                ),
-              ),
-            ),
-            tone: PetFlatButtonTone.secondary,
-            expand: true,
-            height: PetArchiveCalendarStyle.touchTarget,
-          ),
-        ),
-      ],
+      ),
+      expand: true,
+      height: PetArchiveCalendarStyle.touchTarget,
     );
   }
 }

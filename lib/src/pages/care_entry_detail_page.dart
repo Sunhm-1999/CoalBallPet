@@ -50,7 +50,6 @@ class CareEntryDetailPage extends ConsumerWidget {
           child: CareEmptyState(
             icon: LucideIcons.circleAlert,
             title: messages.loadFailed,
-            hint: messages.localOnlyNote,
             actionLabel: messages.retry,
             onAction: () =>
                 unawaited(ref.read(careArchiveProvider.notifier).retry()),
@@ -99,7 +98,6 @@ class _MissingEntry extends StatelessWidget {
         child: CareEmptyState(
           icon: LucideIcons.calendarX,
           title: messages.entryNotFound,
-          hint: messages.localOnlyNote,
           actionLabel: messages.close,
           onAction: onBack,
         ),

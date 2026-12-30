@@ -153,7 +153,6 @@ class CareModuleOverviewCard extends StatelessWidget {
     required this.type,
     required this.data,
     required this.messages,
-    required this.today,
     required this.onOpen,
     required this.onAdd,
     super.key,
@@ -163,7 +162,6 @@ class CareModuleOverviewCard extends StatelessWidget {
   final CareEntryType type;
   final CareArchiveData data;
   final PetArchiveCalendarMessages messages;
-  final DateTime today;
   final VoidCallback onOpen;
   final VoidCallback onAdd;
 
@@ -186,17 +184,7 @@ class CareModuleOverviewCard extends StatelessWidget {
       petId: petId,
       type: type,
     );
-    final next = nextPlannedForType(
-      data.entries,
-      petId: petId,
-      type: type,
-      today: today,
-    );
-    final summary = latest != null
-        ? _summary(latest)
-        : next != null
-        ? _summary(next)
-        : messages.noRecordsYet;
+    final summary = latest != null ? _summary(latest) : messages.noRecordsYet;
     final metaLines = <String>[];
     if (latest != null) {
       metaLines.add(
@@ -205,20 +193,6 @@ class CareModuleOverviewCard extends StatelessWidget {
           latest.displayDate ?? latest.updatedAt,
         ),
       );
-    }
-    if (next != null) {
-      final nextTitle = _summary(next);
-      metaLines.add(
-        _datedLabel(
-          latest != null && nextTitle != summary
-              ? '${messages.nextLabel} · $nextTitle'
-              : messages.nextLabel,
-          next.plannedDate ?? next.actualDate,
-        ),
-      );
-    }
-    if (latest == null && next == null) {
-      metaLines.add(messages.noUpcomingAppointment);
     }
 
     final title = messages.moduleTitle(type);
