@@ -209,25 +209,12 @@ final class _SummaryMetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = messages.summaryMetricLabel(metric.kind);
-    final value = messages.summaryMetricValue(metric.kind, metric.current);
-    final change = metric.changePercent;
-    final IconData icon;
-    if (change == null || change.abs() < 0.05) {
-      icon = LucideIcons.minus;
-    } else if (change > 0) {
-      icon = LucideIcons.arrowUp;
-    } else {
-      icon = LucideIcons.arrowDown;
-    }
-    final semanticLabel =
-        '$label，${messages.summaryAverageLabel} $value，'
-        '${messages.summaryTrendSemantics(period, change)}';
+    final comparison = messages.summaryMetricComparison(metric, period);
 
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: semanticLabel,
+      label: comparison,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
@@ -235,62 +222,15 @@ final class _SummaryMetricRow extends StatelessWidget {
             HealthDomainBadge(domain: _domainFor(metric.kind), size: 28),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    label,
-                    style: PetTypography.caption.copyWith(
-                      color: PetColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: PetTypography.body.copyWith(
-                      color: PetColors.text,
-                      fontWeight: PetTextWeight.medium,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: PetSpacing.s2),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: PetSpacing.s2,
-                vertical: PetSpacing.s1,
-              ),
-              decoration: BoxDecoration(
-                color: PetColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(
-                  HealthDashboardSpacing.radiusFull,
+              child: Text(
+                comparison,
+                style: PetTypography.body.copyWith(
+                  color: PetColors.text,
+                  fontWeight: PetTextWeight.medium,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    icon,
-                    size: PetIconSize.inline,
-                    color: PetColors.textSecondary,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    messages.summaryTrend(change),
-                    style: PetTypography.caption.copyWith(
-                      color: PetColors.textSecondary,
-                      fontWeight: PetTextWeight.medium,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                ],
               ),
             ),
           ],

@@ -104,51 +104,77 @@ final class HealthMessages {
 
   String summaryMetricLabel(HealthSummaryMetricKind kind) => switch (kind) {
     HealthSummaryMetricKind.activeMinutes => _en ? 'Active time' : '活动时长',
-    HealthSummaryMetricKind.steps => _en ? 'Steps' : '步数',
+    HealthSummaryMetricKind.steps => _en ? 'Step count' : '步数',
     HealthSummaryMetricKind.foodGrams => _en ? 'Food intake' : '进食量',
     HealthSummaryMetricKind.waterMl => _en ? 'Water intake' : '饮水量',
     HealthSummaryMetricKind.sleepMinutes => _en ? 'Sleep duration' : '睡眠时长',
   };
 
-  String summaryMetricValue(HealthSummaryMetricKind kind, double value) {
+  String summaryMetricComparison(
+    HealthSummaryMetric metric,
+    HealthSummaryPeriod period,
+  ) {
+    if (metric.previous == 0) {
+      return _en ? 'No prior data to compare' : '暂无上期数据';
+    }
+    final baseline = _summaryComparisonBaseline(period);
+    final label = summaryMetricLabel(metric.kind);
+    final delta = metric.current - metric.previous;
+    final magnitude = _summaryMagnitude(metric.kind, delta);
+    if (magnitude == 0) {
+      return _en
+          ? 'Average ${label.toLowerCase()} is unchanged vs $baseline'
+          : '环比$baseline平均$label持平';
+    }
+    final amount = _summaryDeltaAmount(metric.kind, magnitude);
+    if (_en) {
+      final verb = delta > 0 ? 'increased by' : 'decreased by';
+      return 'Average ${label.toLowerCase()} $verb $amount vs $baseline';
+    }
+    final verb = switch (metric.kind) {
+      HealthSummaryMetricKind.activeMinutes => delta > 0 ? '上升' : '下降',
+      _ => delta > 0 ? '增加' : '减少',
+    };
+    return '环比$baseline平均$label$verb$amount';
+  }
+
+  String _summaryComparisonBaseline(HealthSummaryPeriod period) =>
+      switch (period) {
+        HealthSummaryPeriod.week => _en ? 'last week' : '上周',
+        HealthSummaryPeriod.month => _en ? 'last month' : '上月',
+        HealthSummaryPeriod.year => _en ? 'the same period last year' : '去年同期',
+      };
+
+  double _summaryMagnitude(HealthSummaryMetricKind kind, double delta) {
+    final absolute = delta.abs();
     return switch (kind) {
-      HealthSummaryMetricKind.activeMinutes => _formatSummaryMinutes(
-        value.round(),
-      ),
-      HealthSummaryMetricKind.steps =>
-        _en
-            ? '${formatInt(value.round())} $stepUnit'
-            : '${formatInt(value.round())}$stepUnit',
-      HealthSummaryMetricKind.foodGrams =>
-        _en
-            ? '${formatFood(value)} $gramUnit'
-            : '${formatFood(value)}$gramUnit',
-      HealthSummaryMetricKind.waterMl =>
-        _en
-            ? '${value.round()} $milliliterUnit'
-            : '${value.round()}$milliliterUnit',
-      HealthSummaryMetricKind.sleepMinutes => _formatSummaryMinutes(
-        value.round(),
-      ),
+      HealthSummaryMetricKind.foodGrams => (absolute * 10).round() / 10,
+      HealthSummaryMetricKind.activeMinutes ||
+      HealthSummaryMetricKind.steps ||
+      HealthSummaryMetricKind.waterMl ||
+      HealthSummaryMetricKind.sleepMinutes => absolute.roundToDouble(),
     };
   }
 
-  String summaryTrend(double? percent) {
-    if (percent == null) return _en ? 'No comparison' : '暂无对比';
-    if (percent.abs() < 0.05) return _en ? 'Unchanged' : '持平';
-    return percent > 0 ? (_en ? 'Up' : '上升') : (_en ? 'Down' : '下降');
-  }
-
-  String summaryTrendSemantics(HealthSummaryPeriod period, double? percent) {
-    final baseline = summaryComparisonLabel(period);
-    if (percent == null) {
-      return _en ? 'No prior data' : '暂无上期数据';
-    }
-    if (percent.abs() < 0.05) {
-      return _en ? '$baseline, unchanged' : '$baseline，持平';
-    }
-    final direction = percent > 0 ? (_en ? 'up' : '上升') : (_en ? 'down' : '下降');
-    return _en ? '$baseline, $direction' : '$baseline，$direction';
+  String _summaryDeltaAmount(HealthSummaryMetricKind kind, double magnitude) {
+    return switch (kind) {
+      HealthSummaryMetricKind.activeMinutes ||
+      HealthSummaryMetricKind.sleepMinutes => _formatSummaryMinutes(
+        magnitude.round(),
+      ),
+      HealthSummaryMetricKind.steps =>
+        _en
+            ? '${formatInt(magnitude.round())} $stepUnit'
+            : '${formatInt(magnitude.round())}$stepUnit',
+      HealthSummaryMetricKind.foodGrams =>
+        _en
+            ? '${formatFood(magnitude)} $gramUnit'
+            : '${formatFood(magnitude)}$gramUnit',
+      HealthSummaryMetricKind.waterMl =>
+        _en
+            ? '${magnitude.round()} $milliliterUnit'
+            : '${magnitude.round()}$milliliterUnit',
+    };
   }
 
   String _formatSummaryMinutes(int minutes) {
