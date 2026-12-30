@@ -25,7 +25,6 @@ import '../../first_use/first_use_repository.dart';
 import '../../home/collar_associated_pet_cache.dart';
 import '../../home/care_scene_guidance.dart';
 import '../../home/home_messages.dart';
-import '../../home/home_pet_like_messages.dart';
 import '../../home/home_repository.dart';
 import '../../happy_time/happy_time_messages.dart';
 import '../../happy_time/happy_time_repository.dart';
@@ -41,9 +40,7 @@ import '../../pet_policy/pet_policy_messages.dart';
 import '../../pet_share/pet_share_messages.dart';
 import '../../pet_share/pet_share_repository.dart';
 import '../../pet_share/pet_share_scanner.dart';
-import '../../pet_care/pet_care_record_store.dart';
 import '../../privacy_consent_store.dart';
-import '../../store_task/store_task_messages.dart';
 import '../../webrtc/webrtc_share_models.dart';
 
 // ---- i18n 补齐（2026-10-08）：新增目录 ----
@@ -288,15 +285,6 @@ final homeMessagesProvider = Provider<HomeMessageCatalog>(
   (ref) => HomeMessageCatalog(ref.watch(appConfigProvider).language),
 );
 
-final petLikeMessagesProvider = Provider<PetLikeMessageCatalog>(
-  (ref) => PetLikeMessageCatalog(ref.watch(appConfigProvider).language),
-);
-
-/// 门店任务（线下到店扫码核销）文案目录。
-final storeTaskMessagesProvider = Provider<StoreTaskMessageCatalog>(
-  (ref) => StoreTaskMessageCatalog(ref.watch(appConfigProvider).language),
-);
-
 /// 快乐时光云回看素材与旧版成片数据源。
 ///
 /// 默认 null：测试与显式 preview 通过 override 注入；生产默认链路由
@@ -374,9 +362,6 @@ final commonMessagesProvider = Provider<CommonMessageCatalog>(
 final petShareScannerBuilderProvider = Provider<PetShareScannerBuilder?>(
   (ref) => null,
 );
-
-/// 宠物护理手动记录的本地数据源；生产在 `main.dart` 注入持久化实现，测试注入 fake。
-final petCareRecordStoreProvider = Provider<PetCareRecordStore?>((ref) => null);
 
 final paymentGatewayProvider = Provider<PaymentGateway?>((ref) => null);
 

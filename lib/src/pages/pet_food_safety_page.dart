@@ -577,9 +577,8 @@ class _PetFoodEmptyState extends StatelessWidget {
           ? null
           : BoxDecoration(
               color: PetColors.surface,
-              borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-              border: Border.all(color: PetColors.surfaceBorder),
-              boxShadow: PetShadows.sm,
+              borderRadius: BorderRadius.circular(PetRadius.card),
+              boxShadow: PetShadows.card,
             ),
       child: Column(
         crossAxisAlignment: centered

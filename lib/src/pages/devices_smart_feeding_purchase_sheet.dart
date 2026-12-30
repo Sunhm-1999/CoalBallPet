@@ -12,13 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
 import '../orders/device_service_package_models.dart';
 import '../orders/orders_models.dart';
-import '../payments/payment_analytics.dart';
 import '../payments/service_payment_channels.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_action_button.dart';
@@ -84,23 +81,9 @@ class _SmartFeedingPurchaseSheetState
   /// 用户点选的支付渠道；为 null 或已不可见（渠道矩阵变化）时回退到第一枚可见渠道。
   OrdersPaymentMethod? _method;
 
-  /// 支付埋点：面板曝光与选渠道（智能喂食属设备服务，业务流 `order_service`）。
-  PaymentAnalytics get _analytics => PaymentAnalytics(
-    ref.read(analyticsClientProvider),
-    businessFlowId: AnalyticsFlowId.orderService,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    // 漏斗第 1 段：购买浮层（套餐 + 支付方式）曝光，一次浮层生命周期只发一次。
-    _analytics.funnelView(entry: 'smart_feeding_sheet');
-  }
-
-  /// 点中某一枚支付方式：先记漏斗「选定渠道」，再切选中态（此时尚未下单）。
+  /// 点中某一枚支付方式，切换选中态（此时尚未下单）。
   void _selectMethod(OrdersPaymentMethod method) {
     setState(() => _method = method);
-    _analytics.funnelChannelSelected(method.name);
   }
 
   @override

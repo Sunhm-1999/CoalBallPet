@@ -62,11 +62,7 @@ class AppDisclaimerPage extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: _cardPadding,
-            decoration: BoxDecoration(
-              color: PetColors.surface,
-              borderRadius: BorderRadius.circular(PetRadius.card),
-              border: Border.all(color: PetColors.surfaceBorder),
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

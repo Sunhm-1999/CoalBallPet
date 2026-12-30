@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
 import '../app/providers/knowledge_qa_providers.dart';
 import '../home/home_models.dart';
 import '../knowledge_qa/knowledge_qa_messages.dart';
@@ -16,7 +15,6 @@ import '../widgets/furball_toast.dart';
 import '../widgets/knowledge_qa_widgets.dart';
 import '../widgets/pet_aurora_scaffold.dart';
 import '../widgets/pet_glass_icon_button.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/profile_back_button.dart';
 import 'knowledge_qa_history_page.dart';
 
@@ -175,246 +173,235 @@ class _KnowledgeQaPageState extends ConsumerState<KnowledgeQaPage> {
 
     // 2026-10-08（第二轮口径）：本页并入全 App 极光底——骨架把极光铺在整个
     // Scaffold 之下，Scaffold 与 AppBar 的底色改成透明（布局一行未动）。
-    return AnalyticsPageView(
-      pageId: AnalyticsPageId.qaChat,
-      flowId: AnalyticsFlowId.qaChat,
-      entry: 'push',
-      child: PetAuroraScaffold(
-        // 见上：页面不因键盘重排，抬升只发生在输入栏自己身上。
-        resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          toolbarHeight: PetSizes.pageHeaderHeight,
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          // 统一返回按钮（与签到 / 剧本 / 任务中心等二级页同一枚），不再用
-          // Material 默认的返回箭头图标。
-          leadingWidth: profileBackLeadingWidth,
-          leading: ProfileBackLeading(
-            onPressed: () => Navigator.of(context).pop(),
-            semanticLabel: messages.backLabel,
+    return PetAuroraScaffold(
+      // 见上：页面不因键盘重排，抬升只发生在输入栏自己身上。
+      resizeToAvoidBottomInset: false,
+      appBar: AppBar(
+        toolbarHeight: PetSizes.pageHeaderHeight,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        // 统一返回按钮（与签到 / 剧本 / 任务中心等二级页同一枚），不再用
+        // Material 默认的返回箭头图标。
+        leadingWidth: profileBackLeadingWidth,
+        leading: ProfileBackLeading(
+          onPressed: () => Navigator.of(context).pop(),
+          semanticLabel: messages.backLabel,
+        ),
+        centerTitle: true,
+        title: Text(
+          messages.pageTitle,
+          style: const TextStyle(
+            color: PetColors.text,
+            fontSize: PetTextSize.pageTitle,
+            height: PetTextHeight.title,
+            // 2026-10-12：字重由 w800 收到 w600（iOS 导航栏标题是 semibold，粗体只留给
+            // 大标题）。原来它与正文里 20dp/w800 的「想聊点什么？」同为超粗黑体，两个
+            // 都在喊，首屏没有唯一焦点。
+            fontWeight: PetTextWeight.medium,
           ),
-          centerTitle: true,
-          title: Text(
-            messages.pageTitle,
-            style: const TextStyle(
-              color: PetColors.text,
-              fontSize: PetTextSize.pageTitle,
-              height: PetTextHeight.title,
-              // 2026-10-12：字重由 w800 收到 w600（iOS 导航栏标题是 semibold，粗体只留给
-              // 大标题）。原来它与正文里 20dp/w800 的「想聊点什么？」同为超粗黑体，两个
-              // 都在喊，首屏没有唯一焦点。
-              fontWeight: PetTextWeight.medium,
-            ),
-          ),
-          actions: [
-            // 2026-10-12：右侧这枚「历史记录」原本是**裸图标**（无容器、无落影、22dp
-            // 灰图标），与同一行左侧那枚 42dp 玻璃返回键读成两种语言——顶栏左右不对称
-            // 是截图里最扎眼的拼装感。改成与返回键**同族同尺寸**的玻璃工具钮，
-            // 材质与几何由 `PetGlassIconButton` 单点给出，右缘留白与左侧对称
-            //（`profileBackLeadingWidth` = 20 + 44）。
-            Padding(
-              padding: const EdgeInsets.only(right: PetSizes.pageGutter),
-              child: PetGlassIconButton(
-                key: const ValueKey('knowledge_qa_history_button'),
-                onPressed: _openHistory,
-                semanticLabel: messages.historyEntryLabel,
-                tooltip: messages.historyEntryLabel,
-                // 2026-10-27 用户口径（改到这一枚）：「不要白色卡片背景，按钮大一些」——
-                // 去掉那层 42dp 白色面片与描边（`plate: false`），贴纸图标本身按用户后续
-                // 反馈调档：20 → 30 → 40 → **34dp**（40 被反馈「太大了」，取中间档；
-                // `contentSize` 一起给，否则图标会被内容盒裁住）；触控区仍是 44dp，
-                // 语义 / 提示 / 点击行为都不动。
-                plate: false,
-                // 2026-10-28 用户口径：「太大了」——图上换成了满幅的蓝色回看圆盘，
-                // 38dp 顶到按钮上沿太抢眼，收到 **32dp**（触控区仍 44dp）。
-                contentSize: 32,
-                child: const PetStickerIcon(
-                  // 2026-10-28 用户口径：这枚「历史问答」图标换成蓝色回看时钟贴纸
-                  // （`qa-history-icon.png`）。
-                  PetAssets.knowledgeHistoryIcon,
-                  size: 32,
-                ),
+        ),
+        actions: [
+          // 2026-10-12：右侧这枚「历史记录」原本是**裸图标**（无容器、无落影、22dp
+          // 灰图标），与同一行左侧那枚 42dp 玻璃返回键读成两种语言——顶栏左右不对称
+          // 是截图里最扎眼的拼装感。改成与返回键**同族同尺寸**的玻璃工具钮，
+          // 材质与几何由 `PetGlassIconButton` 单点给出，右缘留白与左侧对称
+          //（`profileBackLeadingWidth` = 20 + 44）。
+          Padding(
+            padding: const EdgeInsets.only(right: PetSizes.pageGutter),
+            child: PetGlassIconButton(
+              key: const ValueKey('knowledge_qa_history_button'),
+              onPressed: _openHistory,
+              semanticLabel: messages.historyEntryLabel,
+              tooltip: messages.historyEntryLabel,
+              // 2026-10-27 用户口径（改到这一枚）：「不要白色卡片背景，按钮大一些」——
+              // 去掉那层 42dp 白色面片与描边（`plate: false`），贴纸图标本身按用户后续
+              // 反馈调档：20 → 30 → 40 → **34dp**（40 被反馈「太大了」，取中间档；
+              // `contentSize` 一起给，否则图标会被内容盒裁住）；触控区仍是 44dp，
+              // 语义 / 提示 / 点击行为都不动。
+              plate: false,
+              // 2026-10-28 用户口径：「太大了」——图上换成了满幅的蓝色回看圆盘，
+              // 38dp 顶到按钮上沿太抢眼，收到 **32dp**（触控区仍 44dp）。
+              contentSize: 32,
+              child: const Icon(
+                LucideIcons.history,
+                size: 28,
+                color: PetColors.text,
               ),
             ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          // 底部安全区按 viewPadding 自己固定（见上 ②）：键盘开合时这一条不变，
-          // 页面内容因此一个像素都不动；左右两侧（横屏刘海）仍交给 SafeArea。
-          bottom: false,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: viewPaddingBottom),
-            // 点击输入框以外的内容（消息区/空态/免责声明等）时收起键盘，
-            // 输入条随之落回屏幕底部；输入框与追问 chips 的内部点击由内层手势处理，不受影响。
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => FocusScope.of(context).unfocus(),
-              child: Column(
-                children: [
-                  Expanded(
-                    // 空态 ↔ 对话的一次**页内**状态切换：原来是一个三元表达式硬切，
-                    // 选中第一条问题（或第一条回答到达）时整块闪一下。这里只做 220ms
-                    // 淡入淡出，用 `StackFit.expand` 保持「Expanded 给的是紧约束」这条
-                    // 既有契约（空态的 LayoutBuilder 仍拿到整块可用高度）。
-                    // 注意：这不是整页 / Tab 转场（AGENTS §34 的约束不涉及页内状态切换）。
-                    child: AnimatedSwitcher(
-                      duration: reduceMotion ? Duration.zero : PetMotion.normal,
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      layoutBuilder: (currentChild, previousChildren) => Stack(
-                        fit: StackFit.expand,
-                        alignment: Alignment.center,
-                        children: [...previousChildren, ?currentChild],
-                      ),
-                      // 从历史载入会话期间先转圈：此阶段 messages 还是空的，不拦一下
-                      // 会先闪一帧「想聊点什么」空态（2026-11-23 历史恢复可继续提问）。
-                      child: loading
-                          ? const Center(
-                              key: ValueKey('knowledge_qa_session_loading'),
-                              child: CircularProgressIndicator(
-                                color: PetColors.coral,
-                              ),
-                            )
-                          : !hasMessages && !streaming
-                          ? KnowledgeQaEmptyState(
-                              key: const ValueKey('knowledge_qa_empty_state'),
-                              messages: messages,
-                              questions: guidedQuestions.visibleQuestions,
-                              questionsLoading: guidedQuestions.loading,
-                              questionsFailure: guidedQuestions.failure,
-                              questionsExhausted: guidedQuestions.exhausted,
-                              keyboardOpen: keyboardLift > 0,
-                              onQuestionTap: (question) => unawaited(
-                                ref
-                                    .read(
-                                      knowledgeQaControllerProvider.notifier,
-                                    )
-                                    .ask(question),
-                              ),
-                              onQuestionsNext: () => unawaited(
-                                ref
-                                    .read(
-                                      knowledgeQaGuidedQuestionsProvider
-                                          .notifier,
-                                    )
-                                    .loadNext(),
-                              ),
-                              onQuestionsPrevious: () => ref
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        // 底部安全区按 viewPadding 自己固定（见上 ②）：键盘开合时这一条不变，
+        // 页面内容因此一个像素都不动；左右两侧（横屏刘海）仍交给 SafeArea。
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: viewPaddingBottom),
+          // 点击输入框以外的内容（消息区/空态/免责声明等）时收起键盘，
+          // 输入条随之落回屏幕底部；输入框与追问 chips 的内部点击由内层手势处理，不受影响。
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Column(
+              children: [
+                Expanded(
+                  // 空态 ↔ 对话的一次**页内**状态切换：原来是一个三元表达式硬切，
+                  // 选中第一条问题（或第一条回答到达）时整块闪一下。这里只做 220ms
+                  // 淡入淡出，用 `StackFit.expand` 保持「Expanded 给的是紧约束」这条
+                  // 既有契约（空态的 LayoutBuilder 仍拿到整块可用高度）。
+                  // 注意：这不是整页 / Tab 转场（AGENTS §34 的约束不涉及页内状态切换）。
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion ? Duration.zero : PetMotion.normal,
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.center,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    // 从历史载入会话期间先转圈：此阶段 messages 还是空的，不拦一下
+                    // 会先闪一帧「想聊点什么」空态（2026-11-23 历史恢复可继续提问）。
+                    child: loading
+                        ? const Center(
+                            key: ValueKey('knowledge_qa_session_loading'),
+                            child: CircularProgressIndicator(
+                              color: PetColors.coral,
+                            ),
+                          )
+                        : !hasMessages && !streaming
+                        ? KnowledgeQaEmptyState(
+                            key: const ValueKey('knowledge_qa_empty_state'),
+                            messages: messages,
+                            questions: guidedQuestions.visibleQuestions,
+                            questionsLoading: guidedQuestions.loading,
+                            questionsFailure: guidedQuestions.failure,
+                            questionsExhausted: guidedQuestions.exhausted,
+                            keyboardOpen: keyboardLift > 0,
+                            onQuestionTap: (question) => unawaited(
+                              ref
+                                  .read(knowledgeQaControllerProvider.notifier)
+                                  .ask(question),
+                            ),
+                            onQuestionsNext: () => unawaited(
+                              ref
                                   .read(
                                     knowledgeQaGuidedQuestionsProvider.notifier,
                                   )
-                                  .previous(),
-                              onQuestionsRetry: () => unawaited(
-                                ref
-                                    .read(
-                                      knowledgeQaGuidedQuestionsProvider
-                                          .notifier,
-                                    )
-                                    .loadNext(),
-                              ),
-                            )
-                          : _MessageList(
-                              key: const ValueKey('knowledge_qa_message_list'),
-                              messages: messages,
-                              keyboardLift: keyboardLift,
+                                  .loadNext(),
                             ),
-                    ),
+                            onQuestionsPrevious: () => ref
+                                .read(
+                                  knowledgeQaGuidedQuestionsProvider.notifier,
+                                )
+                                .previous(),
+                            onQuestionsRetry: () => unawaited(
+                              ref
+                                  .read(
+                                    knowledgeQaGuidedQuestionsProvider.notifier,
+                                  )
+                                  .loadNext(),
+                            ),
+                          )
+                        : _MessageList(
+                            key: const ValueKey('knowledge_qa_message_list'),
+                            messages: messages,
+                            keyboardLift: keyboardLift,
+                          ),
                   ),
-                  // 键盘弹起时，贴底这几块（错误条 / 追问 chips / 计费提示 / 免责声明）
-                  // 全都压在键盘底下——它们离屏幕底边不足一指高，键盘至少盖住三指。
-                  // 空态里内容整体居中，必须继续为它们占位，否则空态会整块下移；
-                  // 一旦开始对话就让出这段高度给消息列表：列表配上等高的底部内边距，
-                  // 把最新内容停在浮起的输入栏正上方，而不是在输入栏上方空出一条。
-                  // config 未加载（失败/未就绪）时计费提示不展示，避免渲染错误的默认值。
-                  if (keepBottomBlock) ...[
-                    if (failure != null)
-                      KnowledgeQaErrorBanner(
-                        message: messages.presentFailure(failure),
-                        retryLabel: messages.retryLabel,
-                        canRetry: canRetry,
-                        onRetry: () => unawaited(
-                          ref
-                              .read(knowledgeQaControllerProvider.notifier)
-                              .retry(),
-                        ),
+                ),
+                // 键盘弹起时，贴底这几块（错误条 / 追问 chips / 计费提示 / 免责声明）
+                // 全都压在键盘底下——它们离屏幕底边不足一指高，键盘至少盖住三指。
+                // 空态里内容整体居中，必须继续为它们占位，否则空态会整块下移；
+                // 一旦开始对话就让出这段高度给消息列表：列表配上等高的底部内边距，
+                // 把最新内容停在浮起的输入栏正上方，而不是在输入栏上方空出一条。
+                // config 未加载（失败/未就绪）时计费提示不展示，避免渲染错误的默认值。
+                if (keepBottomBlock) ...[
+                  if (failure != null)
+                    KnowledgeQaErrorBanner(
+                      message: messages.presentFailure(failure),
+                      retryLabel: messages.retryLabel,
+                      canRetry: canRetry,
+                      onRetry: () => unawaited(
+                        ref
+                            .read(knowledgeQaControllerProvider.notifier)
+                            .retry(),
                       ),
-                    // 追问 chips 由「回答结束」瞬间挂出来 / 收纳（原来是一个 if 直接
-                    // 增删整块），这里让高度与淡出都走 220ms，底部那几块不再跳一下。
-                    AnimatedSize(
-                      duration: reduceMotion ? Duration.zero : PetMotion.normal,
-                      curve: Curves.easeOut,
-                      alignment: Alignment.topCenter,
-                      child: followUpQuestions.isNotEmpty && !streaming
-                          ? Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                PetSpacing.s4,
-                                PetSpacing.s2,
-                                PetSpacing.s4,
-                                0,
-                              ),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: KnowledgeQaFollowUpChips(
-                                  questions: followUpQuestions,
-                                  onTap: (question) => unawaited(
-                                    ref
-                                        .read(
-                                          knowledgeQaControllerProvider
-                                              .notifier,
-                                        )
-                                        .ask(question),
-                                  ),
+                    ),
+                  // 追问 chips 由「回答结束」瞬间挂出来 / 收纳（原来是一个 if 直接
+                  // 增删整块），这里让高度与淡出都走 220ms，底部那几块不再跳一下。
+                  AnimatedSize(
+                    duration: reduceMotion ? Duration.zero : PetMotion.normal,
+                    curve: Curves.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: followUpQuestions.isNotEmpty && !streaming
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              PetSpacing.s4,
+                              PetSpacing.s2,
+                              PetSpacing.s4,
+                              0,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: KnowledgeQaFollowUpChips(
+                                questions: followUpQuestions,
+                                onTap: (question) => unawaited(
+                                  ref
+                                      .read(
+                                        knowledgeQaControllerProvider.notifier,
+                                      )
+                                      .ask(question),
                                 ),
                               ),
-                            )
-                          : const SizedBox.shrink(),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  // 底部说明：2026-11-17 起**只保留免责声明**（用户口径：剩余免费
+                  // 次数 / 免费次数已用完不再展示，连同之间那个分隔符一起去掉）。
+                  // 颜色保持 textSecondary（约 5.3:1）；窄屏 / 大字靠 `Text` 自己折行，
+                  // 不会截断（AGENTS §30）。
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PetSizes.pageGutter,
+                      PetSpacing.s2,
+                      PetSizes.pageGutter,
+                      PetSpacing.s2,
                     ),
-                    // 底部说明：2026-11-17 起**只保留免责声明**（用户口径：剩余免费
-                    // 次数 / 免费次数已用完不再展示，连同之间那个分隔符一起去掉）。
-                    // 颜色保持 textSecondary（约 5.3:1）；窄屏 / 大字靠 `Text` 自己折行，
-                    // 不会截断（AGENTS §30）。
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        PetSizes.pageGutter,
-                        PetSpacing.s2,
-                        PetSizes.pageGutter,
-                        PetSpacing.s2,
-                      ),
-                      child: Text(
-                        messages.disclaimer,
-                        textAlign: TextAlign.center,
-                        style: _footerStyle,
-                      ),
-                    ),
-                  ],
-                  // 输入栏是唯一跟着键盘走的东西：按键盘高度平移上去，浮在键盘上沿；
-                  // Transform 不参与布局，页面其余部分（含它自己原来的槽位）都不动。
-                  Transform.translate(
-                    offset: Offset(0, -keyboardLift),
-                    // 载入历史会话期间输入栏不接受点击：此时会话详情还没回来，
-                    // 发出去的问题会落在半载入的状态上（见 `_continueInHistory`）。
-                    child: IgnorePointer(
-                      ignoring: loading,
-                      child: KnowledgeQaInputBar(
-                        messages: messages,
-                        initialText: widget.initialQuestion,
-                        isStreaming: streaming,
-                        onSend: (content) => unawaited(
-                          ref
-                              .read(knowledgeQaControllerProvider.notifier)
-                              .ask(content),
-                        ),
-                        onStop: () => ref
-                            .read(knowledgeQaControllerProvider.notifier)
-                            .stopStreaming(),
-                      ),
+                    child: Text(
+                      messages.disclaimer,
+                      textAlign: TextAlign.center,
+                      style: _footerStyle,
                     ),
                   ),
                 ],
-              ),
+                // 输入栏是唯一跟着键盘走的东西：按键盘高度平移上去，浮在键盘上沿；
+                // Transform 不参与布局，页面其余部分（含它自己原来的槽位）都不动。
+                Transform.translate(
+                  offset: Offset(0, -keyboardLift),
+                  // 载入历史会话期间输入栏不接受点击：此时会话详情还没回来，
+                  // 发出去的问题会落在半载入的状态上（见 `_continueInHistory`）。
+                  child: IgnorePointer(
+                    ignoring: loading,
+                    child: KnowledgeQaInputBar(
+                      messages: messages,
+                      initialText: widget.initialQuestion,
+                      isStreaming: streaming,
+                      onSend: (content) => unawaited(
+                        ref
+                            .read(knowledgeQaControllerProvider.notifier)
+                            .ask(content),
+                      ),
+                      onStop: () => ref
+                          .read(knowledgeQaControllerProvider.notifier)
+                          .stopStreaming(),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

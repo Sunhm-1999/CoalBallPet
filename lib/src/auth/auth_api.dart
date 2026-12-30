@@ -9,7 +9,6 @@ final class AuthApi {
       '/coalballpet/public/phone_verification_codes';
   static const emailVerificationCodesPath =
       '/coalballpet/public/email_verification_codes';
-  static const authConfigPath = '/furball_home/public/auth_config';
   static const loginOrRegisterPath =
       '/coalballpet/public/login/code_or_register';
   static const refreshPath = '/coalballpet/public/token/refresh';
@@ -60,17 +59,6 @@ final class AuthApi {
       cancellation: cancellation,
     );
     _requireEmptySuccess(response, 'Email verification code request');
-  }
-
-  /// 读取当前部署支持的登录身份（无鉴权、无副作用）。
-  Future<AuthConfig> fetchAuthConfig({
-    RequestCancellation? cancellation,
-  }) async {
-    final response = await _client.getJson(
-      authConfigPath,
-      cancellation: cancellation,
-    );
-    return AuthConfig.fromJson(response);
   }
 
   /// 验证码登录或自动注册：成功响应统一按 [AuthSessionDto] 解析。

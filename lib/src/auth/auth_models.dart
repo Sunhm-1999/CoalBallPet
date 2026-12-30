@@ -13,22 +13,6 @@ enum AuthIdentityType {
   const AuthIdentityType(this.wireValue);
 
   final String wireValue;
-
-  /// 服务端 `GetAuthConfig` 返回的枚举名转客户端枚举；未知值回落到 [fallback]。
-  ///
-  /// 默认回落手机号：旧服务端没有 `auth_config` 接口、或响应异常时，仍按国内
-  /// 手机号部署进入旧流程。真实部署身份只能由 `auth_config` 决定，不能按用户
-  /// 输入内容猜测（见 `auth_config_providers.dart`）。
-  static AuthIdentityType fromWireValue(
-    String? value, {
-    AuthIdentityType fallback = AuthIdentityType.phone,
-  }) {
-    return switch (value) {
-      'IDENTITY_TYPE_EMAIL' => AuthIdentityType.email,
-      'IDENTITY_TYPE_PHONE' => AuthIdentityType.phone,
-      _ => fallback,
-    };
-  }
 }
 
 enum VerificationCodeScene {
@@ -41,28 +25,6 @@ enum VerificationCodeScene {
   const VerificationCodeScene(this.wireValue);
 
   final String wireValue;
-}
-
-/// 当前部署的公开认证配置。
-///
-/// 服务端按部署只返回一种身份：国内版 `phone`（手机号 + 短信），海外版
-/// `email`（邮箱 + 邮件）。登录页据此显示手机号或邮箱输入框。
-final class AuthConfig {
-  const AuthConfig({required this.identityType});
-
-  /// 旧服务端 / 拉取失败时的兼容口径（与改造前一致）。
-  static const phone = AuthConfig(identityType: AuthIdentityType.phone);
-
-  final AuthIdentityType identityType;
-
-  factory AuthConfig.fromJson(Map<String, Object?> json) {
-    final value = json['identityType'];
-    return AuthConfig(
-      identityType: AuthIdentityType.fromWireValue(
-        value is String ? value : null,
-      ),
-    );
-  }
 }
 
 final class AuthInputRules {

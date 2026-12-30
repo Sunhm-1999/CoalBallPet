@@ -6,26 +6,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/app.dart';
-import 'src/app/providers/analytics_providers.dart';
 import 'src/app/providers/app_providers.dart';
-// 组2 已停用（home_idle_generation）：本文件不再注入该链路的 provider，
-// `digital_pet_providers.dart` 已无其它用处。
-// import 'src/app/providers/digital_pet_providers.dart';
 import 'src/app/providers/infrastructure_providers.dart';
-import 'src/app/providers/pet_care_providers.dart';
 import 'src/app/providers/knowledge_qa_providers.dart';
-import 'src/app/providers/startup_timing_providers.dart';
 import 'src/app/screen_orientation.dart';
 import 'src/config/app_config.dart';
 import 'src/config/app_log.dart';
-import 'src/home/home_pet_like_controller_notifier.dart';
-import 'src/store_task/store_task_controller_notifier.dart';
 
 Future<void> main() async {
-  // 冷启动计时起点（埋点 `onboard_startup.home_first_frame.coldStartMs`）：进程执行到
-  // 这里的**第一刻**，早于 MediaKit / 配置解析等初始化。计时器随进程唯一，经
-  // `ProviderScope.overrides` 注入（见 `startup_timing_providers.dart`）。
-  final coldStartTiming = ColdStartTiming(processStartedAt: DateTime.now());
   WidgetsFlutterBinding.ensureInitialized();
   // Lucide 图标字库按单一字重做编译期树摇，避免把 7 个字重全部打进包。
   LucideIcons.forceCompileTimeTreeShaking();
@@ -54,8 +42,7 @@ Future<void> main() async {
   );
   final config = AppConfig.fromEnvironment();
   // 环境档位只由构建期 `--dart-define=FURBALL_ENVIRONMENT` 决定，运行期不可切换；
-  // 漏传时默认 dev（maoqiu1）。打一行日志，避免「本地明明是 dev 却上报
-  // production」这类问题只能靠猜（埋点 environment 直接取自这里）。
+  // 漏传时默认 dev（maoqiu1）。打一行日志，避免误判当前构建的环境档位。
   if (kDebugMode) {
     appLog(
       '[config] environment=${config.environment} '
@@ -65,8 +52,6 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
-        // 冷启动计时：`main()` 第一行记录的进程启动时刻（首帧埋点的 `coldStartMs`）。
-        coldStartTimingProvider.overrideWithValue(coldStartTiming),
         appConfigProvider.overrideWithValue(config),
         authRepositoryProvider.overrideWith(
           (ref) => ref.watch(productionAuthRepositoryProvider),
@@ -136,11 +121,6 @@ Future<void> main() async {
         firstUseRepositoryProvider.overrideWith(
           (ref) => ref.watch(productionFirstUseRepositoryProvider),
         ),
-        // 组2 专属待机形象（home_idle_generation）已停用：不注入生产仓储 ⇒
-        // repository 为 null ⇒ 调用点全部 no-op（2026-10-04）
-        // homeIdleGenerationRepositoryProvider.overrideWith(
-        //   (ref) => ref.watch(productionHomeIdleGenerationRepositoryProvider),
-        // ),
         homeRepositoryProvider.overrideWith(
           (ref) => ref.watch(productionHomeRepositoryProvider),
         ),
@@ -149,18 +129,6 @@ Future<void> main() async {
         ),
         ordersRepositoryProvider.overrideWith(
           (ref) => ref.watch(productionOrdersRepositoryProvider),
-        ),
-        petLikeRepositoryProvider.overrideWith(
-          (ref) => ref.watch(productionPetLikeRepositoryProvider),
-        ),
-        // 门店任务（爱心档案任务区 → 领取 → 到店扫码核销）：后端三条接口尚未
-        // 实现，生产暂装配预览数据源打通 UI 闭环；契约落地后只需把
-        // productionStoreTaskRepositoryProvider 换成 Remote，这里不动。
-        storeTaskRepositoryProvider.overrideWith(
-          (ref) => ref.watch(productionStoreTaskRepositoryProvider),
-        ),
-        petCareRecordStoreProvider.overrideWith(
-          (ref) => ref.watch(productionPetCareRecordStoreProvider),
         ),
         paymentGatewayProvider.overrideWith(
           (ref) => ref.watch(productionPaymentGatewayProvider),
@@ -179,11 +147,6 @@ Future<void> main() async {
         ),
         privacyConsentStoreProvider.overrideWith(
           (ref) => ref.watch(productionPrivacyConsentStoreProvider),
-        ),
-        // 埋点上报：真实接口（契约见 docs/后端接口契约修改.md，
-        // 服务端路由待实现；FURBALL_ANALYTICS_ENABLED=false 可整体关停）。
-        analyticsReporterProvider.overrideWith(
-          (ref) => ref.watch(productionAnalyticsReporterProvider),
         ),
         petShareScannerBuilderProvider.overrideWith(
           (ref) => ref.watch(productionPetShareScannerBuilderProvider),

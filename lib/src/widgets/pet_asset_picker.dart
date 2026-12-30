@@ -7,10 +7,10 @@ import '../theme/pet_tokens.dart';
 import 'pet_asset_picker_messages.dart';
 import 'pet_notice_board_card.dart';
 
-/// 全 App 相册选材的统一入口配置（拍照建档 / 学业举证 / 动作学习共用）。
+/// 全 App 相册选材的统一入口配置（拍照建档 / 护理记录共用）。
 ///
 /// 先前这两处各自写一份 `AssetPickerConfig` 字面量
-/// （`camera/album_photo_picker.dart`、`pet_room/pet_school_evidence_picker.dart`），
+/// （`camera/album_photo_picker.dart`、`pet_care/care_record_photo_picker.dart`），
 /// 主题色与文案口径容易漂移；这里收敛成一份，并固定两条口径：
 ///
 /// 1. **受限授权不再挡整屏遮罩**：Android 14+ 用户选「仅选择照片和视频」、

@@ -584,7 +584,7 @@ class CollarLocationPageState extends ConsumerState<CollarLocationPage>
     final location = state.liveLocation;
     final messages = ref.watch(deviceMessagesProvider);
     // 地图能力关闭时也按「不建地图」处理：不等待高德大头针位图，也不为地图兜底初始视野。
-    final useAmap = collarShouldUseAmap && ref.watch(mapEnabledProvider);
+    final useAmap = collarShouldUseAmap && ref.watch(amapAvailableProvider);
     final safeTop = MediaQuery.paddingOf(context).top;
     final phoneSnapshot = ref.watch(myLocationProvider);
     final myLocation = _myLocationGcj02;
@@ -1060,7 +1060,7 @@ class _CollarLiveLocationMapState
       widget.location.latitude,
       widget.location.longitude,
     );
-    if (!collarShouldUseAmap || !ref.watch(mapEnabledProvider)) {
+    if (!collarShouldUseAmap || !ref.watch(amapAvailableProvider)) {
       return ColoredBox(
         color: collarCareMapColor,
         child: Stack(
@@ -1392,39 +1392,20 @@ class _MapAppPickerSheetState extends State<_MapAppPickerSheet> {
                 ),
                 child: Row(
                   children: [
-                    if (widget.options[index].iconAsset != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(7),
-                        child: Image.asset(
-                          widget.options[index].iconAsset!,
-                          // 2026-10-28 用户口径「继续统一整个项圈设备的」——36dp。
-                          width: 36,
-                          height: 36,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: widget.options[index].color,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          // App 名是中文值，展示按语言取。
-                          widget.messages.mapAppShortLabel(
-                            widget.options[index].shortName,
-                          ),
-                          textScaler: deviceTextScaler,
-                          style: const TextStyle(
-                            color: PetColors.onCoral,
-                            fontSize: PetTextSize.label,
-                            fontWeight: PetTextWeight.bold,
-                          ),
-                        ),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: widget.options[index].color,
+                        shape: BoxShape.circle,
                       ),
+                      child: const Icon(
+                        LucideIcons.navigation,
+                        size: 18,
+                        color: PetColors.onCoral,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(

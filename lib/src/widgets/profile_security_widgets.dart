@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/auth_messages.dart';
 import '../auth/auth_models.dart';
@@ -292,11 +293,7 @@ class PasswordResetCardState extends State<PasswordResetCard> {
           // 第一步卡保持上一轮收过的 220。
           height: _verified ? 292 : 220,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFFFF),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -631,62 +628,33 @@ class PasswordProgressStep extends StatelessWidget {
 }
 
 class NoticeCard extends StatelessWidget {
-  const NoticeCard({
-    required this.title,
-    required this.copy,
-    this.imageAsset,
-    super.key,
-  });
+  const NoticeCard({required this.title, required this.copy, super.key});
 
   final String title;
   final String copy;
-
-  /// 顶部图标换成成品贴纸（自带底与图形）；为 null 时保持「桃色方块 + !」。
-  ///
-  /// 用户口径 2026-10-26：「注销账号页面顶部的图标换为跟入口一样的」——入口那行是
-  /// [PetAssets.profileDeactivateIcon]（灰人像 + 红叉）。
-  final String? imageAsset;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFF1E2DA)),
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         children: [
-          if (imageAsset case final asset?)
-            Image.asset(
-              asset,
-              // 72dp：比原来的 58dp 方块大一档（用户口径 2026-10-26：「但是要大一些」）。
-              width: 72,
-              height: 72,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              cacheWidth: 216,
-              excludeFromSemantics: true,
-            )
-          else
-            Container(
-              width: 58,
-              height: 58,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF0EA),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Text(
-                '!',
-                style: TextStyle(
-                  color: Color(0xFFD46349),
-                  fontSize: PetTextSize.page,
-                ),
-              ),
+          Container(
+            width: 58,
+            height: 58,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0EA),
+              borderRadius: BorderRadius.circular(14),
             ),
+            child: const Icon(
+              LucideIcons.userX,
+              size: 28,
+              color: Color(0xFFD46349),
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
             title,
@@ -721,11 +689,7 @@ class DeactivationNotice extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xF5FFFCF8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

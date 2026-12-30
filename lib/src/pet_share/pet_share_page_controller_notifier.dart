@@ -1,8 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../network/api_transport_types.dart';
@@ -67,35 +64,10 @@ final class PetSharePageControllerNotifier extends Notifier<PetSharePageState> {
     _cancellation = null;
     switch (overviewResult) {
       case PetShareOverviewSucceeded(:final overview):
-        ref
-            .read(analyticsClientProvider)
-            .track(
-              AnalyticsEventKey.loadResult2,
-              etype: AnalyticsEtype.result,
-              pageId: AnalyticsPageId.contentShare,
-              flowId: AnalyticsFlowId.contentShare,
-              params: <String, Object?>{
-                'ok': true,
-                'memberCount': overview.members.length,
-              },
-            );
         state = _copy(phase: PetSharePagePhase.content, overview: overview);
         return _ensureInvitation(petId: petId, generation: generation);
       case PetShareOverviewFailed(:final failure):
         if (failure.kind == PetShareFailureKind.cancelled) return null;
-        ref
-            .read(analyticsClientProvider)
-            .track(
-              AnalyticsEventKey.loadResult2,
-              etype: AnalyticsEtype.result,
-              pageId: AnalyticsPageId.contentShare,
-              flowId: AnalyticsFlowId.contentShare,
-              params: <String, Object?>{
-                'ok': false,
-                'code': failure.serverCode ?? failure.kind.name.toUpperCase(),
-                'memberCount': 0,
-              },
-            );
         state = _copy(
           phase: PetSharePagePhase.error,
           error: ref.read(petShareMessagesProvider).presentFailure(failure),

@@ -274,7 +274,7 @@ class AuthLoginCodePanel extends StatelessWidget {
   }
 }
 
-/// 登录身份输入：按 `auth_config` 在手机号 / 邮箱两种形态间切换。
+/// 登录身份输入：按登录身份类型显示手机号或邮箱形态。
 class _LoginIdentityField extends StatelessWidget {
   const _LoginIdentityField({
     required this.identityType,

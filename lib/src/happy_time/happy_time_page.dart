@@ -1,47 +1,37 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart' show appClockProvider;
-import '../home/home_repository.dart';
+import '../pages/pet_photo_capture_page.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
-import '../widgets/common_messages.dart';
+import '../widgets/back_arrow.dart';
 import '../widgets/furball_toast.dart';
-import '../widgets/pet_app_background.dart';
-import '../widgets/pet_action_button.dart';
-import '../widgets/pet_glass_icon_button.dart';
-import '../widgets/prototype_pull_to_refresh.dart';
-import 'happy_time_add_page.dart';
-import 'happy_time_calendar_sheet.dart';
+import 'feed/happy_time_feed_models.dart';
+import 'feed/happy_time_feed_notifier.dart';
+import 'happy_time_capture_file.dart';
+import 'happy_time_compose_page.dart';
+import 'happy_time_create_sheet.dart';
 import 'happy_time_memory_models.dart';
-import 'happy_time_memory_notifier.dart';
 import 'happy_time_memory_viewer_page.dart';
+import 'happy_time_media_picker.dart';
 import 'happy_time_messages.dart';
 import 'happy_time_moment_widgets.dart';
-import 'happy_time_models.dart';
-import 'happy_time_repository.dart';
+import 'happy_time_text_post_page.dart';
+import 'happy_time_widgets.dart';
 
-/// 快乐时光 V1：只属于用户的私人宠物回忆库。
+/// 快乐时光详情页。
 ///
-/// 主线是“看见喜欢的素材 → 记下这一刻 → 写一句可不填的话 → 长期留在自己的
-/// 时间流”。旧版本的自动成片仍以只读“以前的成片”并入这里，不会被删除。
+/// 页面的展示数据全部来自 [happyTimeFeedProvider]。当前由占位数据源提供，
+/// 后续接入真实接口时替换 `happyTimeFeedRepositoryProvider` 即可。
 class HappyTimePage extends ConsumerStatefulWidget {
-  const HappyTimePage({
-    required this.pets,
-    this.repository,
-    this.messages,
-    super.key,
-  });
-
-  final List<HappyTimePetOption> pets;
-
-  /// 云回看素材与旧版成片的数据源；为空时仍能使用本机已保存的快乐时光。
-  final HappyTimeRepository? repository;
+  const HappyTimePage({this.messages, super.key});
 
   final HappyTimeMessageCatalog? messages;
 
@@ -50,200 +40,165 @@ class HappyTimePage extends ConsumerStatefulWidget {
 }
 
 class _HappyTimePageState extends ConsumerState<HappyTimePage> {
-  late Future<HomeResult<HappyTimeLibrary>?> _libraryFuture;
-  DateTime? _selectedDate;
+  final ScrollController _scrollController = ScrollController();
+  bool _createFlowActive = false;
 
   @override
-  void initState() {
-    super.initState();
-    _libraryFuture = _loadLibrary();
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
-  Future<HomeResult<HappyTimeLibrary>?> _loadLibrary() {
-    final repository = widget.repository;
-    if (repository == null) {
-      return Future<HomeResult<HappyTimeLibrary>?>.value();
-    }
-    final petId = widget.pets.isEmpty ? '' : widget.pets.first.id;
-    return repository
-        .getLibrary(petId: petId)
-        .then<HomeResult<HappyTimeLibrary>?>((result) => result);
-  }
-
-  Future<void> _refresh(HappyTimeMessageCatalog messages, DateTime now) async {
-    final nextLibrary = _loadLibrary();
-    setState(() => _libraryFuture = nextLibrary);
+  Future<void> _handleCameraTap(HappyTimeMessageCatalog messages) async {
+    if (_createFlowActive) return;
+    _createFlowActive = true;
     try {
-      await Future.wait<void>([
-        ref.read(happyTimeMemoriesProvider.notifier).refresh(),
-        nextLibrary.then((_) {}),
-      ]);
-    } on Object catch (error) {
-      if (mounted) {
-        showFurballToast(
-          context,
-          message: messages.memoriesLoadErrorHint,
-          variant: FurballToastVariant.error,
-        );
+      final action = await showHappyTimeCreateSheet(
+        context: context,
+        messages: messages,
+      );
+      if (!mounted || action == null) return;
+      switch (action) {
+        case HappyTimeCreateAction.capture:
+          await _capturePhoto(messages);
+        case HappyTimeCreateAction.album:
+          await _pickAlbumMedia(messages);
+        case HappyTimeCreateAction.device:
+          showFurballToast(
+            context,
+            message: messages.devicePickerComingSoonToast,
+          );
       }
-      // 页面自己的错误态/旧数据仍可展示；滑动手势不因一次刷新失败锁死。
-      debugPrint('Happy Time refresh failed: $error');
+    } finally {
+      _createFlowActive = false;
     }
   }
 
-  void _retryLocal() {
-    ref.invalidate(happyTimeMemoryStoreProvider);
-    ref.invalidate(happyTimeMemoriesProvider);
+  Future<void> _handleCameraLongPress(HappyTimeMessageCatalog messages) async {
+    if (_createFlowActive) return;
+    _createFlowActive = true;
+    try {
+      final feed = await _resolveFeed();
+      if (!mounted || feed == null) return;
+      final published = await Navigator.of(context).push<bool>(
+        petSlideRoute<bool>(
+          pageBuilder: (_) => HappyTimeTextPostPage(pets: feed.pets),
+        ),
+      );
+      if (!mounted || published != true) return;
+      _showPublishedToast(messages);
+    } finally {
+      _createFlowActive = false;
+    }
   }
 
-  void _retryLibrary() {
-    setState(() => _libraryFuture = _loadLibrary());
+  Future<HappyTimeFeed?> _resolveFeed() async {
+    final current = ref.read(happyTimeFeedProvider).value;
+    if (current != null) return current;
+    try {
+      return await ref.read(happyTimeFeedProvider.future);
+    } on Object {
+      return null;
+    }
   }
 
-  Future<void> _pickDate(HappyTimeMessageCatalog messages, DateTime now) async {
-    final base = _selectedDate ?? now;
-    var year = base.year;
-    var month = base.month;
-    final picked = await showModalBottomSheet<DateTime>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return HappyTimeCalendarSheet(
-              year: year,
-              month: month,
-              highlightDate: _selectedDate ?? now,
-              today: now,
-              messages: messages,
-              canGoPrevious: true,
-              canGoNext:
-                  year < now.year || (year == now.year && month < now.month),
-              onClose: () => Navigator.of(sheetContext).pop(),
-              onPreviousMonth: () {
-                setSheetState(() {
-                  final previous = DateTime(year, month - 1);
-                  year = previous.year;
-                  month = previous.month;
-                });
-              },
-              onNextMonth: () {
-                setSheetState(() {
-                  final next = DateTime(year, month + 1);
-                  year = next.year;
-                  month = next.month;
-                });
-              },
-              onSelectDate: (date) => Navigator.of(sheetContext).pop(date),
-            );
+  Future<void> _capturePhoto(HappyTimeMessageCatalog messages) async {
+    final language = ref.read(appConfigProvider).language;
+    final photo = await Navigator.of(context).push<Uint8List>(
+      petSlideRoute<Uint8List>(
+        pageBuilder: (_) => PetPhotoCapturePage(
+          hint: messages.cameraCaptureHint,
+          language: language,
+          confirmLabel: messages.nextStepLabel,
+          keyPrefix: 'happy-time-camera-capture',
+          onConfirm: (captureContext, captured) async {
+            Navigator.of(captureContext).pop(captured);
           },
-        );
-      },
-    );
-    if (!mounted || picked == null) return;
-    setState(() {
-      _selectedDate = DateTime(picked.year, picked.month, picked.day);
-    });
-  }
-
-  void _clearDate() {
-    if (_selectedDate == null) return;
-    setState(() => _selectedDate = null);
-  }
-
-  Future<void> _openAdd(HappyTimeMessageCatalog messages) async {
-    if (ref.read(happyTimeMemoriesProvider).hasError) {
-      showFurballToast(
-        context,
-        message: messages.memoriesLoadErrorTitle,
-        variant: FurballToastVariant.error,
-      );
-      return;
-    }
-    if (widget.pets.isEmpty) {
-      showFurballToast(
-        context,
-        message: messages.noPetsToast,
-        variant: FurballToastVariant.error,
-      );
-      return;
-    }
-    final saved = await Navigator.of(context).push<bool>(
-      petSlideRoute<bool>(
-        pageBuilder: (_) =>
-            HappyTimeAddPage(pets: widget.pets, repository: widget.repository),
-      ),
-    );
-    if (!mounted || saved != true) return;
-    // 新回忆按“发生时间”落位；清掉日期筛选，至少保证它不再被当前筛选隐藏。
-    setState(() => _selectedDate = null);
-    showFurballToast(context, message: messages.savedToast);
-  }
-
-  Future<void> _openViewer(
-    HappyTimeTimelineEntry entry,
-    int index,
-    HappyTimeMessageCatalog messages,
-  ) {
-    return Navigator.of(context).push<void>(
-      petSlideRoute<void>(
-        pageBuilder: (_) => HappyTimeMemoryViewerPage(
-          entry: entry,
-          initialMediaIndex: index,
-          messages: messages,
         ),
       ),
     );
+    if (!mounted || photo == null) return;
+    final path = await saveHappyTimeTemporaryImage(photo, prefix: 'camera');
+    if (!mounted) return;
+    if (path == null || path.isEmpty) {
+      showFurballToast(
+        context,
+        message: messages.cameraCaptureFailedToast,
+        variant: FurballToastVariant.error,
+      );
+      return;
+    }
+    final capturedAt = ref.read(appClockProvider)();
+    await _openComposer(messages, <HappyTimeMemoryMediaSource>[
+      HappyTimeMemoryMediaSource(
+        sourceId: 'camera-${capturedAt.microsecondsSinceEpoch}',
+        kind: HappyTimeMemoryMediaKind.photo,
+        capturedAt: capturedAt,
+        localPath: path,
+      ),
+    ]);
+  }
+
+  Future<void> _pickAlbumMedia(HappyTimeMessageCatalog messages) async {
+    final media = await pickHappyTimeAlbumMedia(
+      context,
+      language: ref.read(appConfigProvider).language,
+      messages: messages,
+    );
+    if (!mounted || media == null || media.isEmpty) return;
+    await _openComposer(messages, media);
+  }
+
+  Future<void> _openComposer(
+    HappyTimeMessageCatalog messages,
+    List<HappyTimeMemoryMediaSource> media,
+  ) async {
+    final feed = ref.read(happyTimeFeedProvider).value;
+    if (!mounted || feed == null) return;
+    final notifier = ref.read(happyTimeFeedProvider.notifier);
+    final published = await Navigator.of(context).push<bool>(
+      petSlideRoute<bool>(
+        pageBuilder: (_) => HappyTimeComposePage(
+          pets: feed.pets,
+          media: media,
+          onSave: (draft) async {
+            try {
+              await notifier.publishMedia(draft);
+              return true;
+            } on Object {
+              return false;
+            }
+          },
+        ),
+      ),
+    );
+    if (!mounted || published != true) return;
+    _showPublishedToast(messages);
+  }
+
+  void _showPublishedToast(HappyTimeMessageCatalog messages) {
+    showFurballToast(context, message: messages.momentPublishedToast);
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   Future<void> _editCaption(
     HappyTimeTimelineEntry entry,
     HappyTimeMessageCatalog messages,
   ) async {
-    final current = entry.caption;
-    final controller = TextEditingController(text: current);
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(messages.editCaptionTitle),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLines: 4,
-            maxLength: messages.memoryCaptionMaxLength,
-            decoration: InputDecoration(hintText: messages.captionHint),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(messages.cancelLabel),
-            ),
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
-              child: Text(messages.saveLabel),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) =>
+          _EditCaptionDialog(initialCaption: entry.caption, messages: messages),
     );
-    controller.dispose();
     if (!mounted || value == null) return;
-    final localMemoryId = entry.localMemoryId;
-    final legacyVideoId = entry.legacyVideoId;
-    final bool updated;
-    if (localMemoryId != null) {
+    var updated = false;
+    try {
       updated = await ref
-          .read(happyTimeMemoriesProvider.notifier)
-          .updateCaption(localMemoryId, value);
-    } else if (legacyVideoId != null) {
-      updated = await ref
-          .read(happyTimeMemoryStoreProvider)
-          .updateLegacyCaption(legacyVideoId, value);
-      if (updated) ref.invalidate(happyTimeLegacyCaptionsProvider);
-    } else {
+          .read(happyTimeFeedProvider.notifier)
+          .updateCaption(entryId: entry.id, caption: value);
+    } on Object {
       updated = false;
     }
     if (!mounted) return;
@@ -256,8 +211,8 @@ class _HappyTimePageState extends ConsumerState<HappyTimePage> {
     );
   }
 
-  Future<void> _deleteMemory(
-    String memoryId,
+  Future<void> _deleteEntry(
+    HappyTimeTimelineEntry entry,
     HappyTimeMessageCatalog messages,
   ) async {
     final confirmed = await showDialog<bool>(
@@ -280,9 +235,14 @@ class _HappyTimePageState extends ConsumerState<HappyTimePage> {
       },
     );
     if (!mounted || confirmed != true) return;
-    final deleted = await ref
-        .read(happyTimeMemoriesProvider.notifier)
-        .delete(memoryId);
+    var deleted = false;
+    try {
+      deleted = await ref
+          .read(happyTimeFeedProvider.notifier)
+          .deleteEntry(entry.id);
+    } on Object {
+      deleted = false;
+    }
     if (!mounted) return;
     showFurballToast(
       context,
@@ -291,464 +251,401 @@ class _HappyTimePageState extends ConsumerState<HappyTimePage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final HappyTimeMessageCatalog messages =
-        widget.messages ?? ref.watch(happyTimeMessagesProvider);
-    final now = ref.watch(appClockProvider)();
-    final localAsync = ref.watch(happyTimeMemoriesProvider);
-    final legacyCaptions =
-        ref.watch(happyTimeLegacyCaptionsProvider).value ??
-        const <String, String>{};
-    final safeTop = MediaQuery.paddingOf(context).top;
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
-
-    return AnalyticsPageView(
-      pageId: AnalyticsPageId.contentHappyTime,
-      flowId: AnalyticsFlowId.contentHappy,
-      entry: 'push',
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Stack(
-          children: [
-            const Positioned.fill(child: PetAppBackground()),
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth > PetLayout.contentMaxWidth
-                      ? PetLayout.contentMaxWidth
-                      : constraints.maxWidth;
-                  return Center(
-                    child: SizedBox(
-                      width: width,
-                      height: constraints.maxHeight,
-                      child: Column(
-                        children: [
-                          SizedBox(height: safeTop),
-                          HappyTimeTopbar(
-                            title: messages.pageTitle,
-                            messages: messages,
-                            onBack: () => Navigator.of(context).maybePop(),
-                            trailing: PetGlassIconButton(
-                              plate: false,
-                              contentSize: 26,
-                              semanticLabel: messages.addMemorySemantics,
-                              onPressed: () => _openAdd(messages),
-                              child: const Icon(
-                                LucideIcons.plus,
-                                size: 26,
-                                color: PetColors.text,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: ClipRect(
-                              child: ColoredBox(
-                                color: HappyTimeMomentsStyle.pageFill,
-                                child: FutureBuilder<HomeResult<HappyTimeLibrary>?>(
-                                  future: _libraryFuture,
-                                  builder: (context, librarySnapshot) {
-                                    final libraryResult = librarySnapshot.data;
-                                    final library = switch (libraryResult) {
-                                      HomeSucceeded<HappyTimeLibrary>(
-                                        :final value,
-                                      ) =>
-                                        value,
-                                      _ => null,
-                                    };
-                                    final libraryFailed =
-                                        librarySnapshot.hasError ||
-                                        libraryResult
-                                            is HomeFailed<HappyTimeLibrary> ||
-                                        library?.videosFailed == true;
-                                    final libraryLoading =
-                                        librarySnapshot.connectionState ==
-                                        ConnectionState.waiting;
-                                    final local =
-                                        localAsync.value ??
-                                        const <HappyTimeMemory>[];
-                                    final localFailed =
-                                        localAsync.hasError && local.isEmpty;
-                                    final localLoading =
-                                        localAsync.isLoading && local.isEmpty;
-                                    final entries = _buildTimelineEntries(
-                                      local: local,
-                                      library: library,
-                                      legacyCaptions: legacyCaptions,
-                                      pets: widget.pets,
-                                      now: now,
-                                    );
-                                    final visibleEntries = _selectedDate == null
-                                        ? entries
-                                        : entries
-                                              .where(
-                                                (entry) => happyTimeSameDay(
-                                                  _selectedDate,
-                                                  entry.occurredAt,
-                                                ),
-                                              )
-                                              .toList(growable: false);
-                                    return PrototypePullToRefresh(
-                                      keyPrefix: 'happy-time-memory-refresh',
-                                      messages: CommonMessageCatalog(
-                                        messages.language,
-                                      ),
-                                      onRefresh: () => _refresh(messages, now),
-                                      child: CustomScrollView(
-                                        key: const PageStorageKey<String>(
-                                          'happy-time-memory-scroll',
-                                        ),
-                                        physics:
-                                            const AlwaysScrollableScrollPhysics(
-                                              parent: ClampingScrollPhysics(),
-                                            ),
-                                        slivers: [
-                                          SliverToBoxAdapter(
-                                            child: _MemoryFilterBar(
-                                              selectedDate: _selectedDate,
-                                              now: now,
-                                              messages: messages,
-                                              onPickDate: () =>
-                                                  _pickDate(messages, now),
-                                              onClearDate: _clearDate,
-                                            ),
-                                          ),
-                                          if (libraryFailed)
-                                            SliverToBoxAdapter(
-                                              child: _LegacyLoadBanner(
-                                                messages: messages,
-                                                onRetry: _retryLibrary,
-                                              ),
-                                            ),
-                                          if (localFailed)
-                                            SliverFillRemaining(
-                                              hasScrollBody: false,
-                                              child: _MemoryLoadError(
-                                                messages: messages,
-                                                onRetry: _retryLocal,
-                                              ),
-                                            )
-                                          else if (localLoading ||
-                                              (libraryLoading &&
-                                                  entries.isEmpty))
-                                            const SliverFillRemaining(
-                                              hasScrollBody: false,
-                                              child: Center(
-                                                child:
-                                                    CircularProgressIndicator(),
-                                              ),
-                                            )
-                                          else if (visibleEntries.isEmpty)
-                                            SliverFillRemaining(
-                                              hasScrollBody: false,
-                                              child: HappyTimeMemoryEmptyState(
-                                                messages: messages,
-                                                filtered: _selectedDate != null,
-                                              ),
-                                            )
-                                          else
-                                            SliverPadding(
-                                              padding: EdgeInsets.fromLTRB(
-                                                HappyTimeMomentsStyle
-                                                    .pageGutter,
-                                                0,
-                                                HappyTimeMomentsStyle
-                                                    .pageGutter,
-                                                116 + safeBottom,
-                                              ),
-                                              sliver: SliverList(
-                                                delegate: SliverChildBuilderDelegate(
-                                                  (context, index) {
-                                                    final entry =
-                                                        visibleEntries[index];
-                                                    return _TimelineItem(
-                                                      entry: entry,
-                                                      messages: messages,
-                                                      now: now,
-                                                      showDivider:
-                                                          index <
-                                                          visibleEntries
-                                                                  .length -
-                                                              1,
-                                                      onOpenMedia:
-                                                          (mediaIndex) =>
-                                                              _openViewer(
-                                                                entry,
-                                                                mediaIndex,
-                                                                messages,
-                                                              ),
-                                                      onEditCaption: () =>
-                                                          _editCaption(
-                                                            entry,
-                                                            messages,
-                                                          ),
-                                                      onDelete:
-                                                          entry.localMemoryId ==
-                                                              null
-                                                          ? null
-                                                          : () => _deleteMemory(
-                                                              entry
-                                                                  .localMemoryId!,
-                                                              messages,
-                                                            ),
-                                                    );
-                                                  },
-                                                  childCount:
-                                                      visibleEntries.length,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: safeBottom + 16,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PetPrimaryActionButton(
-                      label: messages.addMemoryLabel,
-                      semanticLabel: messages.addMemorySemantics,
-                      height: 48,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                      ),
-                      leading: const Icon(
-                        LucideIcons.plus,
-                        size: 20,
-                        color: PetColors.onCoral,
-                      ),
-                      onTap: () => _openAdd(messages),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+  Future<void> _openViewer(
+    HappyTimeTimelineEntry entry,
+    int index,
+    HappyTimeMessageCatalog messages,
+  ) {
+    return Navigator.of(context).push<void>(
+      petSlideRoute<void>(
+        pageBuilder: (_) => HappyTimeMemoryViewerPage(
+          entry: entry,
+          initialMediaIndex: index,
+          messages: messages,
         ),
       ),
     );
   }
 
-  List<HappyTimeTimelineEntry> _buildTimelineEntries({
-    required List<HappyTimeMemory> local,
-    required HappyTimeLibrary? library,
-    required Map<String, String> legacyCaptions,
-    required List<HappyTimePetOption> pets,
-    required DateTime now,
-  }) {
-    final petById = <String, HappyTimePetOption>{
-      for (final pet in pets) pet.id: pet,
-    };
-    final entries = <HappyTimeTimelineEntry>[
-      for (final memory in local)
-        HappyTimeTimelineEntry(
-          id: 'local-${memory.id}',
-          localMemoryId: memory.id,
-          isLegacy: false,
-          petId: memory.petId,
-          petName: memory.petName,
-          petImageAsset:
-              petById[memory.petId]?.imageAsset ?? memory.petImageAsset,
-          petImageUrl: petById[memory.petId]?.imageUrl,
-          caption: memory.caption,
-          occurredAt: memory.occurredAt,
-          savedAt: memory.savedAt,
-          deviceName: memory.deviceName,
-          media: [
-            for (final media in memory.media)
-              HappyTimeTimelineMedia(
-                id: media.id,
-                kind: media.kind,
-                localPath: media.localPath,
-                coverLocalPath: media.coverLocalPath,
-                durationMs: media.durationMs,
+  @override
+  Widget build(BuildContext context) {
+    final HappyTimeMessageCatalog messages =
+        widget.messages ?? ref.watch(happyTimeMessagesProvider);
+    final feedAsync = ref.watch(happyTimeFeedProvider);
+    final now = ref.watch(appClockProvider)();
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+
+    return Scaffold(
+      backgroundColor: HappyTimeMomentsStyle.pageFill,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth > PetLayout.contentMaxWidth
+              ? PetLayout.contentMaxWidth
+              : constraints.maxWidth;
+          final coverHeight = math.min(
+            width * HappyTimeMomentsStyle.coverHeightFactor,
+            HappyTimeMomentsStyle.coverHeightMax,
+          );
+          return Center(
+            child: SizedBox(
+              width: width,
+              height: constraints.maxHeight,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomScrollView(
+                      key: const PageStorageKey<String>(
+                        'happy-time-feed-scroll',
+                      ),
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _HappyTimeCover(
+                            height: coverHeight,
+                            width: width,
+                            feed: feedAsync.value,
+                            messages: messages,
+                          ),
+                        ),
+                        ..._buildFeedSlivers(
+                          context,
+                          feedAsync: feedAsync,
+                          messages: messages,
+                          now: now,
+                          safeBottom: safeBottom,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _HappyTimeOverlayTopbar(
+                      messages: messages,
+                      scrollController: _scrollController,
+                      coverHeight: coverHeight,
+                      onBack: () => Navigator.of(context).maybePop(),
+                      onCameraTap: () => _handleCameraTap(messages),
+                      onCameraLongPress: () => _handleCameraLongPress(messages),
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
-    ];
-    final legacyVideos = library?.videos ?? const <HappyTimeVideoFile>[];
-    for (final video in legacyVideos) {
-      if (video.status != HappyTimeVideoStatus.completed) continue;
-      final videoUrl = video.videoUrl?.trim() ?? '';
-      if (videoUrl.isEmpty) continue;
-      final overrideCaption = legacyCaptions[video.id];
-      final titleCaption = video.title.trim() == messagesFallbackVideoTitle
-          ? ''
-          : video.title.trim();
-      entries.add(
-        HappyTimeTimelineEntry(
-          id: 'legacy-${video.id}',
-          legacyVideoId: video.id,
-          isLegacy: true,
-          petId: '',
-          petName: '',
-          petImageAsset: video.imageAsset,
-          caption: overrideCaption ?? titleCaption,
-          occurredAt: video.createdAt ?? now,
-          savedAt: video.createdAt,
-          deviceName: '',
-          media: [
-            HappyTimeTimelineMedia(
-              id: video.id,
-              kind: HappyTimeMemoryMediaKind.video,
-              localPath: '',
-              remoteUrl: videoUrl,
-              coverUrl: video.imageUrl ?? '',
-              coverAsset: video.imageAsset,
-              durationMs: video.durationMs,
             ),
-          ],
-        ),
-      );
-    }
-    entries.sort((a, b) {
-      final byOccurrence = b.occurredAt.compareTo(a.occurredAt);
-      if (byOccurrence != 0) return byOccurrence;
-      final aSaved = a.savedAt ?? a.occurredAt;
-      final bSaved = b.savedAt ?? b.occurredAt;
-      return bSaved.compareTo(aSaved);
-    });
-    return List<HappyTimeTimelineEntry>.unmodifiable(entries);
+          );
+        },
+      ),
+    );
   }
 
-  String get messagesFallbackVideoTitle =>
-      const HappyTimeMessageCatalog.chinese().fallbackVideoTitle;
+  List<Widget> _buildFeedSlivers(
+    BuildContext context, {
+    required AsyncValue<HappyTimeFeed> feedAsync,
+    required HappyTimeMessageCatalog messages,
+    required DateTime now,
+    required double safeBottom,
+  }) {
+    final feed = feedAsync.value;
+    if (feedAsync.hasError && feed == null) {
+      return <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _FeedLoadError(
+            messages: messages,
+            onRetry: () => ref.invalidate(happyTimeFeedProvider),
+          ),
+        ),
+      ];
+    }
+    if (feed == null) {
+      return const <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+    if (feed.entries.isEmpty) {
+      return <Widget>[
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: HappyTimeMemoryEmptyState(messages: messages),
+        ),
+      ];
+    }
+    return <Widget>[
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          HappyTimeMomentsStyle.pageGutter,
+          0,
+          HappyTimeMomentsStyle.pageGutter,
+          safeBottom + 28,
+        ),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final entry = feed.entries[index];
+            return _TimelineItem(
+              entry: entry,
+              messages: messages,
+              now: now,
+              showDivider: index < feed.entries.length - 1,
+              onOpenMedia: (mediaIndex) =>
+                  _openViewer(entry, mediaIndex, messages),
+              onEditCaption: () => _editCaption(entry, messages),
+              onDelete: () => _deleteEntry(entry, messages),
+            );
+          }, childCount: feed.entries.length),
+        ),
+      ),
+    ];
+  }
 }
 
-class _MemoryFilterBar extends StatelessWidget {
-  const _MemoryFilterBar({
-    required this.selectedDate,
-    required this.now,
+/// 「编辑文字」弹窗。
+///
+/// 控制器必须由弹窗自身的 State 持有：`showDialog` 的 future 在路由开始退场时
+/// 就已完成，此时弹窗里的 [TextField] 仍会随退场动画重建；若在 `await showDialog`
+/// 返回后立即 `dispose`，会先报「TextEditingController was used after being
+/// disposed」，随后连带触发框架 `_dependents.isEmpty` 断言（整页红屏）。
+class _EditCaptionDialog extends StatefulWidget {
+  const _EditCaptionDialog({
+    required this.initialCaption,
     required this.messages,
-    required this.onPickDate,
-    required this.onClearDate,
   });
 
-  final DateTime? selectedDate;
-  final DateTime now;
+  final String initialCaption;
   final HappyTimeMessageCatalog messages;
-  final VoidCallback onPickDate;
-  final VoidCallback onClearDate;
+
+  @override
+  State<_EditCaptionDialog> createState() => _EditCaptionDialogState();
+}
+
+class _EditCaptionDialogState extends State<_EditCaptionDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialCaption,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filterLabel = selectedDate == null
-        ? messages.calendarFilterAll
-        : messages.calendarFilterDate(selectedDate!, now);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
-      child: SizedBox(
-        height: 44,
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                label: messages.privateBadgeSemantics,
-                child: Row(
-                  children: [
-                    const Icon(
-                      LucideIcons.lock,
-                      size: 14,
-                      color: HappyTimeMomentsStyle.inkSecondary,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        messages.privateBadge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: HappyTimeMomentsStyle.inkSecondary,
-                          fontSize: 12.5,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
+    final messages = widget.messages;
+    return AlertDialog(
+      title: Text(messages.editCaptionTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: 4,
+        maxLength: messages.memoryCaptionMaxLength,
+        decoration: InputDecoration(hintText: messages.captionHint),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(messages.cancelLabel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(messages.saveLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _HappyTimeCover extends StatelessWidget {
+  const _HappyTimeCover({
+    required this.height,
+    required this.width,
+    required this.feed,
+    required this.messages,
+  });
+
+  final double height;
+  final double width;
+  final HappyTimeFeed? feed;
+  final HappyTimeMessageCatalog messages;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = feed?.cover;
+    final asset = cover?.assetPath?.trim() ?? '';
+    final image = HappyTimeImage(
+      asset: asset.isEmpty
+          ? HappyTimeMomentsStyle.coverPlaceholderAsset
+          : asset,
+      url: cover?.url?.trim().isEmpty == true ? null : cover?.url,
+      localPath: cover?.localPath?.trim().isEmpty == true
+          ? null
+          : cover?.localPath,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+      cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+    );
+    return SizedBox(
+      height: height,
+      width: width,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Semantics(
+            image: true,
+            label: messages.coverLabel,
+            child: ExcludeSemantics(child: image),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: HappyTimeMomentsStyle.coverScrimColors,
+                stops: HappyTimeMomentsStyle.coverScrimStops,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HappyTimeOverlayTopbar extends StatelessWidget {
+  const _HappyTimeOverlayTopbar({
+    required this.messages,
+    required this.scrollController,
+    required this.coverHeight,
+    required this.onBack,
+    required this.onCameraTap,
+    required this.onCameraLongPress,
+  });
+
+  final HappyTimeMessageCatalog messages;
+  final ScrollController scrollController;
+  final double coverHeight;
+  final VoidCallback onBack;
+  final VoidCallback onCameraTap;
+  final VoidCallback onCameraLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final barHeight = topInset + HappyTimeMomentsStyle.topbarHeight;
+    return AnimatedBuilder(
+      animation: scrollController,
+      builder: (context, child) {
+        final offset = scrollController.hasClients
+            ? scrollController.offset
+            : 0.0;
+        final fadeStart = math.max(
+          0.0,
+          coverHeight - barHeight - HappyTimeMomentsStyle.overlayTopbarFadeSpan,
+        );
+        final progress =
+            ((offset - fadeStart) / HappyTimeMomentsStyle.overlayTopbarFadeSpan)
+                .clamp(0.0, 1.0)
+                .toDouble();
+        final background = Color.lerp(
+          PetColors.surface.withValues(alpha: 0),
+          PetColors.surface,
+          progress,
+        )!;
+        final ink = Color.lerp(
+          HappyTimeMomentsStyle.overlayInk,
+          PetColors.text,
+          progress,
+        )!;
+        final darkStatusBar = progress >= 0.55;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: darkStatusBar
+                ? Brightness.dark
+                : Brightness.light,
+            statusBarBrightness: darkStatusBar
+                ? Brightness.light
+                : Brightness.dark,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: background,
+              border: Border(
+                bottom: BorderSide(
+                  color: HappyTimeMomentsStyle.dividerColor.withValues(
+                    alpha: progress,
+                  ),
+                  width: HappyTimeMomentsStyle.dividerThickness,
                 ),
               ),
             ),
-            Flexible(
-              child: Semantics(
-                button: true,
-                label: messages.calendarFilterSemantics,
-                child: GestureDetector(
-                  key: const ValueKey('happy-time-filter-date'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onPickDate,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: PetSizes.touchTarget,
-                      minHeight: PetSizes.touchTarget,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            LucideIcons.calendarDays,
-                            size: 14,
-                            color: HappyTimeMomentsStyle.link,
+            child: Padding(
+              padding: EdgeInsets.only(top: topInset),
+              child: SizedBox(
+                height: HappyTimeMomentsStyle.topbarHeight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: HappyTimeMomentsStyle.topbarSideInset,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox.square(
+                        dimension: PetSizes.touchTarget,
+                        child: Semantics(
+                          button: true,
+                          label: messages.backLabel,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onBack,
+                            child: Center(child: BackArrowIcon(color: ink)),
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              filterLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: HappyTimeMomentsStyle.link,
-                                fontSize: 13,
-                                height: 1.2,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          messages.pageTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: HappyTimeMomentsStyle.navTitleText.copyWith(
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      SizedBox.square(
+                        dimension: PetSizes.touchTarget,
+                        child: Semantics(
+                          button: true,
+                          label: messages.feedCameraSemantics,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onCameraTap,
+                            onLongPress: onCameraLongPress,
+                            child: Center(
+                              child: Icon(
+                                LucideIcons.camera,
+                                size:
+                                    HappyTimeMomentsStyle.overlayActionIconSize,
+                                color: ink,
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
-            if (selectedDate != null)
-              Semantics(
-                button: true,
-                label: messages.clearDateFilterLabel,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onClearDate,
-                  child: const SizedBox.square(
-                    dimension: PetSizes.touchTarget,
-                    child: Center(
-                      child: Icon(
-                        LucideIcons.x,
-                        size: 18,
-                        color: HappyTimeMomentsStyle.inkSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -769,8 +666,8 @@ class _TimelineItem extends StatelessWidget {
   final DateTime now;
   final bool showDivider;
   final ValueChanged<int> onOpenMedia;
-  final VoidCallback? onEditCaption;
-  final VoidCallback? onDelete;
+  final VoidCallback onEditCaption;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -801,36 +698,8 @@ class _TimelineItem extends StatelessWidget {
   }
 }
 
-class _LegacyLoadBanner extends StatelessWidget {
-  const _LegacyLoadBanner({required this.messages, required this.onRetry});
-
-  final HappyTimeMessageCatalog messages;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              messages.legacyLoadFailedBanner,
-              style: const TextStyle(
-                color: HappyTimeMomentsStyle.inkSecondary,
-                fontSize: 12.5,
-              ),
-            ),
-          ),
-          TextButton(onPressed: onRetry, child: Text(messages.retryLabel)),
-        ],
-      ),
-    );
-  }
-}
-
-class _MemoryLoadError extends StatelessWidget {
-  const _MemoryLoadError({required this.messages, required this.onRetry});
+class _FeedLoadError extends StatelessWidget {
+  const _FeedLoadError({required this.messages, required this.onRetry});
 
   final HappyTimeMessageCatalog messages;
   final VoidCallback onRetry;
@@ -839,7 +708,7 @@ class _MemoryLoadError extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 40, 32, 120),
+        padding: const EdgeInsets.fromLTRB(32, 40, 32, 80),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

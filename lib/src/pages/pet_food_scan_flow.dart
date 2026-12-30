@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/pet_food_scan_providers.dart';
 import '../home/home_models.dart';
@@ -58,27 +54,12 @@ Future<void> openPetFoodScanFlow(
         // 识别期间在拍摄页转圈；完成后再进结果页。
         recognizingLabel: messages.scanRecognizingTitle,
         onConfirm: (captureContext, photo) async {
-          // 埋点：拍照识别食物（04-A §12 `pet_knowledge.food_scan_submit`）。
-          // `priceMinor` 按界面口径记「20 毛球」（`PetFoodMessageCatalog.scanCost`）；
-          // 该页面上有价格但**没有实际扣费请求**，因此只埋提交/结果，不埋扣费成功。
-          final AnalyticsOperation scanOp = ref
-              .read(analyticsClientProvider)
-              .begin(
-                AnalyticsEventKey.foodScanSubmit,
-                pageId: AnalyticsPageId.petPhotoCapture,
-                flowId: AnalyticsFlowId.petKnowledge,
-                params: <String, Object?>{
-                  'petId': audience.id,
-                  'priceMinor': PetFoodMessageCatalog.scanCost,
-                },
-              );
           // 识别走百炼智能体（客户端直连，见 `pet_food_scan_agent.dart`）。
           // 「正在识别…」要在**当前页**停留看得见（用户口径 2026-10-20：「点击确认识别
           // 你要再当前页面里转圈呀，转几圈进入下一页面」）：请求本身通常比 1.5s 慢，
           // 快的时候用 [petFoodScanRecognizingHold] 补足，慢的时候以真实请求为准。
           final agent = ref.read(petFoodScanAgentProvider);
           if (agent == null) {
-            scanOp.fail(code: AnalyticsClientCodes.unsupported);
             await showPetFoodScanFailure(
               captureContext,
               messages,
@@ -100,28 +81,11 @@ Future<void> openPetFoodScanFlow(
               ),
             );
           } on PetFoodScanException catch (error) {
-            if (error.kind == PetFoodScanFailureKind.cancelled) {
-              scanOp.cancel();
-            } else {
-              scanOp.fail(
-                code: _scanFailureCode(error.kind),
-                httpStatus: error.statusCode,
-              );
-            }
             if (!captureContext.mounted) return;
             if (error.kind == PetFoodScanFailureKind.cancelled) return;
             await showPetFoodScanFailure(captureContext, messages, error.kind);
             return;
           }
-          // 埋点：识别结果（04-A §12 `pet_knowledge.food_scan_result`）。结论取目标宠物物种
-          // 那一档（能吃 / 注意 / 不能吃）。
-          scanOp.ok(
-            extra: <String, Object?>{
-              'verdict': _verdictName(
-                outcome.item.verdictFor(audience.species),
-              ),
-            },
-          );
           final elapsed = DateTime.now().difference(startedAt);
           if (elapsed < petFoodScanRecognizingHold) {
             await Future<void>.delayed(petFoodScanRecognizingHold - elapsed);
@@ -142,25 +106,6 @@ Future<void> openPetFoodScanFlow(
     ),
   );
 }
-
-/// 识别失败的埋点机器码（04-A §12 `food_scan_result.code`）：识别走客户端直连智能体，
-/// 没有服务端机器码，按失败档位给 `CLIENT_*`。
-String _scanFailureCode(PetFoodScanFailureKind kind) => switch (kind) {
-  PetFoodScanFailureKind.timeout => AnalyticsClientCodes.timeout,
-  PetFoodScanFailureKind.network => AnalyticsClientCodes.offline,
-  PetFoodScanFailureKind.cancelled => AnalyticsClientCodes.canceled,
-  PetFoodScanFailureKind.badResponse => AnalyticsClientCodes.contract,
-  PetFoodScanFailureKind.notConfigured => AnalyticsClientCodes.unsupported,
-  PetFoodScanFailureKind.unauthorized ||
-  PetFoodScanFailureKind.server => AnalyticsClientCodes.unknown,
-};
-
-/// 识别结论的标签值（`safe` / `caution` / `danger`，见 04-A §12）。
-String _verdictName(PetFoodVerdict verdict) => switch (verdict) {
-  PetFoodVerdict.safe => 'safe',
-  PetFoodVerdict.caution => 'caution',
-  PetFoodVerdict.danger => 'danger',
-};
 
 /// 把当前受众转成送识别的宠物画像。
 ///

@@ -179,9 +179,6 @@ abstract final class ProfileHeaderStyle {
   static const touchSize = 44.0;
   static const iconSize = PetIconSize.base;
 
-  /// 2026-12-28 用户提供的 `消息.svg`：线性铃铛，按 `PetColors.text` 渲染为
-  /// 256×256 透明 PNG，顶栏按 [iconSize] 显示。
-  static const iconAsset = 'assets/pet_app/profile-header-message.png';
   static const unreadDotSize = 12.0;
   static const unreadDotTop = 7.0;
   static const unreadDotRight = 7.0;

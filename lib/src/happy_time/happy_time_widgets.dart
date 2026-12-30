@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/pet_tokens.dart';
+import '../theme/pet_typography.dart';
+import '../widgets/pet_avatar_image.dart';
 import 'happy_time_local_image.dart';
+import 'happy_time_models.dart';
 
 /// 快乐时光媒体图：本地文件 / 网络地址 / 包内兜底图按可用顺序取值。
 ///
@@ -111,4 +115,90 @@ List<double> _brightnessSaturationMatrix(double brightness, double saturation) {
     1,
     0,
   ];
+}
+
+/// 选一只宠物作为这条快乐时光的主角。
+class HappyTimePetChoice extends StatelessWidget {
+  const HappyTimePetChoice({
+    required this.pet,
+    required this.selected,
+    required this.onTap,
+    this.keyPrefix = 'happy-time-pet',
+    super.key,
+  });
+
+  final HappyTimePetOption pet;
+  final bool selected;
+  final VoidCallback? onTap;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: pet.name,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: PetSizes.touchTarget,
+            minHeight: PetSizes.touchTarget,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: selected
+                    ? PetColors.surface
+                    : HappyTimeMomentsStyle.mutedSurface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: selected
+                      ? HappyTimeMomentsStyle.link
+                      : Colors.transparent,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: SizedBox.square(
+                      dimension: 28,
+                      child: PetAvatarImage(
+                        asset: pet.imageAsset,
+                        networkUrl: pet.imageUrl,
+                        imageKey: ValueKey('$keyPrefix-${pet.id}'),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                        decodeWidth: 84,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Text(
+                      pet.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: HappyTimeMomentsStyle.ink,
+                        fontSize: PetTextSize.label,
+                        fontWeight: PetTextWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

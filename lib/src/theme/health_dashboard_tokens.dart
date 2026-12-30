@@ -49,7 +49,7 @@ abstract final class HealthDashboardColors {
 abstract final class HealthDashboardSpacing {
   static const radiusFull = PetRadius.round;
   static const heroRadius = 28.0;
-  static const domainCardRadius = 24.0;
+  static const domainCardRadius = PetRadius.card;
   static const domainCardGap = 12.0;
 
   /// 数据卡高度约为卡片宽度的 0.97，对齐华为健康参考图的近正方形卡片。

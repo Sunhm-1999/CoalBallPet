@@ -77,18 +77,7 @@ class ProfileAddressCard extends StatelessWidget {
     return Container(
       key: ValueKey('profile-address-${address.id}'),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 2),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFEEE2DC)),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 7),
-            blurRadius: 16,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -372,19 +361,18 @@ class AddressEditorCard extends StatefulWidget {
 
   final AddressBookEntry? initial;
 
-  /// 「我的」页文案目录；默认中文，未接入语言的调用方（擂台领奖）行为不变。
+  /// 「我的」页文案目录；默认中文，未接入语言的调用方行为不变。
   final ProfileMessageCatalog messages;
 
   /// 是否展示「地址标签」选择行。
   ///
-  /// 「我的 → 收货地址」的本地地址簿有标签概念，保持默认 true；擂台领奖的
-  /// 收货地址存在服务端地址表里，契约没有标签字段，传 false 避免出现一个
-  /// 存不下来的开关。
+  /// 「我的 → 收货地址」的本地地址簿有标签概念，保持默认 true；服务端地址表
+  /// 没有标签字段时传 false，避免出现一个存不下来的开关。
   final bool showTag;
 
   /// 是否要求必须选到三级行政区划编码。
   ///
-  /// 服务端地址表把省/市/区编码作为必填列，擂台领奖入口传 true：没选地区
+  /// 服务端地址表把省/市/区编码作为必填列，需要该契约的入口传 true：没选地区
   /// 就直接拦在本地，不让用户提交一次必然 400 的表单。
   final bool requireRegionCodes;
 
@@ -461,7 +449,7 @@ class AddressEditorCardState extends State<AddressEditorCard> {
     final phone = _phone.text.trim();
     final detail = _detail.text.trim();
     final regionMissing = _region.trim().isEmpty;
-    // 需要编码的入口（擂台领奖）在地区为空或只有历史文本时都要求重选一次：
+    // 需要编码的入口在地区为空或只有历史文本时都要求重选一次：
     // 服务端不接受缺编码的地址，本地先拦下来。
     final needRegionPick =
         regionMissing || (widget.requireRegionCodes && !_hasRegionCodes);

@@ -11,7 +11,6 @@ import '../theme/pet_typography.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
-import '../widgets/pet_avatar_image.dart';
 import 'happy_time_memory_models.dart';
 import 'happy_time_memory_notifier.dart';
 import 'happy_time_messages.dart';
@@ -24,11 +23,15 @@ class HappyTimeComposePage extends ConsumerStatefulWidget {
   const HappyTimeComposePage({
     required this.pets,
     required this.media,
+    this.onSave,
     super.key,
   });
 
   final List<HappyTimePetOption> pets;
   final List<HappyTimeMemoryMediaSource> media;
+
+  /// 新快乐时光详情页用 mock 数据源保存时传入；为空时沿用本机回忆存储。
+  final Future<bool> Function(HappyTimeMemoryDraft draft)? onSave;
 
   @override
   ConsumerState<HappyTimeComposePage> createState() =>
@@ -82,25 +85,29 @@ class _HappyTimeComposePageState extends ConsumerState<HappyTimeComposePage> {
       return;
     }
     setState(() => _saving = true);
-    HappyTimeMemory? saved;
+    final draft = HappyTimeMemoryDraft(
+      petId: pet.id,
+      petName: pet.name,
+      petImageAsset: pet.imageAsset,
+      caption: _captionController.text,
+      media: widget.media,
+    );
+    var saved = false;
     try {
-      saved = await ref
-          .read(happyTimeMemoriesProvider.notifier)
-          .save(
-            HappyTimeMemoryDraft(
-              petId: pet.id,
-              petName: pet.name,
-              petImageAsset: pet.imageAsset,
-              caption: _captionController.text,
-              media: widget.media,
-            ),
-          );
+      final onSave = widget.onSave;
+      if (onSave != null) {
+        saved = await onSave(draft);
+      } else {
+        saved =
+            await ref.read(happyTimeMemoriesProvider.notifier).save(draft) !=
+            null;
+      }
     } on Object {
-      saved = null;
+      saved = false;
     }
     if (!mounted) return;
     setState(() => _saving = false);
-    if (saved == null) {
+    if (!saved) {
       showFurballToast(
         context,
         message: messages.saveFailedToast,
@@ -115,7 +122,9 @@ class _HappyTimeComposePageState extends ConsumerState<HappyTimeComposePage> {
   Widget build(BuildContext context) {
     // 从设备消息详情直接进入配文页时，时间流页不在路由栈里。这里显式订阅，
     // 让 autoDispose 的回忆 provider 在“保存中”（可能下载云视频）一直存活。
-    ref.watch(happyTimeMemoriesProvider);
+    if (widget.onSave == null) {
+      ref.watch(happyTimeMemoriesProvider);
+    }
     final messages = ref.watch(happyTimeMessagesProvider);
     final now = ref.watch(appClockProvider)();
     final safeTop = MediaQuery.paddingOf(context).top;
@@ -189,10 +198,12 @@ class _HappyTimeComposePageState extends ConsumerState<HappyTimeComposePage> {
                                         runSpacing: 8,
                                         children: [
                                           for (final pet in widget.pets)
-                                            _PetChoice(
+                                            HappyTimePetChoice(
                                               pet: pet,
                                               selected:
                                                   pet.id == _selectedPetId,
+                                              keyPrefix:
+                                                  'happy-time-compose-pet',
                                               onTap: _saving
                                                   ? null
                                                   : () => setState(
@@ -423,76 +434,6 @@ class _CaptionField extends StatelessWidget {
             color: HappyTimeMomentsStyle.ink,
             fontSize: PetTextSize.body,
             height: 1.45,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PetChoice extends StatelessWidget {
-  const _PetChoice({
-    required this.pet,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final HappyTimePetOption pet;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: pet.name,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
-          decoration: BoxDecoration(
-            color: selected
-                ? PetColors.surface
-                : HappyTimeMomentsStyle.mutedSurface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected ? HappyTimeMomentsStyle.link : Colors.transparent,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox.square(
-                  dimension: 28,
-                  child: PetAvatarImage(
-                    asset: pet.imageAsset,
-                    networkUrl: pet.imageUrl,
-                    imageKey: ValueKey('happy-time-compose-pet-${pet.id}'),
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    decodeWidth: 84,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  pet.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: HappyTimeMomentsStyle.ink,
-                    fontSize: PetTextSize.label,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),

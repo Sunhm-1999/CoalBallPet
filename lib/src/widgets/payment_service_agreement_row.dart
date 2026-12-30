@@ -21,9 +21,6 @@ import '../theme/pet_typography.dart';
 /// `widgets/agreement_link_text.dart`（§58），这里只摆布局、给样式。
 /// 不给这两项（默认）＝整行文案纯文本、整行可点。
 ///
-/// ⚠ 与 `widgets/payment_agreement_row.dart` 的 [PaymentAgreementRow] **不是同一个组件**，
-/// 不合并：那一份是**会员协议**专用的横向两段式（「我已阅读并同意」与「《煤球宠物会员协议》」
-/// 各占一个固定宽度的控件），这一份是「单行富文本（整行省略）+ 整行可点」的骨架。
 class PaymentServiceAgreementRow extends StatelessWidget {
   const PaymentServiceAgreementRow({
     required this.agreed,

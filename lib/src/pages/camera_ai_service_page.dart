@@ -276,14 +276,12 @@ class _PackageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-      decoration: BoxDecoration(
+      decoration: PetCardDecoration.face(
         gradient: const LinearGradient(
           colors: [Color(0xFFF2F8FF), Color(0xFFF6FAFF)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBDDAFC)),
       ),
       child: Row(
         children: [

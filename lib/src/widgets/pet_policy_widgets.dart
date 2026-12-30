@@ -7,12 +7,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../pet_policy/pet_policy_messages.dart';
 import '../pet_policy/pet_policy_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_policy_tokens.dart';
 import '../theme/pet_tokens.dart';
 import 'comic_icon.dart';
 import 'furball_toast.dart';
 import 'pet_pressable.dart';
 import 'pet_segment_tabs.dart';
+import 'pet_soft_icon_badge.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -97,11 +99,7 @@ class PetPolicyCityChip extends StatelessWidget {
   }
 }
 
-/// 首屏横幅：暖白卡 + 墨色标题 + 政策图标。
-///
-/// 与首页 / 新手指南的卡片同族：`PetColors.surface` 面、`surfaceBorder` 发丝边、
-/// `PetRadius.cardLarge` 圆角、`PetShadows.sm` 落影；渐变只从暖白过渡到浅桃，
-/// 不另造一套「政务文档」底色。
+/// 首屏横幅：白卡 + 墨色标题 + 政策图标。
 class PetPolicyHero extends StatelessWidget {
   const PetPolicyHero({
     required this.cityName,
@@ -120,10 +118,8 @@ class PetPolicyHero extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           height: PetPolicyStyle.heroHeight,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-            border: Border.all(color: PetColors.surfaceBorder),
-            boxShadow: PetShadows.sm,
+          clipBehavior: Clip.antiAlias,
+          decoration: PetCardDecoration.face(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -133,7 +129,6 @@ class PetPolicyHero extends StatelessWidget {
               ],
             ),
           ),
-          clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
               const Positioned(
@@ -204,15 +199,12 @@ class _HeroPolicyIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      PetAssets.petQuickPolicy,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      // 资产 320×320（画风见 `_HomeQuickEntryIcon`：2026-10-23 起是需求方给的 3D 成品图，
-      // 与首页那枚共用同一份资产），展示 96dp；按 3x 解码足够清晰（§25）。
-      cacheWidth: (size * 3).round(),
+    return PetSoftIconBadge(
+      icon: LucideIcons.scrollText,
+      tone: PetIconTones.blue,
+      size: size,
+      glyphSize: size * 0.46,
+      radius: PetRadius.card,
     );
   }
 }
@@ -272,7 +264,7 @@ class PetPolicyTabBar extends StatelessWidget {
   }
 }
 
-/// 内容白卡外壳：与选中页签相接的橙色描边纸面。
+/// 内容白卡外壳。
 class PetPolicyContentCard extends StatelessWidget {
   const PetPolicyContentCard({required this.child, super.key});
 
@@ -281,14 +273,9 @@ class PetPolicyContentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetPolicyStyle.contentRadius),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.sm,
-      ),
       clipBehavior: Clip.antiAlias,
       padding: PetPolicyStyle.contentPadding,
+      decoration: PetCardDecoration.surface(),
       child: child,
     );
   }
@@ -1079,7 +1066,6 @@ class _OfficeCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: PetColors.surfaceMuted,
           borderRadius: BorderRadius.circular(PetRadius.sm),
-          border: Border.all(color: PetColors.surfaceBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1334,55 +1320,48 @@ class PetPolicyFooter extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          margin: const EdgeInsets.only(top: PetPolicyStyle.footerTopGap),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          decoration: BoxDecoration(
-            color: PetColors.surface,
-            borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-            border: Border.all(color: PetColors.surfaceBorder),
-            boxShadow: PetShadows.xs,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const ComicIcon(
-                    LucideIcons.link,
-                    size: PetPolicyStyle.smallIcon,
-                    color: PetColors.coral,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    messages.sourcesTitle,
-                    style: const TextStyle(
-                      color: PetColors.text,
-                      fontSize: PetTextSize.label,
-                      height: PetTextHeight.title,
-                      fontWeight: PetTextWeight.heavy,
+        Padding(
+          padding: const EdgeInsets.only(top: PetPolicyStyle.footerTopGap),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            decoration: PetCardDecoration.surface(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const ComicIcon(
+                      LucideIcons.link,
+                      size: PetPolicyStyle.smallIcon,
+                      color: PetColors.coral,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              for (final source in city.sources)
-                _SourceRow(
-                  source: source,
-                  messages: messages,
-                  onTap: () => unawaited(_openSource(context, source)),
+                    const SizedBox(width: 6),
+                    Text(
+                      messages.sourcesTitle,
+                      style: const TextStyle(
+                        color: PetColors.text,
+                        fontSize: PetTextSize.label,
+                        height: PetTextHeight.title,
+                        fontWeight: PetTextWeight.heavy,
+                      ),
+                    ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: 4),
+                for (final source in city.sources)
+                  _SourceRow(
+                    source: source,
+                    messages: messages,
+                    onTap: () => unawaited(_openSource(context, source)),
+                  ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: PetPolicyStyle.footerBlockGap),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-          decoration: BoxDecoration(
-            color: PetColors.pointsCapsuleSurface,
-            borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-            border: Border.all(color: PetColors.surfaceBorder),
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

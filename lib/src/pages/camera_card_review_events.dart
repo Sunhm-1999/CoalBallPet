@@ -633,21 +633,19 @@ class _CloudPlaybackEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 2026-11-27 列表选中：白底 + 1.5dp 珊瑚发丝框（不再铺浅珊瑚底）。
     return Container(
       key: ValueKey('camera-card-review-cloud-event-${event.id}'),
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: PetColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: playing
-            ? PetListSelectStyle.border
-            : Border.all(color: const Color(0xFFF1E7DF)),
+        borderRadius: BorderRadius.circular(PetRadius.card),
+        border: playing ? PetListSelectStyle.border : null,
+        boxShadow: PetShadows.card,
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(PetRadius.card),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(10),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/maoqiu_butler_orb.dart';
-import '../widgets/pet_sticker_icon.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import 'device_add_flow_painters.dart';
 import 'device_add_flow_types.dart';
 
@@ -104,18 +106,7 @@ class DeviceAddNetworkCard extends StatelessWidget {
       child: Container(
         height: 66,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFDFFFE),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A0F172A),
-              offset: Offset(0, 8),
-              blurRadius: 18,
-            ),
-          ],
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Row(
           children: [
             // 2026-10-27 用户口径（附 `icon-wifi.png` / `icon-4g.png`）：「设备扫手机添加
@@ -126,9 +117,13 @@ class DeviceAddNetworkCard extends StatelessWidget {
             // 图片图标」再收到全 App 那一档 **36**。
             SizedBox.square(
               dimension: 36,
-              child: PetStickerIcon(
-                wifi ? PetAssets.deviceAddWifiIcon : PetAssets.deviceAdd4gIcon,
-                size: 36,
+              child: Center(
+                child: PetSoftIconBadge(
+                  icon: wifi ? LucideIcons.wifi : LucideIcons.signal,
+                  tone: PetIconTones.blue,
+                  size: 36,
+                  glyphSize: 20,
+                ),
               ),
             ),
             const SizedBox(width: 12),

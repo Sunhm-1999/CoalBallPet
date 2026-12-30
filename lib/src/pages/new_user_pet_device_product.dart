@@ -383,11 +383,7 @@ class _PetVirtualHero extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-device-virtual-hero'),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFEADFD9)),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         children: [
           Container(
@@ -480,14 +476,7 @@ class _PetVirtualCapabilities extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-device-virtual-capabilities'),
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 7),
-      // 2026-11-24 用户口径（逐字）：「设备能力模块的卡片的颜色不好，然后里面的
-      // 横线要去掉」——与引导弹窗里那块「设备能力」同一套口径：半透明暖米底换成
-      // 白卡 + 暖发丝描边，行间分隔线由 `_PetPromptCapabilityRow` 统一去掉。
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.hairlineWarm),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -591,11 +580,7 @@ class _PetVirtualReadingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: const Color(0xFFEADFD9)),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -934,14 +919,7 @@ class _PetPromptCapabilities extends StatelessWidget {
       key: const ValueKey('new-user-pet-device-prompt-capabilities'),
       height: 182.390625,
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 7),
-      // 2026-11-24 用户口径（逐字）：「设备能力模块的卡片的颜色不好，然后里面的
-      // 横线要去掉」——原来的半透明暖米底（压在纯白弹层上读成一片发灰）+ 土黄描边
-      // 换成与弹层同色的白卡 + 暖发丝描边，块面干净、不再和弹层抢色。
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.hairlineWarm),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

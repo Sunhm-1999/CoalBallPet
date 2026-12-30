@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/session_restorer.dart';
 import '../../network/api_transport_types.dart';
-import 'analytics_providers.dart';
 import 'app_providers.dart';
-import 'auth_config_providers.dart';
 import 'infrastructure_providers.dart';
 import 'session_providers.dart';
 
@@ -143,8 +141,6 @@ final class SplashGateNotifier extends Notifier<SplashGateState> {
       showAuth: !accepted,
     );
     if (accepted) {
-      // 已同意隐私协议：初始化埋点 SDK（生成/读取安装 ID 并回放本地队列）。
-      unawaited(ref.read(analyticsClientProvider).initialize());
       warmUpStartupNetwork();
       _host?.startHomeImagePreload();
       await startSessionRestore();
@@ -160,12 +156,6 @@ final class SplashGateNotifier extends Notifier<SplashGateState> {
       return Future<void>.value();
     }
     _sessionRestoreStarted = true;
-    // 服务端功能开关是启动链路旁路：隐私政策同意后立刻拉一次，失败静默。
-    // 地图能力默认关、失败关，因此这里不能阻塞启动；地图页面在拉到 true 前只显示占位。
-    unawaited(ref.read(remoteFeatureFlagsProvider.notifier).load());
-    // 部署登录身份（手机号 / 邮箱）同样走启动旁路预取：登录页首帧就按正确形态
-    // 渲染，不让 email 部署先闪一下手机号输入框；失败回落手机号，不阻塞启动。
-    unawaited(ref.read(authConfigProvider.notifier).load());
     final cancellation = RequestCancellation();
     _sessionCancellation = cancellation;
     return _restoreSession(cancellation);
@@ -206,8 +196,6 @@ final class SplashGateNotifier extends Notifier<SplashGateState> {
       showAuth: true,
     );
     // 同意的那一刻就联网（触发系统网络权限弹窗），别等用户点登录。
-    // 同时初始化埋点 SDK：同意门是生成安装 ID 的唯一前置条件。
-    unawaited(ref.read(analyticsClientProvider).initialize());
     warmUpStartupNetwork();
     _host?.startHomeImagePreload();
     unawaited(startSessionRestore());

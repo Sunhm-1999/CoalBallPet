@@ -35,12 +35,12 @@
 // 主次、卖点、信任三件事补齐；实拍图那条线（B 版）留在 deliverables 里备选。
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../device/device_messages.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/prototype_dialog_close_button.dart';
 import 'devices_common_constants.dart';
 import 'devices_smart_feeding_service_page.dart';
@@ -129,20 +129,20 @@ class _SmartFeedingPurchaseDialog extends StatelessWidget {
   /// 2026-11-18 用户口径「去掉无效文案」后这里只剩标题：原来每条下面那行六字注脚
   /// （「新粮不压旧粮」「每顿都查得到」）只是把标题换句话说，删掉不丢信息。
   /// 与落地页 `smartFeedingBenefit1..2` 的分工见 `device_messages.dart` 那段注释。
-  List<({String image, String title, Color background})> _benefits() {
-    return <({String image, String title, Color background})>[
+  List<({IconData icon, String title, Color background})> _benefits() {
+    return <({IconData icon, String title, Color background})>[
       (
-        image: PetAssets.deviceFeedBowlIcon,
+        icon: LucideIcons.utensils,
         title: messages.smartFeedingPromptBenefit1Title,
         background: PetColors.peach,
       ),
       (
-        image: PetAssets.deviceFeedRecordIcon,
+        icon: LucideIcons.clipboardList,
         title: messages.smartFeedingPromptBenefit2Title,
         background: PetColors.successSoft,
       ),
       (
-        image: PetAssets.deviceFeedPlanIcon,
+        icon: LucideIcons.calendarClock,
         title: messages.smartFeedingPromptBenefit3Title,
         background: PetColors.cloudServiceGoldSoft,
       ),
@@ -231,9 +231,10 @@ class _SmartFeedingPurchaseDialog extends StatelessWidget {
             top: SmartFeedingPromptStyle.heroStickerTop,
             child: Transform.rotate(
               angle: SmartFeedingPromptStyle.heroStickerRotation,
-              child: const PetStickerIcon(
-                PetAssets.deviceFeedPlanIcon,
+              child: const Icon(
+                LucideIcons.calendarClock,
                 size: SmartFeedingPromptStyle.heroStickerSize,
+                color: PetColors.coral,
               ),
             ),
           ),
@@ -289,7 +290,7 @@ class _SmartFeedingPurchaseDialog extends StatelessWidget {
   /// 正文：一句好处标题 + 一句解释 + 三宫格利益点 + 信任小字。
   Widget _buildBody(
     String headline,
-    List<({String image, String title, Color background})> benefits,
+    List<({IconData icon, String title, Color background})> benefits,
   ) {
     return Padding(
       padding: SmartFeedingPromptStyle.bodyPadding,
@@ -330,7 +331,7 @@ class _SmartFeedingPurchaseDialog extends StatelessWidget {
                     const SizedBox(width: SmartFeedingPromptStyle.tileGap),
                   Expanded(
                     child: _BenefitTile(
-                      image: benefits[index].image,
+                      icon: benefits[index].icon,
                       title: benefits[index].title,
                       background: benefits[index].background,
                     ),
@@ -437,23 +438,17 @@ class _ServiceCard extends StatelessWidget {
       width: SmartFeedingPromptStyle.serviceCardWidth,
       height: SmartFeedingPromptStyle.serviceCardHeight,
       padding: SmartFeedingPromptStyle.serviceCardPadding,
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(
-          SmartFeedingPromptStyle.serviceCardRadius,
-        ),
-        border: Border.all(color: SmartFeedingPromptStyle.serviceCardRim),
-        boxShadow: SmartFeedingPromptStyle.serviceCardShadow,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const PetStickerIcon(
-                PetAssets.deviceFeedBowlIcon,
+              const Icon(
+                LucideIcons.utensils,
                 size: SmartFeedingPromptStyle.serviceCardStickerSize,
+                color: PetColors.iconFaceCoral,
               ),
               const SizedBox(width: PetSpacing.s2),
               Expanded(
@@ -540,12 +535,12 @@ class _InactivePill extends StatelessWidget {
 /// 三宫格里的一格：3D 贴纸 + 一句五个字的收益。
 class _BenefitTile extends StatelessWidget {
   const _BenefitTile({
-    required this.image,
+    required this.icon,
     required this.title,
     required this.background,
   });
 
-  final String image;
+  final IconData icon;
   final String title;
   final Color background;
 
@@ -561,7 +556,11 @@ class _BenefitTile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PetStickerIcon(image, size: SmartFeedingPromptStyle.tileIconSize),
+          Icon(
+            icon,
+            size: SmartFeedingPromptStyle.tileIconSize,
+            color: PetColors.iconFaceCoral,
+          ),
           const SizedBox(height: SmartFeedingPromptStyle.tileIconToTitle),
           Text(
             title,

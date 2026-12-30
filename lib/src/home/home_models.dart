@@ -1,4 +1,5 @@
 import '../data/pet_sex.dart';
+import '../first_use/first_use_models.dart';
 import 'pet_age_stage.dart';
 
 enum HomePetSpecies { dog, cat, unknown }
@@ -133,9 +134,9 @@ final class HomePet {
     required this.relationship,
     this.birthDate,
     this.ageYears,
+    this.ageMonths,
     this.avatarUrl,
     this.avatarObjectKey,
-    this.homeAnimationSetId,
     this.breed,
     this.sharedByDisplayName,
     this.createdAt,
@@ -150,15 +151,9 @@ final class HomePet {
   final HomePetRelationship relationship;
   final DateTime? birthDate;
   final int? ageYears;
+  final int? ageMonths;
   final String? avatarUrl;
   final String? avatarObjectKey;
-
-  /// 该宠物该用哪一套**云端帧动画素材**（服务端按 `breed` 别名匹配后下发）。
-  ///
-  /// 空 = 服务端没给出（品种未收录 / 素材表暂不可用），此时回退包内注册表
-  /// （`petIdleAnimationsFor`）；非空但本地还没下好时，也先渲染包内素材，
-  /// 下载完成后自动换成云端那一套（见 `pet_animation_cache.dart`）。
-  final String? homeAnimationSetId;
 
   final String? breed;
   final String? sharedByDisplayName;
@@ -182,6 +177,14 @@ final class HomePet {
   /// 不再拿出生日期重推。
   final PetAgeStage? ageStage;
 
+  /// 是否为「添加爱宠」首屏极速建档、尚未补完五项资料的宠物。
+  ///
+  /// 旧完整建档必须选品种，所以「没有品种」能区分这批未完善宠物，也不会把
+  /// 历史上只是没上传头像的完整档案误判成待完善。
+  bool get hasIncompleteProfile =>
+      relationship == HomePetRelationship.owner &&
+      (breed?.trim() ?? '').isEmpty;
+
   /// 复制一份并写入 [ageStage]（本机兜底合并用；其余字段原样保留）。
   HomePet withAgeStage(PetAgeStage stage) => HomePet(
     petId: petId,
@@ -190,9 +193,9 @@ final class HomePet {
     relationship: relationship,
     birthDate: birthDate,
     ageYears: ageYears,
+    ageMonths: ageMonths,
     avatarUrl: avatarUrl,
     avatarObjectKey: avatarObjectKey,
-    homeAnimationSetId: homeAnimationSetId,
     breed: breed,
     sharedByDisplayName: sharedByDisplayName,
     createdAt: createdAt,
@@ -200,7 +203,69 @@ final class HomePet {
     weightKg: weightKg,
     ageStage: stage,
   );
+
+  /// 用 [known] 补齐本对象缺失的头像字段。
+  ///
+  /// 保存链路里「保存体重」等写接口的 `pet` 回包可能不回带头像（或只回带
+  /// `avatarObjectKey`）：这类部分回包不能把已经拿到的新头像冲成 `null`，
+  /// 否则首页顶栏、切换宠物弹层与宠物身份证卡会一起退回本地默认头像。
+  HomePet withAvatarFallbackFrom(HomePet known) {
+    final ownUrl = avatarUrl?.trim();
+    final ownKey = avatarObjectKey?.trim();
+    final knownUrl = known.avatarUrl?.trim();
+    final knownKey = known.avatarObjectKey?.trim();
+    final fillUrl =
+        (ownUrl == null || ownUrl.isEmpty) &&
+        knownUrl != null &&
+        knownUrl.isNotEmpty;
+    final fillKey =
+        (ownKey == null || ownKey.isEmpty) &&
+        knownKey != null &&
+        knownKey.isNotEmpty;
+    if (!fillUrl && !fillKey) return this;
+    return HomePet(
+      petId: petId,
+      name: name,
+      species: species,
+      relationship: relationship,
+      birthDate: birthDate,
+      ageYears: ageYears,
+      ageMonths: ageMonths,
+      avatarUrl: fillUrl ? knownUrl : avatarUrl,
+      avatarObjectKey: fillKey ? knownKey : avatarObjectKey,
+      breed: breed,
+      sharedByDisplayName: sharedByDisplayName,
+      createdAt: createdAt,
+      sex: sex,
+      weightKg: weightKg,
+      ageStage: ageStage,
+    );
+  }
 }
+
+/// 把建档接口返回的最小宠物转成首页使用的 [HomePet]。
+///
+/// 极速建档响应可以没有出生日期 / 年龄岁数 / 品种等字段，因此这里只做值搬运，
+/// 不用首页兜底值把缺失资料伪装成已填写。
+HomePet homePetFromFirstUse(FirstUsePet pet) => HomePet(
+  petId: pet.petId,
+  name: pet.name,
+  species: pet.species == PetSpecies.cat
+      ? HomePetSpecies.cat
+      : HomePetSpecies.dog,
+  relationship: pet.relationship == PetRelationship.caregiver
+      ? HomePetRelationship.caregiver
+      : HomePetRelationship.owner,
+  birthDate: pet.birthDate,
+  ageYears: pet.ageYears,
+  ageMonths: pet.ageMonths,
+  avatarUrl: pet.avatarUrl,
+  breed: pet.breed,
+  sharedByDisplayName: pet.sharedByDisplayName,
+  createdAt: pet.createdAt,
+  sex: pet.sex,
+  ageStage: pet.ageStage,
+);
 
 /// `GET /coalballpet/users/home/pets` 的单页结果（分页元数据随包返回）。
 ///

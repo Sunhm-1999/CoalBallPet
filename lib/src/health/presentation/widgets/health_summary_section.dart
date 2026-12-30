@@ -40,17 +40,8 @@ final class HealthSummarySection extends StatelessWidget {
         HealthSectionTitle(title: messages.healthSummary),
         const SizedBox(height: PetSpacing.s2),
         Container(
-          decoration: BoxDecoration(
-            color: HealthDashboardColors.surface,
-            borderRadius: BorderRadius.circular(
-              HealthDashboardSpacing.domainCardRadius,
-            ),
-            border: Border.all(
-              color: HealthDashboardColors.border.withValues(alpha: 0.7),
-            ),
-            boxShadow: HealthDashboardColors.homeCardShadowSoft,
-          ),
           padding: const EdgeInsets.all(PetSpacing.s4),
+          decoration: PetCardDecoration.surface(),
           child: _buildBody(),
         ),
       ],

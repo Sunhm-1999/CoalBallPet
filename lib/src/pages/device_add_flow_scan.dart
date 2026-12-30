@@ -3,11 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/camera_providers.dart';
 import '../camera/album_photo_picker.dart';
@@ -18,12 +15,13 @@ import '../camera/qr_scanner.dart';
 import '../config/app_config.dart';
 import '../config/app_log.dart';
 import '../first_use/first_use_messages.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/maoqiu_butler_orb.dart';
 import '../widgets/pet_flat_button.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/pet_sticker_icon.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import 'device_add_flow_painters.dart';
 import 'device_add_flow_types.dart';
 
@@ -122,8 +120,6 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
   /// （`_QrScannerViewState.didUpdateWidget` 比较的就是工厂身份）。
   QrScannerDriverFactory? _productionDriverFactory;
 
-  /// 相机这条默认入口只上报一次 `method_select`（重新授权不再重复计数）。
-  bool _cameraMethodReported = false;
   AppLanguage? _productionDriverFactoryLanguage;
 
   QrScannerDriverFactory _driverFactoryFor(AppLanguage language) {
@@ -153,7 +149,7 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
     return createDriver;
   }
 
-  void _handleQrDetected(String license, {String source = 'camera'}) {
+  void _handleQrDetected(String license) {
     // 刚从子页面返回：同一个码还对着相机时先不重复推进（见 [_staleLicense]）。
     if (_staleLicense == license) {
       final seenAt = _staleLicenseSeenAt;
@@ -167,7 +163,6 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
     }
     if (_detectedLicense == license) return;
     appLog('[DEVICE_QR_SCAN] 识别到设备二维码：$license');
-    _trackScanResult(ok: true, source: source, rawKind: 'license');
     _successAdvanceTimer?.cancel();
     setState(() {
       _detectedLicense = license;
@@ -194,7 +189,6 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
   /// Android 端直接用当前 `MobileScanner` 实例（见 `QrImageScanner`）。
   Future<void> _scanFromAlbum() async {
     if (_albumPickActive) return;
-    _trackMethodSelect('album');
     final messages = ref.read(firstUseMessagesProvider);
     setState(() => _albumPickActive = true);
     try {
@@ -212,34 +206,19 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
       if (scanner == null) {
         // 相机没起来（未授权 / 初始化失败）时驱动不在手上：图片分析必须借它，
         // 只能请用户回到「对准二维码扫描」这条主路径。
-        _trackScanResult(
-          ok: false,
-          source: 'album',
-          code: AnalyticsClientCodes.unsupported,
-        );
         _showAlbumScanFailure(messages.albumScanUnavailable);
         return;
       }
       final license = await scanner.scanImage(file.path);
       if (!mounted) return;
       if (license == null) {
-        _trackScanResult(
-          ok: false,
-          source: 'album',
-          code: AnalyticsClientCodes.contract,
-        );
         _showAlbumScanFailure(messages.albumScanNoCode);
         return;
       }
       appLog('[DEVICE_QR_SCAN] 相册图片识别到设备二维码：$license');
-      _handleQrDetected(license, source: 'album');
+      _handleQrDetected(license);
     } on Object {
       // 读不出文件 / 平台不支持图片分析（如 iOS 模拟器）都按「这张图不行」提示。
-      _trackScanResult(
-        ok: false,
-        source: 'album',
-        code: AnalyticsClientCodes.unknown,
-      );
       if (mounted) _showAlbumScanFailure(messages.photoSelectionFailed);
     } finally {
       if (mounted) {
@@ -256,62 +235,6 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
       message: message,
       variant: FurballToastVariant.error,
     );
-  }
-
-  /// 扫码/相册识别结果（04-A §14 `scan_result`；不传码值本身）。
-  void _trackScanResult({
-    required bool ok,
-    required String source,
-    String? rawKind,
-    String? code,
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.scanResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.deviceAddFlow,
-          flowId: AnalyticsFlowId.deviceAdd,
-          params: <String, Object?>{
-            'ok': ok,
-            'source': source,
-            'rawKind': ?rawKind,
-            'code': ?code,
-          },
-        );
-  }
-
-  /// 添加方式（04-A §14 `method_select`）：相机与相册两条入口都在本面板。
-  void _trackMethodSelect(String method) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.methodSelect,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.deviceAddFlow,
-          flowId: AnalyticsFlowId.deviceAdd,
-          params: <String, Object?>{'method': method},
-        );
-  }
-
-  /// 相机权限结果（04-A §14 `permission_result`）。
-  void _trackCameraPermission({
-    required bool granted,
-    bool deniedForever = false,
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.permissionResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.deviceAddFlow,
-          flowId: AnalyticsFlowId.deviceAdd,
-          params: <String, Object?>{
-            'permission': 'camera',
-            'ok': granted,
-            'deniedForever': deniedForever,
-          },
-        );
   }
 
   @override
@@ -348,18 +271,6 @@ class _DeviceAddScanHomePanelState extends ConsumerState<DeviceAddScanHomePanel>
       if (!mounted) return;
       state = result.state;
       granted = result.granted;
-    }
-    _trackCameraPermission(
-      granted: granted,
-      deniedForever:
-          !granted &&
-          (state == CameraPermissionState.deniedForever ||
-              state == CameraPermissionState.restricted),
-    );
-    if (granted && !_cameraMethodReported) {
-      // 扫码首页的相机是默认添加方式：授权成功即算选中（04-A §14 分流分母）。
-      _cameraMethodReported = true;
-      _trackMethodSelect('camera_scan');
     }
     setState(() {
       _cameraGranted = granted;
@@ -803,11 +714,15 @@ class DeviceAddMethodCard extends StatelessWidget {
             // 里面的图片图标」再收到全 App 那一档 **36**。
             SizedBox.square(
               dimension: 36,
-              child: PetStickerIcon(
-                iconKind == 0
-                    ? PetAssets.deviceAddBluetoothIcon
-                    : PetAssets.deviceAddPhoneQrIcon,
-                size: 36,
+              child: Center(
+                child: PetSoftIconBadge(
+                  icon: iconKind == 0
+                      ? LucideIcons.bluetooth
+                      : LucideIcons.qrCode,
+                  tone: PetIconTones.blue,
+                  size: 36,
+                  glyphSize: 20,
+                ),
               ),
             ),
             const SizedBox(width: 16),
@@ -891,9 +806,11 @@ class DeviceAddAlbumButton extends StatelessWidget {
               // 尺寸沿用原来的 30dp，压在相机预览上仍清晰。
               const SizedBox.square(
                 dimension: iconSize,
-                child: PetStickerIcon(
-                  PetAssets.deviceAddAlbumIcon,
-                  size: iconSize,
+                child: PetSoftIconBadge(
+                  icon: LucideIcons.images,
+                  tone: PetIconTones.green,
+                  size: 30,
+                  glyphSize: 18,
                 ),
               ),
               const SizedBox(width: _iconGap),

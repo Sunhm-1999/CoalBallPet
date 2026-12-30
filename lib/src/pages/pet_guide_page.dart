@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
@@ -246,10 +247,7 @@ class _PetGuidePageState extends ConsumerState<PetGuidePage> {
             Row(
               children: [
                 // 2026-10-20 用户提供的插画：书 + 放大镜＝「详细做法」，同样放在最左边。
-                const _GuideLabelIcon(
-                  asset: PetAssets.guideDetailsIcon,
-                  contentHeightRatio: 0.80,
-                ),
+                _GuideLabelIcon(vector: MiuixIcons.os4.book),
                 const SizedBox(width: PetSpacing.s2),
                 Flexible(
                   child: Text(
@@ -289,39 +287,20 @@ const TextStyle _guideFunctionLabelStyle = TextStyle(
   fontWeight: PetTextWeight.heavy,
 );
 
-/// 功能标签前那枚插画图标（「新手必做」的清单、「详细做法」的书本）。
-///
-/// 素材是 2026-10-20 用户提供的 384×384 透明底 PNG，展示 24dp、按 3x 解码 72；
-/// 图标只做装饰，读屏交给旁边的文字（`excludeFromSemantics`）。
+/// 功能标签前的标准图标（「新手必做」的清单、「详细做法」的书本）。
 class _GuideLabelIcon extends StatelessWidget {
-  const _GuideLabelIcon({
-    required this.asset,
-    required this.contentHeightRatio,
-  });
+  const _GuideLabelIcon({required this.vector});
 
-  final String asset;
+  final MiuixVectorIcon vector;
 
-  /// 这枚素材的**内容高度占画布高度的比例**（量过 alpha bbox）。
-  ///
-  /// 两枚素材的透明留白不一样（「新手必做」内容高占 96%、「详细做法」只占 80%），
-  /// 同按一个边长铺出来会一大一小。这里按"内容实际多高"反算显示尺寸，两枚的**可见
-  /// 高度**因此一致——用户口径 2026-10-28：「指的是新手必做、详细做法的呀」。
-  final double contentHeightRatio;
-
-  /// 两处标签图标统一的**可见内容高度**（dp，乘页面比例前）。
-  static const double _contentHeight = 32;
+  static const double _size = 26;
 
   @override
   Widget build(BuildContext context) {
-    final size =
-        _contentHeight / contentHeightRatio * guideVisualScaleOf(context);
-    return Image.asset(
-      asset,
-      width: size,
-      height: size,
-      cacheWidth: (size * 3).round(),
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
+    return MiuixIcon(
+      vector: vector,
+      size: _size * guideVisualScaleOf(context),
+      tint: PetColors.text,
     );
   }
 }
@@ -356,11 +335,7 @@ class _GuideModuleHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // 2026-10-20 用户提供的插画：清单 + 勾 + 星＝「新手必做」，放在这一行最左边。
-          const _GuideLabelIcon(
-            asset: PetAssets.guideMustDoIcon,
-            contentHeightRatio: 0.96,
-          ),
+          _GuideLabelIcon(vector: MiuixIcons.os4.tasks),
           const SizedBox(width: PetSpacing.s2),
           Flexible(
             child: Text(
@@ -471,77 +446,70 @@ class _GuideEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.xs,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-        child: PetPressable(
-          borderRadius: 0,
-          clip: false,
-          semanticLabel: messages.openChapterSemantic(
-            section.title,
-            section.number,
-          ),
-          onTap: onTap,
-          feedback: PetPressFeedback.subtle,
-          child: Padding(
-            padding: PetGuideStyle.entryCardPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 卡内竖向三段：**插画 → 第一步 → 章名**，全部左对齐。
-                // 用户口径 2026-10-20（方案 B）：步骤从右上角移到章名上方，读法是
-                // 「第一步：环境准备」，并与章节页头的顺序（插画 / 步骤 / 标题）一致。
-                //
-                // 为什么不是「插画在左、步骤和章名在右」：2 列卡的内宽在 390dp 屏只有
-                // 137dp、320dp 屏只有 102dp；章名 4 个汉字按 18dp 要 72dp，系统字号
-                // 1.3~1.35 倍时约 94~97dp——插画占掉 56dp 后右侧只剩 69/46dp，章名会
-                // 被截成「环境…」。所以插画保持单独一行、章名吃满卡宽（与上一版一致），
-                // 只把步骤搬到章名正上方。
-                _EntryIcon(
-                  section: section,
-                  species: species,
-                  position: position,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
+      child: PetPressable(
+        borderRadius: PetRadius.card,
+        clip: false,
+        semanticLabel: messages.openChapterSemantic(
+          section.title,
+          section.number,
+        ),
+        onTap: onTap,
+        feedback: PetPressFeedback.subtle,
+        child: Padding(
+          padding: PetGuideStyle.entryCardPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 卡内竖向三段：**插画 → 第一步 → 章名**，全部左对齐。
+              // 用户口径 2026-10-20（方案 B）：步骤从右上角移到章名上方，读法是
+              // 「第一步：环境准备」，并与章节页头的顺序（插画 / 步骤 / 标题）一致。
+              //
+              // 为什么不是「插画在左、步骤和章名在右」：2 列卡的内宽在 390dp 屏只有
+              // 137dp、320dp 屏只有 102dp；章名 4 个汉字按 18dp 要 72dp，系统字号
+              // 1.3~1.35 倍时约 94~97dp——插画占掉 56dp 后右侧只剩 69/46dp，章名会
+              // 被截成「环境…」。所以插画保持单独一行、章名吃满卡宽（与上一版一致），
+              // 只把步骤搬到章名正上方。
+              _EntryIcon(
+                section: section,
+                species: species,
+                position: position,
+              ),
+              const SizedBox(height: PetGuideStyle.entryStepGap),
+              // 步骤小字与章节页头同口径：12dp / w800 / 中性二级灰（5.35:1，达 AA）。
+              // 上一版压在右上角用的是珊瑚深色，11dp 时只有约 3.8:1，小字不达标。
+              Text(
+                messages.sectionStepLabel(section.number),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: PetType.fixedTextScaler,
+                style: const TextStyle(
+                  color: PetColors.textSecondary,
+                  fontSize: PetTextSize.caption,
+                  height: PetTextHeight.single,
+                  fontWeight: PetTextWeight.heavy,
+                  letterSpacing: 0.6,
                 ),
-                const SizedBox(height: PetGuideStyle.entryStepGap),
-                // 步骤小字与章节页头同口径：12dp / w800 / 中性二级灰（5.35:1，达 AA）。
-                // 上一版压在右上角用的是珊瑚深色，11dp 时只有约 3.8:1，小字不达标。
-                Text(
-                  messages.sectionStepLabel(section.number),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textScaler: PetType.fixedTextScaler,
-                  style: const TextStyle(
-                    color: PetColors.textSecondary,
-                    fontSize: PetTextSize.caption,
-                    height: PetTextHeight.single,
-                    fontWeight: PetTextWeight.heavy,
-                    letterSpacing: 0.6,
-                  ),
+              ),
+              const SizedBox(height: PetGuideStyle.entryTitleGap),
+              Text(
+                section.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                // 用户口径 2026-10-20：「章名用深墨黑（全部统一）」——四章标题统一走
+                // 主墨色；颜色只留给章节插画与章节页的序号节点，不用来区分文案
+                // （那会牺牲对比度，也会把标题读成彩色标签）。
+                style: const TextStyle(
+                  color: PetColors.text,
+                  fontSize: PetGuideStyle.entryTitleSize,
+                  height: PetTextHeight.single,
+                  fontWeight: PetTextWeight.heavy,
                 ),
-                const SizedBox(height: PetGuideStyle.entryTitleGap),
-                Text(
-                  section.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  // 用户口径 2026-10-20：「章名用深墨黑（全部统一）」——四章标题统一走
-                  // 主墨色；颜色只留给章节插画与章节页的序号节点，不用来区分文案
-                  // （那会牺牲对比度，也会把标题读成彩色标签）。
-                  style: const TextStyle(
-                    color: PetColors.text,
-                    fontSize: PetGuideStyle.entryTitleSize,
-                    height: PetTextHeight.single,
-                    fontWeight: PetTextWeight.heavy,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/profile_providers.dart';
 import '../device/device_messages.dart';
@@ -49,85 +46,16 @@ final class _CameraShareViewerPageState
   WebRtcStartRequest? _lastRequest;
   late final DeviceCameraLiveControllerNotifier _notifier;
 
-  /// 分享观看的埋点一次性开关（首帧/失效页只报一次）。
-  bool _firstFrameTracked = false;
-  bool _invalidTracked = false;
-  DateTime? _openedAt;
-
   DeviceMessageCatalog get _messages => ref.read(deviceMessagesProvider);
-
-  /// 分享观看域事件入口（04-A §25）。
-  void _trackShare(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: etype,
-          pageId: AnalyticsPageId.liveShareViewer,
-          flowId: AnalyticsFlowId.liveShare,
-          params: params,
-        );
-  }
-
-  /// 分享失效/未登录页曝光（只报一次）。
-  void _trackInvalid(String reason) {
-    if (_invalidTracked) return;
-    _invalidTracked = true;
-    _trackShare(
-      AnalyticsEventKey.invalidView,
-      etype: AnalyticsEtype.page,
-      params: <String, Object?>{'reason': reason},
-    );
-  }
-
-  int get _costMs {
-    final openedAt = _openedAt;
-    return openedAt == null
-        ? 0
-        : DateTime.now().difference(openedAt).inMilliseconds;
-  }
 
   @override
   void initState() {
     super.initState();
-    _openedAt = DateTime.now();
     _notifier = ref.read(deviceCameraLiveStateProvider(_scopeKey).notifier);
-    // 分享链接被打开（04-A §25 `link_open`）。
-    _trackShare(
-      AnalyticsEventKey.linkOpen,
-      etype: AnalyticsEtype.step,
-      params: const <String, Object?>{'source': 'deeplink', 'kind': 'live'},
-    );
-    if (widget.payload == null) {
-      _trackInvalid('invalid_payload');
-    }
-    // 观众首帧（04-A §25 `viewer_first_frame`）。
-    ref.listenManual<WebRtcPlayerState>(
-      deviceCameraLiveStateProvider(_scopeKey).select((s) => s.playerState),
-      (previous, next) {
-        if (next != WebRtcPlayerState.playing || _firstFrameTracked) return;
-        _firstFrameTracked = true;
-        _trackShare(
-          AnalyticsEventKey.viewerFirstFrame,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{'costMs': _costMs},
-        );
-      },
-    );
   }
 
   @override
   void dispose() {
-    // 观众退出（04-A §25 `viewer_leave`）。
-    _trackShare(
-      AnalyticsEventKey.viewerLeave,
-      etype: AnalyticsEtype.step,
-      params: <String, Object?>{'durationMs': _costMs},
-    );
     unawaited(_notifier.disposePlayer());
     super.dispose();
   }
@@ -155,23 +83,12 @@ final class _CameraShareViewerPageState
       mode: webRtcModeRelay,
     );
     _lastRequest = request;
-    final startedAt = DateTime.now();
     await _notifier.start(
       baseUrl: ref.read(appConfigProvider).gatewayBaseUrl,
       request: request,
       deviceId: 'share:${payload.device.license}',
       // 观众不能回退 p2p 直连（会打扰设备），relay 失败直接提示。
       allowP2pFallback: false,
-    );
-    // 观众起会话（04-A §25 `viewer_join_result`；起流成功即视为会话已建）。
-    _trackShare(
-      AnalyticsEventKey.viewerJoinResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': true,
-        'mode': webRtcModeRelay,
-        'costMs': DateTime.now().difference(startedAt).inMilliseconds,
-      },
     );
   }
 
@@ -449,17 +366,7 @@ final class _ViewerStatusCard extends StatelessWidget {
         child: Container(
           key: const ValueKey('share-viewer-status'),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                offset: Offset(0, 8),
-                blurRadius: 20,
-              ),
-            ],
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

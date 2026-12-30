@@ -4,11 +4,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../config/app_log.dart';
@@ -358,64 +353,6 @@ final class DeviceAddFlowControllerNotifier
   String? _selectedBleRemoteId;
   bool _disposed = false;
 
-  /// 本次添加流程的进入时刻（`abandon` 要带整段耗时，04-A §14）。
-  DateTime? _flowStartedAt;
-
-  /// BLE 扫描 / 连接的计时起点（`ble_search_result`、`ble_connect_result` 的 `costMs`）。
-  DateTime? _bleScanStartedAt;
-  DateTime? _bleConnectStartedAt;
-
-  /// 同一次扫描 / 连接只上报一条 result（扫描会被多个出口停下）。
-  bool _bleScanResultReported = true;
-  bool _bleConnectResultReported = true;
-
-  AnalyticsClient get _analytics => ref.read(analyticsClientProvider);
-
-  /// 添加流程的事件统一入口：页面与流程都固定，页面栈里没有路由名的子步骤也能归属。
-  void _trackAdd(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) => _analytics.track(
-    eventKey,
-    etype: etype,
-    pageId: AnalyticsPageId.deviceAddFlow,
-    flowId: AnalyticsFlowId.deviceAdd,
-    params: params,
-  );
-
-  /// 设备类型上报值（04-A §0.3）。
-  static String _deviceTypeKey(DeviceType type) => switch (type) {
-    DeviceType.feeder => 'feeder',
-    DeviceType.litterBox => 'litter',
-    DeviceType.collar => 'collar',
-    DeviceType.waterFountain => 'water',
-    DeviceType.camera => 'camera',
-    DeviceType.unknown => 'unknown',
-  };
-
-  /// 放弃时所在步骤的稳定标识（不传文案）。
-  static String _stepKey(DeviceAddStep step) => switch (step) {
-    DeviceAddStep.scanHome => 'scan_home',
-    DeviceAddStep.bluetoothSearching => 'ble_search',
-    DeviceAddStep.connectionType => 'connection_type',
-    DeviceAddStep.wifiConfig => 'wifi_config',
-    DeviceAddStep.phoneQr => 'phone_qr',
-    DeviceAddStep.connecting => 'connecting',
-    DeviceAddStep.naming => 'naming',
-  };
-
-  /// 预检四态（04-A §14：`UNBOUND`/`BOUND_BY_ME`/`BOUND_BY_OTHER`/`NOT_REGISTERED`）。
-  static String _bindingStatusKey(DeviceBindingStatus status) =>
-      switch (status) {
-        DeviceBindingStatus.unbound => 'UNBOUND',
-        DeviceBindingStatus.boundByMe => 'BOUND_BY_ME',
-        DeviceBindingStatus.boundByOther => 'BOUND_BY_OTHER',
-        DeviceBindingStatus.deviceNotRegistered => 'NOT_REGISTERED',
-        DeviceBindingStatus.unspecified ||
-        DeviceBindingStatus.unknown => 'UNKNOWN',
-      };
-
   DeviceRepository get _repository =>
       ref.read(deviceRepositoryProvider) ?? const PreviewDeviceRepository();
 
@@ -441,7 +378,6 @@ final class DeviceAddFlowControllerNotifier
 
   @override
   DeviceAddFlowState build() {
-    _flowStartedAt = _now();
     _bleWifiProvisioner = ref.watch(
       deviceAddBleWifiProvisionerFactoryProvider,
     )();
@@ -490,23 +426,12 @@ final class DeviceAddFlowControllerNotifier
       permission = await channel.request();
       if (_disposed) return;
     }
-    if (permission != null) {
-      _trackAdd(
-        AnalyticsEventKey.permissionResult,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'permission': 'bluetooth',
-          'ok': permission.bothGranted,
-        },
-      );
-    }
     if (permission != null && !permission.bothGranted) {
       // 拒绝授权：停在当前页显示失败卡（文案按缺哪一项分支）。
       state = _copy(
         bleScanning: false,
         bleFailure: BleScannerFailure.permissionDenied,
       );
-      _bleScanResultReported = true;
       return;
     }
     if (_disposed || state.step != DeviceAddStep.bluetoothSearching) return;
@@ -517,37 +442,12 @@ final class DeviceAddFlowControllerNotifier
       logTag: 'DEVICE_BLE',
     );
     _bleScanSession = session;
-    _bleScanStartedAt = _now();
-    _bleScanResultReported = false;
     session.start();
   }
 
   void _handleBleScanFailure(BleScannerFailure failure) {
     if (_disposed || state.step != DeviceAddStep.bluetoothSearching) return;
-    _reportBleSearchResult(ok: false, code: failure.name);
     state = _copy(bleScanning: false, bleFailure: failure);
-  }
-
-  /// 上报一次 BLE 扫描结果（同一次扫描只发一条：多个出口都会停扫描）。
-  void _reportBleSearchResult({required bool ok, String? code}) {
-    if (_bleScanResultReported) return;
-    _bleScanResultReported = true;
-    final DateTime? startedAt = _bleScanStartedAt;
-    _bleScanStartedAt = null;
-    final int count = state.bleCandidates.length;
-    _trackAdd(
-      AnalyticsEventKey.bleSearchResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': ok,
-        'found': count > 0,
-        'count': count,
-        'costMs': startedAt == null
-            ? 0
-            : _now().difference(startedAt).inMilliseconds,
-        'code': ?code,
-      },
-    );
   }
 
   void _handleBleCandidate(DeviceAddBleCandidate candidate) {
@@ -575,8 +475,6 @@ final class DeviceAddFlowControllerNotifier
     final session = _bleScanSession;
     _bleScanSession = null;
     if (session != null) {
-      // provider 已销毁时 `ref` 不可再读：扫描结果只在流程还活着时补报。
-      if (!_disposed) _reportBleSearchResult(ok: true);
       unawaited(session.stop());
     }
   }
@@ -627,30 +525,8 @@ final class DeviceAddFlowControllerNotifier
       deviceWifiLoading: true,
       wifiNetworkPickerData: const DeviceWifiPickerData.loading(),
     );
-    _bleConnectStartedAt = _now();
-    _bleConnectResultReported = false;
     unawaited(_fetchDeviceWifiNetworks(remoteId));
     return true;
-  }
-
-  /// 上报一次「连接设备 + 取 Wi-Fi 列表」的结果（04-A §14）。
-  void _reportBleConnectResult({required bool ok, String? code}) {
-    if (_bleConnectResultReported) return;
-    _bleConnectResultReported = true;
-    final DateTime? startedAt = _bleConnectStartedAt;
-    _bleConnectStartedAt = null;
-    _trackAdd(
-      AnalyticsEventKey.bleConnectResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': ok,
-        'retryCount': 1,
-        'costMs': startedAt == null
-            ? 0
-            : _now().difference(startedAt).inMilliseconds,
-        'code': ?code,
-      },
-    );
   }
 
   Future<void> _fetchDeviceWifiNetworks(String remoteId) async {
@@ -661,7 +537,6 @@ final class DeviceAddFlowControllerNotifier
         remoteId: remoteId,
       );
       if (_disposed || remoteId != state.selectedBleRemoteId) return;
-      _reportBleConnectResult(ok: true);
       state = _copy(
         deviceWifiLoading: false,
         wifiNetworkPickerData: DeviceWifiPickerData(
@@ -683,7 +558,6 @@ final class DeviceAddFlowControllerNotifier
     } on Object catch (error) {
       appLog('[DEVICE_BLE] 获取设备 WiFi 列表失败：$error');
       if (_disposed || remoteId != state.selectedBleRemoteId) return;
-      _reportBleConnectResult(ok: false, code: AnalyticsClientCodes.unknown);
       state = _copy(
         deviceWifiLoading: false,
         wifiNetworkPickerData: const DeviceWifiPickerData(
@@ -837,7 +711,6 @@ final class DeviceAddFlowControllerNotifier
       provisionProgress: 0,
       step: DeviceAddStep.connecting,
     );
-    final provisionStartedAt = _now();
 
     try {
       // 蓝牙配网链路必须自己申请绑定码并随包下发（TLV 0x04）：
@@ -867,14 +740,7 @@ final class DeviceAddFlowControllerNotifier
         },
       );
       if (_disposed || generation != _pollGeneration) return;
-      _trackAdd(
-        AnalyticsEventKey.wifiProvisionResult,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'ok': true,
-          'costMs': _now().difference(provisionStartedAt).inMilliseconds,
-        },
-      );
+
       // 状态 0 只代表「设备已收到并接受参数」，不是已联网：单射频下设备会
       // 立刻 EN:0 退 BLE 把射频让给 WiFi，BLE 上不可能再收到 SDK 状态 3。
       // 因此不能等 BLE 在线，也不能拍脑袋 sleep 几秒——改为轮询云端的新鲜
@@ -903,15 +769,7 @@ final class DeviceAddFlowControllerNotifier
     } on Object catch (error) {
       appLog('[DEVICE_BLE] 发送 Wi-Fi 配置失败：$error');
       if (_disposed || generation != _pollGeneration) return;
-      _trackAdd(
-        AnalyticsEventKey.wifiProvisionResult,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'ok': false,
-          'code': AnalyticsClientCodes.unknown,
-          'costMs': _now().difference(provisionStartedAt).inMilliseconds,
-        },
-      );
+
       _failWifiProvision(message: _messages.addFlowWifiSendFailedNotice);
     } finally {
       if (!_disposed && generation == _pollGeneration) {
@@ -924,33 +782,16 @@ final class DeviceAddFlowControllerNotifier
   Future<String?> _allocateBindCodeForBle(int generation) async {
     final existing = state.bindCode?.value;
     if (existing != null) return existing;
-    final startedAt = _now();
     final result = await _repository.allocateBindCode();
     if (_disposed || generation != _pollGeneration) return null;
     switch (result) {
       case DeviceSucceeded<DeviceBindCode>(value: final code):
         state = _copy(bindCode: code);
         _startBindCodeCountdown(code);
-        _trackAdd(
-          AnalyticsEventKey.bindCodeResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': true,
-            'costMs': _now().difference(startedAt).inMilliseconds,
-          },
-        );
+
         appLog('[DEVICE_BLE] 已申请绑定码，随配网包下发（TLV 0x04）');
         return code.value;
-      case DeviceFailed<DeviceBindCode>(failure: final failure):
-        _trackAdd(
-          AnalyticsEventKey.bindCodeResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': false,
-            'code': failure.serverCode ?? failure.kind.name,
-            'costMs': _now().difference(startedAt).inMilliseconds,
-          },
-        );
+      case DeviceFailed<DeviceBindCode>():
         appLog('[DEVICE_BLE] 申请绑定码失败，退化为 license 在线轮询');
         return null;
     }
@@ -966,19 +807,13 @@ final class DeviceAddFlowControllerNotifier
     required String? fallbackLicense,
     required int generation,
   }) async {
-    final startedAt = _now();
     final fullLicense =
         (fallbackLicense != null && !_isBleShortCode(fallbackLicense))
         ? fallbackLicense
         : null;
     if (bindCode == null && fullLicense == null) {
       appLog('[DEVICE_BLE] 既无绑定码也无完整 license，无法确认设备上线');
-      _reportOnlineWait(
-        startedAt: startedAt,
-        ok: false,
-        timeoutMs: 90000,
-        code: AnalyticsClientCodes.unsupported,
-      );
+
       return null;
     }
     for (var attempt = 0; attempt < 90; attempt++) {
@@ -990,12 +825,7 @@ final class DeviceAddFlowControllerNotifier
           if (status.onlineStatus == DeviceOnlineStatus.online) {
             final license = status.license.trim();
             final resolved = license.isNotEmpty ? license : fullLicense;
-            _reportOnlineWait(
-              startedAt: startedAt,
-              ok: true,
-              timeoutMs: 90000,
-              licenseResolved: resolved != null && !_isBleShortCode(resolved),
-            );
+
             return resolved;
           }
         }
@@ -1005,42 +835,16 @@ final class DeviceAddFlowControllerNotifier
         final result = await _repository.getDeviceStatusByLicense(license);
         if (_disposed || generation != _pollGeneration) return null;
         if (result case DeviceSucceeded(value: DeviceOnlineStatus.online)) {
-          _reportOnlineWait(
-            startedAt: startedAt,
-            ok: true,
-            timeoutMs: 90000,
-            licenseResolved: true,
-          );
           return license;
         }
       }
       await Future<void>.delayed(const Duration(seconds: 1));
     }
-    _reportOnlineWait(startedAt: startedAt, ok: false, timeoutMs: 90000);
+
     return null;
   }
 
   /// 上报「等设备上线」结果（等待超时率是核心指标，04-A §14）。
-  void _reportOnlineWait({
-    required DateTime startedAt,
-    required bool ok,
-    required int timeoutMs,
-    bool? licenseResolved,
-    String? code,
-  }) {
-    _trackAdd(
-      AnalyticsEventKey.onlineWaitResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': ok,
-        'waitedMs': _now().difference(startedAt).inMilliseconds,
-        'timeoutMs': timeoutMs,
-        'licenseResolved': ?licenseResolved,
-        'code': ?code,
-      },
-    );
-  }
-
   Future<void> _continueBluetoothProvision({required int generation}) async {
     final license = state.license;
     if (license == null || _isBleShortCode(license)) {
@@ -1130,7 +934,6 @@ final class DeviceAddFlowControllerNotifier
     // 这条链路设备侧同样没有可读的配网里程碑：进度条跟「已等待时长」渐近到 99%，
     // 服务端确认在线时补满 100% 再进命名页（用户口径 2026-10-12）。
     _startConnectionProgress(_pollGeneration);
-    final precheckStartedAt = _now();
     try {
       // 蓝牙添加链路手里只有广播 MAC（12 位十六进制），平台侧对这类标识另建
       // 索引：预检必须走 /devices/binding_status/mac，按 license 口径查会被
@@ -1140,15 +943,6 @@ final class DeviceAddFlowControllerNotifier
           : await _repository.getLicenseBindingStatus(license);
       if (_disposed) return;
       if (binding case DeviceSucceeded(value: final status)) {
-        _trackAdd(
-          AnalyticsEventKey.precheckResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': true,
-            'status': _bindingStatusKey(status.bindingStatus),
-            'costMs': _now().difference(precheckStartedAt).inMilliseconds,
-          },
-        );
         // 几米定位器固定按项圈处理：命名页要选宠物，绑定也要带 petId。
         state = _copy(
           deviceType: isTracker ? DeviceType.collar : status.deviceType,
@@ -1193,19 +987,7 @@ final class DeviceAddFlowControllerNotifier
           effectiveLicense = resolvedLicense;
           state = _copy(license: resolvedLicense);
         }
-      } else if (binding case DeviceFailed<DeviceLicenseStatus>(
-        :final failure,
-      )) {
-        _trackAdd(
-          AnalyticsEventKey.precheckResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': false,
-            'status': 'UNKNOWN',
-            'code': failure.serverCode ?? failure.kind.name,
-            'costMs': _now().difference(precheckStartedAt).inMilliseconds,
-          },
-        );
+      } else if (binding case DeviceFailed<DeviceLicenseStatus>()) {
         state = _copy(step: DeviceAddStep.scanHome);
         _notify(_messages.addFlowDeviceStatusFailedNotice);
         return;
@@ -1258,12 +1040,6 @@ final class DeviceAddFlowControllerNotifier
       );
       if (_disposed || generation != _pollGeneration) return;
       if (result case DeviceSucceeded(value: DeviceOnlineStatus.online)) {
-        _reportOnlineWait(
-          startedAt: connectedAt,
-          ok: true,
-          timeoutMs: 60000,
-          licenseResolved: !_isBleShortCode(resolvedLicense),
-        );
         await _finishConnectionProgress(connectedAt);
         if (_disposed || generation != _pollGeneration) return;
         _openNaming(backStep: _licenseFlowNamingBackStep);
@@ -1272,12 +1048,7 @@ final class DeviceAddFlowControllerNotifier
     }
     _stopConnectionProgress();
     if (_disposed || generation != _pollGeneration) return;
-    _reportOnlineWait(
-      startedAt: connectedAt,
-      ok: false,
-      timeoutMs: 60000,
-      licenseResolved: !_isBleShortCode(resolvedLicense),
-    );
+
     // 60 秒还没等到设备上线：**留在连接页**给失败态（标题「设备连接失败」+ 说明行）
     // 与底部「立即重试」，与手机扫码配网链路同一口径（用户口径 2026-10-10 / 2026-10-12）；
     // 不再弹一条 toast 就停在扫码页。
@@ -1395,38 +1166,19 @@ final class DeviceAddFlowControllerNotifier
       // `petId` 不传给服务端。
     }
     state = _copy(binding: true);
-    final String deviceTypeKey = _deviceTypeKey(state.deviceType);
-    _trackAdd(
-      AnalyticsEventKey.namingSubmit,
-      etype: AnalyticsEtype.submit,
-      params: <String, Object?>{
-        'deviceType': deviceTypeKey,
-        'nameLength': trimmedName.length,
-      },
-    );
-    final AnalyticsOperation op = _analytics.begin(
-      AnalyticsEventKey.bindSubmit,
-      etype: AnalyticsEtype.submit,
-      pageId: AnalyticsPageId.deviceNaming,
-      flowId: AnalyticsFlowId.deviceAdd,
-      params: <String, Object?>{'deviceType': deviceTypeKey},
-    );
     final result = await _repository.bindDevice(
       license: license,
       name: trimmedName,
       petId: isCollar ? state.selectedPetId : null,
     );
     if (_disposed) {
-      op.cancel();
       return;
     }
     state = _copy(binding: false);
     switch (result) {
       case DeviceSucceeded<DeviceBindResult>():
-        op.ok();
         _requestPop();
       case DeviceFailed<DeviceBindResult>(failure: final failure):
-        op.fail(code: failure.serverCode ?? failure.kind.name);
         _notify(_bindingFailureMessage(failure));
     }
   }
@@ -1483,32 +1235,16 @@ final class DeviceAddFlowControllerNotifier
       bindCode: null,
       bindCodeRemainingSeconds: 0,
     );
-    final startedAt = _now();
     final result = await _repository.allocateBindCode();
     if (_disposed) return;
     switch (result) {
       case DeviceSucceeded<DeviceBindCode>(value: final bindCode):
         state = _copy(bindCode: bindCode, bindCodeLoading: false);
         _startBindCodeCountdown(bindCode);
-        _trackAdd(
-          AnalyticsEventKey.bindCodeResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': true,
-            'costMs': _now().difference(startedAt).inMilliseconds,
-          },
-        );
-      case DeviceFailed<DeviceBindCode>(failure: final failure):
+
+      case DeviceFailed<DeviceBindCode>():
         state = _copy(bindCodeLoading: false);
-        _trackAdd(
-          AnalyticsEventKey.bindCodeResult,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': false,
-            'code': failure.serverCode ?? failure.kind.name,
-            'costMs': _now().difference(startedAt).inMilliseconds,
-          },
-        );
+
         _notify(_messages.addFlowQrGenerateFailedNotice);
     }
     // 二维码内容随绑定码变化（刷新 / 重新分配都要重建）。
@@ -1569,7 +1305,6 @@ final class DeviceAddFlowControllerNotifier
     );
     // 手机扫码这条链路设备侧没有可读的配网里程碑，进度条只能跟「已等待时长」走。
     _startConnectionProgress(generation);
-    final waitStartedAt = _now();
     try {
       for (var attempt = 0; attempt < _phoneQrPollAttempts; attempt++) {
         await Future<void>.delayed(const Duration(seconds: 1));
@@ -1582,12 +1317,7 @@ final class DeviceAddFlowControllerNotifier
           switch (status.bindingStatus) {
             case DeviceBindingStatus.boundByMe:
               state = _copy(polling: false, provisionProgress: 1);
-              _reportOnlineWait(
-                startedAt: waitStartedAt,
-                ok: true,
-                timeoutMs: _phoneQrPollAttempts * 1000,
-                licenseResolved: status.license.trim().isNotEmpty,
-              );
+
               _notify(_messages.addFlowDeviceAlreadyAddedNotice);
               _requestPop();
               return;
@@ -1630,12 +1360,7 @@ final class DeviceAddFlowControllerNotifier
                       unawaited(loadPets());
                     }
                   }
-                  _reportOnlineWait(
-                    startedAt: waitStartedAt,
-                    ok: true,
-                    timeoutMs: _phoneQrPollAttempts * 1000,
-                    licenseResolved: true,
-                  );
+
                   _openNaming(backStep: DeviceAddStep.phoneQr);
                   return;
                 }
@@ -1646,12 +1371,7 @@ final class DeviceAddFlowControllerNotifier
                   _notify(_messages.addFlowScanQrFirstNotice);
                   return;
                 }
-                _reportOnlineWait(
-                  startedAt: waitStartedAt,
-                  ok: true,
-                  timeoutMs: _phoneQrPollAttempts * 1000,
-                  licenseResolved: false,
-                );
+
                 _openNaming(backStep: DeviceAddStep.phoneQr);
                 return;
               }
@@ -1663,12 +1383,7 @@ final class DeviceAddFlowControllerNotifier
       }
       if (_disposed || generation != _pollGeneration) return;
       // 服务端一直没确认设备上线：留在连接页给失败态 + 重试（用户口径 2026-10-10）。
-      _reportOnlineWait(
-        startedAt: waitStartedAt,
-        ok: false,
-        timeoutMs: _phoneQrPollAttempts * 1000,
-        licenseResolved: state.license != null,
-      );
+
       state = _copy(
         polling: false,
         provisionProgress: _connectionProgressCeiling,
@@ -1743,26 +1458,8 @@ final class DeviceAddFlowControllerNotifier
     state = _copy(step: previous);
   }
 
-  /// 中途退出 / 返回扫码首页（04-A §14 `abandon`：退出时所在步 + 整段耗时）。
-  ///
-  /// 只统计真正走进子步骤之后放弃的用户：扫码首页本身退出不算「中途放弃」，
-  /// 「选择联网方式」上的返回只是退一层，也不算。
+  /// 中途退出 / 返回扫码首页。
   void cancelAddAndReturnToScanHome() {
-    final abandonedStep = state.step;
-    if (abandonedStep != DeviceAddStep.scanHome &&
-        abandonedStep != DeviceAddStep.connectionType) {
-      final startedAt = _flowStartedAt;
-      _trackAdd(
-        AnalyticsEventKey.abandon,
-        etype: AnalyticsEtype.click,
-        params: <String, Object?>{
-          'stage': _stepKey(abandonedStep),
-          'elapsedMs': startedAt == null
-              ? 0
-              : _now().difference(startedAt).inMilliseconds,
-        },
-      );
-    }
     _pollGeneration++;
     _wifiScanGeneration++;
     _regionGeneration++;

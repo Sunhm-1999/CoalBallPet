@@ -88,13 +88,7 @@ class PetGuideCardTile extends StatelessWidget {
       return content;
     }
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-        // 同一轮口径：红线卡的描边也回到普通卡面那圈发丝边，不再用危险色。
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.xs,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: content,
     );
   }

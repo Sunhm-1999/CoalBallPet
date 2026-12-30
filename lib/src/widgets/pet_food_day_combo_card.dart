@@ -56,11 +56,7 @@ class PetFoodDayComboCard extends StatelessWidget {
           horizontal: PetSpacing.s4,
           vertical: PetSpacing.s2,
         ),
-        decoration: BoxDecoration(
-          color: PetColors.surface,
-          borderRadius: BorderRadius.circular(PetRadius.card),
-          border: Border.all(color: PetColors.surfaceBorder),
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

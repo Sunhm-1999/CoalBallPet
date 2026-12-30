@@ -94,36 +94,20 @@ class MapAppPickerSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
                   children: [
-                    if (option.iconAsset != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(7),
-                        child: Image.asset(
-                          option.iconAsset!,
-                          width: 30,
-                          height: 30,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: option.color,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          deviceMessages.mapAppShortLabel(option.shortName),
-                          textScaler: TextScaler.noScaling,
-                          style: const TextStyle(
-                            color: PetColors.onCoral,
-                            fontSize: PetTextSize.label,
-                            height: PetTextHeight.title,
-                            fontWeight: PetTextWeight.bold,
-                          ),
-                        ),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: option.color,
+                        shape: BoxShape.circle,
                       ),
+                      child: const Icon(
+                        LucideIcons.navigation,
+                        size: 16,
+                        color: PetColors.onCoral,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(

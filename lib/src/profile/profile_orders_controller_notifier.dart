@@ -7,7 +7,7 @@ import '../orders/orders_repository.dart';
 
 /// 我的页「我的订单」列表数据：分页台账、筛选、加载状态与选中订单。
 ///
-/// 订单覆盖会员、毛球、设备云服务、专属形象解锁、小屋软装/设备包与护理预约
+/// 订单覆盖会员、毛球、设备云服务与护理预约
 /// 七类记录（`GET /orders`）；毛球兑换与实物商城订单不在此列，状态筛选由服务端完成。
 final class ProfileOrdersData {
   const ProfileOrdersData({

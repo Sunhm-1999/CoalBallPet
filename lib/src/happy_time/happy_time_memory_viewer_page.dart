@@ -168,9 +168,14 @@ class _ViewerPhoto extends StatelessWidget {
             height: constraints.maxHeight,
             child: Center(
               child: HappyTimeImage(
-                asset: PetAssets.petSamoyed,
+                asset: media.assetPath.trim().isEmpty
+                    ? PetAssets.petSamoyed
+                    : media.assetPath,
                 localPath: media.localPath.isEmpty ? null : media.localPath,
-                url: media.localPath.isEmpty && media.remoteUrl.isNotEmpty
+                url:
+                    media.localPath.isEmpty &&
+                        media.assetPath.isEmpty &&
+                        media.remoteUrl.isNotEmpty
                     ? media.remoteUrl
                     : null,
                 fit: BoxFit.contain,
@@ -206,6 +211,8 @@ class _ViewerVideoState extends ConsumerState<_ViewerVideo> {
 
   String get _url => widget.media.localPath.trim().isNotEmpty
       ? widget.media.localPath
+      : widget.media.assetPath.trim().isNotEmpty
+      ? widget.media.assetPath
       : widget.media.remoteUrl;
 
   @override

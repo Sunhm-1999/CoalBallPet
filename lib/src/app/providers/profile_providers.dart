@@ -2,24 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/auth_models.dart';
 import '../../data/pet_demo_data.dart';
-import '../../orders/orders_models.dart';
 import '../../profile/address_book_controller_notifier.dart';
 import 'session_providers.dart';
 
 enum ProfileLegalDocument { userAgreement, privacyPolicy }
 
 final class ProfileSnapshot {
-  const ProfileSnapshot({
-    this.userProfile,
-    this.walletSummary,
-    this.membershipCenter,
-    this.membershipSchedule,
-  });
+  const ProfileSnapshot({this.userProfile});
 
   final UserProfile? userProfile;
-  final OrdersWalletSummary? walletSummary;
-  final OrdersMembershipCenter? membershipCenter;
-  final OrdersMembershipSchedule? membershipSchedule;
 
   static const empty = ProfileSnapshot();
 }
@@ -31,33 +22,7 @@ final class ProfileSnapshotNotifier extends Notifier<ProfileSnapshot> {
   bool get isActive => ref.mounted;
 
   void updateUserProfile(UserProfile profile) {
-    state = ProfileSnapshot(
-      userProfile: profile,
-      walletSummary: state.walletSummary,
-      membershipCenter: state.membershipCenter,
-      membershipSchedule: state.membershipSchedule,
-    );
-  }
-
-  void updateWalletSummary(OrdersWalletSummary summary) {
-    state = ProfileSnapshot(
-      userProfile: state.userProfile,
-      walletSummary: summary,
-      membershipCenter: state.membershipCenter,
-      membershipSchedule: state.membershipSchedule,
-    );
-  }
-
-  void updateMembership({
-    required OrdersMembershipCenter center,
-    OrdersMembershipSchedule? schedule,
-  }) {
-    state = ProfileSnapshot(
-      userProfile: state.userProfile,
-      walletSummary: state.walletSummary,
-      membershipCenter: center,
-      membershipSchedule: schedule,
-    );
+    state = ProfileSnapshot(userProfile: profile);
   }
 
   void clear() {
@@ -71,12 +36,7 @@ final class ProfileSnapshotNotifier extends Notifier<ProfileSnapshot> {
     final id = petId.trim();
     final profile = state.userProfile;
     if (id.isEmpty || profile == null || profile.currentPetId != id) return;
-    state = ProfileSnapshot(
-      userProfile: userProfileWithoutCurrentPet(profile),
-      walletSummary: state.walletSummary,
-      membershipCenter: state.membershipCenter,
-      membershipSchedule: state.membershipSchedule,
-    );
+    state = ProfileSnapshot(userProfile: userProfileWithoutCurrentPet(profile));
   }
 }
 

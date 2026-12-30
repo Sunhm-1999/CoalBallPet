@@ -8,6 +8,7 @@ import '../data/pet_breed_catalog.dart';
 import '../pet_breed_wiki/pet_breed_wiki_messages.dart';
 import '../pet_breed_wiki/pet_breed_wiki_models.dart';
 import '../theme/gradient_icon_tokens.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import 'comic_icon.dart';
 import 'pet_avatar_image.dart';
@@ -15,6 +16,7 @@ import 'pet_chevron.dart';
 import 'pet_circle_stamp.dart';
 import 'pet_pressable.dart';
 import 'pet_segment_tabs.dart';
+import 'pet_soft_icon_badge.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -71,21 +73,6 @@ const double _speciesTrackHeight =
     _speciesTabHeight +
     (PetSegmentTabs.trackPadding + PetSegmentTabs.trackBorderWidth) * 2;
 
-/// 三个榜单各自的图标**素材**（2026-10-16 入包）。
-///
-/// 用户口径（当次，附三张图）：「把品种百科那三个榜单图标换成这三个，三个图标和文案要大一些
-/// 哦，但是还是在一排」。取义：新手友好 → 小狗扒着绿色对勾；高陪伴 → 小猫抱爱心；
-/// 家庭友好 → 小狗待在房子里。三张都是 724×724 透明底 PNG（`assets/pet_app/breed_ranking/`）。
-///
-/// 2026-12 起**列表页那排入口按钮不用它了**（改成负形字形，见 [petBreedWikiListGlyph]）：
-/// 这三张是多色插画，按负形口径压成单色之后只剩三个白圆，读不出「哪一枚是哪一枚」。
-/// 榜单页顶部的 `_RankHero`（96dp）与词条详情页的「上榜」仍用这三张图，尺寸与用法未动。
-String petBreedWikiListIconAsset(PetBreedWikiList list) => switch (list) {
-  PetBreedWikiList.newbieFriendly => PetAssets.breedRankingBeginner,
-  PetBreedWikiList.companion => PetAssets.breedRankingCompanion,
-  PetBreedWikiList.familyFit => PetAssets.breedRankingFamily,
-};
-
 /// 三枚入口按钮的图形层：**单色负形图形**（Knockout Monochrome Glyph）。
 ///
 /// 用户口径 2026-12（附这三枚的截图）：「这个改成按钮：实色渐变扁平（Solid-Gradient Flat）
@@ -99,6 +86,13 @@ IconData petBreedWikiListGlyph(PetBreedWikiList list) => switch (list) {
   PetBreedWikiList.newbieFriendly => LucideIcons.badgeCheck,
   PetBreedWikiList.companion => LucideIcons.heart,
   PetBreedWikiList.familyFit => LucideIcons.house,
+};
+
+/// 三枚榜单图标的标准语义色。
+PetIconTone petBreedWikiListTone(PetBreedWikiList list) => switch (list) {
+  PetBreedWikiList.newbieFriendly => PetIconTones.green,
+  PetBreedWikiList.companion => PetIconTones.orange,
+  PetBreedWikiList.familyFit => PetIconTones.blue,
 };
 
 /// 搜索框下面那排分类**按钮**（新手友好 / 高陪伴 / 家庭友好）。
@@ -141,7 +135,8 @@ class PetBreedWikiListChips extends StatelessWidget {
           Expanded(
             child: _ListButton(
               key: ValueKey<String>('pet-breed-wiki-list-${list.name}'),
-              imageAsset: petBreedWikiListIconAsset(list),
+              icon: petBreedWikiListGlyph(list),
+              tone: petBreedWikiListTone(list),
               label: messages.listLabel(list),
               onTap: () => onSelected(list),
             ),
@@ -163,15 +158,15 @@ class PetBreedWikiListChips extends StatelessWidget {
 /// 再长就省略，不会顶破 [_listButtonHeight]。
 class _ListButton extends StatelessWidget {
   const _ListButton({
-    required this.imageAsset,
+    required this.icon,
+    required this.tone,
     required this.label,
     required this.onTap,
     super.key,
   });
 
-  /// 成品 3D 贴纸（用户口径 2026-10-26：「替换新手友好、高陪伴、家庭友好的图标」）：
-  /// 与榜单页 hero、词条详情页「上榜」同一份素材（[petBreedWikiListIconAsset]）。
-  final String imageAsset;
+  final IconData icon;
+  final PetIconTone tone;
 
   final String label;
 
@@ -192,14 +187,11 @@ class _ListButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              imageAsset,
-              width: _listGlyphSize,
-              height: _listGlyphSize,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              cacheWidth: (_listGlyphSize * 3).round(),
-              excludeFromSemantics: true,
+            PetSoftIconBadge(
+              icon: icon,
+              tone: tone,
+              size: _listGlyphSize,
+              glyphSize: 20,
             ),
             const SizedBox(height: PetSpacing.s1),
             Text(
@@ -297,10 +289,9 @@ class PetBreedWikiSpeciesTabs extends StatelessWidget {
       // 「先选猫还是狗」这条主线读起来比筛选榜单还轻。
       fontSize: PetTextSize.body,
       leadingBuilder: (context, species, isSelected) => _SpeciesAvatar(
-        // 图片图标（用户口径 2026-12-03）：汪星人 → 比格犬头像，喵星人 → 橘猫头像。
-        iconAsset: species == PetBreedSpecies.dog
-            ? PetAssets.petDogIcon
-            : PetAssets.petCatIcon,
+        icon: species == PetBreedSpecies.dog
+            ? LucideIcons.dog
+            : LucideIcons.cat,
         selected: isSelected,
       ),
     );
@@ -309,13 +300,9 @@ class PetBreedWikiSpeciesTabs extends StatelessWidget {
 
 /// 档名前那枚物种头像：**未选中小、选中的大**（28 → 42dp，切换时 160ms 过渡）。
 class _SpeciesAvatar extends StatelessWidget {
-  const _SpeciesAvatar({required this.iconAsset, required this.selected});
+  const _SpeciesAvatar({required this.icon, required this.selected});
 
-  /// 物种头像的**图片资源**（[PetAssets.petDogIcon] / [PetAssets.petCatIcon]）。
-  ///
-  /// 用户口径 2026-12-03：把原来那两枚 Material 图标（`pets_rounded` / `cruelty_free_rounded`）
-  /// 换成需求方给的两张 3D 头像，并"稍微大一些"（19 → [iconSize]）。
-  final String iconAsset;
+  final IconData icon;
 
   final bool selected;
 
@@ -349,11 +336,7 @@ class _SpeciesAvatar extends StatelessWidget {
       curve: Curves.easeOut,
       width: selected ? iconSizeSelected : iconSize,
       height: selected ? iconSizeSelected : iconSize,
-      child: Image.asset(
-        iconAsset,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-      ),
+      child: Icon(icon, size: 24, color: PetColors.text),
     );
   }
 }
@@ -410,14 +393,7 @@ class PetBreedWikiCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(PetSpacing.s3),
-            decoration: BoxDecoration(
-              // 2026-11-24 用户口径（逐字）：「怎么品种百科的每一条宠物卡片不是纯白色的呀」
-              // ——卡面从 `surfaceMuted`（带薄荷调的浅底）改成**纯白** `PetColors.surface`；
-              // 仍**不画描边**（用户口径 2026-12-03：「外面有一层红色的描边，要去掉」），
-              // 白卡落在页面暖色底上本来就分得开。
-              color: PetColors.surface,
-              borderRadius: BorderRadius.circular(PetRadius.card),
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Row(
               // 头像**垂直居中**、贴最左（用户口径 2026-10-16：「头像在卡片上下居中，然后在最左边」）；
               // 名次徽标挂在头像左上角（同一条口径：「TOP4 往下应该挂在头像左上角」）。

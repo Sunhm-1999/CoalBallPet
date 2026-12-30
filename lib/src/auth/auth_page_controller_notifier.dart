@@ -2,12 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
-import '../app/providers/auth_config_providers.dart';
 import '../app/providers/session_providers.dart';
 import '../network/api_transport_types.dart';
 import 'auth_messages.dart';
@@ -179,25 +174,6 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
   /// 上一次「结果未知」对应的验证码；用户改成另一枚码时重置重试额度。
   String? _codeLoginUncertainCode;
 
-  /// 同页第几次点「登录」（埋点 `login_submit.attemptIndex`，见 04-A §5）。
-  int _loginAttempt = 0;
-
-  /// 埋点入口（`docs/埋点方案/04` 的 auth_login 流程）。
-  AnalyticsClient get _analytics => ref.read(analyticsClientProvider);
-
-  /// 失败机器码：优先服务端机器码，客户端侧失败回落到 `CLIENT_*`。
-  static String _failureCode(AuthFailure failure) =>
-      failure.serverCode ?? _clientCode(failure.kind);
-
-  static String _clientCode(AuthFailureKind kind) => switch (kind) {
-    AuthFailureKind.cancelled => AnalyticsClientCodes.canceled,
-    AuthFailureKind.timeout => AnalyticsClientCodes.timeout,
-    AuthFailureKind.connection => AnalyticsClientCodes.offline,
-    AuthFailureKind.contract => AnalyticsClientCodes.contract,
-    AuthFailureKind.unsupportedPlatform => AnalyticsClientCodes.unsupported,
-    _ => AnalyticsClientCodes.unknown,
-  };
-
   @override
   AuthPageState build() {
     ref.onDispose(_dispose);
@@ -235,24 +211,6 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
     _cancelAuthRequest();
     _cancelLoginCodeRequest();
     _loginCodeCountdown.cancel();
-  }
-
-  /// 部署身份（手机号 / 邮箱）发生变化：取消登录取码请求与倒计时，清掉按旧形态
-  /// 产生的验证码状态。身份输入本身由页面清空。
-  void resetForIdentityTypeChange() {
-    _cancelLoginCodeRequest();
-    _loginCodeCountdown.cancel();
-    _codeLoginUncertain = false;
-    _codeLoginUncertainCode = null;
-    state = _copy(
-      sendingLoginCode: false,
-      loginCodeHasSent: false,
-      loginCodeSeconds: null,
-      loginCodeRateLimited: false,
-      loginCodeSubmitPhase: AuthSubmitPhase.idle,
-      loginCodeError: null,
-      loginPhoneError: null,
-    );
   }
 
   bool isAuthCurrent(int generation) =>
@@ -355,11 +313,6 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
     _loginCodeCancellation = null;
     if (result case AuthActionFailed(:final failure)) {
       state = _copy(sendingLoginCode: false);
-      // 身份类型配错：静默刷新 auth_config 后纠正，不向用户提示重试。
-      if (failure.kind == AuthFailureKind.identityTypeInvalid) {
-        unawaited(ref.read(authConfigProvider.notifier).reload());
-        return const AuthFlowOutcome.ignored();
-      }
       if (failure.kind == AuthFailureKind.rateLimited) {
         _startLoginCodeCountdown(now, rateLimited: false);
         return AuthFlowOutcome.failed(messages.loginCodeRateLimited);
@@ -454,18 +407,6 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
       submitting: true,
       loginCodeSubmitPhase: AuthSubmitPhase.submitting,
     );
-    final int attemptIndex = ++_loginAttempt;
-    final AnalyticsOperation analyticsOp = _analytics.begin(
-      AnalyticsEventKey.loginSubmit,
-      pageId: AnalyticsPageId.authLogin,
-      flowId: AnalyticsFlowId.authLogin,
-      params: <String, Object?>{
-        'method': 'code',
-        'hasTerms': acceptTerms,
-        'attemptIndex': attemptIndex,
-        'identityType': identityType.wireValue,
-      },
-    );
     final result = await repository.loginOrRegister(
       identityType: identityType,
       identity: identity,
@@ -473,22 +414,11 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
       cancellation: _authCancellation,
     );
     if (!isAuthCurrent(generation)) {
-      analyticsOp.cancel(
-        extra: <String, Object?>{'attemptIndex': attemptIndex},
-      );
       return const AuthFlowOutcome.cancelled();
     }
     _authCancellation = null;
     switch (result) {
-      case AuthActionSucceeded(:final userId):
-        // 登录结果在账号归因绑定完成前就会上报；带上 userId 让服务端把这条
-        // login_result 归到真实账号，而不是退化成按 clientId 统计。
-        analyticsOp.ok(
-          extra: <String, Object?>{
-            'attemptIndex': attemptIndex,
-            if (userId.isNotEmpty) 'userId': userId,
-          },
-        );
+      case AuthActionSucceeded():
         _codeLoginUncertain = false;
         _codeLoginUncertainCode = null;
         ref
@@ -497,17 +427,6 @@ final class AuthPageControllerNotifier extends Notifier<AuthPageState> {
         state = _copy(loginCodeSubmitPhase: AuthSubmitPhase.succeeded);
         return AuthFlowOutcome.succeeded(generation);
       case AuthActionFailed(:final failure):
-        analyticsOp.fail(
-          code: _failureCode(failure),
-          extra: <String, Object?>{'attemptIndex': attemptIndex},
-        );
-        if (failure.kind == AuthFailureKind.identityTypeInvalid) {
-          unawaited(ref.read(authConfigProvider.notifier).reload());
-          _resetCodeLoginFailureState();
-          _codeLoginUncertain = false;
-          _codeLoginUncertainCode = null;
-          return const AuthFlowOutcome.ignored();
-        }
         if (failure.kind == AuthFailureKind.rateLimited) {
           _resetCodeLoginFailureState();
           _codeLoginUncertain = false;

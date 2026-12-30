@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'pet_theme.dart';
 import 'pet_tokens.dart';
 
-/// 健康页 / 健康报告的设计 token。
+/// 健康页的设计 token。
 ///
-/// 健康页与报告来自 v2 的 `feature/health-report-redesign`：组件层级与内容沿用
-/// v2，配色、圆角与间距统一接到当前「清白」主题的 [PetColors] / [PetSpacing] /
+/// 健康页来自 v2 的 `feature/health-report-redesign`：组件层级与内容沿用 v2，
+/// 配色、圆角与间距统一接到当前「清白」主题的 [PetColors] / [PetSpacing] /
 /// [PetRadius]。新增的健康语义色（状态底、分隔线）只在这里出现一次。
 abstract final class HealthReportColors {
   static const surface = PetColors.surface;
@@ -54,7 +54,7 @@ abstract final class HealthReportColors {
 
   static const roomCanvas = PetColors.canvas;
 
-  /// 健康报告主卡阴影：清白主题的轻量 [PetShadows.xs]。
+  /// 健康页主卡的轻量阴影：[PetShadows.xs]。
   static List<BoxShadow> get homeCardShadowSoft => PetShadows.xs;
 
   /// 指标详情页的浅色页底。

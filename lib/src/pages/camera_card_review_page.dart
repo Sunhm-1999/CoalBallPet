@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
-import '../app/providers/pet_walk_progress_providers.dart';
 import '../camera/camera_messages.dart';
 import '../config/app_log.dart';
 import '../device/camera_event_models.dart';
@@ -150,10 +149,6 @@ class _CameraCardReviewPageState extends ConsumerState<CameraCardReviewPage> {
   /// 时间轴手势是否进行中（拖动/缩放）：期间暂停播放结束自动切换，
   /// 避免与手势松手提交的 seek 竞争。
   bool _timelineDragging = false;
-
-  /// 已经报过「游标素材解码失败」的 `breedId`：同一次进页只删一次文件、不反复重下
-  /// （坏文件重下还是坏时会打转）。
-  final Set<String> _cursorFilesDiscarded = <String>{};
 
   /// 已处理过自动切换的播放目标结束时刻（UTC 毫秒），防止时钟/ended 重复
   /// 触发同一目标的自动切换（按结束时刻去重，自动续播改目标后自然放行）。
@@ -665,19 +660,6 @@ class _CameraCardReviewPageState extends ConsumerState<CameraCardReviewPage> {
     );
   }
 
-  /// 游标素材解码失败：删掉这个品种已落盘的两张图，并让 Provider 重新解析。
-  ///
-  /// 长度对得上 `bytes`、内容却读不出来的文件（落盘后被改坏 / 出片出了坏文件）只
-  /// 把引用置空的话，下次进本页又会命中同一份坏文件；删掉它，下一次
-  /// `PetWalkProgressCache.ensureDownloaded` 就会重下。同一次进页只处理一次。
-  Future<void> _discardCursorFiles(String breedId) async {
-    if (!_cursorFilesDiscarded.add(breedId)) return;
-    appLog('Camera card review walk progress decode failed: $breedId');
-    await ref.read(petWalkProgressCacheProvider).discard(breedId);
-    if (!mounted) return;
-    ref.invalidate(petWalkProgressCursorProvider(breedId));
-  }
-
   void _onTimelineCommit(DateTime time) {
     // 时间轴只负责浏览/seek 录像，不影响事件列表：提交到某时刻只更新选中时间
     // 并按该时刻起播，事件列表高亮（_playingEvent）保持不变，也不跳到就近事件；
@@ -849,12 +831,6 @@ class _CameraCardReviewPageState extends ConsumerState<CameraCardReviewPage> {
         cloudPackageState.ledger?.hasCloudPlayback ?? _cloudPlaybackActive;
     final cloudPlaybackPending =
         cloudPackageState.ledger == null && cloudPackageState.isLoading;
-    // 时间轴游标形象按**当前宠物品种**取云端走姿素材：包内那 230 个 webp 已从
-    // pubspec 摘除（不进包），本地素材一律不再加载；素材由
-    // `petWalkProgressCursorProvider` 拉清单 + 按需下载 + 校验后给本地文件，
-    // 还没就绪时游标本帧不画图（进摄像头设备时会预取，见 `prefetchPetWalkProgress`）。
-    final breedId = ref.watch(petWalkProgressBreedIdProvider);
-    final cursor = ref.watch(petWalkProgressCursorProvider(breedId)).value;
     final dayFailure = recordState.segmentsFailure ?? recordState.eventsFailure;
     // 2026-11-25 用户口径（逐字）：「认真检查，从我手机现在的截图看，还是有
     // 那个设备状态无法同步的提示那一行」——回看页顶部的失败行原来会把服务端
@@ -1191,16 +1167,6 @@ class _CameraCardReviewPageState extends ConsumerState<CameraCardReviewPage> {
                                 }
                                 return PlaybackTimeline(
                                   day: _selectedDate,
-                                  cursorPetImage: cursor?.walk,
-                                  cursorPetIdleImage: cursor?.idle,
-                                  // 本地文件解码失败：删掉坏文件，下次进页重下。
-                                  onCursorImageError: () =>
-                                      unawaited(_discardCursorFiles(breedId)),
-                                  // 只有时间轴真在动时才让游标宠物走：播放中 / 拖动中。
-                                  // 缓冲、暂停、结束都停住（时间轴没动，狗也不动）。
-                                  cursorRunning:
-                                      phase == CameraPlaybackPhase.playing ||
-                                      _timelineDragging,
                                   segments: segments,
                                   events: events,
                                   selectedTime: cursorTime ?? _selectedTime,
@@ -2203,20 +2169,10 @@ class _CloudUpsellHint extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 2026-11-25 用户口径（逐字，附「云回看.png」素材）：「需要开通云
-                // 回看的提示上面的图标要引用这个」——原来那枚「珊瑚渐变圆 + 云朵
-                // 字形」整块下线，换成这张 3D 云回看贴纸（蓝云 + 播放三角 + 橙色
-                // 回看箭头）；贴纸自带立体感，不再叠底板/描边/落影。
-                Image.asset(
-                  PetAssets.cloudPlaybackUpsellIcon,
-                  // 2026-11-25 用户口径（逐字）：「需要开通云回看的提示上面的
-                  // 图标太大了」——96 → 72dp（原来那枚渐变圆是 58dp，插画留白
-                  // 多一些，取 72 与下方文案的分量相当）。
-                  width: 72,
-                  height: 72,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  excludeFromSemantics: true,
+                const Icon(
+                  LucideIcons.playCircle,
+                  size: 56,
+                  color: PetColors.onCoral,
                 ),
                 const SizedBox(height: 14),
                 Text(

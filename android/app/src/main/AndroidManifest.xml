@@ -22,7 +22,7 @@
          未授予精确闹钟权限时退回非精确排程并向用户如实提示。 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-    <!-- 宠物照片识别建档与学业举证相册选材（wechat_assets_picker/photo_manager）：
+    <!-- 宠物照片识别建档的相册选材（wechat_assets_picker/photo_manager）：
          Android 13+ 用媒体权限；Android 12 及以下需要 READ_EXTERNAL_STORAGE。
          WRITE_EXTERNAL_STORAGE 仅由 camera_android_camerax 插件清单带入
          （maxSdk 28），App 不写外部存储，保留显式移除。

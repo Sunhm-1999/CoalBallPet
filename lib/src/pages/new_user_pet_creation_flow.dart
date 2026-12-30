@@ -6,12 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
-import '../app/providers/camera_providers.dart';
 import '../app/providers/navigation_providers.dart';
+import '../app/providers/pet_welcome_providers.dart';
 import '../avatar/avatar_editor_models.dart';
 import '../avatar/avatar_setting_flow.dart';
-import '../camera/pet_camera.dart';
-import '../camera/pet_camera_capture.dart';
 import '../data/pet_breed_catalog.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_messages.dart';
@@ -19,23 +17,20 @@ import '../first_use/first_use_models.dart';
 import '../first_use/first_use_repository.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
-import '../home/pet_idle_animations.dart';
-import '../profile/profile_data_controller_notifier.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/back_arrow.dart';
 import '../widgets/pet_action_button.dart';
-import '../widgets/decode_size.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/pet_creation_error_notice.dart';
 import '../widgets/pet_create_hero.dart';
 import '../widgets/pet_gender.dart';
 import '../widgets/furball_toast.dart';
-import '../widgets/pet_idle_cloud_image.dart';
 import '../widgets/pet_name_field.dart';
 import '../widgets/pet_photo_avatar.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/pet_signed_url_image.dart';
+import '../widgets/pet_stage_card.dart';
 import '../widgets/pet_weight_picker.dart';
 import 'new_user_picker_widgets.dart';
 import 'pet_breed_picker_page.dart';
@@ -91,7 +86,6 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
   /// 预热首页数据的最长等待：超过就照常退出，首页自己还有一套兜底加载。
   static const Duration _warmHomeBudget = Duration(milliseconds: 600);
 
-  // 默认昵称是**文案**（用户可改，不是落库值），按当前语言在 initState 取一次。
   late final TextEditingController _petName;
   late final Object _scopeKey = Object();
   VoidCallback? _petInternalBack;
@@ -119,9 +113,7 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
   @override
   void initState() {
     super.initState();
-    _petName = TextEditingController(
-      text: ref.read(firstUseMessagesProvider).defaultPetName,
-    );
+    _petName = TextEditingController();
   }
 
   @override
@@ -178,7 +170,36 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
         // 系统返回会等它（最长 [_warmHomeBudget]）再交接。
         unawaited(_ensureWarmHome(savedPet));
       }
+      if (next.stage == PetCreationStage.type &&
+          next.submitState == PetCreationSubmitState.success) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_finishQuickCreation(savedPet));
+        });
+      }
     }
+  }
+
+  /// 首屏极速建档成功后退出页面，并把一次性欢迎吊牌交给根导航。
+  ///
+  /// 等 pop 转场走完再写入队列，避免吊牌盖住退出动画；固定延迟只在正常动效下
+  /// 生效，减少动效模式立即展示。
+  Future<void> _finishQuickCreation(FirstUsePet pet) async {
+    if (_finishing) return;
+    _finishing = true;
+    FocusScope.of(context).unfocus();
+    if (widget.warmHomeOnSave) {
+      await _ensureWarmHome(pet);
+    }
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final delay = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : PetMotion.slow;
+    _handoffClosed = true;
+    Navigator.of(context).pop(pet);
+    Future<void>.delayed(delay, () {
+      container.read(pendingPetWelcomeProvider.notifier).show(pet);
+    });
   }
 
   /// 开始（或复用）首页首帧预热；失败 / 超时最多等 [_warmHomeBudget] 不影响交接。
@@ -222,9 +243,7 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
   /// * dashboard：只**发起**不等待，写 `homePreloadedDashboardProvider`
   ///   （首页有 800ms 预算复用它）；
   /// * 头像：顶栏 192 / 底栏 108 两档先解码进缓存（失败静默）；
-  /// * 钱包：并行拉一次，顶栏余额不再从 `0` 跳到真实值。
   Future<void> _warmHomeFor(FirstUsePet pet) async {
-    unawaited(ref.read(profileDataStateProvider.notifier).loadWallet());
     final repository = ref.read(homeRepositoryProvider);
     if (repository == null) return;
     final HomeResult<List<HomePet>> result;
@@ -301,17 +320,14 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
     }
     switch (state.stage) {
       case PetCreationStage.type:
+        if (state.submitState == PetCreationSubmitState.submitting ||
+            state.submitState == PetCreationSubmitState.success) {
+          return;
+        }
         _close();
         break;
       case PetCreationStage.breed:
         notifier.backToType();
-        break;
-      case PetCreationStage.camera:
-      case PetCreationStage.cameraConfirm:
-        notifier.cancelCameraToBreed();
-        break;
-      case PetCreationStage.recognizing:
-        notifier.cancelRecognition();
         break;
       case PetCreationStage.profile:
         notifier.backToBreed();
@@ -361,9 +377,17 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
           safeBottom: safe.bottom,
           messages: messages,
           petType: state.petType,
+          nameController: _petName,
+          petAgeChoice: state.petAgeChoice,
+          petAgeMonths: state.petAgeMonths,
+          submitting:
+              state.submitState == PetCreationSubmitState.submitting ||
+              state.submitState == PetCreationSubmitState.success,
           onBack: _handleBack,
           onSelected: (species) => notifier.setPetType(species.label),
-          onNext: notifier.continueFromType,
+          onAgeChanged: (choice, months) =>
+              notifier.setPetAge(choice, months: months),
+          onNext: (name) => unawaited(notifier.createPetFromType(name)),
         );
       case PetCreationStage.breed:
         return PetBreedPickerPage(
@@ -372,13 +396,11 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
           safeBottom: safe.bottom,
           petType: state.petType,
           selectedBreed: state.petBreed,
-          ageStage: state.petAgeStage,
           onBack: _handleBack,
           onSelected: (species, breed) =>
               notifier.selectBreedFromCatalog(species: species, breed: breed),
           creationWizard: true,
           onNext: notifier.continueFromBreed,
-          onCameraRecognize: notifier.openCameraFromBreed,
         );
       case PetCreationStage.celebrating:
         return PetCreationCelebrationPage(
@@ -388,30 +410,21 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
           petName: state.draftName,
           petType: state.petType,
           petBreed: state.petBreed,
-          petAgeStage: state.petAgeStage,
           submitState: state.submitState,
           errorMessage: state.formError,
           onBack: _handleBack,
           onStartExperience: () => unawaited(notifier.startExperience()),
           onFinishCelebration: () => unawaited(_finishCelebration()),
         );
-      case PetCreationStage.camera:
-      case PetCreationStage.cameraConfirm:
-      case PetCreationStage.recognizing:
       case PetCreationStage.profile:
         return NewUserPetCreatePage(
           safeTop: safe.top,
           safeBottom: safe.bottom,
-          stage: state.stage,
           petName: _petName,
           petType: state.petType,
           petBirthMonth: state.petBirthMonth,
           currentDate: _now,
           petBreed: state.petBreed,
-          manualBreedPick: state.manualBreedPick,
-          petAgeStage: state.petAgeStage,
-          petHairColorCode: state.petHairColorCode,
-          petHairColor: state.petHairColor,
           petSex: state.petSex,
           petWeightKg: state.petWeightKg,
           capturedPhoto: state.capturedPhoto,
@@ -423,20 +436,13 @@ class _PetCreationFlowPageState extends ConsumerState<PetCreationFlowPage> {
           onInternalBackChanged: (handler) => _petInternalBack = handler,
           onBack: _handleBack,
           onPickAvatarPhoto: () => unawaited(_pickAvatarPhoto()),
-          onCapturePhoto: notifier.capturePhoto,
-          onRetakePhoto: notifier.retakePhoto,
-          onConfirmPhoto: () => unawaited(notifier.confirmPhoto()),
-          onCancelRecognition: notifier.cancelRecognition,
-          onAlbumPhotoPicked: notifier.captureAlbumPhoto,
           onClosePhotoSource: notifier.closePhotoSource,
           onSelectPhoto: notifier.selectPhoto,
           onPetSex: notifier.setPetSex,
           onChooseAge: notifier.chooseAge,
-          onChooseAgeStage: notifier.chooseAgeStage,
           onChooseWeight: notifier.chooseWeight,
           onClosePicker: notifier.closePicker,
           onSelectAge: notifier.selectAge,
-          onSelectAgeStage: notifier.selectAgeStage,
           onSelectWeight: notifier.selectWeight,
           onSave: () => unawaited(notifier.save(_petName.text)),
         );
@@ -496,16 +502,11 @@ class NewUserPetCreatePage extends ConsumerStatefulWidget {
   const NewUserPetCreatePage({
     required this.safeTop,
     required this.safeBottom,
-    required this.stage,
     required this.petName,
     required this.petType,
     required this.petBirthMonth,
     required this.currentDate,
     required this.petBreed,
-    this.manualBreedPick = false,
-    this.petAgeStage,
-    this.petHairColorCode,
-    this.petHairColor,
     required this.petSex,
     this.petWeightKg,
     required this.capturedPhoto,
@@ -517,20 +518,13 @@ class NewUserPetCreatePage extends ConsumerStatefulWidget {
     required this.onInternalBackChanged,
     required this.onBack,
     this.onPickAvatarPhoto,
-    required this.onCapturePhoto,
-    required this.onRetakePhoto,
-    required this.onConfirmPhoto,
-    required this.onCancelRecognition,
-    required this.onAlbumPhotoPicked,
     required this.onClosePhotoSource,
     required this.onSelectPhoto,
     required this.onPetSex,
     required this.onChooseAge,
-    required this.onChooseAgeStage,
     this.onChooseWeight,
     required this.onClosePicker,
     required this.onSelectAge,
-    required this.onSelectAgeStage,
     this.onSelectWeight,
     required this.onSave,
     super.key,
@@ -538,34 +532,11 @@ class NewUserPetCreatePage extends ConsumerStatefulWidget {
 
   final double safeTop;
   final double safeBottom;
-  final PetCreationStage stage;
   final TextEditingController petName;
   final String petType;
   final PetBirthMonth petBirthMonth;
   final DateTime currentDate;
   final String petBreed;
-
-  /// 用户是否手动改过物种 / 品种（见 `PetCreationFlowState.manualBreedPick`）。
-  final bool manualBreedPick;
-
-  /// 识别建议的年龄阶段（照片体态阶段的中文文案 `年幼` / `成年`；缺失为 `null`）。
-  ///
-  /// 档案页**只读展示**（用户口径 2026-12-02：「年龄阶段不是一个可选项」）：
-  /// 识别到 `年幼` / `成年` 就显示对应档位，识别不出时默认显示 `成年`；
-  /// 页面不再提供选择弹层。该值只影响展示与立绘年龄档，不写进品种文案。
-  final String? petAgeStage;
-
-  /// 识别建议的毛色**机器码**（定长字符串，**前导零有含义**：`02` / `0102` 原样保留）：
-  /// 只用来查本地化展示表（`data/pet_hair_color.dart`），查不到就回退 [petHairColor]。
-  ///
-  /// ⚠ 只在**没手动改过**物种 / 品种时参与「毛色」行的展示：手动选品种后那一行的取值
-  /// 改由品种自己声明（`PetBreedOption.hairColor`），见 `_NewUserPetCreatePageState
-  /// ._hairColorLabel`。
-  final String? petHairColorCode;
-
-  /// 识别建议的毛色**展示文案**（后端解析好的中文文案；缺失为 `null`）。
-  /// 同样只用于展示。**不在这里重新拼装 4 位双色中文**（拼装规则由后端维护）。
-  final String? petHairColor;
   final PetSex? petSex;
 
   /// 已选体重（千克，`null` = 还没选 → 表单那一格显示「未填写」）。
@@ -583,23 +554,14 @@ class NewUserPetCreatePage extends ConsumerStatefulWidget {
   final ValueChanged<VoidCallback?> onInternalBackChanged;
   final VoidCallback onBack;
   final VoidCallback? onPickAvatarPhoto;
-  final ValueChanged<Uint8List> onCapturePhoto;
-  final VoidCallback onRetakePhoto;
-  final VoidCallback onConfirmPhoto;
-  final VoidCallback onCancelRecognition;
-  final ValueChanged<Uint8List> onAlbumPhotoPicked;
   final VoidCallback onClosePhotoSource;
   final VoidCallback onSelectPhoto;
   final ValueChanged<PetSex> onPetSex;
   final VoidCallback onChooseAge;
 
-  /// 旧「年龄阶段」弹层入口：档案页已不再调用（年龄阶段只读，用户口径 2026-12-02）。
-  /// 参数保留是为了让既有预览 / 测试调用点继续编译，不再有生产行为。
-  final VoidCallback onChooseAgeStage;
   final VoidCallback? onChooseWeight;
   final VoidCallback onClosePicker;
   final ValueChanged<PetBirthMonth> onSelectAge;
-  final ValueChanged<String> onSelectAgeStage;
   final ValueChanged<double>? onSelectWeight;
   final VoidCallback onSave;
 
@@ -628,44 +590,17 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
     return false;
   }
 
-  /// 表单「毛色」行的展示值（**只读**，没有输入框、不允许用户手改；用户口径 2026-10-19）。
+  /// 表单「毛色」行的展示值（**只读**）：取自所选品种在目录里自带的颜色。
   ///
-  /// 取值优先级：
-  /// 1. 用户**手动改过**物种 / 品种（[NewUserPetCreatePage.manualBreedPick]）→ 所选品种
-  ///    在目录里**自带的颜色**（`PetBreedOption.hairColor`，与品种名里的颜色词逐字一致），
-  ///    如「泰迪犬-灰色」→「灰色」、「边境牧羊犬-咖啡/红棕」→「咖啡/红棕」；
-  /// 2. 否则 → **识别建议**：毛色机器码查本地化表，命中不到回退服务端下发的文案
-  ///    （[FirstUseMessageCatalog.petHairColorSuggestion]）。
-  ///
-  /// `null` / 空串 = **没有毛色**（裸名品种、这次没识别出毛色）：整行（含标签）不显示——
-  /// 毛色既然是不可手改的固定值，留一行空的也没有可改的余地。
+  /// `null` / 空串 = 没有毛色（裸名品种）：整行（含标签）不显示。
   String? get _hairColorLabel {
     final messages = ref.read(firstUseMessagesProvider);
-    final label = widget.manualBreedPick
-        ? petBreedOptionFor(
-            widget.petBreed,
-          )?.hairColorDisplayName(messages.language)
-        : messages.petHairColorSuggestion(
-            code: widget.petHairColorCode,
-            serverText: widget.petHairColor,
-          );
+    final label = petBreedOptionFor(
+      widget.petBreed,
+    )?.hairColorDisplayName(messages.language);
     final trimmed = label?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
-
-  /// 识别接口给出的原始年龄阶段：`无法判断` / 缺失归一成「没有建议」，与控制器预填口径
-  /// 是同一份规则（`FirstUseMessageCatalog.petAgeStageSuggestion`）。
-  String? get _ageStageSuggestion => ref
-      .read(firstUseMessagesProvider)
-      .petAgeStageSuggestion(widget.petAgeStage);
-
-  /// 表单展示 / 立绘实际用的年龄阶段：识别不出（缺失 / `无法判断`）时**默认成年**
-  /// （用户口径 2026-12-02：「识别不出的时候默认用成年」）。
-  ///
-  /// 年龄阶段**不是可手改项**：它只反映识别结果，页面不再提供选择入口；这两个档位
-  /// 只影响展示与立绘素材的年龄档，不写进品种文案。
-  String get _effectiveAgeStage =>
-      _ageStageSuggestion ?? FirstUseMessageCatalog.petAgeStageAdultWire;
 
   @override
   void dispose() {
@@ -674,81 +609,9 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
     super.dispose();
   }
 
-  /// 档案页立绘要显示的**默认形象**（「物种与品种」选什么就显示什么）。
-  ///
-  /// 用户口径（2026-10-26）：立绘**素材来源**由这一套自己决定（见
-  /// `PetIdleCloudImage`），这里只负责解析出**用哪一套素材**——也就是素材集 id
-  /// （= `PetIdleAnimation.breedId`，云端清单里的 `setId` 与之逐字相同）：
-  /// **已上云**的素材集走 `PetAnimationCache`（按需下载 + sha256 校验），
-  /// **还没上云**的（用户口径 2026-10-2x：全部猫的品种形象）直接读包内素材。
-  ///
-  /// 命中规则（与宠物卡同一套口径，2026-11-02 起**两条路径合并成同一个解析入口**
-  /// `petIdleAnimationFor(品种文案, species:, lifeStage:)`）：
-  /// 先按品种关键词查内置注册表，命中就用该品种那一支（手动改过品种与识别建议都走这一条）；
-  /// 没命中再落物种兜底（猫 → 通用猫，狗 → 通用狗）。
-  ///
-  /// ⚠ 识别路径过去是「猫一律通用猫」（用户口径 2026-09-30，那时猫**一套品种专属
-  /// 素材都没有**，让识别出来的猫统一显示通用猫是为了避免误显示别的品种）。2026-10-13
-  /// 起猫陆续交付了品种专属形象（英短各色 / 橘猫 / 缅因猫各色 / 波斯猫 / 暹罗猫…），
-  /// 用户口径 2026-10-13 追加：**识别成「缅因猫-橘色」这类已交付品种时，立绘要显示
-  /// 该品种自己的形象**（2026-11-02 起两条路径走的就是同一个
-  /// `petIdleAnimationFor` 调用，不再各写一份）。
-  /// 关键词表里查不到的猫（如「布偶猫」还没交付专属形象）照旧落通用猫，所以这条
-  /// 改动对「没有专属素材的猫」是**零影响**；狗那条分支不受影响。
-  ///
-  /// **年龄档**（用户口径 2026-11-02：品种里不带年龄）：这一页的「年龄阶段」那一栏
-  /// （只读，取识别结果）决定立绘走**成年还是幼年那一套素材**——识别为「年幼」时，
-  /// 幼年素材（云端与包内都有，一支没少）当场换上；该品种没有幼年素材时照旧用成年那一支
-  /// （不留空窗）。识别不出年龄时默认成年（用户口径 2026-12-02）。
-  /// 所以这里把 [_profileHeroLifeStage] 交给 `petIdleAnimationFor`，
-  /// **不再靠品种文案里的「-幼犬 / -幼猫」后缀**（那个后缀已经不再生成、也不在品种选项里）。
-  ///
-  /// 所以这里**永远**给得出一套素材（最差是通用狗 / 通用猫）：狗那几十套云端清单里
-  /// 都在，猫那几套包内都有，立绘不会因为没有 setId 而空白。
-  PetIdleAnimation get _profileHeroIdleAnimation =>
-      petIdleAnimationFor(
-        widget.petBreed,
-        species: _profileHeroSpecies,
-        lifeStage: _profileHeroLifeStage,
-      ) ??
-      dogDefaultIdleAnimation;
-
-  /// 立绘用的**年龄档**：识别到「年幼」就是 [PetLifeStage.puppy]，其余（成年 /
-  /// 识别不出时默认的成年）走成年那一套。
-  PetLifeStage get _profileHeroLifeStage =>
-      _effectiveAgeStage == FirstUseMessageCatalog.petAgeStageYoungWire
-      ? PetLifeStage.puppy
-      : PetLifeStage.adult;
-
-  /// 档案页当前物种（未知 / 空 → null，此时不做物种兜底）。
-  HomePetSpecies? get _profileHeroSpecies =>
-      switch (petBreedSpeciesOf(widget.petType)) {
-        PetBreedSpecies.dog => HomePetSpecies.dog,
-        PetBreedSpecies.cat => HomePetSpecies.cat,
-        null => null,
-      };
-
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(firstUseMessagesProvider);
-    if (widget.stage == PetCreationStage.camera ||
-        widget.stage == PetCreationStage.cameraConfirm ||
-        widget.stage == PetCreationStage.recognizing) {
-      return _PetCameraPage(
-        safeTop: widget.safeTop,
-        safeBottom: widget.safeBottom,
-        capturedPhoto: widget.capturedPhoto,
-        preview: widget.preview,
-        onClose: widget.onBack,
-        onCapture: widget.onCapturePhoto,
-        onRetake: widget.onRetakePhoto,
-        onConfirm: widget.onConfirmPhoto,
-        onAlbumPhotoPicked: widget.onAlbumPhotoPicked,
-        recognizing: widget.stage == PetCreationStage.recognizing,
-        onCancelRecognition: widget.onCancelRecognition,
-      );
-    }
-
     return Material(
       key: const ValueKey('new-user-pet-editor'),
       color: Colors.transparent,
@@ -783,28 +646,14 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 const SizedBox(height: 6),
-                                // 立绘的素材集 id 取自内置品种注册表（「物种与品种」选什么
-                                // 就是哪一套），**来源由这一套自己决定**（见
-                                // `PetIdleCloudImage`）：已上云的走 `PetAnimationCache`
-                                // （按需下载 + sha256 校验后从本地文件渲染），**云端那支
-                                // 没就绪就画包内注册表那一套**（云端那一套与包内那支逐字节
-                                // 相同，画面像素不变；2026-10-14 用户口径「狗的素材如果云端
-                                // 找不到就用本地加载」）；**还没上云的猫**（用户口径
-                                // 2026-10-2x）同样直接读包内素材——云端还没有它们的对象。
+                                // 舞台与「毛球小屋」主页同款：复用 [PetStageCard]，
+                                // 按当前物种播放主页当前使用的通用猫 / 狗 webp；不再按品种、
+                                // 年龄、毛色解析旧版默认形象。
                                 RepaintBoundary(
-                                  child: _PetCreateHero(
+                                  child: _PetCreateStage(
                                     messages: messages,
                                     petType: widget.petType,
                                     petBreed: widget.petBreed,
-                                    heroCloudSetId:
-                                        _profileHeroIdleAnimation.breedId,
-                                    // 解码宽度沿用改造前的同一口径（`petIdleDecodeWidth`
-                                    // 把 300×300 的立绘素材压到 300，与首页共用缓存 key）。
-                                    heroImageDecodeWidth: petIdleDecodeWidth(
-                                      _profileHeroIdleAnimation.animation,
-                                      384,
-                                    ),
-                                    // 滚动时立绘停成静态首帧，减少每帧解码负担。
                                     reduceMotion: _scrolling,
                                   ),
                                 ),
@@ -825,7 +674,6 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
                                     ),
                                     petType: widget.petType,
                                     petBreed: widget.petBreed,
-                                    petAgeStage: _effectiveAgeStage,
                                     hairColor: _hairColorLabel,
                                     petSex: widget.petSex,
                                     // 体重：没手动选过就显示「未填写」，不再按物种预填
@@ -901,16 +749,6 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
                   onClose: widget.onClosePicker,
                   onSelected: widget.onSelectAge,
                 ),
-              // 旧「年龄阶段」弹层：档案页已不提供手改入口（用户口径 2026-12-02）。
-              // 挂载保留只为既有预览 / 测试能直接构造 `pickerMode`；生产流程不会再进入。
-              if (widget.pickerMode == PetCreationPickerMode.ageStage)
-                NewUserAgeStagePickerOverlay(
-                  messages: messages,
-                  safeBottom: widget.safeBottom,
-                  selected: _effectiveAgeStage,
-                  onClose: widget.onClosePicker,
-                  onSelected: widget.onSelectAgeStage,
-                ),
               // 体重：底部弹层，上下滑动滚轮选择（用户口径 2026-10-23）。
               if (widget.pickerMode == PetCreationPickerMode.weight)
                 NewUserWeightPickerOverlay(
@@ -930,70 +768,11 @@ class _NewUserPetCreatePageState extends ConsumerState<NewUserPetCreatePage> {
   }
 }
 
-class _PetCameraPage extends ConsumerWidget {
-  const _PetCameraPage({
-    required this.safeTop,
-    required this.safeBottom,
-    required this.capturedPhoto,
-    required this.preview,
-    required this.onClose,
-    required this.onCapture,
-    required this.onRetake,
-    required this.onConfirm,
-    required this.onAlbumPhotoPicked,
-    this.recognizing = false,
-    required this.onCancelRecognition,
-  });
-
-  final double safeTop;
-  final double safeBottom;
-  final Uint8List? capturedPhoto;
-  final bool preview;
-  final VoidCallback onClose;
-  final ValueChanged<Uint8List> onCapture;
-  final VoidCallback onRetake;
-  final VoidCallback onConfirm;
-  final ValueChanged<Uint8List> onAlbumPhotoPicked;
-  final bool recognizing;
-  final VoidCallback onCancelRecognition;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final messages = ref.watch(firstUseMessagesProvider);
-    final driverFactory = preview
-        ? createPreviewPetCameraDriver
-        : ref.read(petCameraDriverFactoryProvider) ??
-              createDevicePetCameraDriver;
-    return PetCameraCaptureView(
-      language: messages.language,
-      title: messages.photoRecognitionAction,
-      hint: messages.cameraFullBodyHint,
-      keyPrefix: 'new-user-pet-camera',
-      capturedPhoto: capturedPhoto,
-      onCameraPhotoCaptured: onCapture,
-      onAlbumPhotoPicked: onAlbumPhotoPicked,
-      onRetake: onRetake,
-      onConfirm: onConfirm,
-      confirmLabel: messages.useThisPhoto,
-      recognizing: recognizing,
-      recognizingTitle: messages.recognizingPetTitle,
-      recognizingSubtitle: messages.recognizingPetSubtitle,
-      onCancelRecognition: onCancelRecognition,
-      onClose: onClose,
-      driverFactory: driverFactory,
-      safeTop: safeTop,
-      safeBottom: safeBottom,
-    );
-  }
-}
-
-class _PetCreateHero extends StatelessWidget {
-  const _PetCreateHero({
+class _PetCreateStage extends StatelessWidget {
+  const _PetCreateStage({
     required this.messages,
     required this.petType,
     required this.petBreed,
-    this.heroCloudSetId,
-    this.heroImageDecodeWidth = 384,
     this.reduceMotion = false,
   });
 
@@ -1001,19 +780,7 @@ class _PetCreateHero extends StatelessWidget {
   final String petType;
   final String petBreed;
 
-  /// 立绘用的**素材集 id**（＝内置注册表的 `PetIdleAnimation.breedId`）。
-  ///
-  /// 非空时立绘由 `PetIdleCloudImage` 渲染，来源按这一套自己分：
-  /// **已上云**的**云端优先 + 包内兜底**（按需下载 + sha256 校验），云端那支没就绪就画
-  /// 内置注册表里的包内素材（2026-10-14 用户口径「狗的素材如果云端找不到就用本地
-  /// 加载」）；**还没上云**的（现网＝全部猫的品种形象）直接读内置注册表的包内素材
-  /// （用户口径 2026-10-2x）。
-  final String? heroCloudSetId;
-
-  /// 立绘的解码宽度（沿用 `petIdleDecodeWidth` 的统一口径）。
-  final int heroImageDecodeWidth;
-
-  /// 滚动期间为 true：立绘切静态首帧，避免动图逐帧解码和滚动一起掉帧。
+  /// 滚动期间为 true：舞台切静态首帧，避免动图逐帧解码和滚动一起掉帧。
   final bool reduceMotion;
 
   @override
@@ -1033,30 +800,30 @@ class _PetCreateHero extends StatelessWidget {
     final identityValue = breed.isEmpty
         ? petBreedDisplayName(petType.trim(), language)
         : petBreedDisplayName(breed, language);
-    return PetCreateHero(
-      heroKey: const ValueKey('new-user-pet-create-hero'),
-      identityKey: const ValueKey('new-user-pet-hero-identity'),
-      // 身份块那行小标题（「物种与品种」）按用户口径 2026-11-05 下线：
-      // 「创建宠物档案页面的『物种和品种』的文字不要」——本页**不传** [identityLabel]，
-      // 身份块里只剩品种图标 + 品种名。改品种统一回上一步的「选择品种」页，
-      // 立绘上不再放第二颗「修改」入口。
-      identityValue: identityValue,
-      identityLeadingIcon: identityAvatar,
-      // 身份块下面那行品种选择引导（「识别不准或毛色不符？去品种库挑挑看」）按当次用户
-      // 口径下线：「去掉这行文案」——**本页不传** [PetCreateHero.identityGuide]，
-      // 身份块里只剩品种图标 + 品种名；改品种统一返回上一步的「选择品种」页。
-      // 立绘来源由这一套自己决定（见 [heroCloudSetId]）；`heroImage` 保持默认值
-      // 不再参与渲染。
-      heroImageOverride: PetIdleCloudImage(
-        setId: heroCloudSetId,
-        cacheWidth: heroImageDecodeWidth,
-        reduceMotion: reduceMotion,
-        imageKey: const ValueKey('new-user-pet-hero-cloud-image'),
-        stillKey: const ValueKey('new-user-pet-hero-cloud-still'),
-        placeholderKey: const ValueKey('new-user-pet-hero-cloud-placeholder'),
-      ),
-      // 立绘上的标签与标题也跟随当前建档语言。
-      language: language,
+    final isCat = petBreedSpeciesOf(petType) == PetBreedSpecies.cat;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PetStageCard(
+          key: const ValueKey('new-user-pet-create-hero'),
+          animationAsset: isCat
+              ? PetAssets.homeCatDefaultAnimation
+              : PetAssets.homeDogDefaultAnimation,
+          stillAsset: isCat
+              ? PetAssets.homeCatDefaultAnimationStill
+              : PetAssets.homeDogDefaultAnimationStill,
+          reduceMotion: reduceMotion,
+        ),
+        const SizedBox(height: PetSpacing.s3),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: PetStageIdentityBar(
+            identityKey: const ValueKey('new-user-pet-hero-identity'),
+            identityValue: identityValue,
+            identityLeadingIcon: identityAvatar,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1076,7 +843,7 @@ class _PetProfileHeader extends StatelessWidget {
         Positioned.fill(
           child: Center(
             child: Text(
-              messages.petProfileTitle,
+              messages.createPetProfileTitle,
               key: const ValueKey('new-user-pet-title-row'),
               textScaler: PetType.fixedTextScaler,
               style: const TextStyle(
@@ -1118,12 +885,14 @@ class _PetProfileAvatarEntry extends StatelessWidget {
   const _PetProfileAvatarEntry({
     required this.messages,
     required this.photoBytes,
+    required this.placeholderAsset,
     required this.uploading,
     required this.onTap,
   });
 
   final FirstUseMessageCatalog messages;
   final Uint8List? photoBytes;
+  final String placeholderAsset;
   final bool uploading;
   final VoidCallback? onTap;
 
@@ -1135,6 +904,7 @@ class _PetProfileAvatarEntry extends StatelessWidget {
       children: [
         PetPhotoAvatar(
           photoBytes: photoBytes,
+          placeholderAsset: placeholderAsset,
           semanticLabel: onTap == null ? messages.petAvatarPhotoSemantic : null,
         ),
         if (uploading)
@@ -1204,7 +974,6 @@ class _PetProfileForm extends StatelessWidget {
     required this.petType,
     required this.petAge,
     required this.petBreed,
-    required this.petAgeStage,
     required this.hairColor,
     required this.petSex,
     required this.petWeight,
@@ -1227,11 +996,7 @@ class _PetProfileForm extends StatelessWidget {
   final String petAge;
   final String petBreed;
 
-  /// 年龄阶段的展示值：识别结果（`年幼` / `成年`）；识别不出时由上层默认成 `成年`
-  /// （用户口径 2026-12-02）。这一行**只读**，没有 chevron / 弹层。
-  final String? petAgeStage;
-
-  /// 「毛色」行的展示值：**只读固定值**（识别建议或所选品种自带的颜色），
+  /// 「毛色」行的展示值：**只读固定值**（所选品种自带的颜色），
   /// `null` = 没有毛色 → 整行不显示。取值规则见 `_NewUserPetCreatePageState._hairColorLabel`。
   final String? hairColor;
   final PetSex? petSex;
@@ -1247,6 +1012,8 @@ class _PetProfileForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final placeholderAsset =
+        petBreedAvatarAssetFor(petBreed, petType) ?? PetAssets.breedDogGeneric;
     return Container(
       key: const ValueKey('new-user-pet-form-section'),
       width: double.infinity,
@@ -1287,6 +1054,7 @@ class _PetProfileForm extends StatelessWidget {
               _PetProfileAvatarEntry(
                 messages: messages,
                 photoBytes: photoBytes,
+                placeholderAsset: placeholderAsset,
                 uploading: avatarUploading,
                 onTap: onPickAvatarPhoto,
               ),
@@ -1356,18 +1124,6 @@ class _PetProfileForm extends StatelessWidget {
               onTap: onChooseWeight,
             ),
           ),
-          // 识别建议两行：年龄阶段 / 毛色。都只做展示（年龄阶段只读、毛色是不可手改的
-          // 固定值），不提供选择弹层；两张表都没有这两列。
-          const SizedBox(height: 15),
-          SizedBox(
-            height: 75.5,
-            child: _PetSelectField(
-              fieldKey: const ValueKey('new-user-pet-age-stage'),
-              label: messages.petAgeStageField,
-              value: messages.petAgeStageLabel(petAgeStage),
-            ),
-          ),
-          // 毛色：没有值（裸名品种 / 这次没识别出毛色）时**整行不显示**。
           if (hairColor case final color?) ...[
             const SizedBox(height: 15),
             SizedBox(

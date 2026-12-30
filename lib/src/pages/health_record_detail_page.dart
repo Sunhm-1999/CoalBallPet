@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/health_record_providers.dart';
 import '../health_record/health_record_messages.dart';
 import '../health_record/health_record_models.dart';
@@ -18,10 +16,8 @@ import '../widgets/comic_icon.dart';
 import '../widgets/health_record_amount_sheet.dart';
 import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_action_button.dart';
-import '../widgets/pet_daily_task_parts.dart';
 import '../widgets/pet_detail_bottom_bar.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/pet_sticker_icon.dart';
 
 /// 「记数据」某一项的详情页（步数 / 饮食 / 饮水 / 睡眠）。
 ///
@@ -48,28 +44,6 @@ class HealthRecordDetailPage extends ConsumerStatefulWidget {
 
 class _HealthRecordDetailPageState
     extends ConsumerState<HealthRecordDetailPage> {
-  @override
-  void initState() {
-    super.initState();
-    // 「记数据」只有本机存储、没有接口，曝光在首帧后上报一次（页面无路由名，
-    // 且 care_health 流程没有 page_view 点位，用本流程自己的 health_view）。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.healthView,
-            etype: AnalyticsEtype.page,
-            pageId: AnalyticsPageId.careHealthDetail,
-            flowId: AnalyticsFlowId.careHealth,
-            params: <String, Object?>{
-              'metric': widget.kind.name,
-              'source': 'local',
-            },
-          );
-    });
-  }
-
   Future<void> _record() async {
     final messages = ref.read(healthRecordMessagesProvider);
     final today = ref.read(healthRecordClockProvider)();
@@ -84,32 +58,9 @@ class _HealthRecordDetailPageState
       todayTotal: total,
     );
     if (!mounted || amount == null) return;
-    final analytics = ref.read(analyticsClientProvider);
-    analytics.track(
-      AnalyticsEventKey.metricSubmit,
-      etype: AnalyticsEtype.submit,
-      pageId: AnalyticsPageId.careHealthDetail,
-      flowId: AnalyticsFlowId.careHealth,
-      params: <String, Object?>{
-        'metric': widget.kind.name,
-        // 只上报分档，不上报原值（本机健康数据的原值不出设备）。
-        'valueBucket': _healthValueBucket(amount),
-      },
-    );
     ref
         .read(healthRecordStateProvider(widget.pet.petId).notifier)
         .add(widget.kind, amount);
-    analytics.track(
-      AnalyticsEventKey.metricResult,
-      etype: AnalyticsEtype.result,
-      pageId: AnalyticsPageId.careHealthDetail,
-      flowId: AnalyticsFlowId.careHealth,
-      params: <String, Object?>{
-        'ok': true,
-        'storage': 'local',
-        'metric': widget.kind.name,
-      },
-    );
   }
 
   @override
@@ -224,14 +175,7 @@ class _HealthRecordHero extends StatelessWidget {
     final totalText = healthRecordAmountText(total);
     return Container(
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.taskSkinSurface,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(
-          color: done ? PetColors.success : PetColors.taskSkinBorder,
-        ),
-        boxShadow: PetShadows.xs,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -312,7 +256,7 @@ class _HealthRecordHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: PetSpacing.s2),
-          PetDailyProgressRow(
+          _HealthRecordProgressRow(
             progress: (total * progressScale).round(),
             target: (target * progressScale).round(),
             done: done,
@@ -351,8 +295,11 @@ class _HealthRecordTodayRecords extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            // 与「每日必做」详情页同一枚「今天的记录」贴纸（32dp）。
-            const PetStickerIcon(PetAssets.petDailyRecordsIcon, size: 32),
+            const Icon(
+              LucideIcons.clipboardList,
+              size: 24,
+              color: PetColors.text,
+            ),
             const SizedBox(width: PetSpacing.s2),
             Expanded(
               child: Text(
@@ -374,12 +321,7 @@ class _HealthRecordTodayRecords extends StatelessWidget {
         Container(
           key: const ValueKey('health-record-records'),
           padding: const EdgeInsets.all(PetSpacing.s4),
-          decoration: BoxDecoration(
-            color: PetColors.taskSkinSurface,
-            borderRadius: BorderRadius.circular(PetRadius.card),
-            border: Border.all(color: PetColors.taskSkinBorder),
-            boxShadow: PetShadows.xs,
-          ),
+          decoration: PetCardDecoration.surface(),
           child: entries.isEmpty
               ? Center(
                   child: PetPressable(
@@ -525,11 +467,80 @@ String _clockLabel(DateTime at) =>
     '${at.hour.toString().padLeft(2, '0')}:'
     '${at.minute.toString().padLeft(2, '0')}';
 
-/// 记录数值的量级分档（`metric_submit.valueBucket`）：本机健康原值不上报，
-/// 只报用户记的那一笔落在哪个量级。
-String _healthValueBucket(double amount) {
-  if (amount < 100) return 'lt100';
-  if (amount < 1000) return 'lt1000';
-  if (amount < 5000) return 'lt5000';
-  return 'gte5000';
+/// 健康记录进度条（原 `PetDailyTaskParts` 里的通用进度条，迁移到本页使用）。
+class _HealthRecordProgressRow extends StatelessWidget {
+  const _HealthRecordProgressRow({
+    required this.progress,
+    required this.target,
+    required this.done,
+    this.barHeight = 6,
+    this.percentWidth = 27,
+    this.percentFontSize = PetTextSize.caption,
+  });
+
+  final int progress;
+  final int target;
+  final bool done;
+  final double barHeight;
+  final double percentWidth;
+  final double percentFontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = target <= 0 ? 0.0 : (progress / target).clamp(0.0, 1.0);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(PetRadius.round),
+            child: SizedBox(
+              height: barHeight,
+              child: Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: done
+                          ? PetColors.dailyProgressTrackDone
+                          : PetColors.dailyProgressTrack,
+                    ),
+                  ),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: percent),
+                    duration: const Duration(milliseconds: 550),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) => FractionallySizedBox(
+                      widthFactor: value,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: done
+                              ? PetColors.dailyProgressFillDone
+                              : PetColors.dailyCardBarFill,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
+        SizedBox(
+          width: percentWidth,
+          child: Text(
+            '${(percent * 100).round()}%',
+            textAlign: TextAlign.right,
+            textScaler: PetType.fixedTextScaler,
+            style: TextStyle(
+              color: done ? PetColors.success : PetColors.dailyProgressPctInk,
+              fontSize: percentFontSize,
+              height: PetTextHeight.fixed,
+              fontWeight: PetTextWeight.heavy,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -14,9 +14,9 @@ import '../theme/pet_tokens.dart';
 /// 横向口径与原字形一致：墨迹**右缘贴住盒右缘**（原字形把墨迹挤在行框左半，右缘本来
 /// 就落在盒子右缘），因此替换后文案与箭头之间的间距、箭头到卡片右缘的留白都不变。
 ///
-/// 复用面（均已迁移到这唯一实现）：`PetListRow`（我的宠物列表）/「宠物入口」选择行 /
-/// 宠物详情表单的出生日期与品种行 / 宠物设置页出生日期行 / 建档页年龄行 / 日历弹层的
-/// 上/下月 / 账户设置行 / 铲屎官中心卡 / 邀请入口卡 / 分享渠道行 / 建档选择行 /
+/// 复用面（均已迁移到这唯一实现）：`PetListRow`（我的宠物列表）/ 宠物详情表单的
+/// 出生日期与品种行 / 宠物设置页出生日期行 / 建档页年龄行 / 日历弹层的上/下月 /
+/// 账户设置行 / 邀请入口卡 / 分享渠道行 / 建档选择行 /
 /// 快乐时光列表行。原 `ProfilePetChevronPainter` 已随之删除。
 class PetChevron extends StatelessWidget {
   const PetChevron({
@@ -36,7 +36,7 @@ class PetChevron extends StatelessWidget {
   ///
   /// 默认 [PetChevronPainter.defaultStrokeWidth]（1.1）——与全局其它细箭头一致，且
   /// **不随 [height] 缩放**：只放大高度会让箭头变得又长又细。需要更大更醒目的一枚就
-  /// 同时给这个值（如铲屎官中心入口卡 2026-10-20：height 24 + strokeWidth 1.8）。
+  /// 同时给这个值。
   final double strokeWidth;
 
   final Color color;

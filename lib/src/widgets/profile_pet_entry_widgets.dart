@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../profile/profile_messages.dart';
 import '../theme/pet_tokens.dart';
 import 'pet_bottom_sheet_surface.dart';
-import 'pet_chevron.dart';
 import 'pet_pressable.dart';
 import 'prototype_dialog_close_button.dart';
 
@@ -109,24 +109,17 @@ class ProfilePetEntryChoiceRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // 2026-10-26 用户口径（逐字）：「点击毛球小屋顶部的添加按钮，出现的弹窗应该
-              // 里面也是使用那个创建宠物、添加分享宠物的图标呀」——两行图标换成与无宠物
-              // 首页那两步入场卡**同一枚贴纸**（创建宠物 = 狗头 + 珊瑚加号、加入分享 =
-              // 扫码框 + 绿加号）；44dp 版位里居中 40dp，贴纸自带底色，不再套浅粉 / 浅蓝
-              // 底 + 线框字形。
+              // 2026-12-26 用户口径（「把这两个选项的图片图标，换成icon图标」）：
+              // 两行改用单色矢量图标，44dp 图标位与文字起点保持不动；行尾箭头同时去掉。
               SizedBox.square(
                 dimension: 44,
                 child: Center(
-                  child: Image.asset(
-                    camera
-                        ? PetAssets.newUserCreatePetIcon
-                        : PetAssets.newUserScanPetIcon,
-                    // 2026-10-28 用户口径「继续统一整个我的页面」——40 → 36
-                    // （44 的方框版位不变，贴纸在框里居中）。
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
+                  child: MiuixIcon(
+                    vector: camera
+                        ? MiuixIcons.os4.addCircle
+                        : MiuixIcons.os4.scan,
+                    size: 28,
+                    tint: PetColors.coralDeep,
                   ),
                 ),
               ),
@@ -158,9 +151,6 @@ class ProfilePetEntryChoiceRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              // 行尾箭头是共享的 [PetChevron]（原来是字号 20 的字形 `›`）。
-              const PetChevron(),
             ],
           ),
         ),
@@ -171,9 +161,9 @@ class ProfilePetEntryChoiceRow extends StatelessWidget {
 
 /// 「添加宠物」弹层两行图标的**线框字形**（相机 / 扫码框）。
 ///
-/// ⚠ 2026-10-26 起不再有调用点：两行图标换成与无宠物首页同一套成品贴纸
-/// （[PetAssets.newUserCreatePetIcon] / [PetAssets.newUserScanPetIcon]），见
-/// [ProfilePetEntryChoiceRow]。类保留供回退到矢量版时使用。
+/// ⚠ 已不再有调用点：2026-12-26 起两行图标改用 [MiuixIcon] 的
+/// `MiuixIcons.os4.addCircle` / `MiuixIcons.os4.scan`，见 [ProfilePetEntryChoiceRow]。
+/// 类保留供回退到旧的自绘线框版时使用。
 class ProfilePetEntryChoicePainter extends CustomPainter {
   const ProfilePetEntryChoicePainter(this.kind, this.color);
 

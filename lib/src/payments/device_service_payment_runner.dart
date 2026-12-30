@@ -87,10 +87,7 @@ class DeviceServicePaymentRunner {
 
   /// 与 [run] 同一条编排，但只要求「订单号 + 是否已支付 + 渠道参数」三个最小字段。
   ///
-  /// 小屋的现金订单（`room/soft/purchase`、`room/device_ops/purchase`）只回
-  /// `orderId` / `resultCode` / `payment`，没有设备套餐的 `package` 快照；
-  /// 把最小字段抽出来复用同一份「拉起渠道 → 轮询权益 → 收尾」，避免小屋再复制
-  /// 一套支付轮询。
+  /// 没有设备套餐的 `package` 快照时，复用同一份「拉起渠道 → 轮询权益 → 收尾」。
   Future<void> runOrder({
     required String orderId,
     required bool alreadyPaid,

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// 底部导航真正切换到另一项时的一次性反馈。
+/// 底部导航与选择卡真正发生切换时的一次性反馈。
 ///
 /// 震动走 Flutter 的标准 [HapticFeedback]；点击音走原生通道播放随包携带的
 /// 短音频。音频由 Android `SoundPool` / iOS System Sound 预加载，避免在点击时
@@ -17,6 +17,15 @@ abstract final class PetNavFeedback {
   /// 仅在选中项真的发生变化时调用；点已经选中的 Tab（回顶）不会重复响铃。
   static Future<void> playSwitch() async {
     unawaited(_playHaptic());
+    if (!await _playBundledSound()) {
+      await _playFallbackSound();
+    }
+  }
+
+  /// 宠物类型卡等选择控件发生时的一次短点击音。
+  ///
+  /// 只在选中项变化时调用；视觉按压由 `PetPressable` 承担，这里不叠加震动。
+  static Future<void> playSelection() async {
     if (!await _playBundledSound()) {
       await _playFallbackSound();
     }

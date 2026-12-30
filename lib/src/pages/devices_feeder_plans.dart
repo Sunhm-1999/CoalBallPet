@@ -92,8 +92,8 @@ class FeederPlanCard extends StatelessWidget {
       semanticLabel: messages.feederPlanCardSemantics(dayLabel, plan.title),
       color: const Color(0xFFFFFFFF),
       pressedColor: const Color(0xFFFFF4EE),
-      borderRadius: 17,
-      border: Border.all(color: const Color(0xFFE5E7EB)),
+      borderRadius: PetRadius.card,
+      boxShadow: PetShadows.card,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Row(

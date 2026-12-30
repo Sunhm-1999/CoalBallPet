@@ -23,17 +23,19 @@
 | 输入框正常态描边 | 无 |
 | 输入框错误态描边 | `PetColors.danger` 细边 |
 
-## 4. 卡片液态玻璃边框
+## 4. 卡片
 
 | 名称 | 值 |
 | --- | --- |
-| 卡面 | `PetColors.surface`（纯白） |
-| 外轮廓线 | `1dp`、`PetColors.surfaceBorder` |
-| 高光边 `HomeLiquidGlassRim` | `1.4dp`、`PetColors.homePetCardRimHighlight` |
-| 内缘厚度带 | `7dp`、`PetHomeLiquidGlass.standard.rimInnerEdge` |
-| 四角高光晕 | `4dp`、`PetColors.homePetCardRimCornerBloom` |
-| 标准预设 | `PetHomeLiquidGlass.standard` |
-| 绘制实现 | `HomeLiquidGlassEdge` |
+| 卡片卡面 | `PetColors.surface`（纯白） |
+| 卡片圆角 | `16dp`、`PetRadius.card` |
+| 卡片描边 | 无 |
+| 卡片阴影 | `PetShadows.card`（`#0F172A`、6% 不透明度、`Offset(0, 4)`、`blurRadius: 12`） |
+| 卡片玻璃高光、内缘厚度带、四角高光晕、外轮廓线、顶缘反光 | 无 |
+| 卡片样式函数 | `PetCardDecoration.surface()`、`PetCardDecoration.face()`（仅返回 `BoxDecoration`） |
+| 卡片实现方式 | 在原卡片容器上直接设置 `decoration`，不新增外层卡片组件 |
+| 特殊非白卡片 | 保留原图片、照片、插画或渐变/彩色卡面；只统一 `PetRadius.card` 与 `PetShadows.card`，媒体不内缩 |
+| 卡片页面底色 | `PetColors.canvas`（不改） |
 | 卡片悬停上浮距离 | `PetMotion.hoverLiftDistance`（4dp） |
 | 卡片悬停上浮时长 | `PetMotion.hoverLiftDuration`（200ms） |
 | 卡片悬停上浮缓动 | `PetMotion.hoverLiftCurve`（`cubic-bezier(0.33, 1, 0.68, 1)`） |
@@ -45,6 +47,7 @@
 | --- | --- |
 | 首页宠物舞台卡宽度 | 与首页列表内容区同宽；左右与同列卡片对齐，不设独立限宽 |
 | 首页宠物舞台卡高度 | `280dp`、`PetSizes.homePetStageCardHeight` |
+| 首页宠物舞台卡圆角 | `16dp`、`PetRadius.card` |
 | 首页宠物舞台卡比例 | 不固定宽高比，宽度随首页列表内容区变化 |
 
 ## 6. 底部导航

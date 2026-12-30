@@ -6,12 +6,10 @@
 //
 // 【待收敛】下列历史常量目前仍分散在各自的 Api 类里（本轮只盘点、未改任何
 // 数字，避免「顺手重构网络层」）：`CameraRecordApi.timeout`、
-// `CameraPtzApi.timeout`、`PetLearningApi.uploadTimeout/reviewTimeout/
-// queryTimeout`、`PetLearningVideoApi.manifestTimeout`、
-// `PetAnimationApi.manifestTimeout`、`PetRoomSitLookApi.timeout`、
+// `CameraPtzApi.timeout`、`PetRoomSitLookApi.timeout`、
 // `KnowledgeQaApi.askStreamTimeout`、`PetSpineAvatarApi.masterImageTimeout`、
-// `HappyTimeApi.memoryVideoUploadTimeout`、`FirstUseApi.photoRecognitionTimeout`、
-// `AppConfig.arkChatTimeout/reverseGeocodeTimeout/petFoodScanTimeout`，
+// `HappyTimeApi.memoryVideoUploadTimeout`、
+// `AppConfig.reverseGeocodeTimeout/petFoodScanTimeout`，
 // 以及 `DeviceApi` 里的 4 处内联 `timeout:`。后续单独一次提交迁入本文件。
 //
 // 允许的出处只有四种：

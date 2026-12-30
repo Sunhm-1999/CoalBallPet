@@ -344,28 +344,72 @@ class _PetProfileCompletionPageState
         .read(homePageStateProvider)
         .pets
         .any((pet) => pet.petId == withWeight.petId);
+    // 「保存体重」的 `pet` 回包可能不带本次刚保存的头像：以带新头像的
+    // 资料更新回包为底，把体重写回后的最新值叠上去，再补齐头像字段。
+    final savedPet = withWeight.withAvatarFallbackFrom(updated);
     if (hasHomePet) {
-      ref.read(homePageStateProvider.notifier).applyUpdatedPet(withWeight);
+      ref.read(homePageStateProvider.notifier).applyUpdatedPet(savedPet);
     } else {
       unawaited(
         ref
             .read(homePageStateProvider.notifier)
-            .refresh(preferredPetId: withWeight.petId, force: true),
+            .refresh(preferredPetId: savedPet.petId, force: true),
       );
     }
     final selectedPet = ref.read(profileSelectedPetProvider);
-    if (selectedPet?.petId == withWeight.petId) {
+    if (selectedPet?.petId == savedPet.petId) {
       ref
           .read(profileSelectedPetProvider.notifier)
-          .set(petDemoProfileFromHomePet(withWeight));
+          .set(petDemoProfileFromHomePet(savedPet));
+    }
+    // 写接口都不带头像地址时，再向宠物列表（权威来源）补拉一次最新头像，
+    // 成功后同步结果页与首页状态；不阻塞成功页展示。
+    if ((savedPet.avatarUrl?.trim().isNotEmpty ?? false) == false) {
+      unawaited(_refreshSavedPetAvatar(savedPet));
     }
     _saveCancellation = null;
     if (!mounted) return;
     setState(() {
       _submitting = false;
-      _completedPet = withWeight;
+      _completedPet = savedPet;
     });
     unawaited(HapticFeedback.lightImpact());
+  }
+
+  /// 保存成功后补拉一次权威宠物列表，把服务端最新头像写回结果页与首页状态。
+  ///
+  /// 写接口（更新资料 / 保存体重）的 `pet` 回包没带 `avatarUrl` 时，宠物列表
+  /// 仍可能带最新签名地址；这里非阻塞补拉，避免用户已经保存了头像、页面却一直
+  /// 展示本地默认头像。使用 ProviderContainer 是因为用户可能已经点「好的」
+  /// 关闭本页，首页状态仍需要被更新。
+  Future<void> _refreshSavedPetAvatar(HomePet saved) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repository = container.read(homeRepositoryProvider);
+    if (repository == null) return;
+    final result = await repository.getPets();
+    final latest = switch (result) {
+      HomeSucceeded<List<HomePet>>(:final value) =>
+        value.where((pet) => pet.petId == saved.petId).firstOrNull,
+      HomeFailed<List<HomePet>>() => null,
+    };
+    if (latest == null) return;
+    final merged = latest.withAvatarFallbackFrom(saved);
+    if ((merged.avatarUrl?.trim().isNotEmpty ?? false) == false) return;
+    final homeState = container.read(homePageStateProvider);
+    if (homeState.pets.any((pet) => pet.petId == merged.petId)) {
+      container.read(homePageStateProvider.notifier).applyUpdatedPet(merged);
+    }
+    final selected = container.read(profileSelectedPetProvider);
+    if (selected?.petId == merged.petId) {
+      container
+          .read(profileSelectedPetProvider.notifier)
+          .set(petDemoProfileFromHomePet(merged));
+    }
+    if (!mounted) return;
+    final completed = _completedPet;
+    if (completed?.petId == merged.petId) {
+      setState(() => _completedPet = merged.withAvatarFallbackFrom(completed!));
+    }
   }
 
   @override

@@ -10,6 +10,7 @@
 // 2026-11-23 用户口径（逐字）「每两个数据之间的横线去掉」后不再画。
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../device/feeding_record_models.dart';
 import '../device/device_messages.dart';
@@ -74,15 +75,14 @@ class FeedingRecordCard extends StatelessWidget {
             width: 46,
             height: 46,
             child: Center(
-              child: Image.asset(
+              child: Icon(
                 record.kind == FeedingRecordKind.plan
-                    ? PetAssets.feedingRecordPlanIcon
-                    : PetAssets.feedingRecordManualIcon,
-                width: 38,
-                height: 38,
-                fit: BoxFit.contain,
-                cacheWidth: 128,
-                filterQuality: FilterQuality.high,
+                    ? LucideIcons.calendarClock
+                    : LucideIcons.hand,
+                size: 30,
+                color: record.kind == FeedingRecordKind.plan
+                    ? PetColors.iconFaceAmber
+                    : PetColors.iconFaceCoral,
               ),
             ),
           ),

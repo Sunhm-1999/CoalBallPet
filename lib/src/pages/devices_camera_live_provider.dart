@@ -4,10 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/realtime_providers.dart';
 import '../config/app_log.dart';
@@ -134,34 +130,6 @@ final class DeviceCameraLiveControllerNotifier
   /// 每次拿到新 `playerId` 都要用它重放一次，否则「静音后重连」声音会一起回来。
   bool _muted = false;
 
-  /// 本次观看的起点：各阶段 `costMs` 一律从 `open` 起算（04-A §23）。
-  DateTime? _liveOpenedAt;
-
-  /// 直播域事件入口（04-A §23）。
-  void _trackLive(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: etype,
-          pageId: AnalyticsPageId.liveWatch,
-          flowId: AnalyticsFlowId.liveWatch,
-          params: params,
-        );
-  }
-
-  /// 距 `open` 的毫秒数（没有起点时为 0）。
-  int get _liveCostMs {
-    final startedAt = _liveOpenedAt;
-    return startedAt == null
-        ? 0
-        : DateTime.now().difference(startedAt).inMilliseconds;
-  }
-
   @override
   DeviceCameraLiveState build() {
     _lifecycleListener = AppLifecycleListener(
@@ -189,16 +157,6 @@ final class DeviceCameraLiveControllerNotifier
   }) {
     // 用户主动起流（进入详情页/点刷新）：重置自动重试预算。
     _transientRestarts = 0;
-    // 实时观看起点（04-A §23 `open`：各阶段 `costMs` 从这一刻算）。
-    _liveOpenedAt = DateTime.now();
-    _trackLive(
-      AnalyticsEventKey.open2,
-      etype: AnalyticsEtype.page,
-      params: <String, Object?>{
-        'deviceType': 'camera',
-        'mode': request.mode ?? webRtcModeP2p,
-      },
-    );
     _ensureNetworkListener();
     _cancelRestartTimer();
     return _startWithFallback(
@@ -477,12 +435,6 @@ final class DeviceCameraLiveControllerNotifier
           error: ref.read(cameraMessagesProvider).relayUpgradeFallbackHint,
           mode: webRtcModeP2p,
         );
-        // relay 失败回退 p2p（04-A §23 `relay_fallback`）。
-        _trackLive(
-          AnalyticsEventKey.relayFallback,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{'reason': 'upgrade'},
-        );
         await _startWithFallback(
           baseUrl: baseUrl,
           request: _p2pFallbackRequest(request),
@@ -552,17 +504,6 @@ final class DeviceCameraLiveControllerNotifier
   }
 
   Future<void> disposePlayer() async {
-    // 离开直播页（04-A §23 `leave`）：先记停留时长与重试次数，再清状态。
-    _trackLive(
-      AnalyticsEventKey.leave3,
-      etype: AnalyticsEtype.step,
-      params: <String, Object?>{
-        'durationMs': _liveCostMs,
-        'mode': state.mode ?? webRtcModeP2p,
-        'retriedCount': _transientRestarts,
-      },
-    );
-    _liveOpenedAt = null;
     // 离开直播页：取消待执行的自动重开/待重建，并清掉起流参数，
     // 否则页面退出后定时器还会自己再建一路会话。
     _cancelRestartTimer();
@@ -657,12 +598,6 @@ final class DeviceCameraLiveControllerNotifier
       await bridge.setTalkEnabled(playerId: playerId, enabled: enabled);
       if (_disposed) return null;
       state = state.copyWith(talkActive: enabled, talkBusy: false);
-      // 直播中对讲结果（04-A §23 `talk_result`）。
-      _trackLive(
-        AnalyticsEventKey.talkResult2,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{'ok': true, 'phase': 'playback'},
-      );
       return null;
     } on WebRtcBridgeException catch (error) {
       if (_disposed) return null;
@@ -670,11 +605,6 @@ final class DeviceCameraLiveControllerNotifier
       if (kDebugMode) {
         appLog('camera talk rejected: code=${error.code} playerId=$playerId');
       }
-      _trackLive(
-        AnalyticsEventKey.talkResult2,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{'ok': false, 'code': error.code},
-      );
       return error.code;
     } catch (_) {
       if (_disposed) return null;
@@ -682,14 +612,6 @@ final class DeviceCameraLiveControllerNotifier
       if (kDebugMode) {
         appLog('camera talk failed: unknown error playerId=$playerId');
       }
-      _trackLive(
-        AnalyticsEventKey.talkResult2,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'ok': false,
-          'code': AnalyticsClientCodes.unknown,
-        },
-      );
       return 'TALK_FAILED';
     }
   }
@@ -752,19 +674,6 @@ final class DeviceCameraLiveControllerNotifier
     String? error = state.error;
     switch (event.type) {
       case WebRtcPlayerEventType.sessionReady:
-        // 会话创建返回（04-A §23 `session_ready`）。
-        final rawSession = event.payload['session'];
-        final session = rawSession is Map
-            ? rawSession
-            : const <Object?, Object?>{};
-        _trackLive(
-          AnalyticsEventKey.sessionReady,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{
-            'costMs': _liveCostMs,
-            'mode': session['mode'] as String? ?? state.mode ?? webRtcModeP2p,
-          },
-        );
         return;
       case WebRtcPlayerEventType.error:
         final code = event.code;
@@ -802,32 +711,12 @@ final class DeviceCameraLiveControllerNotifier
               event.code ??
               ref.read(cameraMessagesProvider).livePlaybackFailedHint,
         );
-        // 建链/播放失败（04-A §23 `failed`；自动重开最多 12 次）。
-        _trackLive(
-          AnalyticsEventKey.failed,
-          etype: AnalyticsEtype.result,
-          params: <String, Object?>{
-            'ok': false,
-            'code': code ?? AnalyticsClientCodes.unknown,
-            'stage': event.payload['stage'] as String? ?? 'stream',
-            'retried': _transientRestarts > 0,
-          },
-        );
         state = state.copyWith(
           playerState: WebRtcPlayerState.failed,
           error: error,
         );
         return;
       case WebRtcPlayerEventType.firstFrameRendered:
-        // 首帧渲染（04-A §23 核心指标：从 `open` 起算）。
-        _trackLive(
-          AnalyticsEventKey.firstFrame2,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{
-            'costMs': _liveCostMs,
-            'mode': state.mode ?? webRtcModeP2p,
-          },
-        );
         state = state.copyWith(playerState: WebRtcPlayerState.playing);
         // 成功拉到流：抓一次真实最后一帧供设备卡片作背景。
         if (!_snapshotCapturedOnce) {
@@ -882,48 +771,8 @@ final class DeviceCameraLiveControllerNotifier
     // 落到这里的是「无状态语义」的事件（`iceCandidate` 等）：播放状态与错误都
     // 没有变化时不再 `copyWith`——否则每个 candidate 都会通知一次，而
     // `devices_page` 对 liveState 是整对象 watch（§4 P2-3）。
-    if (playerState != state.playerState) {
-      _trackLiveStage(playerState);
-    }
     if (playerState == state.playerState && error == state.error) return;
     state = state.copyWith(playerState: playerState, error: error);
-  }
-
-  /// 原生状态机里的阶段推进（04-A §23）。
-  ///
-  /// 原生没有独立的 `mqttReady` / `offerReady` 事件，只能按状态映射：
-  /// `joining` = 会话已建、MQTT 就绪开始入会；`connectingWebRtc` = 已收到设备
-  /// offer 开始协商；`playing` = 进入播放。
-  void _trackLiveStage(WebRtcPlayerState next) {
-    switch (next) {
-      case WebRtcPlayerState.joining:
-        _trackLive(
-          AnalyticsEventKey.mqttReady,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{'costMs': _liveCostMs},
-        );
-      case WebRtcPlayerState.connectingWebRtc:
-        _trackLive(
-          AnalyticsEventKey.offerReady,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{'costMs': _liveCostMs},
-        );
-      case WebRtcPlayerState.playing:
-        _trackLive(
-          AnalyticsEventKey.playing,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{'costMs': _liveCostMs},
-        );
-      case WebRtcPlayerState.idle:
-      case WebRtcPlayerState.creatingSession:
-      case WebRtcPlayerState.connectingMqtt:
-      case WebRtcPlayerState.waitingPeer:
-      case WebRtcPlayerState.creatingOffer:
-      case WebRtcPlayerState.reconnecting:
-      case WebRtcPlayerState.stopped:
-      case WebRtcPlayerState.failed:
-        break;
-    }
   }
 }
 

@@ -163,27 +163,6 @@ final class ApiClient {
     return response.lines.map(_decodeEventLine);
   }
 
-  /// 发送 POST 并读取原始 SSE `data:` 载荷。
-  ///
-  /// 该入口用于兼容 OpenAI 风格的 `[DONE]` 终止标记等非 JSON 数据；
-  /// 普通 JSON 事件仍应使用 [postEventStream]。
-  Future<Stream<String>> postServerSentEventLines(
-    String path,
-    Map<String, Object?> body, {
-    Map<String, String> headers = const <String, String>{},
-    RequestCancellation? cancellation,
-    Duration? timeout,
-  }) async {
-    final response = await _postEventStreamResponse(
-      path,
-      body,
-      headers: headers,
-      cancellation: cancellation,
-      timeout: timeout,
-    );
-    return response.lines;
-  }
-
   Future<EventStreamResponse> _postEventStreamResponse(
     String path,
     Map<String, Object?> body, {

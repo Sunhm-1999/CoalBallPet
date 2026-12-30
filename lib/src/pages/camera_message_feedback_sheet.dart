@@ -12,8 +12,6 @@ import '../device/camera_ai_models.dart';
 import '../device/camera_ai_repository.dart';
 import '../device/camera_preview_sources.dart';
 import '../device/device_repository.dart';
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
 import '../widgets/pet_bottom_sheet_surface.dart';
 import 'camera_ai_common.dart';
 import 'devices_common.dart';
@@ -36,46 +34,42 @@ Future<void> showCameraMessageFeedbackSheet(
     context: context,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
-      return AnalyticsPageView(
-        pageId: AnalyticsPageId.cameraMessageFeedbackSheet,
-        entry: 'dialog',
-        child: PetBottomSheetSurface(
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SheetRow(
-                    label: messages.feedbackLabel,
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _showFeedbackInput(
+      return PetBottomSheetSurface(
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SheetRow(
+                  label: messages.feedbackLabel,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _showFeedbackInput(
+                      context,
+                      messageId: messageId,
+                      preview: preview,
+                      messages: messages,
+                    );
+                  },
+                ),
+                const SizedBox(height: 4),
+                _SheetRow(
+                  label: messages.reportLabel,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(
+                      _submitTipOff(
                         context,
                         messageId: messageId,
                         preview: preview,
                         messages: messages,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  _SheetRow(
-                    label: messages.reportLabel,
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      unawaited(
-                        _submitTipOff(
-                          context,
-                          messageId: messageId,
-                          preview: preview,
-                          messages: messages,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),

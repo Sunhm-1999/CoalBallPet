@@ -112,37 +112,30 @@ class _PetGuideSectionPageState extends ConsumerState<PetGuideSectionPage> {
             // 只不过每个带序号的段落要空一行」——原来每条要点各是一张白卡（卡间 16dp
             // 空隙），现在收进**一张整白卡**，卡内每条之间留一行空隙（同样 16dp），
             // 序号节点仍在每条标题左侧。
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: PetColors.surface,
-                borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-                border: Border.all(color: PetColors.surfaceBorder),
-                boxShadow: PetShadows.xs,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-                child: Column(
-                  children: [
-                    for (
-                      var cardIndex = 0;
-                      cardIndex < section.cards.length;
-                      cardIndex++
-                    ) ...[
-                      if (cardIndex > 0)
-                        const SizedBox(height: PetGuideStyle.cardGap),
-                      PetGuideCardTile(
-                        key: ValueKey(
-                          'pet-guide-card-${section.cards[cardIndex].id}',
-                        ),
-                        card: section.cards[cardIndex],
-                        messages: messages,
-                        stepIndex: cardIndex + 1,
-                        accent: section.accent,
-                        embedded: true,
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: PetCardDecoration.surface(),
+              child: Column(
+                children: [
+                  for (
+                    var cardIndex = 0;
+                    cardIndex < section.cards.length;
+                    cardIndex++
+                  ) ...[
+                    if (cardIndex > 0)
+                      const SizedBox(height: PetGuideStyle.cardGap),
+                    PetGuideCardTile(
+                      key: ValueKey(
+                        'pet-guide-card-${section.cards[cardIndex].id}',
                       ),
-                    ],
+                      card: section.cards[cardIndex],
+                      messages: messages,
+                      stepIndex: cardIndex + 1,
+                      accent: section.accent,
+                      embedded: true,
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
@@ -242,14 +235,7 @@ class _SectionIconPlate extends StatelessWidget {
     final iconSize =
         PetGuideStyle.sectionIconSize * guideVisualScaleOf(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(
-          PetGuideStyle.sectionIconPlateRadius,
-        ),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.xs,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Padding(
         padding: const EdgeInsets.all(PetGuideStyle.sectionIconPlatePad),
         child: SizedBox.square(

@@ -197,8 +197,7 @@ class FeederDailyHighlightCard extends StatelessWidget {
         borderRadius: PetRadius.card,
         color: PetColors.surface,
         pressedColor: PetColors.peach,
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.deviceCardShell,
+        boxShadow: PetShadows.card,
         child: Padding(
           padding: const EdgeInsets.all(PetSpacing.s2),
           child: ClipRRect(
@@ -288,8 +287,7 @@ class _DailyHighlightsEmptyCard extends StatelessWidget {
         borderRadius: PetRadius.card,
         color: PetColors.surface,
         pressedColor: PetColors.peach,
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.deviceCardShell,
+        boxShadow: PetShadows.card,
         child: content,
       );
     }
@@ -298,9 +296,8 @@ class _DailyHighlightsEmptyCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: PetColors.surface,
-        border: Border.all(color: PetColors.surfaceBorder),
         borderRadius: BorderRadius.circular(PetRadius.card),
-        boxShadow: PetShadows.deviceCardShell,
+        boxShadow: PetShadows.card,
       ),
       child: content,
     );

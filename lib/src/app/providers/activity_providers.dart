@@ -32,7 +32,7 @@ final activityTrackPathResolverProvider = Provider<ActivityTrackPathResolver>((
     // 地图能力关闭时不许客户端现算（服务端贴路也已停调高德）：只认服务端结果。
     // 另外保留测试环境的全局开关（见 [ActivityTrackSnapService.shouldAttemptNetwork]）。
     allowClientFallback:
-        ref.watch(mapEnabledProvider) &&
+        ref.watch(amapAvailableProvider) &&
         ActivityTrackSnapService.shouldAttemptNetwork,
   );
 });

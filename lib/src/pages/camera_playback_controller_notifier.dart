@@ -11,10 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/realtime_providers.dart';
 import '../config/app_log.dart';
@@ -189,27 +185,6 @@ final class CameraPlaybackControllerNotifier
   Duration get _autoRetryDelay =>
       _autoRetryCount <= 1 ? _firstAutoRetryDelay : _nextAutoRetryDelay;
 
-  /// 本次回看的建链起点与 seek 次数（04-A §24 的 `costMs` / `seekCount`）。
-  DateTime? _connectStartedAt;
-  int _seekCount = 0;
-
-  /// 回看域事件入口（04-A §24）。
-  void _trackPlayback(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: etype,
-          pageId: AnalyticsPageId.livePlayback,
-          flowId: AnalyticsFlowId.livePlayback,
-          params: params,
-        );
-  }
-
   @override
   CameraPlaybackState build() {
     _lifecycleListener = AppLifecycleListener(
@@ -254,7 +229,6 @@ final class CameraPlaybackControllerNotifier
     final bridge = WebRtcPlaybackBridge();
     final playerIdFuture = bridge.createPlayer();
     _bridge = bridge;
-    _connectStartedAt = DateTime.now();
     state = CameraPlaybackState(
       active: true,
       phase: CameraPlaybackPhase.connecting,
@@ -282,33 +256,11 @@ final class CameraPlaybackControllerNotifier
         mqttUsername: mqttConfig?.username,
         mqttPassword: mqttConfig?.password,
       );
-      // 建连结果（04-A §24 `connect_result`）。
-      _trackPlayback(
-        AnalyticsEventKey.connectResult,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'ok': true,
-          'costMs': _connectStartedAt == null
-              ? 0
-              : DateTime.now().difference(_connectStartedAt!).inMilliseconds,
-        },
-      );
     } catch (error) {
       if (_disposed || generation != _connectGeneration) return;
       if (kDebugMode) {
         appLog('camera playback connect failed: $error');
       }
-      _trackPlayback(
-        AnalyticsEventKey.connectResult,
-        etype: AnalyticsEtype.result,
-        params: <String, Object?>{
-          'ok': false,
-          'code': AnalyticsClientCodes.unknown,
-          'costMs': _connectStartedAt == null
-              ? 0
-              : DateTime.now().difference(_connectStartedAt!).inMilliseconds,
-        },
-      );
       _scheduleConnectRetry(generation);
     }
   }
@@ -592,19 +544,6 @@ final class CameraPlaybackControllerNotifier
   /// 退出卡回看页时释放会话：原生侧先发 Action=stop，再调
   /// `POST /coalballpet/device/media/webrtc/playback/stop` 回收会话，最后释放播放器。
   Future<void> disposePlayer() async {
-    // 退出回看（04-A §24 `leave`）：从建链起算的停留时长与 seek 次数。
-    _trackPlayback(
-      AnalyticsEventKey.leave2,
-      etype: AnalyticsEtype.step,
-      params: <String, Object?>{
-        'durationMs': _connectStartedAt == null
-            ? 0
-            : DateTime.now().difference(_connectStartedAt!).inMilliseconds,
-        'seekCount': _seekCount,
-      },
-    );
-    _connectStartedAt = null;
-    _seekCount = 0;
     await _disposeResources();
     _startedPlayback = false;
     _playbackConfirmed = false;
@@ -789,17 +728,6 @@ final class CameraPlaybackControllerNotifier
       );
     } else {
       // 首次出流之后：切换播放目标（滑动时间轴 / 切换事件）用 seek。
-      // 拖时间轴（04-A §24 `seek`）：起点取客户端当前锚定位置，终点是目标时刻。
-      _seekCount += 1;
-      _trackPlayback(
-        AnalyticsEventKey.seek,
-        etype: AnalyticsEtype.click,
-        params: <String, Object?>{
-          'fromSec': _anchorPositionUtcMs ~/ 1000,
-          'toSec': startUtcMs ~/ 1000,
-          'seekCount': _seekCount,
-        },
-      );
       await _sendControl(WebRtcPlaybackAction.seek, positionUtcMs: startUtcMs);
     }
   }
@@ -856,16 +784,6 @@ final class CameraPlaybackControllerNotifier
         return;
       case WebRtcPlaybackEventType.firstFrameRendered:
         _confirmPlaybackStarted();
-        // 首帧（04-A §24 `first_frame`：从建链起算）。
-        _trackPlayback(
-          AnalyticsEventKey.firstFrame,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{
-            'costMs': _connectStartedAt == null
-                ? 0
-                : DateTime.now().difference(_connectStartedAt!).inMilliseconds,
-          },
-        );
         state = state.copyWith(phase: CameraPlaybackPhase.playing);
         _ensurePlaybackClockRunning();
         return;
@@ -1059,16 +977,6 @@ final class CameraPlaybackControllerNotifier
         state = state.copyWith(phase: CameraPlaybackPhase.buffering);
       case WebRtcPlaybackDeviceState.ended:
         _stopPlaybackClock();
-        // 播完（04-A §24 `ended`）。
-        _trackPlayback(
-          AnalyticsEventKey.ended,
-          etype: AnalyticsEtype.step,
-          params: <String, Object?>{
-            'durationMs': _connectStartedAt == null
-                ? 0
-                : DateTime.now().difference(_connectStartedAt!).inMilliseconds,
-          },
-        );
         // 片段播完：下一次起播（含自动切下一条）不再当作会话内 seek。
         _startedPlayback = false;
         _sessionDropped = true;

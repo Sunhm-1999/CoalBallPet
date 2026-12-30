@@ -25,7 +25,7 @@ Future<VideoPlayerController?> createHappyTimeVideoController(
       viewType: viewType,
     );
   }
-  // 包内素材（动作学习教学视频）：`assets/...` 前缀交给 video_player 的 asset
+  // 包内素材：`assets/...` 前缀交给 video_player 的 asset
   // 数据源（Android 侧解析成 `asset:///flutter_assets/<path>`），不落文件系统，
   // 所以这里不需要（也不该）做存在性探测。
   if (url.startsWith('assets/')) {

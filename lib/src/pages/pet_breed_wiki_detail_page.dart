@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../data/pet_breed_catalog.dart';
@@ -11,6 +12,7 @@ import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_detail_section.dart';
 import '../widgets/pet_avatar_image.dart';
 import '../widgets/pet_breed_wiki_widgets.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 
 import '../theme/pet_typography.dart';
 
@@ -76,7 +78,7 @@ class PetBreedWikiDetailPage extends ConsumerWidget {
               // 深墨文案 + 右侧一条延伸到卡右缘的细线，见 `_TagTitle`。同日再一条
               // 「不要那个浅红色的背景按钮了呀…最好图标大一些」：胶囊底已撤掉。
               titleAsTag: true,
-              titleIconAsset: PetAssets.breedGuideCareIcon,
+              titleIcon: LucideIcons.utensilsCrossed,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -131,8 +133,7 @@ class PetBreedWikiDetailPage extends ConsumerWidget {
             title: messages.detailHealthTitle,
             titleInCard: true,
             titleAsTag: true,
-            // 与「饲养建议」同一套标题带，只是换成健康语义的插画（猫狗 + 听诊器 + 绿十字）。
-            titleIconAsset: PetAssets.breedGuideHealthIcon,
+            titleIcon: LucideIcons.heartPulse,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -203,12 +204,7 @@ class _DetailHero extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-breed-wiki-detail-hero'),
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.sm,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         // 顶部这一块（用户口径 2026-12-03：「你怎么又把宠物头像顶到左边了，品种详情页，右边的
         // 图标和文案就要卡片右边边缘就好了」）：
@@ -307,13 +303,11 @@ class _DetailHero extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  petBreedWikiListIconAsset(listed[i]),
-                  width: _listedIconSize,
-                  height: _listedIconSize,
-                  fit: BoxFit.contain,
-                  // 只指定解码宽度（§25）：724×724 原图按 72 解码即可。
-                  cacheWidth: (_listedIconSize * 2).round(),
+                PetSoftIconBadge(
+                  icon: petBreedWikiListGlyph(listed[i]),
+                  tone: petBreedWikiListTone(listed[i]),
+                  size: _listedIconSize,
+                  glyphSize: 18,
                 ),
                 const SizedBox(height: PetSpacing.s1),
                 Text(

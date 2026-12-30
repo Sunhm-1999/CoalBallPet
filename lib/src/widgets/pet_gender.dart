@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../config/app_config.dart';
 import '../data/pet_sex.dart';
@@ -37,18 +38,15 @@ class PetSexBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!sex.isKnown) return const SizedBox.shrink();
+    final palette = petSexPalette(sex);
     return Semantics(
       label: sex.displayLabel(language),
       image: true,
       child: ExcludeSemantics(
-        child: Image.asset(
-          sex == PetSex.male
-              ? PetAssets.petSexMaleIcon
-              : PetAssets.petSexFemaleIcon,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
+        child: Icon(
+          sex == PetSex.male ? LucideIcons.mars : LucideIcons.venus,
+          size: size,
+          color: palette.face,
         ),
       ),
     );

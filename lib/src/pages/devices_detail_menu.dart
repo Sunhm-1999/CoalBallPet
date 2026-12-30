@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
-import '../widgets/comic_icon.dart';
 import '../widgets/nav_pet_avatar.dart';
 // 其它设备动作菜单的自绘字形里仍用 `SafetyFencePainter`（§52 不扩散）。
 import '../widgets/safety_fence_icon.dart';
@@ -63,78 +62,22 @@ double deviceDetailMenuHeight(BuildContext context) =>
 const double _iconCanvasSize = 21;
 const double _iconVisualScale = 24 / _iconCanvasSize;
 
-/// 项圈详情底栏四格的**扁平图标规格**：一枚 Material 字形 + 一支底板基色。
+/// 设备详情底栏的图标映射：按中文字面值匹配（值不翻译）。
 ///
-/// 用户口径 2026-12：项圈设备页面「除了返回按钮，所有的图标全部重新做成扁平化的，
-/// 参考我的页面和底部导航栏四个按钮的实现」——即与一级底栏、`我的`页菜单同一套
-/// 图标材质。
-///
-/// 图标素材的演进：2026-10-23 起换成需求方给的四枚 3D 成品位图
-/// （`PetAssets.collarAction*`，192×192、32dp 展示）；**2026-10-26 又换了一版**
-/// （用户口径「替换项圈设备底部的四个按钮为这个里面的」，取 `app资源/图标/` 里的
-/// `icon-map` / `icon-route` / `icon-fence` / `icon-grid`，256×256、34dp 展示）。
-/// 「实色渐变底板 + 单色负形」的 [ComicIcon] 始终只作为缺图回落，本次不动。
-///
-/// 为什么是这几个 key：底栏的图标映射按中文字面值匹配（值不翻译）。项圈详情页的
-/// 四个 tab（地图 / 运动轨迹 / 安全围栏 / 功能）之外，2026-11-09 起喂食器详情页
-/// 的三格（立即喂食 / 喂食计划 / 喂食记录）也走贴纸；其余设备（猫砂盆 / 饮水机 /
-/// 摄像机）的动作菜单仍旧走自绘描边字形 [_DetailMenuIconPainter]（§52）。
-///
-/// 色相与地图 / 围栏页既有的功能色一一对应：地图=天蓝、轨迹=珊瑚、围栏=绿、
-/// 功能=蜜金；底板亮端 / 暗端由 `PetGradientIcons` 现算，不另存色号（§51）。
-class _FlatGlyphSpec {
-  const _FlatGlyphSpec(this.imageAsset, this.face, {this.size});
-
-  /// 位图图标（`PetAssets.collarAction*`：地图 / 运动轨迹 / 安全围栏 / 功能）。
-  final String imageAsset;
-
-  /// 底板基色（`PetColors.iconFace*`）：只在位图缺失、回落到 [ComicIcon] 时用。
-  final Color face;
-
-  /// 该图标的单独尺寸；为空时用 [DeviceDetailMenu.flatGlyphSize]。
-  ///
-  /// 2026-11-12：3D 成品图自带透明留白（内容约占 92%），在统一尺寸下看起来比
-  /// 满幅位图小，可按图标单独给一档（如喂食器 34）。
-  final double? size;
-}
-
-const Map<String, _FlatGlyphSpec> _flatGlyphs = <String, _FlatGlyphSpec>{
-  '地图': _FlatGlyphSpec(PetAssets.collarActionMap, PetColors.iconFaceSky),
-  '运动轨迹': _FlatGlyphSpec(PetAssets.collarActionRoute, PetColors.iconFaceCoral),
-  '安全围栏': _FlatGlyphSpec(PetAssets.collarActionFence, PetColors.iconFaceGreen),
-  '功能': _FlatGlyphSpec(PetAssets.collarActionSettings, PetColors.iconFaceAmber),
-  // 2026-11-09 用户口径（逐字）：「我说进入的详情页底部导航栏」——喂食器详情页底栏
-  // 三格（立即喂食 / 喂食计划 / 喂食记录）换成成品 3D 贴纸：饭碗、日历 + 饭碗、
-  // 剪贴板 + 爪印。图标位几何沿用 [_flatGlyphSize]（34dp），与项圈四格同档；
-  // `face` 只在贴纸缺失、回落 [ComicIcon] 时用。
-  // 2026-11-12：无摄像头喂食器详情底栏的「设备」格用需求方给的喂食器 3D 成品图。
-  '喂食器': _FlatGlyphSpec(
-    PetAssets.feederDeviceEntryIcon,
-    PetColors.iconFaceCoral,
-    // 2026-11-12 用户口径（逐字）：「底部导航栏喂食器的图标咋那么小，要跟功能
-    // 差不多」——3D 成品图放大到 34，与 28 的功能位图视觉体量对齐。
-    size: 34,
-  ),
-  '立即喂食': _FlatGlyphSpec(PetAssets.deviceFeedBowlIcon, PetColors.iconFaceCoral),
-  '喂食计划': _FlatGlyphSpec(PetAssets.deviceFeedPlanIcon, PetColors.iconFaceAmber),
-  '喂食记录': _FlatGlyphSpec(
-    PetAssets.deviceFeedRecordIcon,
-    PetColors.iconFaceGreen,
-  ),
-  // 2026-11-11 用户口径：「给这个摄像头界面增加一个底部 bar 回看的标签页」——
-  // 只有 `cameraAbility=1` 的喂食器详情底栏会出现这一格（在「立即喂食」左边）。
-  // 贴纸直接复用摄像头直播页「回看」入口那张（`播放-回看.png`：胶片 + 播放三角 +
-  // 回环箭头），和同栏三枚喂食器 3D 贴纸是同一套材质；`face` 只在缺图回落时用。
-  '回看': _FlatGlyphSpec(
-    PetAssets.cameraPlaybackEntryIcon,
-    PetColors.iconFaceSky,
-  ),
+/// 项圈四格（地图 / 运动轨迹 / 安全围栏 / 功能）与喂食器相关格统一走标准线性图标；
+/// 其余设备（猫砂盆 / 饮水机 / 摄像机）的菜单仍走自绘描边字形
+/// [_DetailMenuIconPainter]（§52）。
+const Map<String, IconData> _flatGlyphs = <String, IconData>{
+  '地图': LucideIcons.map,
+  '运动轨迹': LucideIcons.route,
+  '安全围栏': LucideIcons.fence,
+  '功能': LucideIcons.layoutGrid,
+  '喂食器': LucideIcons.utensils,
+  '立即喂食': LucideIcons.utensils,
+  '喂食计划': LucideIcons.calendarClock,
+  '喂食记录': LucideIcons.clipboardList,
+  '回看': LucideIcons.playCircle,
 };
-
-/// 图标框边长：2026-10-26 的成品贴纸自带 4% 透明留白（内容约占 92.6%），
-/// 32 → **34** 才与上一版 32dp 满幅位图的可见体量对齐；图标位 [_iconSlotHeight]
-/// 仍是 36，34 的方框留 1dp 呼吸边，行高与文字位置不动。
-const double _flatGlyphSize = 34;
 
 /// 设备详情页底部动作菜单：横向按钮 + 可选的跟随头像选中态。
 ///
@@ -176,7 +119,6 @@ class DeviceDetailMenu extends StatefulWidget {
     this.petImage,
     this.petImageUrl,
     this.avatarKeyPrefix = 'collar-nav-pet',
-    this.flatGlyphSize = _flatGlyphSize,
     this.raisedActionLabel,
     this.raisedActionDisplayLabel,
   });
@@ -198,12 +140,6 @@ class DeviceDetailMenu extends StatefulWidget {
 
   /// 头像内部 `ValueKey` 前缀：两条底栏可能同时在一棵树里，必须各持一套 key。
   final String avatarKeyPrefix;
-
-  /// 位图图标位的边长；默认 [_flatGlyphSize]（34）。
-  ///
-  /// 2026-11-12 用户口径（逐字）：「功能图标怎么那么大呀」——无摄像头喂食器底栏
-  /// 「功能」一格图标偏大，调用方传 28 调小（项圈等其它底栏仍用默认 34）。
-  final double flatGlyphSize;
 
   /// 中间突起的圆形行动（2026-11-16 用户口径：像商户端「核销」那样在底栏突出一块，
   /// 用作带摄像头喂食器的「立即喂食」）。
@@ -411,7 +347,7 @@ class _DeviceDetailMenuState extends State<DeviceDetailMenu>
     required double contentHeight,
   }) {
     final display = widget.raisedActionDisplayLabel ?? label;
-    final spec = _flatGlyphs[label];
+    final icon = _flatGlyphs[label];
     final labelTop = contentHeight - _raisedLabelBottom - 18;
     final circleBottom = labelTop - 2;
     final circleTop = circleBottom - _raisedOrbSize;
@@ -432,20 +368,11 @@ class _DeviceDetailMenuState extends State<DeviceDetailMenu>
               border: Border.all(color: _menuSurface, width: 3),
               boxShadow: PetShadows.deviceCardOrb,
               child: Center(
-                child: spec != null
-                    ? Image.asset(
-                        spec.imageAsset,
-                        width: 30,
-                        height: 30,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.medium,
-                        excludeFromSemantics: true,
-                      )
-                    : const Icon(
-                        LucideIcons.utensils,
-                        size: 28,
-                        color: PetColors.onCoral,
-                      ),
+                child: Icon(
+                  icon ?? LucideIcons.utensils,
+                  size: 28,
+                  color: PetColors.onCoral,
+                ),
               ),
             ),
           ),
@@ -556,21 +483,10 @@ class _DeviceDetailMenuState extends State<DeviceDetailMenu>
                     height: _iconSlotHeight,
                     child: Center(
                       child: switch (_flatGlyphs[label]) {
-                        // 项圈四格：2026-10-26 换上的四枚功能位图（地图 / 运动轨迹 /
-                        // 安全围栏 / 功能）；位图缺失时回落渐变底板字形。
-                        _FlatGlyphSpec spec => Image.asset(
-                          spec.imageAsset,
-                          width: spec.size ?? widget.flatGlyphSize,
-                          height: spec.size ?? widget.flatGlyphSize,
-                          filterQuality: FilterQuality.medium,
-                          excludeFromSemantics: true,
-                          errorBuilder: (context, error, stackTrace) =>
-                              ComicIcon(
-                                LucideIcons.layoutGrid,
-                                size: spec.size ?? widget.flatGlyphSize,
-                                color: spec.face,
-                                plate: true,
-                              ),
+                        final glyph? => Icon(
+                          glyph,
+                          size: PetSizes.bottomNavigationIconSize,
+                          color: ink,
                         ),
                         // 其它设备的动作菜单：保留 21 画布自绘字形（§52 不扩散）。
                         null => SizedBox.square(

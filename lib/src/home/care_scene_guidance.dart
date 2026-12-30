@@ -3,14 +3,14 @@ import 'care_scene_progress.dart';
 
 /// 首页「一起长大」入口卡那几张照片分别讲哪件事。
 ///
-/// 顺序**必须**与 `PetAssets.homeCarePhotos` 一致
-/// （玩耍 / 洗澡 / 看病 / 学习 / 比赛 / 出门）：卡面滑到哪一帧，就用这个下标去取
+/// 顺序**必须**与照护卡照片顺序一致
+/// （玩耍 / 洗澡 / 看病 / 比赛 / 出门）：卡面滑到哪一帧，就用这个下标去取
 /// 那个场景的引导文案。有聚焦用例守着两者的长度与顺序。
 ///
 /// 2026-09-16 调序：默认停的那一帧是**玩耍**（天天都会发生的事），
 /// 「出门」挪到最后——它指的是**出门闯荡世界 = 去没去过的地方打卡**，
 /// 不是每天遛弯。
-enum CareScene { play, bath, vet, school, match, outing }
+enum CareScene { play, bath, vet, match, outing }
 
 /// 一帧的照护引导，写成**两句话**（见 ui 调整日志 2026-09-16「引导改动作句 + 依据句」）：
 /// - [action]：现在该做的那件事，一句话说清（「本周该洗澡了」）；
@@ -29,7 +29,7 @@ final class CareSceneGuidance {
 
 /// 照护引导文案目录（中英双语，禁止 UI 层硬编码）。
 ///
-/// 现在是**静态口径**：六帧各一句话，先把观感定下来。下一步接状态后会按
+/// 现在是**静态口径**：五帧各一句话，先把观感定下来。下一步接状态后会按
 /// 「该做了 / 刚做完 / 还没到期」分档，届时这里换成 `switch ((scene, state))` 即可，
 /// 卡面结构不用动。
 final class CareGuidanceMessageCatalog {
@@ -43,10 +43,10 @@ final class CareGuidanceMessageCatalog {
 
   bool get _english => language == AppLanguage.english;
 
-  /// 某一帧的引导（顺序与 `PetAssets.homeCarePhotos` 对齐）。
+  /// 某一帧的引导。
   ///
   /// [breed] / [ageYears] / [isCat] 是毛球的档案：目前**只有「玩耍」这一帧**会用它
-  /// （玩什么、玩多久本来就取决于品种和年龄），其余五帧仍是静态口径。档案缺失时
+  /// （玩什么、玩多久本来就取决于品种和年龄），其余四帧仍是静态口径。档案缺失时
   /// 各自退回不带品种 / 年龄的说法。
   CareSceneGuidance forScene(
     CareScene scene, {
@@ -69,13 +69,9 @@ final class CareGuidanceMessageCatalog {
           action: _vetAction(progress),
           basis: _vetBasis(progress),
         ),
-        CareScene.school => CareSceneGuidance(
-          action: _skillAction(progress),
-          basis: _skillBasis(progress),
-        ),
-        CareScene.match => CareSceneGuidance(
-          action: _contestAction(progress),
-          basis: _contestBasis(progress),
+        CareScene.match => const CareSceneGuidance(
+          action: 'Let\'s go win a medal',
+          basis: 'Every time on stage builds confidence',
         ),
         CareScene.play => _playGuidance(
           breed: breed,
@@ -99,13 +95,9 @@ final class CareGuidanceMessageCatalog {
         action: _vetAction(progress),
         basis: _vetBasis(progress),
       ),
-      CareScene.school => CareSceneGuidance(
-        action: _skillAction(progress),
-        basis: _skillBasis(progress),
-      ),
-      CareScene.match => CareSceneGuidance(
-        action: _contestAction(progress),
-        basis: _contestBasis(progress),
+      CareScene.match => const CareSceneGuidance(
+        action: '带它去赛场上露一手',
+        basis: '多上场练练胆量，它会越来越自信',
       ),
       CareScene.play => _playGuidance(
         breed: breed,
@@ -188,77 +180,6 @@ final class CareGuidanceMessageCatalog {
     }
     final record = days == null ? '体外每月一次' : '距上次驱虫 $days 天，体外每月一次';
     return hasTip ? '$record，$tip' : record;
-  }
-
-  /// 本领那一帧的动作：有目标动作就说这周练什么。
-  String _skillAction(CareSceneProgress? progress) {
-    final goal = progress?.learningGoal?.trim();
-    if (goal == null || goal.isEmpty) {
-      return _english ? 'No new trick practiced today' : '今天还没练新动作';
-    }
-    return _english ? 'Practice $goal this week' : '这周练会$goal';
-  }
-
-  /// 本领那一帧的依据：已会什么 + 还差几个 + 达标后的说法。
-  String _skillBasis(CareSceneProgress? progress) {
-    final names = _joinNames(progress?.learnedSkills ?? const <String>[]);
-    final remaining = progress?.remainingSkills;
-    final standard = progress?.learningStandard?.trim();
-    final hasStandard = standard != null && standard.isNotEmpty;
-    if (names == null && remaining == null) {
-      return _english
-          ? '10 minutes a day, and vary the trick'
-          : '每天 10 分钟，别连着练同一项';
-    }
-    if (_english) {
-      final learned = names == null ? 'Some skills learned' : 'Knows $names';
-      if (remaining == null) return learned;
-      return hasStandard
-          ? '$learned; $remaining more to be a good dog'
-          : '$learned; $remaining more to go';
-    }
-    final learned = names == null ? '已经会了几个动作' : '已会$names';
-    if (remaining == null) return learned;
-    return hasStandard
-        ? '$learned，还差 $remaining 项就是$standard'
-        : '$learned，还差 $remaining 项';
-  }
-
-  /// 比赛那一帧的动作：第几次参赛 + 报名有什么好处。
-  String _contestAction(CareSceneProgress? progress) {
-    final count = progress?.contestEntryCount;
-    final prize = progress?.contestPrize?.trim();
-    final hasPrize = prize != null && prize.isNotEmpty;
-    if (count == null) {
-      return _english ? 'Contest signup closes in 3 days' : '擂台报名还有 3 天';
-    }
-    if (_english) {
-      return hasPrize
-          ? 'Enter contest #$count, $prize'
-          : 'Enter contest #$count';
-    }
-    return hasPrize ? '去比第 $count 场，$prize' : '去比第 $count 场擂台赛';
-  }
-
-  /// 比赛那一帧的依据：上次成绩 + 这次推荐报哪组。
-  String _contestBasis(CareSceneProgress? progress) {
-    final last = progress?.contestLastResult?.trim();
-    final group = progress?.contestRecommendedGroup?.trim();
-    final hasLast = last != null && last.isNotEmpty;
-    final hasGroup = group != null && group.isNotEmpty;
-    if (!hasLast && !hasGroup) {
-      return _english
-          ? 'First timers do better in the rookie group'
-          : '第一次参赛先报体验组更稳';
-    }
-    if (_english) {
-      if (hasLast && hasGroup) {
-        return 'Last time $last; try the $group this time';
-      }
-      return hasGroup ? 'Try the $group this time' : 'Last time: $last';
-    }
-    if (hasLast && hasGroup) return '上次$last，这次推荐$group';
-    return hasGroup ? '这次推荐$group' : '上次$last';
   }
 
   /// 按毛型给洗澡频率的口气：双层毛 / 长毛 / 短毛 / 卷毛。

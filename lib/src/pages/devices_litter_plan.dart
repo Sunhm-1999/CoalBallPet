@@ -752,18 +752,7 @@ class _LitterSelectedDayPanel extends StatelessWidget {
     return Container(
       key: const ValueKey('litter-cleaning-selected-day'),
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: const Color(0xE6FFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 10),
-            blurRadius: 22,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         children: [
           Row(
@@ -863,11 +852,7 @@ class _LitterPlanCard extends StatelessWidget {
       key: ValueKey('litter-cleaning-plan-${plan.id}'),
       constraints: const BoxConstraints(minHeight: 68),
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         children: [
           SizedBox(

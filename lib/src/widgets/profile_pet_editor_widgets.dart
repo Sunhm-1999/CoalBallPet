@@ -100,11 +100,7 @@ class PetListRow extends StatelessWidget {
         clip: false,
         child: Container(
           padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFDFFFE),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Row(
             children: [
               ProfilePetAvatar(
@@ -159,13 +155,10 @@ class PetListRow extends StatelessWidget {
                 child: Center(
                   child: Opacity(
                     opacity: onTap == null ? 0.45 : 1,
-                    child: Image.asset(
-                      PetAssets.petEditIcon,
-                      width: 26,
-                      height: 26,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      excludeFromSemantics: true,
+                    child: const Icon(
+                      LucideIcons.pencil,
+                      size: 24,
+                      color: PetColors.textSecondary,
                     ),
                   ),
                 ),
@@ -175,7 +168,7 @@ class PetListRow extends StatelessWidget {
                   key: ValueKey<String>(
                     'profile-pet-list-share-${pet.petId ?? pet.name}',
                   ),
-                  icon: PetAssets.petShareIcon,
+                  icon: LucideIcons.share2,
                   semanticLabel: messages.sharePetLabel,
                   onTap: share,
                 ),
@@ -202,7 +195,7 @@ class _PetListRowIconButton extends StatelessWidget {
     super.key,
   });
 
-  final String icon;
+  final IconData icon;
   final String semanticLabel;
   final VoidCallback? onTap;
 
@@ -218,15 +211,7 @@ class _PetListRowIconButton extends StatelessWidget {
         child: Center(
           child: Opacity(
             opacity: onTap == null ? 0.45 : 1,
-            child: Image.asset(
-              icon,
-              // 用户口径 2026-10-30：「两个按钮稍微大一些」——图标从 22dp 提到 26dp
-              // （+18%，与删除按钮 20→23 同一档「稍微」），触控区仍是 44×44。
-              width: 26,
-              height: 26,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
+            child: Icon(icon, size: 24, color: PetColors.textSecondary),
           ),
         ),
       ),

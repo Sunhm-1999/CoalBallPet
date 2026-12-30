@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -23,6 +24,7 @@ class PetIdentityCard extends StatelessWidget {
     required this.neuter,
     required this.today,
     this.onOpenDetails,
+    this.avatarPreview,
     super.key,
   });
 
@@ -34,9 +36,15 @@ class PetIdentityCard extends StatelessWidget {
   /// 不传时卡面只读；传了以后整张卡成为进入完整身份证的按钮。
   final VoidCallback? onOpenDetails;
 
+  /// 刚选好的本地头像字节（「继续完善」成功页用）；有值时优先于网络头像，
+  /// 与服务端回传的新头像 URL 未到位前的临时展示对齐。
+  final Uint8List? avatarPreview;
+
   String get _ageLabel {
     final fromBirthday = messages.ageLabel(pet.birthDate, today);
     if (fromBirthday.isNotEmpty) return fromBirthday;
+    final months = pet.ageMonths;
+    if (months != null) return messages.ageMonthsLabel(months);
     final years = pet.ageYears;
     return years == null ? messages.notFilled : messages.ageYearsLabel(years);
   }
@@ -112,6 +120,7 @@ class PetIdentityCard extends StatelessWidget {
                                 neuter: neuter,
                                 ageLabel: _ageLabel,
                                 breedLabel: _breedLabel,
+                                avatarPreview: avatarPreview,
                               ),
                             ),
                           ],
@@ -148,6 +157,7 @@ class _IdentityCardBody extends StatelessWidget {
     required this.neuter,
     required this.ageLabel,
     required this.breedLabel,
+    required this.avatarPreview,
   });
 
   final HomePet pet;
@@ -155,6 +165,7 @@ class _IdentityCardBody extends StatelessWidget {
   final PetNeuterInfo neuter;
   final String ageLabel;
   final String breedLabel;
+  final Uint8List? avatarPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +179,11 @@ class _IdentityCardBody extends StatelessWidget {
                   PetArchiveVisuals.identityAvatarWideBreakpoint
             ? PetArchiveVisuals.identityAvatarWide
             : PetArchiveVisuals.identityAvatar;
-        final avatar = _IdentityAvatar(pet: pet, size: avatarSize);
+        final avatar = _IdentityAvatar(
+          pet: pet,
+          size: avatarSize,
+          avatarPreview: avatarPreview,
+        );
         final textScale = MediaQuery.textScalerOf(context).scale(1);
         final fieldsSingleColumn =
             textScale > PetArchiveVisuals.identityFieldTextScaleBreakpoint &&
@@ -253,15 +268,29 @@ class _IdentityCardBody extends StatelessWidget {
 }
 
 class _IdentityAvatar extends StatelessWidget {
-  const _IdentityAvatar({required this.pet, required this.size});
+  const _IdentityAvatar({
+    required this.pet,
+    required this.size,
+    required this.avatarPreview,
+  });
 
   final HomePet pet;
   final double size;
+  final Uint8List? avatarPreview;
 
   @override
   Widget build(BuildContext context) {
     final Widget image;
-    if (pet.species == HomePetSpecies.unknown) {
+    final preview = avatarPreview;
+    if (preview != null) {
+      image = Image.memory(
+        preview,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        cacheWidth: (size * 2).round(),
+        gaplessPlayback: true,
+      );
+    } else if (pet.species == HomePetSpecies.unknown) {
       image = ColoredBox(
         color: PetArchiveVisuals.weightSoft,
         child: Center(

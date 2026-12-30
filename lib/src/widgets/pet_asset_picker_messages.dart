@@ -24,15 +24,14 @@ final class PetAssetPickerMessageCatalog {
   /// 相册权限**被拒**（`denied`）时的说明弹窗标题。
   ///
   /// 这一档与「部分授权」无关：`AssetPicker.pickAssets` 会直接抛 `StateError`，
-  /// 相册根本不会打开。以前这条错误冒泡出去，用户点「上传素材，认证勋章」
+  /// 相册根本不会打开。以前这条错误冒泡出去，用户点选素材
   /// 没有任何反应，只说得出「权限不对」。
   String get permissionRequiredTitle => _t('需要相册权限', 'Photo access needed');
 
   /// 被拒弹窗正文：说清去哪里打开、回来之后做什么。
   ///
   /// 2026-11-20 用户口径（逐字）：「需要相册权限的下面的文案太多了」——原来那句还带着
-  /// 「再回来点一次『上传素材，认证勋章』才能选了」，入口换一处就不对；现在只留
-  /// 「去哪开、回来能选」这一句。
+  /// 「回来再点一次」的具体入口，入口换一处就不对；现在只留「去哪开、回来能选」这一句。
   String get permissionRequiredBody => _t(
     '需要相册权限才能选择照片，请到系统设置中开启。',
     'Album access is needed to pick photos. Turn it on in Settings.',
@@ -55,7 +54,7 @@ const petAssetPickerMessagesEn = PetAssetPickerMessageCatalog.english();
 
 /// 按语言取相册选材文案。
 ///
-/// 相册选材链路的入口（`album_photo_picker` / `pet_school_evidence_picker`）都在
+/// 相册选材链路的入口（`album_photo_picker` / `care_record_photo_picker`）都在
 /// Widget 里，能拿到 `appLanguageProvider`，所以语言是**显式传参**而不是读全局。
 PetAssetPickerMessageCatalog petAssetPickerMessagesFor(AppLanguage language) =>
     PetAssetPickerMessageCatalog(language);

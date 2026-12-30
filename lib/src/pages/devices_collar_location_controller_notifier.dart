@@ -260,7 +260,7 @@ final class CollarLocationControllerNotifier
   }
 
   Future<void> _loadPinIcon({required double pixelRatio}) async {
-    if (!collarShouldUseAmap || !ref.read(mapEnabledProvider)) {
+    if (!collarShouldUseAmap || !ref.read(amapAvailableProvider)) {
       state = state.copyWith(pinIconResolved: true);
       return;
     }

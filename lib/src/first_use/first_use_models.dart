@@ -73,6 +73,7 @@ final class FirstUsePet {
     required this.species,
     required this.relationship,
     this.ageYears,
+    this.ageMonths,
     this.birthDate,
     this.avatarUrl,
     this.breed,
@@ -87,6 +88,7 @@ final class FirstUsePet {
   final PetSpecies species;
   final PetRelationship relationship;
   final int? ageYears;
+  final int? ageMonths;
   final DateTime? birthDate;
   final String? avatarUrl;
   final String? breed;
@@ -147,26 +149,34 @@ final class CreateFirstPetRequestDto {
   };
 }
 
-final class RecognizePetPhotoRequestDto {
-  const RecognizePetPhotoRequestDto({
-    this.imageUrl,
-    this.objectKey,
-    this.photoData,
-    this.mimeType,
+/// 添加爱宠首屏「完成」时的最小建档请求。
+///
+/// 这个请求只带姓名、物种与可缺省的月龄；后端按这份契约补齐后即可直接保存
+/// 未完善的宠物档案，其余字段留待「继续完善」。
+final class CreateQuickPetRequestDto {
+  const CreateQuickPetRequestDto({
+    required this.name,
+    required this.species,
     required this.idempotencyKey,
+    this.ageMonths,
+    this.ageStage,
   });
 
-  final String? imageUrl;
-  final String? objectKey;
-  final String? photoData;
-  final String? mimeType;
+  final String name;
+  final PetSpecies species;
   final String idempotencyKey;
 
+  /// 用户选的月龄；`null` = 「忘记了」或没有填写。
+  final int? ageMonths;
+
+  /// 由月龄推导的年龄阶段；`null` = 不知道年龄。
+  final PetAgeStage? ageStage;
+
   Map<String, Object?> toJson() => <String, Object?>{
-    if (imageUrl case final value? when value.isNotEmpty) 'imageUrl': value,
-    if (objectKey case final value? when value.isNotEmpty) 'objectKey': value,
-    if (photoData case final value? when value.isNotEmpty) 'photoData': value,
-    if (mimeType case final value? when value.isNotEmpty) 'mimeType': value,
+    'name': name,
+    'species': species.wireValue,
+    'ageMonths': ?ageMonths,
+    if (ageStage case final stage?) 'ageStage': stage.wireValue,
     'idempotencyKey': idempotencyKey,
   };
 }
@@ -201,108 +211,6 @@ final class PetPhotoUploadDto {
       mimeType: _requiredNonEmptyString(json, 'mimeType'),
     );
   }
-}
-
-final class PetPhotoRecognitionDto {
-  const PetPhotoRecognitionDto({
-    required this.avatarObjectKey,
-    required this.species,
-    required this.confidence,
-    this.imageUrl,
-    this.breed,
-    this.ageStage,
-    this.hairColorCode,
-    this.hairColor,
-  });
-
-  final String avatarObjectKey;
-  final String? imageUrl;
-  final PetSpecies species;
-  final String? breed;
-  final double confidence;
-
-  /// 照片里这只宠物的**体态阶段**（中文文案 `年幼` / `成年` / `无法判断`）。
-  ///
-  /// 只依据照片判断，与宠物现在的年龄（`birthDate` / `ageYears`）无关，两者不互相推导。
-  /// `无法判断` 表示这次没判断出年龄（表单按「没有建议」处理，留空让用户自己选），
-  /// **不是一个档位**。服务端未来还可能新增档位，所以**不做白名单校验**——不认识的取值
-  /// 原样保留、原样展示。
-  final String? ageStage;
-
-  /// 识别出的**毛色机器码**（字符串，**前导零有含义**）：`02` / `0102` 必须原样保留，
-  /// 表见 `data/pet_hair_color.dart`，完整映射以后端 `docs/宠物毛色code映射表.md` 为准。
-  ///
-  /// 只用于**选色块 / 埋点 / 多语言**（用 code 查本地化表，查不到回退 [hairColor]），
-  /// **不要用 [hairColor] 反查 code**。`99` 表示「无法判断」（这次没识别出毛色）。
-  final String? hairColorCode;
-
-  /// 后端解析好的**中文展示文案**（如 `黑白色` / `奶油色`）。
-  ///
-  /// 只用于直接展示：**不在 App 里再拼一次、也不重排颜色顺序**（4 位双色的中文拼装规则
-  /// 由后端维护，App 再拼一遍必然与别的端不一致）。
-  final String? hairColor;
-
-  factory PetPhotoRecognitionDto.fromJson(Map<String, Object?> json) {
-    final confidence = _requiredDouble(json, 'confidence');
-    if (confidence < 0 || confidence > 1) {
-      throw const FormatException(
-        'photo recognition confidence must be between 0 and 1.',
-      );
-    }
-    return PetPhotoRecognitionDto(
-      avatarObjectKey: _requiredNonEmptyString(json, 'avatarObjectKey'),
-      imageUrl: _optionalString(json, 'imageUrl'),
-      species: PetSpecies.fromWireValue(
-        _requiredNonEmptyString(json, 'species'),
-      ),
-      breed: _optionalString(json, 'breed'),
-      confidence: confidence,
-      ageStage: _optionalSuggestionText(json, 'ageStage'),
-      hairColorCode: _optionalHairColorCode(json, 'hairColorCode'),
-      hairColor: _optionalSuggestionText(json, 'hairColor'),
-    );
-  }
-
-  PetPhotoRecognition toDomain() => PetPhotoRecognition(
-    avatarObjectKey: avatarObjectKey,
-    imageUrl: imageUrl,
-    species: species,
-    breed: breed,
-    confidence: confidence,
-    ageStage: ageStage,
-    hairColorCode: hairColorCode,
-    hairColor: hairColor,
-  );
-}
-
-final class PetPhotoRecognition {
-  const PetPhotoRecognition({
-    required this.avatarObjectKey,
-    required this.species,
-    required this.confidence,
-    this.imageUrl,
-    this.breed,
-    this.ageStage,
-    this.hairColorCode,
-    this.hairColor,
-  });
-
-  final String avatarObjectKey;
-  final String? imageUrl;
-  final PetSpecies species;
-  final String? breed;
-  final double confidence;
-
-  /// 见 [PetPhotoRecognitionDto.ageStage]：照片体态阶段的中文文案（含 `无法判断`），
-  /// 缺失时为 null。
-  final String? ageStage;
-
-  /// 见 [PetPhotoRecognitionDto.hairColorCode]：毛色机器码（字符串，前导零有含义），
-  /// 缺失时为 null。
-  final String? hairColorCode;
-
-  /// 见 [PetPhotoRecognitionDto.hairColor]：后端解析好的毛色展示文案，缺失时为 null。
-  final String? hairColor;
 }
 
 final class AcceptPetShareRequestDto {
@@ -410,6 +318,7 @@ final class HomePetDto {
     required this.species,
     required this.relationship,
     this.ageYears,
+    this.ageMonths,
     this.birthDateMilliseconds,
     this.avatarUrl,
     this.breed,
@@ -424,6 +333,7 @@ final class HomePetDto {
   final PetSpecies species;
   final PetRelationship relationship;
   final int? ageYears;
+  final int? ageMonths;
   final int? birthDateMilliseconds;
   final String? avatarUrl;
   final String? breed;
@@ -439,10 +349,11 @@ final class HomePetDto {
     if (ageYears != null && (ageYears < 0 || ageYears > 100)) {
       throw const FormatException('pet.ageYears is outside 0 to 100.');
     }
-    final birthDateMilliseconds = _optionalUnixMilliseconds(json, 'birthDate');
-    if (ageYears == null && birthDateMilliseconds == null) {
-      throw const FormatException('pet must contain ageYears or birthDate.');
+    final ageMonths = _optionalInt(json, 'ageMonths');
+    if (ageMonths != null && ageMonths < 0) {
+      throw const FormatException('pet.ageMonths must not be negative.');
     }
+    final birthDateMilliseconds = _optionalUnixMilliseconds(json, 'birthDate');
     return HomePetDto(
       petId: petId,
       name: name,
@@ -453,6 +364,7 @@ final class HomePetDto {
         _requiredNonEmptyString(json, 'relationship'),
       ),
       ageYears: ageYears,
+      ageMonths: ageMonths,
       birthDateMilliseconds: birthDateMilliseconds,
       avatarUrl: _optionalString(json, 'avatarUrl'),
       breed: _optionalString(json, 'breed'),
@@ -469,6 +381,7 @@ final class HomePetDto {
     species: species,
     relationship: relationship,
     ageYears: ageYears,
+    ageMonths: ageMonths,
     birthDate: _dateTimeFromMilliseconds(birthDateMilliseconds),
     avatarUrl: avatarUrl,
     breed: breed,
@@ -515,33 +428,6 @@ String? _optionalString(Map<String, Object?> source, String key) {
   return value.isEmpty ? null : value;
 }
 
-/// 识别建议文案（`ageStage` / `hairColor`）的**可选**解析。
-///
-/// 老版本服务端不返回这两个字段，缺失 / `null` / 空串都要能走通：一律解析成 `null`，
-/// 由界面显示为「未知」。**不写死默认值**（尤其不能默认「成年」），也**不做枚举白名单
-/// 校验**——服务端未来可能新增年龄档位 / 毛色文案，不认识的取值必须原样保留。
-String? _optionalSuggestionText(Map<String, Object?> source, String key) {
-  final value = _optionalString(source, key);
-  if (value == null) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-/// 毛色机器码（`hairColorCode`）的**可选**解析。
-///
-/// 硬口径：**前导零有含义**。机器码是定长字符串（单色 2 位 `02`、双色 4 位 `0102`），
-/// 所以这里**只接受字符串并原样返回**，绝不走 `int.parse` / `num` 转换——`02` 变成 `2`、
-/// `0102` 变成 `102` 就是解析事故。只裁掉首尾空白（不影响前导零）。
-///
-/// 类型不对（例如服务端误下发数字）时**按缺失处理**而不是抛异常：数字已经没有前导零、
-/// 拿不到可信的机器码，此时宁可让界面回退服务端 `hairColor` 文案，也不要把 `2` 当 `02` 用。
-String? _optionalHairColorCode(Map<String, Object?> source, String key) {
-  final value = source[key];
-  if (value is! String) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
 String _requiredHttpsString(Map<String, Object?> source, String key) {
   final value = _requiredNonEmptyString(source, key);
   final uri = Uri.tryParse(value);
@@ -549,14 +435,6 @@ String _requiredHttpsString(Map<String, Object?> source, String key) {
     throw FormatException('$key must be an absolute HTTPS URL.');
   }
   return value;
-}
-
-double _requiredDouble(Map<String, Object?> source, String key) {
-  final value = source[key];
-  if (value is! num) {
-    throw FormatException('$key must be a number.');
-  }
-  return value.toDouble();
 }
 
 int? _optionalInt(Map<String, Object?> source, String key) {

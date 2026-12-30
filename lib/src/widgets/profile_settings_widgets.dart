@@ -1,15 +1,14 @@
 // 「我的 · 账户入口卡 / 账号与安全」共用的一组设置卡组件。
 //
-// 统一语言：22dp 玻璃分组卡 + 64dp 行 + 36dp 柔色图标；
-// 危险操作单独一张浅红卡。卡面走通用 `PetGlassCard`，颜色 / 尺寸全部取
-// `PetProfileSettingsStyle`（AGENTS §51），行尾箭头复用 `PetChevron`。
+// 统一语言：16dp 白卡 + 64dp 行 + 36dp 柔色图标；危险操作只通过分隔线
+// 与图标色区分。颜色 / 尺寸全部取 `PetProfileSettingsStyle`，行尾箭头复用
+// `PetChevron`。
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/pet_tokens.dart';
 import 'pet_chevron.dart';
-import 'pet_glass_card.dart';
 import 'pet_pressable.dart';
 
 import '../theme/pet_typography.dart';
@@ -36,7 +35,7 @@ class ProfileSettingsSectionLabel extends StatelessWidget {
   }
 }
 
-/// 分组卡：圆角玻璃卡 + 块之间自动插分隔线（危险组换浅红底 / 浅红边）。
+/// 分组卡：统一白卡 + 块之间自动插分隔线。
 class ProfileSettingsGroup extends StatelessWidget {
   const ProfileSettingsGroup({
     required this.children,
@@ -49,16 +48,9 @@ class ProfileSettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PetGlassCard(
-      borderRadius: BorderRadius.circular(PetProfileSettingsStyle.cardRadius),
-      shadows: danger
-          ? PetProfileSettingsStyle.dangerShadows
-          : PetProfileSettingsStyle.cardShadows,
-      fill: danger
-          ? PetProfileSettingsStyle.dangerFill
-          : PetProfileSettingsStyle.cardFill,
-      rim: danger ? PetProfileSettingsStyle.dangerRim : PetGlassCardStyle.rim,
-      showGlint: !danger,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -132,36 +124,6 @@ class ProfileIconTile extends StatelessWidget {
         border: Border.all(color: PetProfileSettingsStyle.iconRim),
       ),
       child: Icon(icon, size: size * 0.5, color: ink),
-    );
-  }
-}
-
-/// 设置行左侧的成品贴纸图标：36dp 图标位、居中显示 30dp。
-///
-/// 「我的」页账户卡与账号与安全页共用；贴纸自带底色与立体阴影，所以不再套
-/// [ProfileIconTile] 那层渐变底板 + 单色字形，图标位仍取
-/// [PetProfileSettingsStyle.iconSize]。
-class ProfileSettingsStickerIcon extends StatelessWidget {
-  const ProfileSettingsStickerIcon(this.asset, {super.key});
-
-  /// 贴纸资源路径（[PetAssets] 里的常量）。
-  final String asset;
-
-  static const double _stickerSize = 30;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: PetProfileSettingsStyle.iconSize,
-      child: Center(
-        child: Image.asset(
-          asset,
-          width: _stickerSize,
-          height: _stickerSize,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-      ),
     );
   }
 }
@@ -323,7 +285,6 @@ class ProfileStatusHero extends StatelessWidget {
     required this.description,
     required this.statusLabel,
     required this.safe,
-    this.imageAsset,
     super.key,
   });
 
@@ -332,44 +293,23 @@ class ProfileStatusHero extends StatelessWidget {
   final String statusLabel;
   final bool safe;
 
-  /// 左侧图标贴纸（相对 [PetProfileSettingsStyle.heroIconSize] 居中显示 42dp）；
-  /// 为空时退回原来的盾牌字形。
-  final String? imageAsset;
-
   @override
   Widget build(BuildContext context) {
-    return PetGlassCard(
-      borderRadius: BorderRadius.circular(PetProfileSettingsStyle.cardRadius),
-      shadows: PetProfileSettingsStyle.heroShadows(),
-      accent: PetProfileSettingsStyle.shieldInk,
-      aurora: true,
-      fill: PetProfileSettingsStyle.cardFill,
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
       child: Padding(
         padding: PetProfileSettingsStyle.heroPadding,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            switch (imageAsset) {
-              final asset? => SizedBox.square(
-                dimension: PetProfileSettingsStyle.heroIconSize,
-                child: Center(
-                  child: Image.asset(
-                    asset,
-                    width: 42,
-                    height: 42,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-              ),
-              null => const ProfileIconTile(
-                icon: LucideIcons.shield,
-                top: PetProfileSettingsStyle.shieldTileTop,
-                bottom: PetProfileSettingsStyle.shieldTileBottom,
-                ink: PetProfileSettingsStyle.shieldInk,
-                size: PetProfileSettingsStyle.heroIconSize,
-              ),
-            },
+            const ProfileIconTile(
+              icon: LucideIcons.shield,
+              top: PetProfileSettingsStyle.shieldTileTop,
+              bottom: PetProfileSettingsStyle.shieldTileBottom,
+              ink: PetProfileSettingsStyle.shieldInk,
+              size: PetProfileSettingsStyle.heroIconSize,
+            ),
             const SizedBox(width: PetProfileSettingsStyle.heroGap),
             Expanded(
               child: Column(

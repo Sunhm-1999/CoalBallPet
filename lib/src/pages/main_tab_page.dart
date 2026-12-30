@@ -4,12 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../app/providers/profile_providers.dart';
-import '../app/providers/startup_timing_providers.dart';
 import '../home/home_controller_notifier.dart';
 import '../home/home_models.dart';
 import '../profile/iap_reconcile_controller_notifier.dart';
@@ -86,17 +82,6 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
 
   late int _reportedTab;
 
-  /// 三个主 Tab 对应的 pageId（顺序与 `_tabBridges` 一致，口径见 appendix-A）。
-  ///
-  /// 无宠物入口（`/new-user-home`）的首个 Tab 是新手引导首页，不是 `room.home`：
-  /// 如果继续沿用 `room.home`，页面分析会把新手首页的曝光算到毛球小屋头上。
-  late final List<String> _tabPageIds;
-
-  /// 外壳持有的埋点客户端：dispose 时不能再 `ref.read`，提前取一次。
-  late final AnalyticsClient _analyticsClient;
-
-  /// 当前路由是否在栈顶：被二级页 / 弹层盖住时暂停 Tab 页计时，返回时重新曝光。
-  bool _routeCurrent = true;
   bool _tabListenerAttached = false;
   bool _entryTabSynced = false;
   bool _petSyncListenerAttached = false;
@@ -146,15 +131,6 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
   void initState() {
     super.initState();
     _reportedTab = widget.navEntryIndex;
-    _analyticsClient = ref.read(analyticsClientProvider);
-    _tabPageIds = <String>[
-      widget.homeTabBuilder == null
-          ? AnalyticsPageId.roomHome
-          : AnalyticsPageId.onboardNewUserHome,
-      AnalyticsPageId.healthCenter,
-      AnalyticsPageId.deviceList,
-      AnalyticsPageId.meCenter,
-    ];
     _iapReconcileNotifier = ref.read(iapReconcileStateProvider.notifier);
     _pageController = PageController(initialPage: widget.navEntryIndex);
     _tabBridges = List<TabShellBridge>.generate(
@@ -167,20 +143,6 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
     _healthTab = HealthTabPage(tabShellBridge: _tabBridges[1]);
     _devicesTab = DevicesPage(tabShellBridge: _tabBridges[2]);
     _profileTab = ProfilePage(tabShellBridge: _tabBridges[3]);
-    // 主 Tab 是内嵌 PageView（不走 Navigator）：首个 Tab 的页面曝光在这里补报一次，
-    // 后续切换由 [_handleSelectedTabChanged] 用 tabChanged 成对上报 leave/view。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _analyticsClient.pageView(
-        _tabPageIds[widget.navEntryIndex],
-        entry: 'cold_start',
-        tabPage: true,
-      );
-      // 冷启动漏斗收尾：主界面首帧真正渲染完成，才上报 `home_first_frame`（带
-      // `coldStartMs`）。只有从启动页分派进来的那一次有 pending；登录后再进首页、
-      // 用户从后台回前台都不会重复（后者是 `app_foreground`）。
-      ref.read(startupHomeFirstFrameProvider.notifier).reportIfPending();
-    });
   }
 
   @override
@@ -237,35 +199,12 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
 
   @override
   void dispose() {
-    // 外壳被销毁时收尾当前 Tab 的停留计时（正常 pop 时已由页面可见性回调结束）。
-    _analyticsClient.pageLeave(_tabPageIds[_reportedTab], leave: 'back');
     unawaited(_iapReconcileNotifier.stop());
     _scrollSettle?.cancel();
     _contentScrolling.dispose();
     _tabAnimating.dispose();
     _pageController.dispose();
     super.dispose();
-  }
-
-  /// 跟随外壳路由的可见性暂停 / 恢复当前 Tab 的曝光计时。
-  ///
-  /// 二级页或业务弹层盖住外壳时，Tab 页实际不可见；如果继续计时，
-  /// 页面分析里的平均停留会把用户在二级页的时间算进来。
-  void _syncRouteVisibility(bool current) {
-    if (current == _routeCurrent) return;
-    _routeCurrent = current;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _routeCurrent != current) return;
-      if (current) {
-        _analyticsClient.pageView(
-          _tabPageIds[_reportedTab],
-          entry: 'back',
-          tabPage: true,
-        );
-      } else {
-        _analyticsClient.pageLeave(_tabPageIds[_reportedTab], leave: 'push');
-      }
-    });
   }
 
   /// 内嵌页的滚动通知（`ScrollNotification` 从内嵌页的 `Scrollable` 一路冒泡到这里）。
@@ -295,14 +234,6 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
     // 这里显式收掉上一个 Tab 的 toast，避免它盖在新 Tab 上（AGENTS §56 同族反馈）。
     hideFurballToast();
     if (!_pageController.hasClients) return;
-    // 埋点：Tab 切换成对上报（旧 Tab 的 page_leave + 新 Tab 的 page_view，间隔 1 s 节流）。
-    final int fromTab = _reportedTab;
-    if (fromTab >= 0 &&
-        fromTab < _tabPageIds.length &&
-        next >= 0 &&
-        next < _tabPageIds.length) {
-      _analyticsClient.tabChanged(_tabPageIds[fromTab], _tabPageIds[next]);
-    }
     if (_tabAnimating.value) {
       // 已在切 Tab 动画中：记下最新目标，动画结束后再补执行，不静默丢弃。
       _pendingTab = next;
@@ -389,9 +320,6 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 依赖 ModalRoute：被二级页 / 弹层盖住时 isCurrent 变 false，触发本页重建，
-    // 由 [_syncRouteVisibility] 暂停 / 恢复当前 Tab 的停留计时。
-    _syncRouteVisibility(ModalRoute.of(context)?.isCurrent ?? true);
     final selectedTab = ref.watch(selectedTabProvider);
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // 底部导航的宠物头像来源：与设备详情底栏共用同一份口径（`navPetProvider`）。

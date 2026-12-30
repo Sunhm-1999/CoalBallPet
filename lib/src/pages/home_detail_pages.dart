@@ -7,6 +7,7 @@ import '../app/providers/app_providers.dart';
 import '../home/home_messages.dart';
 import '../home/home_models.dart';
 import '../home/home_repository.dart';
+import '../theme/pet_tokens.dart';
 import 'home_detail_controller_notifier.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/home_detail_frame.dart';
@@ -139,11 +140,7 @@ class _HomeDailyDetailPageState extends ConsumerState<HomeDailyDetailPage> {
               key: const ValueKey('daily-trend-frame'),
               height: 118,
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-                borderRadius: BorderRadius.circular(14),
-              ),
+              decoration: PetCardDecoration.surface(),
               child: RepaintBoundary(
                 child: CustomPaint(
                   key: ValueKey(

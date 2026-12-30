@@ -12,7 +12,6 @@ import 'knowledge_qa_mascot.dart';
 import 'pet_avatar_frame.dart';
 import 'pet_avatar_image.dart';
 import 'pet_accent_capsule.dart';
-import 'pet_sticker_icon.dart';
 import 'pet_action_button.dart';
 import 'pet_pressable.dart';
 
@@ -129,15 +128,16 @@ class KnowledgeQaEmptyState extends StatelessWidget {
                             // 2026-11-25 用户口径（逐字）：「养宠问答页面的大家都在问
                             // 应该是一个那种标题文案，左边是这个符号」——段头从一行
                             // 淡灰小字升级成「图标 + 标题」的区块标题：左侧 28dp 的
-                            // 3D 问号气泡贴纸，标题用正文墨色 + heavy（与「严选合作
-                            // 学校」「正在学习的课」同一套段头语言）。
+                            // 3D 问号气泡贴纸，标题用正文墨色 + heavy（与 App 内
+                            // 其他段头同一套语言）。
                             Semantics(
                               header: true,
                               child: Row(
                                 children: <Widget>[
-                                  const PetStickerIcon(
-                                    PetAssets.qaHotQuestionsIcon,
-                                    size: 28,
+                                  const Icon(
+                                    LucideIcons.flame,
+                                    size: 24,
+                                    color: PetColors.coral,
                                   ),
                                   const SizedBox(width: PetSpacing.s2),
                                   Expanded(
@@ -472,35 +472,28 @@ class _GuidedQuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (questions.isEmpty) return const SizedBox.shrink();
-    return ClipRRect(
+    return Container(
       key: const ValueKey('knowledge_qa_guided_card'),
-      // 外圈裁一刀：行内的按压位移 / 分隔线都不会溢出圆角。
-      borderRadius: BorderRadius.circular(PetRadius.card),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PetColors.knowledgeQaSurface,
-          border: Border.all(color: PetColors.knowledgeQaSurfaceBorder),
-          borderRadius: BorderRadius.circular(PetRadius.card),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var index = 0; index < questions.length; index++) ...[
-              if (index > 0)
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  // 分隔线左内缩到文案左缘（iOS 惯例），右端通到卡缘。
-                  indent: PetSpacing.s4,
-                  color: PetColors.knowledgeQaDivider,
-                ),
-              _GuidedQuestionRow(
-                label: questions[index].question,
-                onTap: () => onQuestionTap(questions[index].question),
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < questions.length; index++) ...[
+            if (index > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                // 分隔线左内缩到文案左缘（iOS 惯例），右端通到卡缘。
+                indent: PetSpacing.s4,
+                color: PetColors.knowledgeQaDivider,
               ),
-            ],
+            _GuidedQuestionRow(
+              label: questions[index].question,
+              onTap: () => onQuestionTap(questions[index].question),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

@@ -95,16 +95,7 @@ final class _DomainDataCard extends StatelessWidget {
       label: semantic,
       onTap: onTap,
       child: _HoverLift(
-        decoration: BoxDecoration(
-          color: HealthDashboardColors.surface,
-          borderRadius: BorderRadius.circular(
-            HealthDashboardSpacing.domainCardRadius,
-          ),
-          border: Border.all(
-            color: HealthDashboardColors.border.withValues(alpha: 0.7),
-          ),
-          boxShadow: HealthDashboardColors.homeCardShadowSoft,
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Material(
           color: PetColors.surface.withValues(alpha: 0),
           shape: RoundedRectangleBorder(
@@ -554,101 +545,88 @@ final class _DevicePromoCard extends StatelessWidget {
     final title = messages.promoTitleFor(domain);
     final body = messages.promoBodyFor(domain);
     return _HoverLift(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(
-          HealthDashboardSpacing.domainCardRadius,
+      decoration: PetCardDecoration.face(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            HealthDashboardColors.surface,
+            accent.withValues(alpha: 0.09),
+          ],
         ),
-        boxShadow: HealthDashboardColors.homeCardShadowSoft,
       ),
       child: Material(
-        color: HealthDashboardColors.surface,
-        borderRadius: BorderRadius.circular(
-          HealthDashboardSpacing.domainCardRadius,
-        ),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(PetRadius.card),
         clipBehavior: Clip.antiAlias,
         child: Semantics(
           button: true,
           excludeSemantics: true,
           label: '$title，$body，${messages.addDevice}',
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  HealthDashboardColors.surface,
-                  accent.withValues(alpha: 0.09),
-                ],
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(PetRadius.card),
+            child: Padding(
+              padding: const EdgeInsets.all(
+                HealthDashboardSpacing.domainCardPadding,
               ),
-              borderRadius: BorderRadius.circular(
-                HealthDashboardSpacing.domainCardRadius,
-              ),
-              border: Border.all(color: accent.withValues(alpha: 0.16)),
-            ),
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.all(
-                  HealthDashboardSpacing.domainCardPadding,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SizedBox(
-                      height: 46,
-                      child: Center(
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.13),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, size: 24, color: accent),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SizedBox(
+                    height: 46,
+                    child: Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.13),
+                          shape: BoxShape.circle,
                         ),
+                        child: Icon(icon, size: 24, color: accent),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      maxLines: 2,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PetTypography.cardTitle,
+                  ),
+                  const SizedBox(height: 2),
+                  Expanded(
+                    child: Text(
+                      body,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: PetTypography.cardTitle,
-                    ),
-                    const SizedBox(height: 2),
-                    Expanded(
-                      child: Text(
-                        body,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: PetTypography.caption.copyWith(
-                          color: PetColors.textSecondary,
-                          height: 1.35,
-                        ),
+                      style: PetTypography.caption.copyWith(
+                        color: PetColors.textSecondary,
+                        height: 1.35,
                       ),
                     ),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            messages.addDevice,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: PetTypography.caption.copyWith(
-                              color: HealthDashboardColors.actionText,
-                              fontWeight: PetTextWeight.medium,
-                            ),
+                  ),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          messages.addDevice,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PetTypography.caption.copyWith(
+                            color: HealthDashboardColors.actionText,
+                            fontWeight: PetTextWeight.medium,
                           ),
                         ),
-                        const Icon(
-                          LucideIcons.chevronRight,
-                          size: PetIconSize.inline,
-                          color: HealthDashboardColors.actionText,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        size: PetIconSize.inline,
+                        color: HealthDashboardColors.actionText,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

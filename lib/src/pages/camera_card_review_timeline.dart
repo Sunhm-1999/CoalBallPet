@@ -26,10 +26,6 @@ class PlaybackTimeline extends StatefulWidget {
   const PlaybackTimeline({
     super.key,
     required this.day,
-    this.cursorPetImage,
-    this.cursorPetIdleImage,
-    this.onCursorImageError,
-    this.cursorRunning = false,
     required this.segments,
     required this.events,
     required this.selectedTime,
@@ -39,24 +35,6 @@ class PlaybackTimeline extends StatefulWidget {
   });
 
   final DateTime day;
-
-  /// 时间轴游标上方「跑动宠物」的素材（云端下载并校验后的本地文件）；播放/拖动游标
-  /// 移动时叠加弹跳动画形成跑动效果。
-  ///
-  /// 为 null = 云端素材还没下好 / 这个品种没有云端素材：本帧不画游标宠物
-  /// （包内素材已不进包，不做兜底）。
-  final ImageProvider? cursorPetImage;
-
-  /// 游标宠物**静止**时换用的素材（拖动/缩放手势期间）：动画 WebP 在 Flutter
-  /// 侧没有暂停入口，只能整张换掉，所以每组走姿素材都配一张同尺寸的静止帧。
-  final ImageProvider? cursorPetIdleImage;
-
-  /// 游标素材**解码失败**（本地文件坏了）时回调：页面据此删掉坏文件、下次重下。
-  /// 这里本帧不画任何东西，不弹窗、不白屏。
-  final VoidCallback? onCursorImageError;
-
-  /// 游标是否处于移动中（播放/缓冲/拖动时间轴）：为 true 时宠物播放跑动弹跳。
-  final bool cursorRunning;
 
   final List<RecordSegment> segments;
 
@@ -411,23 +389,7 @@ class _PlaybackTimelineState extends State<PlaybackTimeline>
                     ),
                   ),
                 ),
-                // 游标：完整宠物走动动画（不做圆形裁剪，整只狗可见）+ 下方短竖线。
-                Positioned(
-                  left: width / 2 + cursorOffsetPx - 20,
-                  top: 1,
-                  child: IgnorePointer(
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: _CursorRunningPet(
-                        image: widget.cursorPetImage,
-                        idleImage: widget.cursorPetIdleImage,
-                        running: widget.cursorRunning,
-                        onError: widget.onCursorImageError,
-                      ),
-                    ),
-                  ),
-                ),
+                // 游标：居中短竖线。
                 Positioned(
                   left: width / 2 + cursorOffsetPx - 0.75,
                   top: 36,
@@ -781,76 +743,4 @@ List<TimelineBlock> playbackEventBlocks(
       ),
   ]..sort((a, b) => a.startUtcMs.compareTo(b.startUtcMs));
   return _timelineBlocksOf(_mergeTimelineSpans(spans));
-}
-
-/// 时间轴游标上方的「跑动宠物」：整段 4 秒的走动动画（无限循环，狗头朝右）。
-///
-/// **只有时间轴真的在动的时候才播**（播放中 / 拖动中）：时间轴静止时换同一
-/// 站位的静止帧，否则狗会站在原地一直走——用户口径 2026-11-13「时间轴没动的
-/// 时候狗的形象也不要动，时间轴动起来了狗再动」。系统「减少动效」时同样只给
-/// 静止帧（动画 WebP 没有暂停入口，只能整张换掉）。
-///
-/// 素材来自云端（本地文件），**包内素材已不进包**：还没下好时什么都不画；
-/// 文件解码失败时同样不画，并回调页面删掉坏文件、下次进页重下。
-class _CursorRunningPet extends StatefulWidget {
-  const _CursorRunningPet({
-    required this.image,
-    required this.idleImage,
-    required this.running,
-    this.onError,
-  });
-
-  /// 动画素材（null = 还没下好 / 没有云端素材）。
-  final ImageProvider? image;
-
-  /// 时间轴静止时换用的静止帧（与 [image] 同尺寸、同站位）。
-  final ImageProvider? idleImage;
-
-  /// 时间轴是否正在移动（播放 / 拖动）；为 false 时显示 [idleImage]。
-  final bool running;
-
-  /// 解码失败回调（页面据此删掉坏文件、下次重下）。
-  final VoidCallback? onError;
-
-  @override
-  State<_CursorRunningPet> createState() => _CursorRunningPetState();
-}
-
-class _CursorRunningPetState extends State<_CursorRunningPet> {
-  /// 已经排过一拍解码失败回调：同一份坏文件重复报错时只处理一次，避免
-  /// 「删文件 → 重下 → 还是坏 → 再删」打转。
-  bool _errorReported = false;
-
-  void _reportError() {
-    if (_errorReported) return;
-    final onError = widget.onError;
-    if (onError == null) return;
-    _errorReported = true;
-    // errorBuilder 处在构建 / 布局阶段：推迟到本帧结束再删文件 / 失效 Provider，
-    // 否则会在 build 期间改状态。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      onError();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // 不裁剪：完整显示整只狗；时间轴不动（或系统关掉动效）时只给静止帧。
-    final animate = widget.running && !MediaQuery.disableAnimationsOf(context);
-    final image = animate
-        ? (widget.image ?? widget.idleImage)
-        : (widget.idleImage ?? widget.image);
-    if (image == null) return const SizedBox.shrink();
-    return Image(
-      image: image,
-      width: 40,
-      height: 40,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) {
-        _reportError();
-        return const SizedBox.shrink();
-      },
-    );
-  }
 }

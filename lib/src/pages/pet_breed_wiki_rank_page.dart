@@ -13,6 +13,7 @@ import '../theme/pet_tokens.dart';
 import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_breed_wiki_widgets.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import 'pet_breed_wiki_detail_page.dart';
 
 import '../theme/pet_typography.dart';
@@ -189,14 +190,12 @@ class _RankHero extends StatelessWidget {
       key: const ValueKey('pet-breed-wiki-rank-hero'),
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // 与入口那三枚同源的美术图（724×724 原图，按 2x 解码即可）。
-        Image.asset(
-          petBreedWikiListIconAsset(list),
-          width: _iconSize,
-          height: _iconSize,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.medium,
-          cacheWidth: (_iconSize * 2).round(),
+        PetSoftIconBadge(
+          icon: petBreedWikiListGlyph(list),
+          tone: petBreedWikiListTone(list),
+          size: _iconSize,
+          glyphSize: 56,
+          radius: PetRadius.card,
         ),
         const SizedBox(width: PetSpacing.s3),
         Expanded(
@@ -309,7 +308,7 @@ class _PodiumCard extends StatelessWidget {
         // 而不是必须点查看详情」）：卡里那枚「查看详情」胶囊随之退回纯视觉提示，同一张卡只留
         // 一个可点节点与一套读屏语义（语义与词条卡那枚「详情」是同一句话）。
         onTap: onTap,
-        borderRadius: PetRadius.cardLarge,
+        borderRadius: PetRadius.card,
         semanticLabel: messages.entryDetailSemantic(
           breed.displayName(language),
         ),
@@ -322,15 +321,7 @@ class _PodiumCard extends StatelessWidget {
             horizontal: PetSpacing.s2,
             vertical: PetSpacing.s3,
           ),
-          decoration: BoxDecoration(
-            // 卡面走**全 App 现有那一档**（用户口径 2026-10-16：「把 top1、2、3 的榜单卡片按照
-            // 现在 app 的风格来优化」）：白卡 + 发丝描边 + 一档落影 + 大圆角，与宠物卡 / 词条卡
-            // 同族；不再用参考图那种暖黄渐变立牌。
-            color: PetColors.surface,
-            borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-            border: Border.all(color: PetColors.surfaceBorder),
-            boxShadow: PetShadows.sm,
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

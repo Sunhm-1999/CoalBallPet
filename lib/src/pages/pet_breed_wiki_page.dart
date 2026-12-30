@@ -446,11 +446,7 @@ class _WikiEmpty extends StatelessWidget {
       key: const ValueKey('pet-breed-wiki-empty'),
       width: double.infinity,
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.surfaceBorder),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

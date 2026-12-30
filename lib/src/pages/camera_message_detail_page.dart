@@ -222,8 +222,8 @@ class _CameraMessageDetailPageState
           id: pet.petId,
           name: pet.name,
           imageAsset: pet.species == HomePetSpecies.cat
-              ? PetAssets.petCatIcon
-              : PetAssets.petDogIcon,
+              ? PetAssets.petTypeCatPortrait
+              : PetAssets.petTypeDogPortrait,
           imageUrl: pet.avatarUrl,
         ),
     ];
@@ -674,17 +674,11 @@ class _UpgradeActivityPanel extends StatelessWidget {
       margin: const EdgeInsets.only(top: 15),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22D26C4D),
-            offset: Offset(0, 8),
-            blurRadius: 18,
-          ),
-        ],
+        boxShadow: PetShadows.card,
       ),
       child: PetPressable(
         onTap: onTap,
-        borderRadius: 20,
+        borderRadius: PetRadius.card,
         semanticLabel: config.activityTitle,
         child: Container(
           clipBehavior: Clip.antiAlias,
@@ -773,30 +767,24 @@ class _UpgradeCompareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: PetColors.cloudTableBorder),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
-        child: Column(
-          children: [
-            _UpgradeCompareHeader(config: config, messages: messages),
-            for (var index = 0; index < config.rows.length; index++) ...[
-              if (index > 0)
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 14,
-                  endIndent: 14,
-                  color: PetColors.cloudTableDivider,
-                ),
-              _UpgradeCompareRow(row: config.rows[index]),
-            ],
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
+      child: Column(
+        children: [
+          _UpgradeCompareHeader(config: config, messages: messages),
+          for (var index = 0; index < config.rows.length; index++) ...[
+            if (index > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 14,
+                endIndent: 14,
+                color: PetColors.cloudTableDivider,
+              ),
+            _UpgradeCompareRow(row: config.rows[index]),
           ],
-        ),
+        ],
       ),
     );
   }

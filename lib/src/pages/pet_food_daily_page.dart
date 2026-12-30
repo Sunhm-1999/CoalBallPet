@@ -2,11 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../analytics/analytics_sampler.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/navigation_providers.dart';
 import '../data/pet_breed_catalog.dart';
@@ -17,6 +14,7 @@ import '../home/home_repository.dart';
 import '../pet_food/pet_food_daily_plan.dart';
 import '../pet_food/pet_food_messages.dart';
 import '../pet_food/pet_food_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/app_disclaimer_button.dart';
@@ -28,6 +26,7 @@ import '../widgets/pet_food_day_combo_card.dart';
 import '../widgets/pet_food_safety_widgets.dart';
 import '../widgets/pet_food_weight_prompt_dialog.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/pet_weight_picker.dart';
 import 'pet_food_day_combo_page.dart';
 import 'pet_food_scan_flow.dart';
@@ -169,29 +168,11 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
       ),
     );
     if (!mounted || selected == null) return;
-    final Stopwatch weightWatch = Stopwatch()..start();
     final result = await repository.updatePetWeight(
       petId: audience.id,
       weightKg: selected,
     );
     if (!mounted) return;
-    // 埋点：体重记录写入（04-A §11 `pet_archive.weight_record_result`）——本页的
-    // 「补体重」是宠物档案体重字段的另一条真实写入路径。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.weightRecordResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.petFoodDaily,
-          flowId: AnalyticsFlowId.petArchive,
-          params: <String, Object?>{
-            'ok': result is HomeSucceeded<HomePet>,
-            if (result case HomeFailed<HomePet>(:final failure))
-              'code': failure.serverCode ?? AnalyticsClientCodes.unknown,
-            'weightKg': selected,
-            'costMs': weightWatch.elapsedMilliseconds,
-          },
-        );
     switch (result) {
       case HomeSucceeded<HomePet>(:final value):
         // 唯一状态源：首页宠物卡、切换宠物弹层与宠物详情都读 homePageStateProvider。
@@ -397,9 +378,8 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
               Expanded(
                 child: _DailyEntryCard(
                   entryKey: const ValueKey('pet-food-daily-safety-entry'),
-                  // 用户口径 2026-10-23：「继续更换营养搭配页面里面的能不能吃、拍照查食物、
-                  // 营养说明和为您推荐的图标」——饭碗 + 勾/禁的 3D 成品图。
-                  imageAsset: PetAssets.petFoodEntryCanEat,
+                  icon: LucideIcons.utensils,
+                  tone: PetIconTones.green,
                   label: messages.pageTitle,
                   semanticLabel: messages.pageTitle,
                   onTap: () => unawaited(_openSafety(audience)),
@@ -412,8 +392,8 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
               Expanded(
                 child: _DailyEntryCard(
                   entryKey: const ValueKey('pet-food-daily-scan-entry'),
-                  // 取景框 + 奶酪的 3D 成品图（蓝色一支，与「能不能吃」「营养说明」分开）。
-                  imageAsset: PetAssets.petFoodEntryScan,
+                  icon: LucideIcons.scanLine,
+                  tone: PetIconTones.blue,
                   label: messages.scanEntryTitle,
                   semanticLabel: messages.scanEntryShortSemantic,
                   onTap: () => unawaited(
@@ -431,8 +411,8 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
               Expanded(
                 child: _DailyEntryCard(
                   entryKey: const ValueKey('pet-food-daily-nutrition-entry'),
-                  // 叶子 + 营养环的 3D 成品图（绿色一支，与另两枚分开）。
-                  imageAsset: PetAssets.petFoodEntryNutrition,
+                  icon: LucideIcons.chartPie,
+                  tone: PetIconTones.violet,
                   label: messages.weekNutritionEntry,
                   semanticLabel: messages.weekNutritionEntrySemantic,
                   onTap: () => unawaited(_openNutrition(audience)),
@@ -449,16 +429,14 @@ class _PetFoodDailyPageState extends ConsumerState<PetFoodDailyPage> {
           // 用户口径 2026-10-22：「把7日营养餐里面的三个套餐改掉，就变为一个搭配的概念，
           // 不是套餐了，就是一天需要什么食物搭配在一起」——原来早 / 中 / 晚三张套餐卡
           // 收成一张「一天的搭配」卡，点开看这一天按类别配好的食物与一天份量。
-          // 标题前那枚**打开的礼物盒**（用户口径 2026-10-21：「推荐套餐前面加上这个
-          // 图标」，区块标题为「为您推荐」）——包里的素材已去白底，压在奶油色页面上不会露出白方块。
+          // 标题前那枚礼物图标。
           Row(
             key: const ValueKey('pet-food-meal-plans-title'),
             children: [
-              Image.asset(
-                PetAssets.petFoodEntryRecommend,
-                width: _mealPlansTitleIconSize * petFoodVisualScaleOf(context),
-                height: _mealPlansTitleIconSize * petFoodVisualScaleOf(context),
-                filterQuality: FilterQuality.medium,
+              Icon(
+                LucideIcons.gift,
+                size: _mealPlansTitleIconSize * petFoodVisualScaleOf(context),
+                color: PetColors.iconFaceAmber,
               ),
               const SizedBox(width: PetSpacing.s2),
               Expanded(
@@ -612,7 +590,8 @@ class _NutritionReferenceBlock extends StatelessWidget {
 class _DailyEntryCard extends StatelessWidget {
   const _DailyEntryCard({
     required this.entryKey,
-    required this.imageAsset,
+    required this.icon,
+    required this.tone,
     required this.label,
     required this.semanticLabel,
     required this.onTap,
@@ -620,8 +599,8 @@ class _DailyEntryCard extends StatelessWidget {
 
   final Key entryKey;
 
-  /// 3D 成品图标（320×320 透明画布，自带圆角底板）。
-  final String imageAsset;
+  final IconData icon;
+  final PetIconTone tone;
 
   final String label;
   final String semanticLabel;
@@ -657,14 +636,11 @@ class _DailyEntryCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // 图标在上、文案在下（与首页快捷入口同一套「方图 + 一行字」）。
-            Image.asset(
-              imageAsset,
-              width: iconSize,
-              height: iconSize,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              cacheWidth: (iconSize * 3).round(),
-              excludeFromSemantics: true,
+            PetSoftIconBadge(
+              icon: icon,
+              tone: tone,
+              size: iconSize,
+              glyphSize: iconSize * 0.55,
             ),
             const SizedBox(height: PetSpacing.s2),
             Text(

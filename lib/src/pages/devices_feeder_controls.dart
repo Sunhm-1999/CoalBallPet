@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
@@ -209,11 +210,7 @@ class FeederDeviceStatusRow extends ConsumerWidget {
     return Container(
       height: 74,
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: const Color(0xFFEEF0F4)),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         children: [
           Container(
@@ -328,7 +325,7 @@ class FeederPortionStepper extends StatelessWidget {
         children: [
           FeederStepperButton(
             key: const ValueKey('feeder-portions-decrease'),
-            imageAsset: PetAssets.feederPortionDecreaseIcon,
+            icon: LucideIcons.minus,
             semanticLabel: messages.decreasePortionSemantics,
             enabled: enabled && portions > 1,
             onTap: () => onChanged(portions - 1),
@@ -364,7 +361,7 @@ class FeederPortionStepper extends StatelessWidget {
           ),
           FeederStepperButton(
             key: const ValueKey('feeder-portions-increase'),
-            imageAsset: PetAssets.feederPortionIncreaseIcon,
+            icon: LucideIcons.plus,
             semanticLabel: messages.increasePortionSemantics,
             enabled: enabled && portions < 10,
             onTap: () => onChanged(portions + 1),
@@ -377,19 +374,14 @@ class FeederPortionStepper extends StatelessWidget {
 
 class FeederStepperButton extends StatelessWidget {
   const FeederStepperButton({
-    required this.imageAsset,
+    required this.icon,
     required this.semanticLabel,
     required this.enabled,
     required this.onTap,
     super.key,
   });
 
-  /// 加 / 减的成品 3D 贴纸（透明底 PNG）。
-  ///
-  /// 2026-11-09 用户口径（逐字）：「点击立即喂食的弹窗里面的加减图标换一下」——
-  /// 原来按钮里是 28 号字「＋ / −」；换成贴纸后尺寸按 30dp 图标位、禁用态靠
-  /// 整体淡化表达（贴纸无法换墨色）。
-  final String imageAsset;
+  final IconData icon;
   final String semanticLabel;
   final bool enabled;
   final VoidCallback onTap;
@@ -418,16 +410,9 @@ class FeederStepperButton extends StatelessWidget {
               ? PetSolidActionTone.white
               : PetSolidActionTone.disabled,
           child: Opacity(
-            // 贴纸没有"换墨色"这条路径：禁用时整枚淡化到 40%，可点区域与语义不变。
+            // 禁用时整枚淡化到 40%，可点区域与语义不变。
             opacity: enabled ? 1 : 0.4,
-            child: Image.asset(
-              imageAsset,
-              width: 30,
-              height: 30,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              excludeFromSemantics: true,
-            ),
+            child: Icon(icon, size: 26, color: PetColors.text),
           ),
         ),
       ),

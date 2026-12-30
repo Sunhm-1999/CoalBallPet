@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app/providers/app_providers.dart';
@@ -15,6 +16,7 @@ import '../device/ble_device_scanner.dart';
 import '../device/device_models.dart';
 import '../device/device_product_names.dart';
 import '../first_use/first_use_messages.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../tracker/tracker_models.dart';
 import '../widgets/back_arrow.dart';
@@ -29,7 +31,7 @@ import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_bottom_sheet_surface.dart';
 import '../widgets/pet_pressable.dart';
-import '../widgets/pet_sticker_icon.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/prototype_dialog_close_button.dart';
 import 'device_add_flow_bluetooth.dart';
 import 'new_user_device_setup_controller_notifier.dart';
@@ -1085,11 +1087,15 @@ class _DeviceMethodCard extends StatelessWidget {
               // 2026-10-28：与添加设备流程统一到 36（先 38 → 32，再收到 36）。
               SizedBox.square(
                 dimension: 36,
-                child: PetStickerIcon(
-                  iconKind == 0
-                      ? PetAssets.deviceAddBluetoothIcon
-                      : PetAssets.deviceAddPhoneQrIcon,
-                  size: 36,
+                child: Center(
+                  child: PetSoftIconBadge(
+                    icon: iconKind == 0
+                        ? LucideIcons.bluetooth
+                        : LucideIcons.qrCode,
+                    tone: PetIconTones.blue,
+                    size: 36,
+                    glyphSize: 20,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -2428,11 +2434,15 @@ class _NetworkTypeCard extends StatelessWidget {
               // 2026-10-28：与添加设备流程统一到 36（先 40 → 34，再收到 36）。
               SizedBox.square(
                 dimension: 36,
-                child: PetStickerIcon(
-                  badge == 'Wi-Fi'
-                      ? PetAssets.deviceAddWifiIcon
-                      : PetAssets.deviceAdd4gIcon,
-                  size: 36,
+                child: Center(
+                  child: PetSoftIconBadge(
+                    icon: badge == 'Wi-Fi'
+                        ? LucideIcons.wifi
+                        : LucideIcons.signal,
+                    tone: PetIconTones.blue,
+                    size: 36,
+                    glyphSize: 20,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

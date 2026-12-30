@@ -120,8 +120,7 @@ class DailyStat extends StatelessWidget {
       height: 72,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: PetColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

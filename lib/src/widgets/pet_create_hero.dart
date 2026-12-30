@@ -286,7 +286,7 @@ class PetCreateHero extends StatelessWidget {
                     child: SizedBox(
                       height: identityBlockHeight,
                       width: double.infinity,
-                      child: _HeroIdentity(
+                      child: PetStageIdentityBar(
                         identityKey: identityKey,
                         identityLabel: identityLabel,
                         identityValue: value,
@@ -398,8 +398,11 @@ class _HeroDog extends StatelessWidget {
   }
 }
 
-class _HeroIdentity extends StatelessWidget {
-  const _HeroIdentity({
+/// 宠物舞台底部的身份条：品种头像 + 品种名。
+///
+/// 旧建档立绘卡与通用舞台卡外置的身份条共用这一份，不复制布局与样式。
+class PetStageIdentityBar extends StatelessWidget {
+  const PetStageIdentityBar({
     this.identityKey,
     this.identityLabel,
     required this.identityValue,
@@ -408,6 +411,7 @@ class _HeroIdentity extends StatelessWidget {
     this.identityActionLabel,
     this.onIdentityAction,
     this.identityGuide,
+    super.key,
   });
 
   final Key? identityKey;

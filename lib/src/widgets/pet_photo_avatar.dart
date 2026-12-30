@@ -1,5 +1,5 @@
 // 建档页「基础资料」卡右上角那枚**宠物头像缩略图**：用户拍 / 选、并用来识别品种的
-// 那张照片（`Image.memory`；没有照片时用宠物图兜底）。
+// 那张照片（`Image.memory`；没有照片时用当前品种头像兜底）。
 //
 // 收敛来源（AGENTS §56–§58）：两条建档流程的「基础资料」卡都要在标题右侧挂同一枚
 // 头像——新用户建档（`pages/new_user_pet_creation_flow.dart`）与「我的」建档
@@ -22,10 +22,18 @@ import 'package:flutter/material.dart';
 import '../theme/pet_tokens.dart';
 
 class PetPhotoAvatar extends StatelessWidget {
-  const PetPhotoAvatar({this.photoBytes, this.semanticLabel, super.key});
+  const PetPhotoAvatar({
+    this.photoBytes,
+    required this.placeholderAsset,
+    this.semanticLabel,
+    super.key,
+  });
 
-  /// 用户拍 / 选的那张照片（识别所用的原图）；为空时画宠物图兜底，不留白框。
+  /// 用户拍 / 选的那张照片（识别所用的原图）；为空时画 [placeholderAsset]。
   final Uint8List? photoBytes;
+
+  /// 没有用户照片时的品种头像占位图，由调用方按当前品种解析。
+  final String placeholderAsset;
 
   /// 读屏语义（「已识别的宠物头像」）；不传时退化成纯装饰件。
   final String? semanticLabel;
@@ -61,7 +69,7 @@ class PetPhotoAvatar extends StatelessWidget {
         ),
         child: photoBytes == null
             ? Image.asset(
-                PetAssets.newUserNavPets,
+                placeholderAsset,
                 key: const ValueKey('pet-create-avatar-fallback'),
                 fit: BoxFit.cover,
                 alignment: Alignment.center,

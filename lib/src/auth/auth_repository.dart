@@ -79,22 +79,6 @@ final class AuthActionFailed extends AuthActionResult {
   final AuthFailure failure;
 }
 
-sealed class AuthConfigResult {
-  const AuthConfigResult();
-}
-
-final class AuthConfigSucceeded extends AuthConfigResult {
-  const AuthConfigSucceeded(this.config);
-
-  final AuthConfig config;
-}
-
-final class AuthConfigFailed extends AuthConfigResult {
-  const AuthConfigFailed(this.failure);
-
-  final AuthFailure failure;
-}
-
 sealed class UserProfileResult {
   const UserProfileResult();
 }
@@ -155,8 +139,6 @@ abstract interface class AuthRepository {
     required VerificationCodeScene scene,
     RequestCancellation? cancellation,
   });
-
-  Future<AuthConfigResult> fetchAuthConfig({RequestCancellation? cancellation});
 
   Future<AuthActionResult> sendEmailVerificationCode(
     String email, {
@@ -362,35 +344,6 @@ final class RemoteAuthRepository implements AuthRepository {
         cancellation: cancellation,
       ),
     );
-  }
-
-  @override
-  Future<AuthConfigResult> fetchAuthConfig({
-    RequestCancellation? cancellation,
-  }) async {
-    try {
-      return AuthConfigSucceeded(
-        await _api.fetchAuthConfig(cancellation: cancellation),
-      );
-    } on ApiException catch (error, stackTrace) {
-      return AuthConfigFailed(_mapApiFailure(error, stackTrace));
-    } on FormatException catch (error, stackTrace) {
-      return AuthConfigFailed(
-        AuthFailure(
-          kind: AuthFailureKind.contract,
-          cause: error,
-          stackTrace: stackTrace,
-        ),
-      );
-    } on Object catch (error, stackTrace) {
-      return AuthConfigFailed(
-        AuthFailure(
-          kind: AuthFailureKind.unknown,
-          cause: error,
-          stackTrace: stackTrace,
-        ),
-      );
-    }
   }
 
   @override
@@ -645,8 +598,7 @@ final class RemoteAuthRepository implements AuthRepository {
     final common = switch (code) {
       'USER_REQUEST_FIELD_INVALID' =>
         userRequestFieldKind ?? AuthFailureKind.invalidProfileField,
-      // 部署身份与请求身份不一致：属于客户端配置错误（auth_config 过期 /
-      // 请求拼错），不提示用户重试，由控制器静默刷新 auth_config 后纠正。
+      // 部署身份与请求身份不一致：当前构建的登录身份与服务端部署不匹配。
       'AUTH_IDENTITY_TYPE_INVALID' => AuthFailureKind.identityTypeInvalid,
       'AUTH_IDENTITY_INVALID' => AuthFailureKind.invalidIdentity,
       // 登录接口把「身份没有有效账号」作为独立失败码上送；注册已由登录接口的

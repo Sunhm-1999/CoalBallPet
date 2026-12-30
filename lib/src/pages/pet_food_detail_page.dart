@@ -188,13 +188,7 @@ class _FoodHeroCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: PetSpacing.s1 + 1),
       child: Container(
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: PetColors.surface,
-          borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-          // 纯白卡压在暖白的页面底上，边界本来就不明显；留一层最淡的落影把它托起来，
-          // 不额外加描边（描边正是这一轮要去掉的那圈）。
-          boxShadow: PetShadows.xs,
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

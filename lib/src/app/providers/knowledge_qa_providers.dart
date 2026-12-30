@@ -1,10 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../ark_chat/ark_chat_api.dart';
 import '../../home/home_controller_notifier.dart';
 import '../../home/home_models.dart';
-import '../../knowledge_qa/ark_knowledge_qa_repository.dart';
 import '../../knowledge_qa/knowledge_qa_api.dart';
 import '../../knowledge_qa/knowledge_qa_config_notifier.dart';
 import '../../knowledge_qa/knowledge_qa_controller_notifier.dart';
@@ -13,7 +10,6 @@ import '../../knowledge_qa/knowledge_qa_messages.dart';
 import '../../knowledge_qa/knowledge_qa_models.dart';
 import '../../knowledge_qa/knowledge_qa_repository.dart';
 import '../../knowledge_qa/knowledge_qa_sessions_notifier.dart';
-import '../../network/api_client.dart';
 import 'app_providers.dart';
 import 'infrastructure_providers.dart';
 import 'navigation_providers.dart';
@@ -37,33 +33,11 @@ final previewKnowledgeQaRepositoryProvider = Provider<KnowledgeQaRepository>(
   ),
 );
 
-/// 生产数据源装配。
-///
-/// 默认走正式 `service_gateway`；仅 debug/profile 显式配置本地 Ark Chat 代理时
-/// 才切换为直连代理数据源，release 始终保留正式计费与配额链路。
+/// 生产数据源装配：走正式 `service_gateway`。
 final productionKnowledgeQaRepositoryProvider = Provider<KnowledgeQaRepository>(
-  (ref) {
-    final config = ref.watch(appConfigProvider);
-    final localBaseUrl = config.arkChatLocalBaseUrl;
-    if (!kReleaseMode && localBaseUrl != null) {
-      return ArkKnowledgeQaRepository(
-        ArkChatApi(
-          ApiClient(
-            localBaseUrl,
-            ref.watch(apiTransportProvider),
-            config.requestTimeout,
-          ),
-          model: config.arkChatModel,
-          localAccessToken: config.arkChatLocalAccessToken,
-          timeout: config.arkChatTimeout,
-        ),
-        language: config.language,
-      );
-    }
-    return RemoteKnowledgeQaRepository(
-      KnowledgeQaApi(ref.watch(authenticatedApiClientProvider)),
-    );
-  },
+  (ref) => RemoteKnowledgeQaRepository(
+    KnowledgeQaApi(ref.watch(authenticatedApiClientProvider)),
+  ),
 );
 
 final knowledgeQaMessagesProvider = Provider<KnowledgeQaMessageCatalog>(

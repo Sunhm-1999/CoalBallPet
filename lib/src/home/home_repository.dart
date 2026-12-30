@@ -24,14 +24,6 @@ enum HomeFailureKind {
   contract,
   unsupportedPlatform,
   sessionStorage,
-
-  /// **该环境没有部署这个功能**：网关侧路由未注册时给 `404`（新一代服务端口径，
-  /// 旧版是 `503 + COMMON_UPSTREAM_UNAVAILABLE`）。
-  ///
-  /// 与 [notFound] 的区别是「资源不存在」还是「功能不存在」：前者要展示/退出，
-  /// 后者要**隐藏入口、不弹错误**。是否可用由各 feature 自己判（例如宠物专属形象
-  /// 把「404 + 非 SPINE_PET_ 码」判成这一档），不在通用映射里默认改口径。
-  featureNotDeployed,
   unknown,
 }
 
@@ -72,11 +64,6 @@ abstract interface class HomeRepository {
   /// 首页宠物卡、切换宠物、我的-宠物、启动预取共用这一份，少拉一页就会让第 21 只
   /// 以后的宠物在所有入口消失。
   Future<HomeResult<List<HomePet>>> getPets({
-    RequestCancellation? cancellation,
-  });
-
-  Future<HomeResult<void>> selectCurrentPet({
-    required String petId,
     RequestCancellation? cancellation,
   });
 
@@ -260,14 +247,6 @@ final class RemoteHomeRepository
     }
     return List<HomePet>.unmodifiable(pets);
   }
-
-  @override
-  Future<HomeResult<void>> selectCurrentPet({
-    required String petId,
-    RequestCancellation? cancellation,
-  }) => _perform(
-    () => _api.selectCurrentPet(petId: petId, cancellation: cancellation),
-  );
 
   @override
   Future<HomeResult<void>> deletePet({
@@ -559,15 +538,6 @@ final class PreviewHomeRepository
       if (preferred?.petId != _pet.petId) _pet,
       if (preferred?.petId != _secondPet.petId) _secondPet,
     ]);
-  }
-
-  @override
-  Future<HomeResult<void>> selectCurrentPet({
-    required String petId,
-    RequestCancellation? cancellation,
-  }) async {
-    if (cancellation?.isCancelled ?? false) return _cancelled();
-    return const HomeSucceeded<void>(null);
   }
 
   @override

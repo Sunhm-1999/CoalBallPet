@@ -14,7 +14,6 @@ import 'nav_pet_avatar.dart';
 import 'pet_avatar_frame.dart';
 import 'pet_glass_surface.dart';
 import 'pet_nav_feedback.dart';
-import 'pet_sticker_icon.dart';
 import 'tab_selection_motion.dart';
 
 import '../theme/pet_typography.dart';
@@ -178,9 +177,12 @@ class PetBottomNav extends StatelessWidget {
       <_NavItemData>[
         // 第 0 项是宠物名占位：渲染时由 `petName` 覆盖（宠物名不是文案，不翻译），
         // 图形由 `_TuanzNavItem` 的渐变爪印按钮负责，这里的图标不参与绘制。
-        const _NavItemData(label: '团子', glyphIndex: 0),
-        _NavItemData(label: messages.navDevices, glyphIndex: 1),
-        _NavItemData(label: messages.navProfile, glyphIndex: 2),
+        const _NavItemData(label: '团子', icon: LucideIcons.house),
+        _NavItemData(
+          label: messages.navDevices,
+          icon: LucideIcons.monitorSmartphone,
+        ),
+        _NavItemData(label: messages.navProfile, icon: LucideIcons.userRound),
       ];
 
   /// 首页毛球小屋三项（按语言目录取标签）。
@@ -315,16 +317,13 @@ class PetBottomNav extends StatelessWidget {
   }
 }
 
-/// 底部导航单项：文案 + 图标。通用页用 [icon]（Material 字形），首页毛球小屋
-/// 用 [painterIndex] 走 [_navGlyphAssets]（成品图片）；[tapKey] 打在
-/// 点击热区上，[itemKey] 打在内层容器上（首页保留 `home-nav-item-N` 语义键）。
+/// 底部导航单项：文案 + 图标。[tapKey] 打在点击热区上，[itemKey] 打在内层容器上
+/// （首页保留 `home-nav-item-N` 语义键）。
 class PetNavBarItem {
   const PetNavBarItem({
     required this.label,
     this.icon,
     this.activeIcon,
-    this.painterIndex,
-    this.assetIcon,
     this.tapKey,
     this.itemKey,
   });
@@ -333,17 +332,6 @@ class PetNavBarItem {
   final IconData? icon;
   final IconData? activeIcon;
 
-  /// 贴纸图标（`assets/pet_app/` 下的透明底 PNG）：非空时优先于 [icon] / [painterIndex]。
-  ///
-  /// 传入的贴纸图标按 32dp 铺在图标位里。
-  final String? assetIcon;
-
-  /// 取 [_navGlyphAssets] 里第几枚（底栏四枚图标都登记在那里）。
-  ///
-  /// 名字沿用历史上的 `painterIndex`（那时这里取的是手绘 / 位图图标的下标）：AGENTS
-  /// §56 的口径下 `test/widgets/pet_bottom_nav_test.dart` 冻结在旧参数名上，改名会
-  /// 让那个文件编译不过，因此**只改语义、不改参数名**。
-  final int? painterIndex;
   final String? tapKey;
   final String? itemKey;
 }
@@ -620,17 +608,10 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                           ) {
                             final item = widget.items[index];
                             final selected = widget.selectedIndex == index;
-                            final usesRasterIcon =
-                                item.assetIcon != null ||
-                                item.painterIndex != null;
-                            final iconSlotHeight = usesRasterIcon
-                                ? _NavAssetGlyph.standardSize + 4
-                                : PetSizes.bottomNavigationIconSize;
-                            final iconSlotWidth = item.painterIndex != null
-                                ? _NavAssetGlyph.sizeFor(item.painterIndex!)
-                                : usesRasterIcon
-                                ? _NavAssetGlyph.standardSize
-                                : PetSizes.bottomNavigationIconSize;
+                            const iconSlotHeight =
+                                PetSizes.bottomNavigationIconSize;
+                            const iconSlotWidth =
+                                PetSizes.bottomNavigationIconSize;
                             return Expanded(
                               child: AnimatedBuilder(
                                 animation: _selectionController,
@@ -685,12 +666,7 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                       final iconColor = selected
                                           ? PetColors.onCoral
                                           : labelColor;
-                                      final iconGlyph = item.assetIcon != null
-                                          ? PetStickerIcon(
-                                              item.assetIcon!,
-                                              size: _NavAssetGlyph.standardSize,
-                                            )
-                                          : item.icon != null
+                                      final iconGlyph = item.icon != null
                                           ? Icon(
                                               selected
                                                   ? (item.activeIcon ??
@@ -700,16 +676,8 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                                   .bottomNavigationIconSize,
                                               color: iconColor,
                                             )
-                                          : item.painterIndex != null
-                                          ? _NavAssetGlyph(
-                                              index: item.painterIndex!,
-                                              size: _NavAssetGlyph.sizeFor(
-                                                item.painterIndex!,
-                                              ),
-                                            )
                                           // 分签（自定义底栏 / 页签）里没有
-                                          // 登记的图片下标 / 贴纸时，退回
-                                          // `ComicIcon` 生成同一套图标（字形 + 底板）。
+                                          // 字形时，退回 `ComicIcon` 生成同一套图标。
                                           : ComicIcon(
                                               item.icon ?? Icons.circle_rounded,
                                               color: iconColor,
@@ -728,7 +696,7 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                           alignment: Alignment.center,
                                           children: [
                                             if (selected)
-                                              Positioned(
+                                              const Positioned(
                                                 left:
                                                     (iconSlotWidth -
                                                         PetSizes
@@ -743,8 +711,7 @@ class _PetBottomNavBarState extends State<PetBottomNavBar>
                                                     .bottomNavigationSelectedBadgeSize,
                                                 height: PetSizes
                                                     .bottomNavigationSelectedBadgeSize,
-                                                child:
-                                                    const _NavSelectedIconBadge(),
+                                                child: _NavSelectedIconBadge(),
                                               ),
                                             iconGlyph,
                                           ],
@@ -1114,96 +1081,6 @@ Color htmlNavItemBackground(double progress) {
   return const Color(0x00FFFFFF);
 }
 
-/// 底栏四枚图标的**资源表**（2026-10-23 起为成品图片）。
-///
-/// 用户口径（逐字）：「将小屋、设备、福利中心和我的图标对应换一下」——四枚与
-/// `PetAssets.nav*` 一一对应：小屋（橙色房子 + 爪印）/ 设备（蓝色喂食器 + WiFi）/
-/// 福利中心（黄色礼物盒）/ 我的（紫色人像 + 爪印）。
-///
-/// 处理口径：源图 1024×1024、四周透明边；入包前裁到内容边界、等比缩到 312 后居中
-/// 放进 **320×320** 透明画布（与首页快捷入口同一口径）。四枚仍**恒定原色**
-/// （2026-10-16 口径：选中态由标签颜色、字重与底部指示条表达，不靠图标变色），
-/// 所以同一张图在选中 / 未选中都用。
-final List<String> _navGlyphAssets = <String>[
-  PetAssets.navHome,
-  PetAssets.navFeeder,
-  PetAssets.navProfile,
-];
-
-/// 「我的」那枚在 [_navGlyphAssets] 里的下标（底栏第三项）。
-///
-/// 只用来判断「这一枚要不要放大显示」：它是四枚里唯一画面四周全透明（人物 + 爪印
-/// 贴纸）、没有实心底板的图，同尺寸铺进图标位时体量偏小（用户口径 2026-10-27）。
-const int _profileNavIndex = 2;
-
-/// 「设备」那枚在 [_navGlyphAssets] 里的下标（底栏第二项）。
-///
-/// 2026-10-28 用户口径（附智能项圈图）：「底部导航栏的设备图标也换为这个」——旧素材
-/// 是喂食器、画面几乎撑满方形；项圈是**横向**素材，方形图标位里高度只占六成，
-/// 同尺寸会读成明显小一圈，所以跟「我的」一样放大一档（见 [_NavAssetGlyph.sizeFor]）。
-const int _deviceNavIndex = 1;
-
-/// 底栏一枚图标：整张成品图片（320×320 透明底，展示 [size]）。
-///
-/// 只指定解码宽度（§25）：3x 屏 26dp → 78px、32dp → 96px，从 320 缩下来足够清晰。
-Widget _navGlyphImage(int index, {required double size}) {
-  final asset = _navGlyphAssets[index.clamp(0, _navGlyphAssets.length - 1)];
-  return SizedBox.square(
-    dimension: size,
-    child: Image.asset(
-      asset,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      cacheWidth: (size * 3).round(),
-    ),
-  );
-}
-
-/// 底栏一项的**图标**（小屋 / 设备 / 福利中心 / 我的），走 [_navGlyphAssets]。
-///
-/// 纯图片：底板与图形都在 320×320 的成品图里，不再由 `PetGradientIcons` 现算，因此
-/// 与全 App 其余图标（首页快捷入口那排）是同一套素材口径。
-class _NavAssetGlyph extends StatelessWidget {
-  const _NavAssetGlyph({required this.index, this.size = standardSize});
-
-  /// 底栏那格的图标框边长（与一级底栏其它图标位一致）。
-  static const double standardSize = 32;
-
-  /// 贴纸放大档的边长（「我的」那一档，见 [_profileNavIndex]）。
-  ///
-  /// 两枚都是四周全透明的贴纸：人物 + 爪印是方形素材，智能项圈是**横向**素材，
-  /// 同按 32dp 铺进图标位时体量都明显偏小（用户口径 2026-10-27「我的你换完感觉
-  /// 有点小」、2026-10-28「底部导航栏的设备图标也换为这个」）。
-  static const double profileSize = 36;
-
-  /// 智能项圈那一档：比「我的」再大 4dp。
-  ///
-  /// 用户口径 2026-10-28：「底部导航栏的项圈图标大一些」——项圈是**横向**素材
-  /// （宽高比约 3:1），在方形图标位里 `contain` 之后实际可见高度只有框的六成，
-  /// 36dp 的框量出来仍偏小，单独提到 40。
-  static const double deviceSize = 40;
-
-  /// 按 icon 下标给出这一枚该用多大：设备 40 / 我的 36 / 其余 32。
-  static double sizeFor(int index) => switch (index) {
-    _deviceNavIndex => deviceSize,
-    _profileNavIndex => profileSize,
-    _ => standardSize,
-  };
-
-  /// 当前这枚的显示边长。
-  final double size;
-
-  /// 取 [_navGlyphAssets] 里的第几枚。
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    return _navGlyphImage(index, size: size);
-  }
-}
-
 /// 悬浮底栏选中图标背后的圆底：品牌蓝填满、白色圆环、轻落影。
 ///
 /// 圆底由 `Stack` 的 `Positioned` 放在图标槽位后方并允许越界，跟随图标一起
@@ -1231,12 +1108,10 @@ class _NavSelectedIconBadge extends StatelessWidget {
 }
 
 class _NavItemData {
-  const _NavItemData({required this.label, required this.glyphIndex});
+  const _NavItemData({required this.label, required this.icon});
 
   final String label;
-
-  /// 这一项的图标在 [_navGlyphAssets] 里的下标。
-  final int glyphIndex;
+  final IconData icon;
 }
 
 class _RegularNavItem extends StatelessWidget {
@@ -1254,27 +1129,11 @@ class _RegularNavItem extends StatelessWidget {
         Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // 实色渐变扁平的底板本身就是「选中/未选中」的那块面：选中时不再另叠
-            // 一层浅珊瑚药丸（两层底会读成「方块里还有方块」），选中态交给下面那行
-            // 标签的珊瑚色、字重与底部那条 16×3 指示条表达。
-            //
-            // 2026-10-27 用户口径：「我的你换完感觉有点小」——「我的」那枚换成人物 +
-            // 爪印的贴纸后，画面本身四周是透明的（其余三枚是实心底板图），同按 26dp
-            // 铺进图标位时视觉体量明显偏小。只给这一枚放大到 30dp（+4dp），其余三枚
-            // 仍 26dp；图标位与标签基线都不动，底栏行高不变。
-            //
-            // 2026-10-28：设备那枚换成智能项圈（横向素材）后同样显小，跟「我的」一起
-            // 走放大档 30dp；本条底栏与首页那条（[_NavAssetGlyph.sizeFor]）口径一致。
-            // 2026-10-28 用户口径「底部导航栏的项圈图标大一些」：设备那枚再单独抬
-            // 到 34dp（「我的」仍是 30，其余三枚 26）——项圈是横向素材，`contain` 之后
-            // 实际可见高度只有框的六成，同尺寸读起来总小一圈。
-            _navGlyphImage(
-              data.glyphIndex,
-              size: switch (data.glyphIndex) {
-                _deviceNavIndex => 34,
-                _profileNavIndex => 30,
-                _ => 26,
-              },
+            // 底栏图标统一走标准线性字形，选中态由标签颜色、字重与底部指示条表达。
+            Icon(
+              data.icon,
+              size: PetSizes.bottomNavigationIconSize,
+              color: color,
             ),
             const SizedBox(height: 5),
             Text(

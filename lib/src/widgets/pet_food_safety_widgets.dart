@@ -92,12 +92,7 @@ class PetFoodAudienceCard extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-food-audience-card'),
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.sm,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -608,14 +603,7 @@ class PetFoodTile extends StatelessWidget {
     final card = framed
         ? Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: PetColors.surface,
-              // 16 → 20：与页面里其它白卡（`PetRadius.card`）一致——同一屏里食物卡 16、
-              // 其它白卡 20，圆角读数不齐（用户口径 2026-11-02：「圆角不对，不圆润」）。
-              borderRadius: BorderRadius.circular(PetRadius.card),
-              border: Border.all(color: PetColors.surfaceBorder),
-              boxShadow: PetShadows.xs,
-            ),
+            decoration: PetCardDecoration.surface(),
             child: body,
           )
         : body;
@@ -848,12 +836,7 @@ class PetFoodAudienceMatches extends StatelessWidget {
         PetSpacing.s3,
         PetSpacing.s2,
       ),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.sm,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -947,11 +930,7 @@ class PetFoodDisclaimer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.surfaceBorder),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1020,25 +999,16 @@ class PetFoodNoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        // 2026-11-24 用户口径（逐字）：「能不能吃的具体的食物的详情介绍页，下面的
-        // 纯文案的卡片也要是纯白色的呀」——底色从带薄荷调的 `surfaceMuted` 改成
-        // **纯白**（`surface` = #FFFFFF），描边换成中性暖灰，和上方纯白的食物卡同族。
-        color: PetColors.surface,
-        border: Border.all(color: const Color(0xFFF3F4F6)),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(PetSpacing.s4),
-        child: Text(
-          _copy(),
-          textScaler: PetType.fixedTextScaler,
-          style: const TextStyle(
-            color: PetColors.text,
-            fontSize: PetTextSize.label,
-            height: PetTextHeight.body,
-            fontFamily: PetFonts.sans,
-          ),
+      padding: const EdgeInsets.all(PetSpacing.s4),
+      decoration: PetCardDecoration.surface(),
+      child: Text(
+        _copy(),
+        textScaler: PetType.fixedTextScaler,
+        style: const TextStyle(
+          color: PetColors.text,
+          fontSize: PetTextSize.label,
+          height: PetTextHeight.body,
+          fontFamily: PetFonts.sans,
         ),
       ),
     );
@@ -1110,11 +1080,7 @@ class PetFoodMyPetsVerdictCard extends StatelessWidget {
     if (target != null) {
       return Container(
         padding: const EdgeInsets.all(PetSpacing.s4),
-        decoration: BoxDecoration(
-          color: PetColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(PetRadius.card),
-          border: Border.all(color: PetColors.surfaceBorder),
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1153,11 +1119,7 @@ class PetFoodMyPetsVerdictCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.surfaceBorder),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

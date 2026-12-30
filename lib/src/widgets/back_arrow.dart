@@ -53,6 +53,7 @@ class BackArrowIcon extends StatelessWidget {
     this.extent = backArrowButtonExtent,
     this.icon,
     this.size,
+    this.color,
     super.key,
   });
 
@@ -65,6 +66,9 @@ class BackArrowIcon extends StatelessWidget {
   /// 箭头字形边长；不传时保持默认的 20dp 图标框。
   final double? size;
 
+  /// 箭头颜色；不传时沿用页面正文墨色。
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     // 清白主题：回到平台常规箭头，不再使用带底板的 3D 位图。
@@ -72,7 +76,7 @@ class BackArrowIcon extends StatelessWidget {
       child: Icon(
         icon ?? LucideIcons.chevronLeft,
         size: size ?? backArrowIconBoxSize,
-        color: PetColors.text,
+        color: color ?? PetColors.text,
       ),
     );
   }

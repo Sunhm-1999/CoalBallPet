@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../orders/device_service_package_models.dart';
 import '../orders/orders_models.dart';
-import '../pages/profile_page_widgets.dart';
 import '../profile/profile_messages.dart';
 import '../theme/pet_tokens.dart';
 import 'comic_icon.dart';
@@ -14,7 +13,6 @@ import 'furball_toast.dart';
 import 'order_common_widgets.dart';
 import 'pet_flat_button.dart';
 import 'pet_pressable.dart';
-import 'pet_sticker_icon.dart';
 import 'profile_formatters.dart';
 
 import '../theme/pet_typography.dart';
@@ -120,14 +118,9 @@ class ProfileOrderCard extends StatelessWidget {
       // GestureDetector 也会收到 tapDown，若不关闭会把整卡带动下沉。按压
       // 反馈只保留在「去支付」按钮上，点击卡片其余区域仍正常进入详情。
       feedback: PetPressFeedback.none,
-      // 卡面与边光整块收进共享的 `OrderCardFrame`（本次任务：详情页 hero 与
-      // 「订单信息」也用同一份瓷面，第二处出现时先收敛，AGENTS §56/§58）；
-      // 几何仍是列表卡原来那一套——内边距 14（[OrderCardFrame] 默认值）、
-      // 圆角 [PetRadius.card]、描边 [OrderCardStyle.borderWidth]，卡片高度不变。
+      // 卡面统一收进 `OrderCardFrame`：内边距 14、白卡、16dp 圆角与统一轻阴影。
       child: OrderCardFrame(
         key: ValueKey('profile-order-${order.orderNo}'),
-        boxShadow: PetShadows.lookLibraryCard,
-        edgeLight: true,
         child: Column(
           children: [
             // 用户口径 2026-11-05（三件事一起改）：
@@ -574,7 +567,6 @@ class _OrderDetailHeroCard extends StatelessWidget {
     final spec = _orderSpecLine(order, messages);
     return OrderCardFrame(
       key: const ValueKey('profile-order-detail-status'),
-      boxShadow: PetShadows.lookLibraryCard,
       padding: PetSpacing.s4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -719,31 +711,8 @@ class _OrderStatusMark extends StatelessWidget {
   /// 可见图标边长。
   static const double iconSize = 16;
 
-  /// 成品贴纸档的显示边长（与预约单状态头同一档 56dp）。
-  static const double stickerSize = 56;
-
   @override
   Widget build(BuildContext context) {
-    // 2026-10-30 用户口径：「已取消、已支付、待支付的状态按钮使用跟预约单页面一样的」
-    // ——这三档直接贴预约单同款成品贴纸（钱包叉 / 钱包勾 / 票据叉），其余状态
-    // （退款中 / 已退款 / 失败 / 已过期…）仍走原来的圆盘 + 单色字形。
-    final asset = switch (state) {
-      OrdersUserOrderPaymentState.pendingPayment =>
-        PetAssets.carePendingPaymentIcon,
-      OrdersUserOrderPaymentState.paid => PetAssets.carePaidPaymentIcon,
-      OrdersUserOrderPaymentState.canceled => PetAssets.careCanceledIcon,
-      _ => null,
-    };
-    if (asset != null) {
-      return SizedBox.square(
-        dimension: stickerSize,
-        child: Image.asset(
-          asset,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-      );
-    }
     final accent = _heroStatusAccent(state);
     return SizedBox.square(
       dimension: size,
@@ -908,11 +877,9 @@ String _orderName(OrdersUserOrder order, ProfileMessageCatalog messages) {
   final membership = order.membership;
   if (membership != null) {
     final period = _periodName(membership.period, messages);
-    // 2026-10-27 用户口径：「里面的名称不应该显示什么什么会员呀，而是应该跟铲屎官中心
-    // 里面的一样，显示青铜铲屎官、白银铲屎官等等」——会员订单名直接用等级名
-    //（[profileMembershipTierLabel]，与铲屎官中心同一份映射），不再走「X会员」那套。
-    final tier = _orderTierName(membership.tier, messages);
-    return period.isEmpty ? tier : '$tier · $period';
+    return period.isEmpty
+        ? messages.memberLabel
+        : '${messages.memberLabel} · $period';
   }
   // 设备套餐：展示名称由服务端目录快照下发（如「7天云回看 · 包月」），不本地拼接。
   final devicePackage = order.devicePackage;
@@ -951,8 +918,8 @@ String _orderPrice(OrdersUserOrder order, ProfileMessageCatalog messages) {
 ///
 /// * 设备云服务订单：服务端描述（如「7 天云回看 · 有效 30 天」）与名称
 ///   （「7天云回看 · 包月」）说的是同一件事 → 返回 null，整行不渲染；
-/// * 会员订单：名称里已经写了周期（「白银铲屎官 · 月卡」，2026-10-27 起订单档位名直接
-///   用铲屎官中心的等级名），只留「每月到账 N 毛球」这句独有的内容；没有赠送毛球时返回 null；
+/// * 会员订单：名称里已经写了周期（「会员 · 月卡」），只留「每月到账 N 毛球」
+///   这句独有的内容；没有赠送毛球时返回 null；
 /// * 毛球充值订单：「1000 毛球」是这一件商品上唯一写明数量的地方 → 原样保留；
 /// * 其余（契约外分类的兜底）：**不渲染第二行**（用户口径 2026-11-19：「订单里的
 ///   法币订单是什么？？？去掉」——那行原本兜底成「法币订单」，对用户没有任何信息量）。
@@ -1026,35 +993,8 @@ String _orderStateCopy(
   OrdersUserOrderPaymentState.unspecified => messages.unknownStateCopy,
 };
 
-/// 会员订单的**等级 id**（`free/gold/platinum/diamond/black`，与铲屎官中心同一套）。
-///
-/// 后端订单档位与等级 id 的对应见 `pages/profile_page.dart` 的 `_membershipTierId`：
-/// `gold → gold`、`platinum → platinum`、`diamond → diamond`、`premium → black`；
-/// 这里额外把免费档落成 `free`（订单列表要显示「青铜铲屎官」，而不是「会员」），
-/// 未知档返回 null（回退通用文案与分类图标）。
-String? _orderTierId(OrdersMembershipTier tier) => switch (tier) {
-  OrdersMembershipTier.free => 'free',
-  OrdersMembershipTier.gold => 'gold',
-  OrdersMembershipTier.platinum => 'platinum',
-  OrdersMembershipTier.diamond => 'diamond',
-  OrdersMembershipTier.premium => 'black',
-  OrdersMembershipTier.unknown => null,
-};
-
-String _orderTierName(
-  OrdersMembershipTier tier,
-  ProfileMessageCatalog messages,
-) {
-  final tierId = _orderTierId(tier);
-  return tierId == null
-      ? messages.memberLabel
-      : profileMembershipTierLabel(tierId, messages);
-}
-
-/// 订单卡的**行首图标**：会员订单显示所在档位的等级徽章（与铲屎官中心同一套素材），
-/// 其它分类仍走 [OrderCategoryIcon]。
-///
-/// 2026-10-27 用户口径：「对应的订单前面的图标就显示对应的等级图标」。
+/// 订单卡的**行首图标**：护理类订单按商品名贴专属贴纸，其它分类走
+/// [OrderCategoryIcon] 的分类图标。
 class _OrderLeadingIcon extends StatelessWidget {
   const _OrderLeadingIcon({required this.order, required this.size});
 
@@ -1063,70 +1003,87 @@ class _OrderLeadingIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final membership = order.membership;
-    final tierId = membership == null ? null : _orderTierId(membership.tier);
-    if (tierId == null) {
-      // 2026-10-30 用户口径（附「指甲剪-爪印.png」）：「指甲修剪订单图标用这个」
-      // ——护理类订单、商品名写明指甲的，直接贴指甲剪贴纸。
-      if (_isNailTrimOrder(order)) {
-        return PetStickerIcon(PetAssets.nailTrimOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「宠物-洗澡.png」）：「基础洗护类型的订单使用这个
-      // 图标」——护理类订单、商品名写明洗护 / 洗澡的，直接贴洗澡小狗贴纸。
-      if (_isBathOrder(order)) {
-        return PetStickerIcon(PetAssets.bathOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「耳朵-清洁.png」）：「这个是耳部清洁的图标」——
-      // 护理类订单、商品名写明耳部的，直接贴耳朵滴瓶贴纸。
-      if (_isEarOrder(order)) {
-        return PetStickerIcon(PetAssets.earOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「药剂-驱虫.png」）：「这个是驱虫的订单图标」——
-      // 护理类订单、商品名写明驱虫的，直接贴驱虫药剂贴纸。
-      if (_isDewormOrder(order)) {
-        return PetStickerIcon(PetAssets.dewormOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「牙刷-牙齿.png」）：「这个是口腔洁牙的订单的图标」
-      // ——护理类订单、商品名写明口腔 / 洁牙的，直接贴牙刷牙齿贴纸。
-      if (_isDentalOrder(order)) {
-        return PetStickerIcon(PetAssets.dentalOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「打针-徽章.png」）：「这个是疫苗订单的」——护理类
-      // 订单、商品名写明疫苗的，直接贴打针徽章贴纸（与护理笔记疫苗标题共用素材）。
-      if (_isVaccineOrder(order)) {
-        return PetStickerIcon(PetAssets.vaccineOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「日历-刷子.png」）：「这个是护理预约的」——其余护理类
-      // 订单（商品名没写明具体项目，含年度体检）统一贴日历刷子贴纸。
-      if (order.category == OrdersUserOrderCategory.care) {
-        return PetStickerIcon(PetAssets.careOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「毛球.png」）：「增购毛球的订单用这个」——毛球充值
-      // 订单直接贴彩色毛线球贴纸。
-      if (order.category == OrdersUserOrderCategory.points) {
-        return PetStickerIcon(PetAssets.pointsOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「Ai.png」）：「全能ai订单都用这个」——全能 AI 套餐
-      // （含「全能 AI + 云回看」组合包，名称以全能 AI 为主）贴蓝色 AI 贴纸；放在
-      // 云回看判断之前，组合包因此显示 AI 图标。
-      if (_isAllRoundAiOrder(order)) {
-        return PetStickerIcon(PetAssets.allRoundAiOrderIcon, size: size);
-      }
-      // 2026-10-30 用户口径（附「云回看.png」）：「云回看订单都用这个」——云回看 /
-      // 云存储 / AI + 云回看组合订单一律贴云朵播放贴纸（与通知身份带共用同一枚素材）。
-      if (_isCloudPlaybackOrder(order)) {
-        return PetStickerIcon(PetAssets.cloudRefreshIcon, size: size);
-      }
-      return OrderCategoryIcon(category: order.category, size: size);
+    if (_isNailTrimOrder(order)) {
+      return ComicIcon(
+        LucideIcons.scissors,
+        size: size,
+        color: PetColors.iconFaceViolet,
+        plate: true,
+      );
     }
-    return Image.asset(
-      profileMembershipTierBadgeAsset(tierId),
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
-    );
+    if (_isBathOrder(order)) {
+      return ComicIcon(
+        LucideIcons.showerHead,
+        size: size,
+        color: PetColors.iconFaceSky,
+        plate: true,
+      );
+    }
+    if (_isEarOrder(order)) {
+      return ComicIcon(
+        LucideIcons.ear,
+        size: size,
+        color: PetColors.iconFaceAmber,
+        plate: true,
+      );
+    }
+    if (_isDewormOrder(order)) {
+      return ComicIcon(
+        LucideIcons.bug,
+        size: size,
+        color: PetColors.iconFaceGreen,
+        plate: true,
+      );
+    }
+    if (_isDentalOrder(order)) {
+      return ComicIcon(
+        LucideIcons.smile,
+        size: size,
+        color: PetColors.iconFaceCoral,
+        plate: true,
+      );
+    }
+    if (_isVaccineOrder(order)) {
+      return ComicIcon(
+        LucideIcons.syringe,
+        size: size,
+        color: PetColors.iconFaceGreen,
+        plate: true,
+      );
+    }
+    if (order.category == OrdersUserOrderCategory.care) {
+      return ComicIcon(
+        LucideIcons.hospital,
+        size: size,
+        color: PetColors.iconFaceSky,
+        plate: true,
+      );
+    }
+    if (order.category == OrdersUserOrderCategory.points) {
+      return ComicIcon(
+        LucideIcons.badgeDollarSign,
+        size: size,
+        color: PetColors.iconFaceCoral,
+        plate: true,
+      );
+    }
+    if (_isAllRoundAiOrder(order)) {
+      return ComicIcon(
+        LucideIcons.sparkles,
+        size: size,
+        color: PetColors.iconFaceViolet,
+        plate: true,
+      );
+    }
+    if (_isCloudPlaybackOrder(order)) {
+      return ComicIcon(
+        LucideIcons.cloud,
+        size: size,
+        color: PetColors.iconFaceSky,
+        plate: true,
+      );
+    }
+    return OrderCategoryIcon(category: order.category, size: size);
   }
 }
 

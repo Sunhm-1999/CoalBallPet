@@ -31,7 +31,6 @@ import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/pet_switch.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/maoqiu_orb_empty_state.dart';
 import 'devices_common.dart';
 import 'devices_collar_common.dart';
@@ -286,7 +285,7 @@ class _FenceEditorMapState extends ConsumerState<_FenceEditorMap> {
   Widget _buildLiveMap(BuildContext context) {
     // 测试环境 / 非移动端不建地图；地图能力关闭时同样走静态预览，
     // 不初始化高德 SDK、不挂 PlatformView。
-    if (!collarShouldUseAmap || !ref.watch(mapEnabledProvider)) {
+    if (!collarShouldUseAmap || !ref.watch(amapAvailableProvider)) {
       return const ColoredBox(
         color: collarCareMapColor,
         child: RepaintBoundary(
@@ -1563,7 +1562,13 @@ class CollarFencePreviewButton extends StatelessWidget {
           children: [
             const SizedBox.square(
               dimension: 28,
-              child: PetStickerIcon(PetAssets.collarFencePreviewIcon, size: 36),
+              child: Center(
+                child: Icon(
+                  LucideIcons.mapPin,
+                  size: 24,
+                  color: PetColors.iconFaceGreen,
+                ),
+              ),
             ),
             const SizedBox(height: 1),
             Text(
@@ -2576,21 +2581,12 @@ class _FenceManagerCard extends StatelessWidget {
       child: Container(
         height: 104,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
+        decoration: PetCardDecoration.face(
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [collarCardGradientStart, collarCardGradientEnd],
           ),
-          border: Border.all(color: collarCardBorder),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: collarCardShadow,
-              offset: Offset(0, 8),
-              blurRadius: 20,
-            ),
-          ],
         ),
         child: Row(
           children: [

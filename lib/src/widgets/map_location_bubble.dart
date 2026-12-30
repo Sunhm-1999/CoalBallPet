@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../native_amap/native_amap_controller.dart';
 import '../native_amap/native_amap_models.dart';
@@ -250,23 +251,9 @@ class _BubbleBody extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 地图「地点」左边那枚定位图标。
-              //
-              // 用户口径 2026-10-28：「更换地图页面的，地点左边的定位图标」——
-              // 原先是 26dp 强调色圆底 + 14dp 的 `LucideIcons.mapPin`（旧的圆底
-              // 徽章与内置图标已一并删除）；现在整枚位换成用户给的 3D 贴纸
-              // （蓝环 + 珊瑚爪印定位针 + 黄标记），素材自带圆形轮廓，**不能再垫圆底**，
-              // 否则会读成"圆套圆"。
-              //
-              // 同日第二轮「大一些」：显示尺寸 26 → 32dp（贴纸自带的透明呼吸位会让
-              // 26dp 读起来比原来的 14dp 图标大不了多少），素材仍是 128×128（32dp 下
-              // 仍有 4x 解码余量）。与右侧文案的 8dp 间距不动。
-              Image.asset(
-                PetAssets.mapLocationPinIcon,
-                width: 32,
-                height: 32,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
+              SizedBox.square(
+                dimension: 32,
+                child: Icon(LucideIcons.mapPin, size: 24, color: data.color),
               ),
               const SizedBox(width: 8),
               Flexible(

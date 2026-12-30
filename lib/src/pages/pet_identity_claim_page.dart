@@ -162,6 +162,7 @@ class PetIdentityClaimPage extends StatelessWidget {
                               messages: archiveMessages,
                               neuter: PetNeuterInfo.unknown,
                               today: today,
+                              avatarPreview: preview,
                             ),
                           ],
                         ),

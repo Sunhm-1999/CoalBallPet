@@ -60,12 +60,15 @@ class ProfilePetCreationFlowState
     super.didChangeDependencies();
     if (_profileAssetsScheduled) return;
     _profileAssetsScheduled = true;
-    for (final (asset, width) in const <(String, int)>[
+    final placeholderAsset =
+        petBreedAvatarAssetFor(_recognizedBreed, '狗狗') ??
+        PetAssets.breedDogGeneric;
+    for (final (asset, width) in <(String, int)>[
       // 立绘素材 300×300：与展示侧（`PetCreateHero` 的 asset 分支）统一到
       // 300 档，预热 key 才对得上（原先预热 384、展示侧 384 也解出 300×300，
       // 两份 key 互不命中，等于白解码，§6 P2-6）。
       (PetAssets.homeSamoyedIdle, 300),
-      (PetAssets.newUserNavPets, 144),
+      (placeholderAsset, PetCreateAvatarStyle.decodeWidth),
       (PetAssets.deviceFeeder, 144),
       (PetAssets.deviceLitter, 144),
       (PetAssets.deviceCollar, 144),
@@ -372,6 +375,9 @@ class _ProfilePetForm extends StatelessWidget {
               const SizedBox(width: PetSpacing.s3),
               PetPhotoAvatar(
                 photoBytes: photoBytes,
+                placeholderAsset:
+                    petBreedAvatarAssetFor(_recognizedBreed, '狗狗') ??
+                    PetAssets.breedDogGeneric,
                 semanticLabel: messages.petPhotoAvatarSemantic,
               ),
             ],

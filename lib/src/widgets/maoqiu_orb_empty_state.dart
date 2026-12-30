@@ -7,7 +7,7 @@ import '../theme/pet_typography.dart';
 
 /// 毛小球空态：毛小球形象压顶 + 一句话（+ 可选第二行说明）。
 ///
-/// 「历史问答」「萌宠擂台 · 开奖榜单」等页面共用同一套版式（AGENTS §56：同构空态
+/// 「历史问答」等页面共用同一套版式（AGENTS §56：同构空态
 /// 只写一份）：毛小球 84 + 14 间距 + 主文案（13 / 正文黑 `PetColors.text` 居中，
 /// 可按页用 [MaoqiuOrbEmptyState.messageFontSize] 放大）+ 可选说明行（12 /
 /// textTertiary）。
@@ -38,7 +38,7 @@ class MaoqiuOrbEmptyState extends StatelessWidget {
   /// 毛小球尺寸。
   final double orbSize;
 
-  /// 主文案字重；缺省 `w400`＝既有口径（历史问答 / 擂台开奖 / 我的相册等
+  /// 主文案字重；缺省 `w400`＝既有口径（历史问答 / 我的相册等
   /// 调用方一律不变）。
   ///
   /// 需要**重一档**的结论句按 §59 参数化，不整份复制也不改动其它调用方：
@@ -51,14 +51,14 @@ class MaoqiuOrbEmptyState extends StatelessWidget {
   /// 2026-10-21：「还没有已使用权益的提示文案太小了」）。
   final double messageFontSize;
 
-  /// 生成 `ValueKey` 的前缀，如 `knowledge-qa-history` / `pet-contest-result`。
+  /// 生成 `ValueKey` 的前缀，如 `knowledge-qa-history`。
   final String keyPrefix;
 
   /// 外层留白；缺省 `fromLTRB(24, 0, 24, 32)`＝既有口径（页面级空态自带左右边距
   /// 与底部呼吸）。
   ///
   /// 放进**已经带内边距的卡片**里时传 [EdgeInsets.zero]，避免与卡片内边距叠加成
-  /// 上薄下厚（例：动作学习「严选合作学校」卡，用户口径 2026-10-27）。
+  /// 上薄下厚。
   final EdgeInsetsGeometry padding;
 
   @override

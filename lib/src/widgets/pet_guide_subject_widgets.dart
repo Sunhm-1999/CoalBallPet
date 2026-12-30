@@ -132,12 +132,7 @@ class PetGuideSubjectCard extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-guide-subject-card'),
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.sm,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         children: [
           // 头像＝毛球小屋左上角那枚，与「能不能吃」逐像素同一份实现（`PetHeaderAvatar`
@@ -266,12 +261,7 @@ class PetGuideBreedSpotlight extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-guide-breed-spotlight'),
       padding: PetGuideStyle.quickWinsCardPadding,
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetGuideStyle.cardRadius),
-        border: Border.all(color: PetColors.surfaceBorder),
-        boxShadow: PetShadows.xs,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

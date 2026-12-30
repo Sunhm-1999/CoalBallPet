@@ -1,13 +1,13 @@
 // 短期签名媒体地址的「稳定缓存键」出口。
 //
 // 背景（服务端取证：`furball_home_server/common/utils/objectstorage/client.go`
-// 的 `signedDownloadURL` → 腾讯云 COS SDK `GetPresignedURL`）：擂台下发的封面 /
+// 的 `signedDownloadURL` → 腾讯云 COS SDK `GetPresignedURL`）：服务端下发的封面 /
 // 头图 / 作品图都是**私有桶短期签名地址**，`q-sign-time` 起点就是该次响应的时刻，
 // 因此同一个对象在任何一次响应里都会拿到一串**不同**的 URL。
 //
 // 而 Flutter 图片缓存的键就是完整 URL（`Image.network` =
 // `ResizeImage(NetworkImage(url))`，`NetworkImage.obtainKey` 返回它自己）：
-// 于是「切筛选档 / 重进大厅 / 下拉刷新」都会让同一张图重新下载、重新解码，
+// 于是「切换筛选档 / 重进页面 / 下拉刷新」都会让同一张图重新下载、重新解码，
 // 表现为「图片每次都重新加载」，同时把图片缓存堆满同一对象的多份条目
 // （默认上限 1000 条 / 100 MiB，见 `ImageCache`）。
 //

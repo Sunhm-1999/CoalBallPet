@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../analytics/analytics_page_scope.dart';
 import 'pet_tokens.dart';
 
 /// 全局页面转场：新页面从右侧推入、旧页面轻微左移（parallax）；
@@ -20,17 +19,11 @@ class PetPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // 所有 MaterialPageRoute / 命名路由都从这里过：按页面组件类型补一次自动曝光，
-    // 页面被盖住 / 重新可见时由 AnalyticsPageView 自己暂停 / 恢复计时。
-    final Widget tracked = analyticsPageViewFor(
-      child,
-      entry: route.isFirst ? 'cold_start' : 'push',
-    );
     return buildPetSlideTransition(
       context,
       animation,
       secondaryAnimation,
-      tracked,
+      child,
     );
   }
 }
@@ -47,9 +40,6 @@ PageRouteBuilder<T> petSlideRoute<T>({
   RouteSettings? settings,
   bool animate = true,
   bool slideFromRight = true,
-  // 页面组件类无法唯一确定 pageId 时（例如 pageBuilder 返回通用 Scope 包装），
-  // 由调用方显式指定；绝大多数跳转留空即可按组件类型自动解析。
-  String? pageId,
 }) {
   return PageRouteBuilder<T>(
     settings: settings,
@@ -57,8 +47,7 @@ PageRouteBuilder<T> petSlideRoute<T>({
     barrierColor: barrierColor,
     transitionDuration: animate ? PetMotion.slow : Duration.zero,
     reverseTransitionDuration: animate ? PetMotion.normal : Duration.zero,
-    pageBuilder: (context, _, _) =>
-        analyticsPageViewFor(pageBuilder(context), pageId: pageId),
+    pageBuilder: (context, _, _) => pageBuilder(context),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         animate
         ? buildPetSlideTransition(
@@ -81,15 +70,13 @@ PageRouteBuilder<T> petSlideRoute<T>({
 PageRouteBuilder<T> petFadeRoute<T>({
   required WidgetBuilder pageBuilder,
   RouteSettings? settings,
-  String? pageId,
 }) {
   return PageRouteBuilder<T>(
     settings: settings,
     opaque: true,
     transitionDuration: PetMotion.normal,
     reverseTransitionDuration: PetMotion.fast,
-    pageBuilder: (context, _, _) =>
-        analyticsPageViewFor(pageBuilder(context), pageId: pageId),
+    pageBuilder: (context, _, _) => pageBuilder(context),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.disableAnimationsOf(context)) return child;
       return FadeTransition(
@@ -112,7 +99,6 @@ PageRouteBuilder<T> petFadeScaleRoute<T>({
   required WidgetBuilder pageBuilder,
   RouteSettings? settings,
   double fromScale = 0.97,
-  String? pageId,
 }) {
   return PageRouteBuilder<T>(
     settings: settings,
@@ -121,8 +107,7 @@ PageRouteBuilder<T> petFadeScaleRoute<T>({
     // 拖到 320ms 反而会看清楚"两层页面在叠着换"。
     transitionDuration: PetMotion.normal,
     reverseTransitionDuration: PetMotion.fast,
-    pageBuilder: (context, _, _) =>
-        analyticsPageViewFor(pageBuilder(context), pageId: pageId),
+    pageBuilder: (context, _, _) => pageBuilder(context),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.disableAnimationsOf(context)) return child;
       final curved = CurvedAnimation(

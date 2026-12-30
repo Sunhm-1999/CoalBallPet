@@ -109,7 +109,7 @@ final class AuthMessageCatalog {
   String get invalidEmail =>
       _english ? 'Enter a valid email address' : '请输入正确的邮箱地址';
 
-  /// 登录页身份输入框的标签 / 提示：由 `auth_config` 决定，不在客户端写死。
+  /// 登录页身份输入框的标签 / 提示，按登录身份类型取对应文案。
   String identityFieldLabel(AuthIdentityType identityType) =>
       identityType == AuthIdentityType.email
       ? emailFieldLabel
@@ -279,9 +279,11 @@ final class AuthMessageCatalog {
             ? 'Enter feedback between 1 and 300 characters'
             : '反馈内容需为 1–300 个字符',
       AuthFailureKind.invalidIdentity => invalidPhone,
-      // 客户端配置错误：控制器会静默刷新 auth_config 后纠正，不向用户展示、
-      // 也不提示重试。
-      AuthFailureKind.identityTypeInvalid => '',
+      // 当前构建的登录身份与服务端部署不匹配：给用户可见提示，避免静默失败。
+      AuthFailureKind.identityTypeInvalid =>
+        _english
+            ? 'This sign-in method is unavailable. Update the app and try again'
+            : '当前登录方式不可用，请升级 App 后重试',
       // 手机号本身格式合法，只是没有有效账号：字段文案与提示标题一致。
       AuthFailureKind.identityNotRegistered => phoneNotRegisteredTitle,
       AuthFailureKind.passwordWeak => invalidRegistrationPassword,

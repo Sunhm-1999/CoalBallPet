@@ -67,7 +67,7 @@ class NativeAmapWidget extends ConsumerWidget {
     // 地图能力开关（默认关、失败关）：关闭时绝不创建 PlatformView / AMapWidget，
     // 统一显示占位。这是所有地图的**最后一道兜底**：即使某个页面漏了判断，
     // 也不会真的调用地图 SDK。
-    if (!ref.watch(mapEnabledProvider)) {
+    if (!ref.watch(amapAvailableProvider)) {
       return const MapUnavailablePlaceholder();
     }
     if (defaultTargetPlatform == TargetPlatform.android) {

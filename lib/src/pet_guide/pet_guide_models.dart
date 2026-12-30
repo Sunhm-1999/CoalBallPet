@@ -21,8 +21,7 @@ import '../theme/pet_tokens.dart';
 ///
 /// 页面内**唯一**的物种维度。首页把它算好传进来（毛球小屋当前选中的那只），
 /// 页内用户也可以自己切。换算只有调用点一处：
-/// `PetRoomSpecies.cat → cat`，其余（狗 / 未知）→ [dog] —— 与小屋 / 学业 / 勋章墙
-/// 那份物种兜底口径一致。
+/// `HomePetSpecies.cat → cat`，其余（狗 / 未知）→ [dog]。
 enum PetGuideSpecies {
   dog,
   cat;

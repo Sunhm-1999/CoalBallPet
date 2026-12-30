@@ -9,7 +9,7 @@ import '../widgets/pet_signed_url_image.dart';
 import 'home_models.dart';
 import 'home_repository.dart';
 
-enum HomePagePhase { initialLoading, content, switching, noPets, error }
+enum HomePagePhase { initialLoading, content, noPets, error }
 
 const _unset = Object();
 
@@ -326,16 +326,19 @@ final class HomeControllerNotifier extends Notifier<HomePageState> {
     if (index < 0) return;
     final previous = state.pets[index];
     if (identical(previous, pet)) return;
-    _evictAvatarThumbIfChanged(previous, pet);
-    final pets = state.pets.toList(growable: false)..[index] = pet;
+    // 写接口的部分回包可能不带 `avatarUrl`：不能因此把列表里已经有的头像
+    // 冲掉（首页顶栏 / 切换宠物弹层 / 宠物卡都读这一份）。
+    final next = pet.withAvatarFallbackFrom(previous);
+    _evictAvatarThumbIfChanged(previous, next);
+    final pets = state.pets.toList(growable: false)..[index] = next;
     final snapshot = state.snapshot;
     final dashboardSnapshot = snapshot;
     state = _copy(
       pets: List<HomePet>.unmodifiable(pets),
       snapshot:
-          dashboardSnapshot != null && dashboardSnapshot.pet.petId == pet.petId
+          dashboardSnapshot != null && dashboardSnapshot.pet.petId == next.petId
           ? HomeDashboardSnapshot(
-              pet: pet,
+              pet: next,
               deviceCapabilities: dashboardSnapshot.deviceCapabilities,
               care: dashboardSnapshot.care,
               voice: dashboardSnapshot.voice,
@@ -396,57 +399,6 @@ final class HomeControllerNotifier extends Notifier<HomePageState> {
       lastFailure: null,
     );
     return nextPetId;
-  }
-
-  Future<HomeFailure?> selectPet(HomePet pet) async {
-    final resolvedRepository = _repository;
-    if (resolvedRepository == null || state.snapshot?.pet.petId == pet.petId) {
-      return null;
-    }
-    final previousSnapshot = state.snapshot;
-    final generation = _beginRequest(HomePagePhase.switching);
-    final selectResult = await resolvedRepository.selectCurrentPet(
-      petId: pet.petId,
-      cancellation: _cancellation,
-    );
-    if (!_isCurrent(generation)) return null;
-    switch (selectResult) {
-      case HomeSucceeded<void>():
-        break;
-      case HomeFailed<void>(:final failure):
-        _recordFailure(
-          failure,
-          previousSnapshot == null
-              ? HomePagePhase.error
-              : HomePagePhase.content,
-        );
-        return failure;
-    }
-    final result = await resolvedRepository.getDashboard(
-      pet: pet,
-      localDate: ref.read(appClockProvider)(),
-      cancellation: _cancellation,
-    );
-    if (!_isCurrent(generation)) return null;
-
-    switch (result) {
-      case HomeSucceeded<HomeDashboardSnapshot>(:final value):
-        state = _copy(
-          snapshot: value,
-          lastFailure: null,
-          phase: HomePagePhase.content,
-        );
-        return null;
-      case HomeFailed<HomeDashboardSnapshot>(:final failure):
-        state = _copy(snapshot: previousSnapshot);
-        _recordFailure(
-          failure,
-          previousSnapshot == null
-              ? HomePagePhase.error
-              : HomePagePhase.content,
-        );
-        return failure;
-    }
   }
 
   Future<void> _loadInitialDashboard(

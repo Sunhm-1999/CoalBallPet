@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/health_report_tokens.dart';
+import '../../theme/pet_tokens.dart';
 import '../../theme/pet_typography.dart';
 
 /// 设备主页一条三列状态带的单元格数据（v2 同款）。
@@ -16,7 +17,7 @@ final class DeviceHomeMetricData {
   final String? unit;
 }
 
-/// 设备主页的三列状态带：白卡 + 1px 发丝线，不加阴影。
+/// 设备主页的三列状态带：统一白卡。
 ///
 /// 今日数据与设备状态共用同一条带，避免摄像头 / 猫砂盆在舞台下方留半屏空白。
 class DeviceHomeMetricBand extends StatelessWidget {
@@ -35,15 +36,13 @@ class DeviceHomeMetricBand extends StatelessWidget {
       }
       children.add(Expanded(child: _MetricCell(data: cells[index])));
     }
-    return Container(
-      height: 52,
-      margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      decoration: BoxDecoration(
-        color: HealthReportColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: HealthReportColors.homeHairline),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Container(
+        height: 52,
+        decoration: PetCardDecoration.surface(),
+        child: Row(children: children),
       ),
-      child: Row(children: children),
     );
   }
 }

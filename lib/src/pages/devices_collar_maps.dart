@@ -169,7 +169,7 @@ class _CollarCardPositionMapState extends ConsumerState<CollarCardPositionMap> {
     final hasPosition = devicePosition != null;
     // 测试环境 / 非移动端 / 地图能力关闭都走静态预览，不创建地图 SDK。
     // 注意顺序：`collarShouldUseAmap` 先短路，预览环境不会去读 ProviderScope。
-    if (!collarShouldUseAmap || !ref.watch(mapEnabledProvider)) {
+    if (!collarShouldUseAmap || !ref.watch(amapAvailableProvider)) {
       return ColoredBox(
         color: collarCareMapColor,
         child: Stack(

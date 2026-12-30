@@ -162,7 +162,7 @@ class PetInfoSheet extends StatelessWidget {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
     // 2026-11-24 用户口径（逐字）：「换宠物的弹窗里面的每一条宠物数据卡片的大小和
     // 里面的内容的大小要和切换宠物的保持一致，然后弹窗高度也要跟切换宠物一致，
-    // 固定高度可以滑动」——选宠物档固定 348dp（与 `PetSwitchSheet` 同高），列表在
+    // 固定高度可以滑动」——选宠物档固定 348dp，列表在
     // 这个高度里滚动。
     final body = Column(
       mainAxisSize: MainAxisSize.min,

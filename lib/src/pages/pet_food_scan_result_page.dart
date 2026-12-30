@@ -147,12 +147,7 @@ class _ScanHeroCard extends StatelessWidget {
     return Container(
       key: const ValueKey('pet-food-scan-hero'),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.cardLarge),
-        // 与详情页大卡同一层最淡落影：纯白卡压在暖白页底上，靠它把边界托起来。
-        boxShadow: PetShadows.xs,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Stack(
         children: [
           Column(

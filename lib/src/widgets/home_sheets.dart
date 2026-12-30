@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -9,14 +10,11 @@ import '../app/providers/app_providers.dart';
 import '../camera/camera_messages.dart';
 import '../camera/camera_permission.dart';
 import '../camera/pet_camera.dart';
-import '../config/app_config.dart';
 import '../data/pet_demo_data.dart';
 import '../first_use/first_use_messages.dart';
 import '../first_use/first_use_models.dart';
 import '../first_use/first_use_repository.dart';
 import '../home/home_messages.dart';
-import '../home/home_models.dart';
-import '../home/pet_idle_animations.dart';
 import '../pet_share/pet_share_join_notifier.dart';
 import '../pet_share/pet_share_scanner.dart';
 import '../theme/pet_tokens.dart';
@@ -26,18 +24,13 @@ import 'maoqiu_butler_orb.dart';
 import 'pet_action_button.dart';
 import 'pet_bottom_sheet_surface.dart';
 import 'pet_app_background.dart';
-import 'pet_chevron.dart';
 import 'pet_flat_button.dart';
-import 'pet_gender.dart';
-import 'pet_idle_cloud_image.dart';
-import 'pet_network_image.dart';
+import 'pet_avatar_image.dart';
 import 'pet_pressable.dart';
 import 'profile_back_button.dart';
 import 'prototype_dialog_close_button.dart';
-import 'shared_pet_owner_tag.dart';
 
 import '../theme/pet_typography.dart';
-import 'pet_stage_layers.dart';
 
 /// 分享加入里「重试也没用」的失败：用 toast 提示并直接退回发起页
 /// （你已经是成员 / 不能加自己分享的 / 宠物名额满 / 成员名额满）。
@@ -49,18 +42,6 @@ const Set<FirstUseFailureKind> _terminalShareFailures = <FirstUseFailureKind>{
   FirstUseFailureKind.caregiverLimitReached,
 };
 
-class HomePetSheetResult {
-  const HomePetSheetResult.pet(this.pet) : addPet = false;
-
-  /// 2026-10-29 用户口径：「当毛球小屋页面有宠物了，添加宠物的按钮放在切换宠物
-  /// 弹窗的底部」——弹层底部那枚「添加宠物」返回这个结果，由页面接着走原来的
-  /// 创建 / 分享宠物的选择流程。
-  const HomePetSheetResult.addPet() : pet = null, addPet = true;
-
-  final PetDemoProfile? pet;
-  final bool addPet;
-}
-
 enum PetEntryChoice { create, shared }
 
 class HomeRecordResult {
@@ -71,196 +52,6 @@ class HomeRecordResult {
 }
 
 enum HomeDeviceAction { camera, feeder }
-
-class PetSwitchSheet extends StatelessWidget {
-  const PetSwitchSheet({
-    required this.pets,
-    required this.selected,
-    this.messages = const HomeMessageCatalog.chinese(),
-    this.onAddPet,
-    super.key,
-  });
-
-  final List<PetDemoProfile> pets;
-  final PetDemoProfile selected;
-
-  /// 弹层底部「添加宠物」按钮的回调；为 null 时不渲染该按钮（其它入口沿用旧版式）。
-  ///
-  /// 有宠物时除了首页右上角的「+」，切换宠物弹层底部也保留这一枚添加入口。
-  final VoidCallback? onAddPet;
-
-  /// 弹层文案目录（语言注入）；不传时回落中文，保持既有默认口径。
-  final HomeMessageCatalog messages;
-
-  @override
-  Widget build(BuildContext context) {
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
-    return _SheetSurface(
-      minHeight: 360,
-      topPadding: 12,
-      horizontalPadding: 19,
-      bottomPadding: 0,
-      scrollable: false,
-      child: SizedBox(
-        height: 348,
-        child: Column(
-          key: const ValueKey('pet-switch'),
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            SizedBox(
-              key: const ValueKey('pet-switch-header'),
-              width: double.infinity,
-              height: 44,
-              child: Row(
-                children: [
-                  const SizedBox(width: 92),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        messages.switchPetSemantic,
-                        textScaler: PetType.fixedTextScaler,
-                        style: const TextStyle(
-                          color: PetColors.text,
-                          // 底部弹窗居中标题统一档（用户口径 2026-10-30）。
-                          fontSize: PetTextSize.pageTitle,
-                          fontWeight: PetTextWeight.heavy,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 92,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      // 关闭键的视觉尺寸由共享组件统一（2026-10-30 用户口径：
-                      // 「统一成切换宠物这个大小」→ 全 App 视觉 34dp），这里
-                      // 不再单独缩放。
-                      child: PrototypeDialogCloseButton(
-                        key: const ValueKey('pet-switch-close'),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              key: const ValueKey('pet-switch-list'),
-              child: ListView.separated(
-                padding: const EdgeInsets.only(bottom: 18),
-                itemCount: pets.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final pet = pets[index];
-                  return RepaintBoundary(
-                    child: _PetOption(
-                      pet: pet,
-                      messages: messages,
-                      selected: pet.petId != null && selected.petId != null
-                          ? pet.petId == selected.petId
-                          : identical(pet, selected),
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(HomePetSheetResult.pet(pet)),
-                    ),
-                  );
-                },
-              ),
-            ),
-            // 2026-10-29：「添加宠物的按钮放在切换宠物弹窗的底部」——贴列表下方、
-            // 安全区折进下内边距；未传回调时不渲染（旧入口布局不变）。
-            if (onAddPet case final onAddPet?)
-              Padding(
-                padding: EdgeInsets.fromLTRB(0, 10, 0, 12 + safeBottom),
-                child: SizedBox(
-                  key: const ValueKey('pet-switch-add'),
-                  width: double.infinity,
-                  height: 48,
-                  child: PetPrimaryActionButton(
-                    label: messages.addPetLabel,
-                    onTap: onAddPet,
-                    height: 48,
-                    radius: PetRadius.glassControl,
-                    fontSize: PetTextSize.button,
-                    semanticLabel: messages.addPetLabel,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PetAvatarWithSex extends StatelessWidget {
-  const _PetAvatarWithSex({
-    required this.pet,
-    required this.size,
-    this.language = AppLanguage.chinese,
-  });
-
-  final PetDemoProfile pet;
-  final double size;
-
-  /// 展示语言（性别徽标的读屏文案）；缺省中文，由调用方传当前语言。
-  final AppLanguage language;
-
-  @override
-  Widget build(BuildContext context) {
-    final avatarUrl = pet.networkImageUrl?.trim();
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: PetColors.surface,
-                border: Border.all(color: PetColors.surface, width: 3),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x130F172A),
-                    offset: Offset(0, 4),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: PetNetworkImage(
-                  url: avatarUrl ?? '',
-                  fallback: Image.asset(
-                    pet.image,
-                    fit: BoxFit.cover,
-                    cacheWidth: (size * 2).round(),
-                  ),
-                  fit: BoxFit.cover,
-                  decodeWidth: (size * 2).round(),
-                ),
-              ),
-            ),
-          ),
-          if (pet.sex.isKnown)
-            Positioned(
-              left: -3,
-              bottom: -3,
-              child: PetSexBadge(
-                key: ValueKey('pet-switch-${pet.name}-sex'),
-                sex: pet.sex,
-                size: 20,
-                borderWidth: 2,
-                language: language,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class PetEntryChoiceSheet extends StatelessWidget {
   const PetEntryChoiceSheet({
@@ -612,42 +403,14 @@ class _PetSharePreviewResult extends StatelessWidget {
     final pet = preview.pet;
     final owner = pet.sharedByDisplayName?.trim() ?? '';
     final breed = pet.breed?.trim();
-    // 顶部主视觉走**品种专属待机动画**，且只认**云端**那一支：与首页宠物卡同一份
-    // 注册表（`petIdleAnimationFor` 按服务端建档文案做关键词匹配，含毛色变体），
-    // 取 `PetIdleAnimation.breedId`（＝云端清单里的 `setId`）交给
-    // [PetIdleCloudImage] —— 与建档页立绘、宠物卡待机主体同一条链路。
-    //
-    // 为什么不能再用包内素材（改前的 `Image.asset(idleAnimation.assetFor(...))`）：
-    // 包内帧动画素材已于 2026-10-10 整体上云（`3f8f6656` 删除 701 个 `.webp`，
-    // 测试/出图只保留 8 套），而分享预览接口下发的宠物**不带**
-    // `homeAnimationSetId`（见 `home_dashboard.dart` 里 `_cloudOnlyRendering` 的注释：
-    // 「品种未收录 / 老接口 / 分享预览」），于是那些已下线品种的 asset 在包内根本
-    // 不存在 —— 确认页中间是一片空白（用户 2026-10-13 报「扫别人分享的宠物，有的
-    // 时候没有宠物形象」：品种落在已下线那 67 套时必空，落在保留的 8 套时正常）。
-    //
-    // 品种没命中专属素材时由注册表按物种兜底到通用犬 / 通用猫，物种未知也按狗处理
-    // （与改前同一口径），所以 setId 永远非空；**当前口径下这一页只认云端那一支**
-    // （用户要求禁用所有本地品种形象，见 `debugUseBundledPetBreedAssets`）——
-    // 云端那支没就绪时停在加载占位，不再回退注册表里的包内素材。
     final isCat = pet.species == PetSpecies.cat;
-    // 年龄档同样参与（用户口径 2026-11-02：年龄与品种分开；2026-10-13 补充：幼年 / 成年是
-    // **建档时指定**的档位，先从落库品种文案读，见 [petLifeStageForPet]）：幼年档的宠物在
-    // 分享确认页主视觉里也播幼年那一套；该品种没有幼年素材时照旧成年那一支，不留空窗。
-    final idleSetId =
-        petIdleAnimationFor(
-          breed,
-          species: isCat ? HomePetSpecies.cat : HomePetSpecies.dog,
-          lifeStage: petLifeStageForPet(
-            breed: breed,
-            ageStage: pet.ageStage,
-            ageYears: pet.ageYears,
-          ),
-        )?.breedId ??
-        (isCat ? genericCatIdleAnimation : dogDefaultIdleAnimation).breedId;
+    final fallbackAvatar = isCat ? PetAssets.petCat : PetAssets.petSamoyed;
     final species = isCat ? homeMessages.catLabel : homeMessages.dogLabel;
-    final age = pet.ageYears == null
-        ? homeMessages.ageUnknownLabel
-        : homeMessages.ageYearsLabel(pet.ageYears!);
+    final age = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => homeMessages.ageMonthsLabel(months),
+      (null, final years?) => homeMessages.ageYearsLabel(years),
+      (null, null) => homeMessages.ageUnknownLabel,
+    };
     final failure = state.failure;
     final accepting = state.phase == PetShareJoinPhase.accepting;
     final succeeded = state.phase == PetShareJoinPhase.succeeded;
@@ -675,26 +438,18 @@ class _PetSharePreviewResult extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 顶部中间：扫描到的宠物「待机动画」——按**品种**取**云端**素材
-                  // （用户口径 2026-10-12：「确认分享宠物页面显示的不是根据品种生成的
-                  // 动画」）。解析与渲染复用云端待机图那唯一一层（[PetIdleCloudImage]，
-                  // ＝宠物卡待机主体 / 家园宠物主体 / 建档页立绘同一份实现）：动画 WebP
-                  // 贴上就自动循环，「减少动效」由该层自己换静态首帧；云端那支没就绪时
-                  // 它画包内注册表那一套（见 [idleSetId] 的注释）。
+                  // 顶部中间：分享预览的静态头像（有服务端头像时优先）。
                   SizedBox(
                     key: const ValueKey('shared-pet-result'),
                     width: 210,
                     height: 210,
-                    child: PetIdleCloudImage(
-                      key: const ValueKey('shared-pet-result-cloud-image'),
-                      setId: idleSetId,
-                      // 解码宽度与宠物卡 / 毛球小屋家园的待机主体同一口径（480）。
-                      cacheWidth: petStageIdleAnimationCacheWidth,
-                      imageKey: const ValueKey('shared-pet-result-idle'),
-                      stillKey: const ValueKey('shared-pet-result-idle-still'),
-                      placeholderKey: const ValueKey(
-                        'shared-pet-result-idle-placeholder',
-                      ),
+                    child: PetAvatarImage(
+                      asset: fallbackAvatar,
+                      networkUrl: pet.avatarUrl,
+                      imageKey: const ValueKey('shared-pet-result-avatar'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                      decodeWidth: 480,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1262,21 +1017,17 @@ class _PetEntryChoiceTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // 2026-10-26 用户口径（「添加宠物底部弹窗里面的图标还没换」）：两行图标
-            // 换成与无宠物首页那两步入场卡**同一枚贴纸**（创建 = 狗头 + 珊瑚加号、
-            // 分享 = 扫码框 + 绿色加号）；46dp 版位里居中 42dp，贴纸自带底色，不再套
-            // 浅粉 / 浅蓝底 + 线框字形。
+            // 2026-12-26 用户口径（「把这两个选项的图片图标，换成icon图标」）：
+            // 两行改用单色矢量图标，46dp 图标位与文字起点保持不动；行尾箭头同时去掉。
             SizedBox.square(
               dimension: 46,
               child: Center(
-                child: Image.asset(
-                  kind == 0
-                      ? PetAssets.newUserCreatePetIcon
-                      : PetAssets.newUserScanPetIcon,
-                  width: 42,
-                  height: 42,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
+                child: MiuixIcon(
+                  vector: kind == 0
+                      ? MiuixIcons.os4.addCircle
+                      : MiuixIcons.os4.scan,
+                  size: 28,
+                  tint: PetColors.coralDeep,
                 ),
               ),
             ),
@@ -1307,7 +1058,6 @@ class _PetEntryChoiceTile extends StatelessWidget {
                 ],
               ),
             ),
-            const PetChevron(),
           ],
         ),
       ),
@@ -1744,29 +1494,9 @@ class _HomeFeedSheetState extends State<HomeFeedSheet> {
 }
 
 class _SheetSurface extends StatelessWidget {
-  const _SheetSurface({
-    required this.child,
-    this.minHeight,
-    this.topPadding = 16,
-    this.horizontalPadding = PetSpacing.s5,
-    this.bottomPadding,
-    this.scrollable = true,
-  });
+  const _SheetSurface({required this.child});
 
   final Widget child;
-  final double? minHeight;
-  final double topPadding;
-  final double horizontalPadding;
-  final double? bottomPadding;
-
-  /// 是否由外层 `SingleChildScrollView` 承担滚动。
-  ///
-  /// 2026-10-29 用户口径（逐字）：「切换宠物弹窗弹出来有点卡顿，然后再里面滑动也卡，
-  /// 切换宠物关闭时也卡」——切换宠物弹层自己有一个固定高度（348）的 `ListView`，
-  /// 外层再套一层 `SingleChildScrollView` 是**嵌套滚动**：滚动时两层都参与布局与
-  /// 重绘，再加上这张 42dp 大阴影的面板，弹出 / 滑动 / 关闭都会掉帧。这一档把外层
-  /// 滚动关掉，只留内层列表滚；其它弹层不传，行为不变。
-  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
@@ -1775,16 +1505,16 @@ class _SheetSurface extends StatelessWidget {
       duration: PetMotion.normal,
       padding: EdgeInsets.only(bottom: keyboard),
       child: PetBottomSheetSurface(
-        constraints: BoxConstraints(minHeight: minHeight ?? 0, maxWidth: 600),
+        constraints: const BoxConstraints(maxWidth: 600),
         padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          topPadding,
-          horizontalPadding,
-          bottomPadding ?? 28 + MediaQuery.paddingOf(context).bottom,
+          PetSpacing.s5,
+          16,
+          PetSpacing.s5,
+          28 + MediaQuery.paddingOf(context).bottom,
         ),
         // 面板材质统一交给 `PetBottomSheetSurface`（纯白面 / 28dp 顶圆角 / 向上柔影 /
-        // 无抓手）；远端「切换宠物弹层关掉外层嵌套滚动」的性能口径保留在这一行。
-        child: scrollable ? SingleChildScrollView(child: child) : child,
+        // 无抓手）。
+        child: SingleChildScrollView(child: child),
       ),
     );
   }
@@ -1840,104 +1570,6 @@ class _SheetHeading extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PetOption extends StatelessWidget {
-  const _PetOption({
-    required this.pet,
-    required this.messages,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final PetDemoProfile pet;
-
-  /// 弹层文案目录（语言注入）。
-  final HomeMessageCatalog messages;
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SheetTap(
-      onTap: onTap,
-      child: Container(
-        key: ValueKey('pet-switch-option-${pet.name}'),
-        height: 70,
-        padding: const EdgeInsets.all(10),
-        // 2026-11-27 列表选中：白底 + 1.5dp 珊瑚发丝框。
-        // 未选中仍保持白底无描边；已有的行尾勾选指示器保留，不新增/删除。
-        decoration: BoxDecoration(
-          color: selected ? PetListSelectStyle.face : PetColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: selected ? PetListSelectStyle.border : null,
-        ),
-        child: Row(
-          children: [
-            _PetAvatarWithSex(pet: pet, size: 48, language: messages.language),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        pet.name,
-                        textScaler: PetType.fixedTextScaler,
-                        style: const TextStyle(
-                          color: PetColors.text,
-                          fontSize: PetTextSize.body,
-                          fontWeight: PetTextWeight.heavy,
-                        ),
-                      ),
-                      if (pet.sharedByDisplayName case final owner?) ...[
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: SharedPetOwnerTag(
-                            key: ValueKey(
-                              'pet-switch-shared-owner-${pet.name}',
-                            ),
-                            text: messages.sharedPetTitle(owner),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    pet.meta,
-                    textScaler: PetType.fixedTextScaler,
-                    style: const TextStyle(
-                      color: PetColors.textSecondary,
-                      fontSize: PetTextSize.caption,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (selected)
-              Container(
-                width: 22,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: PetColors.coral,
-                  shape: BoxShape.circle,
-                ),
-                child: const ComicIcon(
-                  LucideIcons.check,
-                  size: 14,
-                  color: PetColors.onCoral,
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

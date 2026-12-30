@@ -7,8 +7,10 @@ import '../health_record/health_record_store.dart';
 import '../network/pet_avatar_bytes_cache.dart';
 import '../network/pet_avatar_thumb_repository.dart';
 import 'collar_associated_pet_cache.dart';
-import 'home_pet_like_notifier.dart';
 import 'pet_age_stage_store.dart';
+
+/// 旧版本双击点赞的 shared_preferences 键前缀，仅用于清理历史残留数据。
+const _legacyLikePrefsPrefix = 'home_pet_like_';
 
 /// 删除宠物成功后清理该 `petId` 专属的本地数据。
 ///
@@ -66,7 +68,7 @@ final class PetLocalCacheCleaner {
     'pet_reminders.v1.',
     'pet_vaccine_records.',
     'pet_care_record.',
-    homePetLikePrefsPrefix,
+    _legacyLikePrefsPrefix,
     'home_pet_interaction_day_',
     'pet_daily_plan.',
   ];
@@ -189,7 +191,7 @@ final class PetLocalCacheCleaner {
           exactKeys.contains(key) ||
           key.startsWith(carePrefix) ||
           // 点赞统计 / 日键 / 连赞 / 离线队列都带 petId 后缀。
-          (key.startsWith(homePetLikePrefsPrefix) && key.endsWith(petId)) ||
+          (key.startsWith(_legacyLikePrefsPrefix) && key.endsWith(petId)) ||
           (key.startsWith('home_pet_interaction_day_') &&
               key.endsWith('_$petId')) ||
           // 每日计划 scope = `<账号>/<petId>`。

@@ -203,22 +203,14 @@ class ProfileUtilityHeader extends StatelessWidget {
     );
     final titleWidget = title.isEmpty
         ? null
-        : Transform.translate(
-            offset: title == '铲屎官中心' ? const Offset(0, 0.6) : Offset.zero,
-            child: Transform.scale(
-              scaleX: title == '铲屎官中心' ? 0.96154 : 1,
-              scaleY: title == '铲屎官中心' ? 0.95455 : 1,
-              alignment: Alignment.topCenter,
-              child: Text(
-                title,
-                maxLines: 1,
-                textScaler: PetType.fixedTextScaler,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  height: PetTextHeight.title,
-                  fontWeight: PetTextWeight.bold,
-                ),
-              ),
+        : Text(
+            title,
+            maxLines: 1,
+            textScaler: PetType.fixedTextScaler,
+            style: TextStyle(
+              fontSize: fontSize,
+              height: PetTextHeight.title,
+              fontWeight: PetTextWeight.bold,
             ),
           );
     final actionWidget = action == null
@@ -270,8 +262,7 @@ class ProfileUtilityHeader extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Align(alignment: Alignment.centerLeft, child: backButton),
-                  // 用户口径 2026-10-16：「怎么铲屎官中心的标题不居中了，偏左」——
-                  // 带 trailing 时标题改为**整条顶栏居中**：原来居中于「返回键与右侧
+                  // 带 trailing 时标题**整条顶栏居中**：原来居中于「返回键与右侧
                   // 控件之间」的剩余空间，右侧控件比返回键宽，标题就整体偏左半个控件宽。
                   // 两侧各留出返回键那一档（42dp）的净空，长标题仍由 `FittedBox` 缩放。
                   Padding(

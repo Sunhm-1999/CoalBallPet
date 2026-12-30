@@ -6,10 +6,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_client.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../device/device_control_repository.dart';
 import '../device/device_idempotency_key_pool.dart';
@@ -388,19 +384,6 @@ class LitterImmediateCleanPageState
   }
 
   void _startClean() {
-    // 控制按钮点击（04-A §16 `action_click`）：无权限拦截也算一次点击。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.actionClick,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.deviceDetail,
-          flowId: AnalyticsFlowId.deviceControl,
-          params: const <String, Object?>{
-            'deviceType': 'litter',
-            'action': 'clean',
-          },
-        );
     final repository = ref.read(deviceControlRepositoryProvider);
     final deviceId = _deviceId;
     if (repository == null || deviceId.isEmpty) {
@@ -424,27 +407,17 @@ class LitterImmediateCleanPageState
       _cleanStage = DeviceFeatureProgressStage.working;
     });
     final signature = 'clean|$deviceId';
-    final AnalyticsOperation op = ref
-        .read(analyticsClientProvider)
-        .begin(
-          AnalyticsEventKey.submit2,
-          pageId: AnalyticsPageId.deviceDetail,
-          flowId: AnalyticsFlowId.deviceControl,
-          params: const <String, Object?>{'action': 'clean'},
-        );
     final result = await repository.sendCommand(
       deviceId: deviceId,
       commandType: DeviceCommandType.cleanLitter,
       idempotencyKey: _commandKeys.keyFor(signature),
     );
     if (!mounted) {
-      op.cancel();
       return;
     }
     final messages = ref.read(deviceMessagesProvider);
     switch (result) {
       case DeviceSucceeded<DeviceCommandReceipt>():
-        op.ok();
         // 成功后释放幂等键：用户再次点击清理视为新操作。
         _commandKeys.release(signature);
         setState(() => _cleanStage = DeviceFeatureProgressStage.success);
@@ -452,7 +425,6 @@ class LitterImmediateCleanPageState
           messages.deviceCommandQueuedMessage(messages.litterCleanCommandLabel),
         );
       case DeviceFailed<DeviceCommandReceipt>(:final failure):
-        op.fail(code: failure.serverCode ?? failure.kind.name);
         setState(() => _cleanStage = DeviceFeatureProgressStage.idle);
         final message = messages.deviceCommandFailureMessage(failure);
         if (message.isNotEmpty) widget.onNotice(message);

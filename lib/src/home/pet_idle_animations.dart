@@ -182,7 +182,6 @@
 // 口径细节、素材来源与自检见 [orangeCatIdleAnimation] 那一节；云端清单不下发锚点
 // （`slots[*].speechAnchor` 现网全为 `null`），所以动作常量就是现网口径。
 
-import '../config/feature_flags.dart';
 import '../theme/pet_tokens.dart';
 import 'home_models.dart';
 import 'pet_age_stage.dart';
@@ -79809,8 +79808,7 @@ const pitBullIdleAnimation = PetIdleAnimation(
 // —— 中国细犬（`chinese_xigou`，**品种专属形象**，2026-10-29 入包）——
 //
 // 用户口径：宠物卡给**中国细犬**新增品种默认形象（待机 A/B/C + 走 / 跑 / 跳 / 转身 /
-// 睡觉进门 + 睡觉循环）；小屋另补一套坐姿（见 `PetAssets.homeChineseXigouSitIdle`，
-// 由小屋形象的云端清单下发，不在本注册表里）。
+// 睡觉进门 + 睡觉循环）。
 //
 // 素材只走云端（本地文件在 `assets/pet_cloud_only/chinese_xigou/`，`pubspec.yaml`
 // **不声明**该目录 ⇒ 不进安装包）；源片、逐字生成命令、全段自检数字见
@@ -80066,8 +80064,7 @@ const chineseXigouIdleAnimation = PetIdleAnimation(
 // —— 京巴（北京犬，`pekingese`，**品种专属形象**，2026-10-29 入包）——
 //
 // 用户口径：宠物卡给**京巴（北京犬）**新增品种默认形象（待机 A/B/C + 走 / 跑 / 跳 /
-// 转身 / 睡觉进门 + 睡觉循环）；小屋另补一套坐姿（见
-// `PetAssets.homePekingeseSitIdle`，由小屋形象的云端清单下发，不在本注册表里）。
+// 转身 / 睡觉进门 + 睡觉循环）。
 //
 // 素材只走云端（本地文件在 `assets/pet_cloud_only/pekingese/`，`pubspec.yaml`
 // **不声明**该目录 ⇒ 不进安装包）；源片、逐字生成命令、全段自检数字见
@@ -81514,183 +81511,6 @@ PetLifeStage petLifeStageForPet({
   if (byBreed != null && byBreed.isYoungStage) return PetLifeStage.puppy;
   return petLifeStageForAge(ageYears: ageYears, birthDate: birthDate, now: now);
 }
-
-/// 服务端下发的**云端素材集 id** → 按**品种变体 / 年龄档**纠正后的素材集 id。
-///
-/// 服务端是**按品种映射表**匹配这一套的（`HomePet.homeAnimationSetId`），所以它给的永远是
-/// 该品种**它认得的那一套（成年裸名那一套）**。这里做两件纠正，缺一都不留空窗：
-/// 1. **毛色 / 年龄档变体**：品种文案在包内注册表里能命中更具体的一支（带
-///    `requiredKeywordGroups` 的毛色 / 年龄档变体）而服务端给的是同品种裸名那一套（或只给了
-///    物种兜底）时，换成**本地那一支**的 [PetIdleAnimation.breedId]——判据与理由见
-///    [_localBreedVariantSetId]（2026-10-14 用户真机口径：建档页显示虎斑、卡片播奶油）；
-/// 2. **年龄档**：年龄档是幼年、且注册表里确实有该品种的幼年变体时，换成幼年那一套的
-///    [PetIdleAnimation.breedId]——云端清单里同样有这一套（现网猫那几支走包内素材，见
-///    [petIdleAnimationUsesBundledAssets]）。
-///
-/// 该品种既没有更具体的变体、也没有幼年素材时**原样返回**服务端的 setId。
-///
-/// 宠物卡、家园小屋与专属形象整页的「品种形象」都走这一条，免得同一份规则在三处各写一遍
-/// （§57 通用逻辑只写一次）。
-String? petAnimationSetIdForAgeStage(
-  String? serverSetId, {
-  String? breed,
-  HomePetSpecies? species,
-  required PetLifeStage lifeStage,
-}) {
-  // —— 先按「本地更具体的那一支」纠正服务端下发的 setId ——
-  // 见 [_localBreedVariantSetId]：服务端只认得该品种的**裸名**那一套（或只给了物种兜底）
-  // 而品种文案在包内注册表里能命中更具体的毛色 / 年龄档变体时，用变体那一套的 `breedId`。
-  // 这是 2026-10-14 用户口径「狗的素材如果云端找不到就用本地加载」的延伸：**建档页立绘与
-  // 宠物卡必须命中同一支形象**——建档页本来就只按品种文案本地解析（[petIdleAnimationFor]）。
-  final localVariant = _localBreedVariantSetId(
-    serverSetId,
-    breed: breed,
-    species: species,
-  );
-  if (lifeStage != PetLifeStage.puppy) return localVariant ?? serverSetId;
-  final animation = petIdleAnimationFor(
-    breed,
-    species: species,
-    lifeStage: PetLifeStage.puppy,
-  );
-  if (animation == null || !animation.isYoungStage) {
-    return localVariant ?? serverSetId;
-  }
-  return animation.breedId;
-}
-
-/// 「服务端下发的那一套」与「包内注册表按品种文案命中的那一支」不一致、且后者更具体时，
-/// 返回**本地那一支**的 `breedId`；不该覆盖时返回 null（调用方照旧用服务端下发的 setId）。
-///
-/// 为什么需要它（2026-10-14 用户真机口径「建档时立绘是虎斑、保存后宠物卡播的却是法斗的
-/// 默认形象」）：**服务端是按「品种文案 → setId」映射表下发的**（[HomePet.homeAnimationSetId]），
-/// 客户端新增一套毛色形象之后，服务端那张表要等它自己补别名（见
-/// `deliverables/宠物帧动画上云-新增1套-法国斗牛犬虎斑.md`）——这段窗口期里它会把
-/// 「法国斗牛犬-虎斑」按**裸名**下发成 `french_bulldog`（或按物种兜底下发通用犬），
-/// 而建档页是客户端**按品种文案本地解析**的，于是同一只宠物一边虎斑、一边奶油。
-/// 这一段让宠物卡 / 家园小屋 / 专属形象整页（三处共用同一个入口）与建档页对齐。
-///
-/// 覆盖条件（**全满足**才覆盖，缺一不动服务端的判定）：
-/// 1. 包内注册表里**确实有服务端那一套**（[petIdleAnimationByBreedId] 查得到）——服务端
-///    下发的是客户端不认识的新 `setId`（先上云、App 还没跟上）时一律不覆盖；
-/// 2. 本地按品种文案命中的那一支是一支**具体的品种形象**（不是通用犬 / 通用猫兜底）；
-/// 3. 两支不一致，且命中下面**任一条**：
-///    * 服务端给的是**物种兜底**（品种未收录 / 老接口 / 服务端映射表里没这条毛色）⇒ 用本地
-///      认出来的那一支；
-///    * 服务端给的是**同品种的裸名那一套**（`requiredKeywordGroups` 为空）、本地这一支带必备
-///      词组（毛色 / 年龄档变体）、且两支**同族**（品种关键词有交集）⇒ 用本地变体；
-///    * 其余（服务端给的是同族另一支带必备词组的变体，或干脆是别的品种）⇒ **不动**——
-///      服务端可能比客户端更清楚这只宠物该用哪一套（例如后端把某品种改判到另一套）。
-String? _localBreedVariantSetId(
-  String? serverSetId, {
-  String? breed,
-  HomePetSpecies? species,
-}) {
-  final server = petIdleAnimationByBreedId(serverSetId);
-  if (server == null) return null;
-  final local = petIdleAnimationFor(breed, species: species);
-  if (local == null || identical(local, server)) return null;
-  if (identical(local, dogDefaultIdleAnimation) ||
-      identical(local, catDefaultIdleAnimation)) {
-    return null;
-  }
-  if (identical(server, dogDefaultIdleAnimation) ||
-      identical(server, catDefaultIdleAnimation)) {
-    return local.breedId;
-  }
-  if (server.requiredKeywordGroups.isEmpty &&
-      local.requiredKeywordGroups.isNotEmpty &&
-      _sharesBreedKeyword(server, local)) {
-    return local.breedId;
-  }
-  return null;
-}
-
-/// 按**素材集 id**（＝ [PetIdleAnimation.breedId]，也等于云端清单里的 `setId`）
-/// 取内置注册表里那一套；注册表里没有这一套时返回 null。
-///
-/// 与 [petIdleAnimationFor] 的分工：那个是「**品种文案 + 物种** → 该用哪一套」，
-/// 这个是反过来「**已经拿到一套的 id** → 它在注册表里是哪一支」。渲染层只拿得到
-/// 服务端下发的 `homeAnimationSetId` / 建档页解析出的 `breedId`，要拿这一套的
-/// 包内素材（[PetIdleAnimation.animation] / [PetIdleAnimation.stillFrame]）与动作
-/// 参数就得走这一条。只做逐字相等匹配，**不做**关键词或物种兜底——查不到就是
-/// 「这一套不来自内置注册表」，调用方按「包内没有它」处理。
-///
-/// 查的是 [allPetIdleAnimations]（含两个**按物种兜底**、不进关键词表的
-/// [genericCatIdleAnimation] / [genericDogIdleAnimation]）：它们同样是云端清单里的
-/// 一套（`cat_generic` / `generic_dog`），按 id 查必须查得到。
-PetIdleAnimation? petIdleAnimationByBreedId(String? breedId) {
-  final id = breedId?.trim() ?? '';
-  if (id.isEmpty) return null;
-  for (final animation in allPetIdleAnimations) {
-    if (animation.breedId == id) return animation;
-  }
-  return null;
-}
-
-/// 这一套品种形象是不是**只能从包内（本地）素材加载**。
-///
-/// 上游那条口径（用户 2026-10-2x：**猫的品种形象都还没上云**，所以这几套一律走包内
-/// 素材——不拉云端清单、不按需下载、不做 sha256 校验）如今**被整条关掉**：用户口径
-/// 「把所有本地品种形象禁用，全部形象加载云资源」（开关
-/// [debugUseBundledPetBreedAssets] = `false`）。所以本函数现在恒为 `false`——
-/// 猫与狗一律走云端那条链，与已上云的犬种一字不差。
-///
-/// 判据本身保留不动（[PetIdleAnimation.species] 是猫）：
-/// * [debugUseBundledPetBreedAssets] 置回 `true` 时它立刻恢复成「猫读包内素材」的
-///   原语义，渲染层不用动；
-/// * 新增一支**猫**的品种形象时仍必须写 `species: PetIdleSpecies.cat`——那是这条
-///   判据唯一的输入，也是将来说明「这一套到底上没上云」的地方。
-///
-/// ⚠ **2026-10-15 临时联调**（那轮验收已结束，该变量已置回 `null`）：
-/// `debugForceBundledPetAnimationSetId` 非 `null` 时**只把它指向的那一套**当成只读包内
-/// （当时＝银狐犬 `japanese_spitz`），用来在 App 里看本地重新导出的素材 ——
-/// 云端那一支优先于包内素材，不锁的话本地文件会被云端旧版盖住、看不到效果。
-///
-/// ⚠ **2026-10-17 猫睡觉批处理本地预览**：`debugUseBundledPetBreedAssets = true`，
-/// 用 [debugBundledPetAnimationPreviewSetIds] 列出这一批要读包内的 **31 个 setId**
-/// （30 只批处理猫 + 奶牛猫）；命中的读 `assets/pet_app/` 新素材，没命中的猫
-/// （加菲猫 / 狸花猫-白脚 / 幼猫档等）照旧走云端，不会被拖成加载占位。
-/// [debugForceBundledPetAnimationSetId] 非空时仍然只锁它那一套（优先级更高）。
-/// 验收后：清空预览集合、本开关置回 `false`。
-bool petIdleAnimationUsesBundledAssets(String? setId) {
-  if (!debugUseBundledPetBreedAssets) return false;
-  // 「只锁某一套」优先：非空时**只有**这一套读包内，其它套（含其它猫）照旧走云端。
-  final forced = debugForceBundledPetAnimationSetId?.trim() ?? '';
-  if (forced.isNotEmpty) return setId?.trim() == forced;
-  // 批量预览名单：只让这一批猫读包内，名单外的猫仍走云端。
-  if (debugBundledPetAnimationPreviewSetIds.isNotEmpty) {
-    return debugBundledPetAnimationPreviewSetIds.contains(setId?.trim());
-  }
-  return petIdleAnimationByBreedId(setId)?.species == PetIdleSpecies.cat;
-}
-
-/// 这一套品种形象**允许喂给渲染层的包内待机素材**（动画或静态首帧）。
-///
-/// 本地品种形象被禁用时（[debugUseBundledPetBreedAssets] = `false`，当前口径）恒为
-/// `null`：调用方据此**不把包内那一支交给渲染层**，云端那一支没就绪就停在加载占位。
-/// 判据只写在这里一份（§57），各处不要再自己写 `if (开关)`。
-String? petIdleBundledIdleAsset(
-  PetIdleAnimation? animation, {
-  required bool reduceMotion,
-}) => debugUseBundledPetBreedAssets
-    ? animation?.assetFor(reduceMotion: reduceMotion)
-    : null;
-
-/// 这一套品种形象**允许喂给渲染层的包内静态首帧**（见 [petIdleBundledIdleAsset]）。
-///
-/// 与它的区别只在「减少动效」：静态首帧本身不随系统设置变化，所以调用方（灰剪影这条
-/// 降级链）直接取它、不再传 `reduceMotion`。
-String? petIdleBundledStillFrame(PetIdleAnimation? animation) =>
-    debugUseBundledPetBreedAssets ? animation?.stillFrame : null;
-
-/// 这一支**舞台动作 / 持续姿态 / 整卡序列帧**的包内素材
-/// （`PetStageAction.animation` / `PetIdlePose.loopAnimation` 这类具体路径）。
-///
-/// 与 [petIdleBundledIdleAsset] 同一条判据：本地品种形象被禁用时（当前口径）恒为
-/// `null`，调用方据此不把包内那一支交给渲染层。
-String? petIdleBundledActionAsset(String? animation) =>
-    debugUseBundledPetBreedAssets ? animation : null;
 
 // —— 项圈实时运动事件 → 品种帧动画（2026-09-15）——
 //

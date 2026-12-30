@@ -4,10 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_page_view.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../pet_share/pet_share_messages.dart';
@@ -99,29 +95,11 @@ class _PetSharePageState extends ConsumerState<PetSharePage> {
         .read(petSharePageStateProvider.notifier)
         .refreshInvitation(petId: _petId);
     if (!mounted || result == null) return;
-    final analytics = ref.read(analyticsClientProvider);
     switch (result) {
       case PetShareInvitationSucceeded():
-        analytics.track(
-          AnalyticsEventKey.qrRefreshResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.contentShare,
-          flowId: AnalyticsFlowId.contentShare,
-          params: const <String, Object?>{'ok': true},
-        );
         _showToast(ref.read(petShareMessagesProvider).refreshed);
       case PetShareInvitationFailed(:final failure):
         if (failure.kind != PetShareFailureKind.cancelled) {
-          analytics.track(
-            AnalyticsEventKey.qrRefreshResult,
-            etype: AnalyticsEtype.result,
-            pageId: AnalyticsPageId.contentShare,
-            flowId: AnalyticsFlowId.contentShare,
-            params: <String, Object?>{
-              'ok': false,
-              'code': failure.serverCode ?? failure.kind.name.toUpperCase(),
-            },
-          );
           _showToast(
             ref.read(petShareMessagesProvider).presentFailure(failure),
           );
@@ -150,29 +128,11 @@ class _PetSharePageState extends ConsumerState<PetSharePage> {
         .read(petSharePageStateProvider.notifier)
         .removeCaregiver(petId: _petId, member: member);
     if (!mounted || result == null) return;
-    final analytics = ref.read(analyticsClientProvider);
     switch (result) {
       case PetShareActionSucceeded():
-        analytics.track(
-          AnalyticsEventKey.memberRemoveResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.contentShare,
-          flowId: AnalyticsFlowId.contentShare,
-          params: const <String, Object?>{'ok': true},
-        );
         _showToast(ref.read(petShareMessagesProvider).memberRemoved);
       case PetShareActionFailed(:final failure):
         if (failure.kind != PetShareFailureKind.cancelled) {
-          analytics.track(
-            AnalyticsEventKey.memberRemoveResult,
-            etype: AnalyticsEtype.result,
-            pageId: AnalyticsPageId.contentShare,
-            flowId: AnalyticsFlowId.contentShare,
-            params: <String, Object?>{
-              'ok': false,
-              'code': failure.serverCode ?? failure.kind.name.toUpperCase(),
-            },
-          );
           _showToast(
             ref.read(petShareMessagesProvider).presentFailure(failure),
           );
@@ -188,39 +148,14 @@ class _PetSharePageState extends ConsumerState<PetSharePage> {
     final payload = ref.read(petSharePageStateProvider).invitation?.qrPayload;
     if (payload == null || payload.isEmpty || _savingQr) return;
     setState(() => _savingQr = true);
-    final analytics = ref.read(analyticsClientProvider);
-    final saveWatch = Stopwatch()..start();
     try {
       final bytes = await renderPetShareQrPng(payload);
       final stamp = (widget.now ?? DateTime.now)().millisecondsSinceEpoch;
       await ref
           .read(systemGallerySaverProvider)
           .savePng(bytes, filename: 'maoqiu-pet-share-$stamp.png');
-      saveWatch.stop();
-      analytics.track(
-        AnalyticsEventKey.qrSaveResult,
-        etype: AnalyticsEtype.result,
-        pageId: AnalyticsPageId.contentShare,
-        flowId: AnalyticsFlowId.contentShare,
-        params: <String, Object?>{
-          'ok': true,
-          'costMs': saveWatch.elapsedMilliseconds,
-        },
-      );
       _showToast(messages.savedQr);
-    } on Object catch (error) {
-      saveWatch.stop();
-      analytics.track(
-        AnalyticsEventKey.qrSaveResult,
-        etype: AnalyticsEtype.result,
-        pageId: AnalyticsPageId.contentShare,
-        flowId: AnalyticsFlowId.contentShare,
-        params: <String, Object?>{
-          'ok': false,
-          'code': error.runtimeType.toString(),
-          'costMs': saveWatch.elapsedMilliseconds,
-        },
-      );
+    } on Object {
       _showToast(messages.saveFailed);
     } finally {
       if (mounted) setState(() => _savingQr = false);
@@ -248,70 +183,65 @@ class _PetSharePageState extends ConsumerState<PetSharePage> {
         ),
       ),
     );
-    return AnalyticsPageView(
-      pageId: AnalyticsPageId.contentShare,
-      flowId: AnalyticsFlowId.contentShare,
-      entry: 'push',
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-          systemNavigationBarColor: Color(0xFFF5F6F8),
-          systemNavigationBarIconBrightness: Brightness.dark,
-        ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = math.min(
-                constraints.maxWidth,
-                PetLayout.contentMaxWidth,
-              );
-              final safeTop = MediaQuery.paddingOf(context).top;
-              final safeBottom = MediaQuery.paddingOf(context).bottom;
-              return Center(
-                child: SizedBox(
-                  key: const ValueKey('pet-share-page'),
-                  width: width,
-                  height: constraints.maxHeight,
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(child: PetAppBackground()),
-                      Positioned(
-                        top: safeTop + PetSizes.pageHeaderHeight,
-                        right: 0,
-                        bottom: 0,
-                        left: 0,
-                        child: ClipRect(
-                          child: SingleChildScrollView(
-                            key: const PageStorageKey('pet-share-scroll'),
-                            padding: EdgeInsets.fromLTRB(
-                              18,
-                              12,
-                              18,
-                              32 + safeBottom,
-                            ),
-                            child: _buildBody(state),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Color(0xFFF5F6F8),
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = math.min(
+              constraints.maxWidth,
+              PetLayout.contentMaxWidth,
+            );
+            final safeTop = MediaQuery.paddingOf(context).top;
+            final safeBottom = MediaQuery.paddingOf(context).bottom;
+            return Center(
+              child: SizedBox(
+                key: const ValueKey('pet-share-page'),
+                width: width,
+                height: constraints.maxHeight,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: PetAppBackground()),
+                    Positioned(
+                      top: safeTop + PetSizes.pageHeaderHeight,
+                      right: 0,
+                      bottom: 0,
+                      left: 0,
+                      child: ClipRect(
+                        child: SingleChildScrollView(
+                          key: const PageStorageKey('pet-share-scroll'),
+                          padding: EdgeInsets.fromLTRB(
+                            18,
+                            12,
+                            18,
+                            32 + safeBottom,
                           ),
+                          child: _buildBody(state),
                         ),
                       ),
-                      Positioned(
-                        top: safeTop,
-                        right: 0,
-                        left: 0,
-                        height: PetSizes.pageHeaderHeight,
-                        child: _PetShareHeader(
-                          messages: _messages,
-                          onBack: () => Navigator.of(context).pop(),
-                        ),
+                    ),
+                    Positioned(
+                      top: safeTop,
+                      right: 0,
+                      left: 0,
+                      height: PetSizes.pageHeaderHeight,
+                      child: _PetShareHeader(
+                        messages: _messages,
+                        onBack: () => Navigator.of(context).pop(),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -441,18 +371,7 @@ class _PetShareQrCard extends StatelessWidget {
       key: const ValueKey('pet-share-qr-card'),
       width: double.infinity,
       height: 381,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0C0F172A),
-            offset: Offset(0, 10),
-            blurRadius: 22,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Stack(
         children: [
           Positioned(
@@ -680,18 +599,7 @@ class _PetShareMembersCard extends StatelessWidget {
       key: const ValueKey('pet-share-members-card'),
       width: double.infinity,
       height: 211,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 9),
-            blurRadius: 20,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Stack(
         children: [
           Positioned(

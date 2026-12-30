@@ -449,7 +449,7 @@ class _ActivityMapViewState extends ConsumerState<ActivityMapView> {
   Widget _buildMap(ActivityGpsTrack? track) {
     // 地图能力关闭：不初始化高德 SDK、不算几何、不挂 PlatformView，直接占位。
     // 放在 AMapInitializer 之前，确保 init / 隐私声明也不会执行。
-    if (!ref.watch(mapEnabledProvider)) {
+    if (!ref.watch(amapAvailableProvider)) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(widget.cornerRadius),
         child: const MapUnavailablePlaceholder(),

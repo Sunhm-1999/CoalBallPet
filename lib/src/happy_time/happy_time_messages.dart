@@ -41,6 +41,51 @@ final class HappyTimeMessageCatalog {
       ? 'Keep a moment: choose a photo or video and save it to Happy Time'
       : '记下这一刻：选择照片或视频保存到快乐时光';
 
+  String get feedCameraSemantics => _english
+      ? 'Publish to Happy Time. Tap for publishing options, hold to write text.'
+      : '发布快乐时光，点按选择发布方式，长按发表文字';
+
+  String get coverLabel => _english ? 'Happy Time cover' : '快乐时光封面';
+
+  String get captureOptionTitle => _english ? 'Take photo or video' : '拍摄';
+
+  String get captureOptionSubtitle => _english ? 'Photo or video' : '照片或视频';
+
+  String get albumOptionTitle =>
+      _english ? 'Choose from phone album' : '从手机相册选择';
+
+  String get deviceOptionTitle =>
+      _english ? 'Choose from my device' : '从我的设备中选择';
+
+  String get devicePickerComingSoonToast =>
+      _english ? 'Choosing from your device is coming soon' : '从我的设备中选择即将开放';
+
+  String get textPostTitle => _english ? 'Write a post' : '发表文字';
+
+  String get textPostHint => _english ? 'What is on your mind...' : '这一刻的想法...';
+
+  String get textPostPublishLabel => _english ? 'Publish' : '发表';
+
+  String get textPostPetLabel =>
+      _english ? 'Whose happy moment is this?' : '这是谁的快乐时光？';
+
+  String get momentPublishedToast =>
+      _english ? 'Posted to Happy Time' : '已发布到快乐时光';
+
+  String get cameraCaptureHint =>
+      _english ? 'Capture a happy pet moment' : '记录下宠物此刻的快乐';
+
+  String get cameraCaptureFailedToast =>
+      _english ? 'Could not save that photo. Try again.' : '照片没有保存成功，请再试一次';
+
+  String get albumSelectionFailedToast => _english
+      ? 'Could not read the selected media. Try again.'
+      : '选中的内容没有读取出来，请再试一次';
+
+  String get mixedMediaSelectionToast => _english
+      ? 'Choose one video, or up to 9 photos at a time.'
+      : '一次可选 1 段视频，或最多 9 张照片';
+
   String get privateBadge => _english ? 'Only you' : '仅自己可见';
 
   String get privateBadgeSemantics =>
@@ -50,8 +95,8 @@ final class HappyTimeMessageCatalog {
       _english ? 'No happy moments yet' : '还没有快乐时光';
 
   String get memoriesEmptyHint => _english
-      ? 'Choose a photo or clip from camera playback and keep the moment here.'
-      : '在摄像头回放里，选一张照片或一段视频，把喜欢的瞬间留在这里。';
+      ? 'Tap the camera at the top right and keep a happy pet moment here.'
+      : '点右上角相机，把和宠物的快乐瞬间留在这里。';
 
   String get memoriesFilteredEmptyTitle =>
       _english ? 'No memories on this day' : '这一天还没有回忆';

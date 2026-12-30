@@ -91,26 +91,19 @@ class CloudComparisonTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveRows = _rows;
-    return DecoratedBox(
+    return Container(
       key: const ValueKey('cloud-playback-comparison-table'),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.cloudTableCardBorder),
-        boxShadow: PetShadows.lookLibraryCard,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(PetRadius.card - 1),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _CloudTableHeader(cloudLabel: _cloudLabel, messages: messages),
-            // 2026-11-25 用户口径（逐字）：「去除下面的介绍卡片里面的很多的横线」
-            // ——表头下与每行之间的 1dp 细线（`_TableRule`）全部下线，行与行
-            // 只靠推荐列那层浅水洗底与留白区分。
-            for (final row in effectiveRows) _CloudTableRow(row: row),
-          ],
-        ),
+      clipBehavior: Clip.antiAlias,
+      decoration: PetCardDecoration.surface(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CloudTableHeader(cloudLabel: _cloudLabel, messages: messages),
+          // 2026-11-25 用户口径（逐字）：「去除下面的介绍卡片里面的很多的横线」
+          // ——表头下与每行之间的 1dp 细线（`_TableRule`）全部下线，行与行
+          // 只靠推荐列那层浅水洗底与留白区分。
+          for (final row in effectiveRows) _CloudTableRow(row: row),
+        ],
       ),
     );
   }

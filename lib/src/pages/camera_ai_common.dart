@@ -12,7 +12,6 @@ import '../device/camera_ai_models.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/back_arrow.dart';
 import '../widgets/comic_icon.dart';
-import '../widgets/decode_size.dart';
 import '../widgets/furball_toast.dart';
 import '../widgets/maoqiu_butler_orb.dart';
 import '../widgets/pet_app_background.dart';
@@ -46,7 +45,7 @@ String aiSummaryPlainText(String html) {
 /// 页内那条带底色的吸底条于是停在安全区上沿，下面露出极光底一条（高度 = 安全区）。
 /// 现在有贴底条时骨架不再吃底部安全区，整列铺到屏幕最底，由那条横条自己把
 /// `MediaQuery.paddingOf(context).bottom` 折进**底色面之内**的内距——与
-/// `PetSchoolPageScaffold.bottomBar`、`pet_spine_avatar_generating_page` 同一手法。
+/// `pet_spine_avatar_generating_page` 同一手法。
 class CameraAiPageScaffold extends StatelessWidget {
   const CameraAiPageScaffold({
     required this.child,
@@ -166,9 +165,6 @@ class CameraAiCard extends StatelessWidget {
   const CameraAiCard({
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.radius = 18,
-    this.color = const Color(0xFFFFFFFF),
-    this.borderColor = const Color(0xFFE5E7EB),
     this.onTap,
     this.openLabel = '打开',
     super.key,
@@ -176,9 +172,6 @@ class CameraAiCard extends StatelessWidget {
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final double radius;
-  final Color color;
-  final Color borderColor;
   final VoidCallback? onTap;
 
   /// 可点击时的无障碍文案。
@@ -189,17 +182,10 @@ class CameraAiCard extends StatelessWidget {
     return DeviceTapTarget(
       onTap: onTap,
       semanticLabel: onTap == null ? '' : openLabel,
-      color: color,
+      color: PetColors.surface,
       pressedColor: const Color(0xFFF3F4F6),
-      borderRadius: radius,
-      border: Border.all(color: borderColor),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0A0F172A),
-          offset: Offset(0, 8),
-          blurRadius: 20,
-        ),
-      ],
+      borderRadius: PetRadius.card,
+      boxShadow: PetShadows.card,
       child: Padding(padding: padding, child: child),
     );
   }
@@ -518,10 +504,10 @@ class CameraAiSummaryCard extends StatelessWidget {
     return DeviceTapTarget(
       onTap: onTap,
       semanticLabel: messages.aiSummaryReportLabel,
-      borderRadius: 16,
-      color: const Color(0xFFF5F6F8),
+      borderRadius: PetRadius.card,
+      color: PetColors.surface,
       pressedColor: const Color(0xFFF8FAFC),
-      border: Border.all(color: const Color(0xFFBDDAFC)),
+      boxShadow: PetShadows.card,
       child: Container(
         height: 84,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -624,12 +610,10 @@ class CameraAiMessageTile extends StatelessWidget {
     return DeviceTapTarget(
       onTap: onTap,
       semanticLabel: event.title,
-      borderRadius: 16,
+      borderRadius: PetRadius.card,
       color: pinned ? const Color(0xFFF1F7FF) : const Color(0xFFFFFFFF),
       pressedColor: const Color(0xFFF3F4F6),
-      border: Border.all(
-        color: pinned ? const Color(0xFFCFE0F5) : const Color(0xFFE5E7EB),
-      ),
+      boxShadow: PetShadows.card,
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Row(
@@ -1266,10 +1250,10 @@ class CameraAiAddFocusCard extends StatelessWidget {
     return DeviceTapTarget(
       onTap: onTap,
       semanticLabel: messages.addKeyFocusLabel,
-      borderRadius: 14,
-      color: const Color(0xFFFFF9F9),
+      borderRadius: PetRadius.card,
+      color: PetColors.surface,
       pressedColor: const Color(0xFFF8FAFC),
-      border: Border.all(color: const Color(0xFFE5E7EB)),
+      boxShadow: PetShadows.card,
       child: SizedBox(
         width: width,
         height: 138,
@@ -1423,8 +1407,8 @@ class CameraAiFocusCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 10),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        borderRadius: BorderRadius.circular(PetRadius.card),
+        boxShadow: PetShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1523,17 +1507,10 @@ class CameraAiSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Image.asset(
-          'assets/ai/ai_report_important_tip.png',
-          width: 24,
-          height: 24,
-          // 108×108 素材进 24×24 盒：按展示尺寸×DPR 解码降采样。
-          cacheWidth: decodeWidthFor(context, 24),
-          errorBuilder: (_, _, _) => const ComicIcon(
-            LucideIcons.sparkles,
-            color: Color(0xFF1978E4),
-            size: 22,
-          ),
+        const ComicIcon(
+          LucideIcons.sparkles,
+          color: Color(0xFF1978E4),
+          size: 22,
         ),
         const SizedBox(width: 5),
         Text(

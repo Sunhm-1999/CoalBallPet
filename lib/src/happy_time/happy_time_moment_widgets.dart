@@ -470,11 +470,14 @@ class _TimelineImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final localPath = useCover ? media.coverLocalPath : media.localPath;
     final url = useCover ? media.coverUrl : media.remoteUrl;
-    final fallback = useCover && media.coverAsset.isNotEmpty
+    final legacyAsset = useCover && media.coverAsset.isNotEmpty
         ? media.coverAsset
         : PetAssets.petSamoyed;
+    final asset = !useCover && media.assetPath.trim().isNotEmpty
+        ? media.assetPath
+        : legacyAsset;
     return HappyTimeImage(
-      asset: fallback,
+      asset: asset,
       url: url.trim().isEmpty ? null : url,
       localPath: localPath.trim().isEmpty ? null : localPath,
       fit: BoxFit.cover,

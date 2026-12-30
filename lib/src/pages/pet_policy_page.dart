@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../activity/activity_location_service.dart';
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../app/providers/infrastructure_providers.dart';
 import '../pet_policy/pet_policy_catalog.dart';
@@ -146,32 +143,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
 
   // ———————————————— 定位 ————————————————
 
-  /// 上报城市加载结果（04-A §12 `pet_knowledge.policy_city_load_result`）。
-  ///
-  /// `cityLevel`：`hit` = 命中收录城市；`fallback` = 回落全国通用档（未收录 / 定位失败 /
-  /// 权限被拒 —— 页面此时**确实**降级展示全国政策，所以 `ok` 与 `cityLevel` 是两个维度）。
-  void _trackCityLoad({
-    required bool ok,
-    required String cityLevel,
-    required Stopwatch watch,
-    String? code,
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.policyCityLoadResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.petPolicy,
-          flowId: AnalyticsFlowId.petKnowledge,
-          params: <String, Object?>{
-            'ok': ok,
-            'cityLevel': cityLevel,
-            'code': ?code,
-            'costMs': watch.elapsedMilliseconds,
-          },
-        );
-  }
-
   /// 定位当前城市。
   ///
   /// [requestPermission] 默认 false：进入页面 / 回到前台都是**静默检查**，不弹系统
@@ -185,7 +156,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
     setState(() => _status = PetPolicyLocationStatus.locating);
 
     final service = ref.read(activityLocationServiceProvider);
-    final Stopwatch cityWatch = Stopwatch()..start();
     try {
       final check = await service.ensureLocationAccess(
         requestPermission: requestPermission,
@@ -199,14 +169,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
               ? PetPolicyLocationStatus.denied
               : PetPolicyLocationStatus.failed;
         });
-        _trackCityLoad(
-          ok: false,
-          cityLevel: 'fallback',
-          code: check.isBlocked
-              ? 'CLIENT_LOCATION_DENIED'
-              : 'CLIENT_LOCATION_UNAVAILABLE',
-          watch: cityWatch,
-        );
         return;
       }
 
@@ -219,12 +181,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
           _contentReady = true;
           _status = PetPolicyLocationStatus.failed;
         });
-        _trackCityLoad(
-          ok: false,
-          cityLevel: 'fallback',
-          code: 'CLIENT_LOCATION_FAILED',
-          watch: cityWatch,
-        );
         return;
       }
 
@@ -249,23 +205,12 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
           _status = PetPolicyLocationStatus.located;
         }
       });
-      _trackCityLoad(
-        ok: true,
-        cityLevel: city == null ? 'fallback' : 'hit',
-        watch: cityWatch,
-      );
     } on Object {
       if (!mounted) return;
       setState(() {
         _contentReady = true;
         _status = PetPolicyLocationStatus.failed;
       });
-      _trackCityLoad(
-        ok: false,
-        cityLevel: 'fallback',
-        code: 'CLIENT_LOCATION_FAILED',
-        watch: cityWatch,
-      );
     } finally {
       _locating = false;
     }
@@ -273,7 +218,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
 
   Future<void> _pickCity() async {
     final messages = ref.read(petPolicyMessagesProvider);
-    final Stopwatch cityWatch = Stopwatch()..start();
     final picked = await showPetPolicyRegionPicker(
       context: context,
       messages: messages,
@@ -298,12 +242,6 @@ class _PetPolicyPageState extends ConsumerState<PetPolicyPage>
         _status = PetPolicyLocationStatus.manual;
       }
     });
-    // 手工选城市同样是一条「城市加载」：命中的收录城市记 hit，未收录回落全国记 fallback。
-    _trackCityLoad(
-      ok: true,
-      cityLevel: resolved == null ? 'fallback' : 'hit',
-      watch: cityWatch,
-    );
     _revealContent();
   }
 

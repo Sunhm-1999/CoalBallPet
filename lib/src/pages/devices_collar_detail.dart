@@ -92,15 +92,8 @@ class CollarDetailMapCardState extends ConsumerState<CollarDetailMapCard> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: const Color(0xFFE7ECE6),
-              border: Border.all(color: const Color(0xFFE7DDD6)),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1A4F4038),
-                  offset: Offset(0, 12),
-                  blurRadius: 28,
-                ),
-              ],
+              borderRadius: BorderRadius.circular(PetRadius.card),
+              boxShadow: PetShadows.card,
             ),
             child: Stack(
               fit: StackFit.expand,
@@ -442,7 +435,7 @@ class CollarMapPreviewState extends ConsumerState<CollarMapPreview> {
         .initialize(pixelRatio: MediaQuery.devicePixelRatioOf(context));
     if (state.loading ||
         state.fenceLoading ||
-        (ref.watch(mapEnabledProvider) &&
+        (ref.watch(amapAvailableProvider) &&
             collarShouldUseAmap &&
             !state.pinIconResolved)) {
       // 加载占位同样可点：地图还在拉数据时点卡片也能进项圈设备页，不白等。

@@ -279,17 +279,11 @@ abstract final class PetArchiveCalendarStyle {
 
   static List<BoxShadow> get cardShadow => PetShadows.xs;
 
-  static BoxDecoration cardDecoration({
-    Color color = PetColors.surface,
-    Color border = PetColors.surfaceBorder,
-    double radius = cardRadius,
-    bool shadow = false,
-  }) {
+  static BoxDecoration cardDecoration() {
     return BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: border, width: borderWidth),
-      boxShadow: shadow ? cardShadow : null,
+      color: PetColors.surface,
+      borderRadius: BorderRadius.circular(cardRadius),
+      boxShadow: PetShadows.card,
     );
   }
 
@@ -499,25 +493,9 @@ abstract final class PetArchiveVisuals {
 
   static BoxDecoration identityCardDecoration() {
     return BoxDecoration(
-      gradient: identityPaperGradient,
+      color: PetColors.surface,
       borderRadius: BorderRadius.circular(PetRadius.card),
-      border: Border.all(
-        color: identityCardEdge,
-        width: PetArchiveCalendarStyle.borderWidth,
-      ),
-      boxShadow: const <BoxShadow>[
-        BoxShadow(
-          color: Color(0x0F0F172A),
-          offset: Offset(0, 1),
-          blurRadius: 2,
-        ),
-        BoxShadow(
-          color: Color(0x185F7C96),
-          offset: Offset(0, 8),
-          blurRadius: 20,
-          spreadRadius: -4,
-        ),
-      ],
+      boxShadow: PetShadows.card,
     );
   }
 

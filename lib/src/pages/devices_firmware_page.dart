@@ -12,9 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_foreground_provider.dart';
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
@@ -112,67 +109,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
   String _failureMessage = '';
   String _otaStatusName = '';
   int _otaProgressPercent = 0;
-
-  /// 本轮 OTA 的开始时刻：`result` 的 `costMs`（04-A §18）。
-  DateTime? _otaStartedAt;
-
-  /// 固件域事件入口（04-A §18）。
-  void _trackFirmware(
-    String eventKey, {
-    required AnalyticsEtype etype,
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: etype,
-          pageId: AnalyticsPageId.deviceFirmware,
-          flowId: AnalyticsFlowId.deviceFirmware,
-          params: params,
-        );
-  }
-
-  /// OTA 进度（演示态必须带 `preview:true`，否则污染真实 OTA 指标）。
-  void _trackOtaProgress({
-    required String status,
-    required int pct,
-    bool preview = false,
-  }) {
-    _trackFirmware(
-      AnalyticsEventKey.otaProgress,
-      etype: AnalyticsEtype.step,
-      params: <String, Object?>{
-        'status': status,
-        'pct': pct,
-        if (preview) 'preview': true,
-      },
-    );
-  }
-
-  /// OTA 终态（`abandoned` 只在展示态映射时能识别，04-A §18）。
-  void _trackOtaResult({
-    required bool ok,
-    String? code,
-    bool abandoned = false,
-    bool preview = false,
-  }) {
-    final startedAt = _otaStartedAt;
-    _otaStartedAt = null;
-    _trackFirmware(
-      AnalyticsEventKey.result3,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': ok,
-        'costMs': startedAt == null
-            ? 0
-            : DateTime.now().difference(startedAt).inMilliseconds,
-        'abandoned': abandoned,
-        'code': ?code,
-        if (preview) 'preview': true,
-      },
-    );
-  }
 
   DateTime? _otaDispatchedAt;
   bool _otaDeadlineReached = false;
@@ -436,7 +372,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
     );
     if (!mounted || !identical(_checkCancellation, cancellation)) return;
     _checkCancellation = null;
-    String? checkFailureCode;
     switch (result) {
       case DeviceSucceeded<FirmwareUpgradeCheck>(:final value)
           when !value.needsUpgrade:
@@ -463,7 +398,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
         });
         if (!silent) _showToast(_messages.firmwareUpdateFoundTitle);
       case DeviceFailed<FirmwareUpgradeCheck>(:final failure):
-        checkFailureCode = failure.serverCode ?? failure.kind.name;
         setState(() {
           _checking = false;
           _checked = false;
@@ -487,17 +421,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
           );
         }
     }
-    // 检查更新结果（04-A §18 `check_result`）。
-    _trackFirmware(
-      AnalyticsEventKey.checkResult,
-      etype: AnalyticsEtype.result,
-      params: <String, Object?>{
-        'ok': checkFailureCode == null,
-        'hasUpdate': _foundUpdate,
-        'latestVersion': ?_latestVersion,
-        'code': ?checkFailureCode,
-      },
-    );
   }
 
   /// 进入页面 / 状态未知时重试专用：先查 GetDeviceFirmwareUpgradeStatus。
@@ -615,16 +538,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
     final repository = ref.read(deviceRepositoryProvider);
     final license = widget.license.trim();
     final firmware = _firmware;
-    _otaStartedAt = DateTime.now();
-    // 升级提交（04-A §18 `upgrade_submit`）。
-    _trackFirmware(
-      AnalyticsEventKey.upgradeSubmit,
-      etype: AnalyticsEtype.submit,
-      params: <String, Object?>{
-        'fromVersion': _currentVersion,
-        'toVersion': firmware?.version ?? _latestVersion ?? _currentVersion,
-      },
-    );
     if (repository == null) {
       if (!_legacyDemoMode) return;
       _startLegacyUpgrade();
@@ -637,17 +550,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
   /// 本地演示：开始升级后的假进度仅在无真实后端时使用。
   void _startLegacyUpgrade() {
     if (!_canStartUpgrade) return;
-    _otaStartedAt = DateTime.now();
-    // 演示进度：必须带 `preview:true`，不得混入真实 OTA 指标（04-A §18）。
-    _trackFirmware(
-      AnalyticsEventKey.upgradeSubmit,
-      etype: AnalyticsEtype.submit,
-      params: <String, Object?>{
-        'fromVersion': _currentVersion,
-        'toVersion': _latestVersion ?? _currentVersion,
-        'preview': true,
-      },
-    );
     setState(() {
       _demoUpgrading = true;
       _demoProgress.value = 0;
@@ -670,21 +572,11 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
           _demoProgress.value = 100;
           _currentVersion = _latestVersion ?? _currentVersion;
         });
-        _trackOtaProgress(status: 'SUCCEEDED', pct: 100, preview: true);
-        _trackOtaResult(ok: true, preview: true);
         widget.onUpgradeSucceeded?.call(_currentVersion);
         _showToast(_messages.firmwareUpgradeSucceededNotice);
       } else {
         // 只通知进度区块重建，不再 setState 整页。
         _demoProgress.value = next;
-        // 每 20% 记一档，避免 80ms 节拍把进度事件打成洪流。
-        if (next.round() % 20 == 0) {
-          _trackOtaProgress(
-            status: 'DOWNLOADING',
-            pct: next.round(),
-            preview: true,
-          );
-        }
       }
     });
   }
@@ -879,14 +771,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
       _initialAutoCheckDone = true;
     });
     _scheduleOtaDeadline();
-    _trackOtaProgress(
-      status: _otaStatusName == 'DEVICE_OTA_STATUS_DOWNLOADING'
-          ? 'DOWNLOADING'
-          : _otaStatusName == 'DEVICE_OTA_STATUS_INSTALLING'
-          ? 'INSTALLING'
-          : 'DISPATCHED',
-      pct: _otaProgressPercent,
-    );
     unawaited(_pollStatusOnce());
     _startStatusPolling();
   }
@@ -958,7 +842,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
       _initialAutoCheckDone = true;
     });
     widget.onUpgradeSucceeded?.call(version);
-    _trackOtaResult(ok: true);
     if (notify) _showToast(_messages.firmwareUpgradeSucceededNotice);
     // 成功后再检查一次：只按服务端返回决定是否还显示「开始升级」。
     final repository = ref.read(deviceRepositoryProvider);
@@ -1011,7 +894,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
         error: true,
       );
     }
-    _trackOtaResult(ok: false, code: task.status, abandoned: timeout);
     // 失败后仍要按 needs_upgrade 决定是否露出「开始升级」，不自动重试。
     final repository = ref.read(deviceRepositoryProvider);
     final license = widget.license.trim();
@@ -1161,15 +1043,6 @@ class _FirmwareUpgradePageState extends ConsumerState<FirmwareUpgradePage>
       _pollFailures = 0;
       _pollRetryNotice = '';
     });
-    // 进度轮询（04-A §18 `ota_progress`）：状态与百分比按服务端回吐的档位记。
-    _trackOtaProgress(
-      status: switch (task.status) {
-        'DEVICE_OTA_STATUS_DOWNLOADING' => 'DOWNLOADING',
-        'DEVICE_OTA_STATUS_INSTALLING' => 'INSTALLING',
-        _ => 'DISPATCHED',
-      },
-      pct: task.progressPercent.clamp(0, 100).toInt(),
-    );
     if (deadlineChanged) _scheduleOtaDeadline();
   }
 

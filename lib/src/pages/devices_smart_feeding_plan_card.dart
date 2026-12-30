@@ -13,13 +13,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/app_providers.dart';
 import '../device/device_messages.dart';
 import '../device/smart_feeding_models.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/furball_toast.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/pet_switch.dart';
 import 'devices_common.dart';
 import 'devices_smart_feeding_controller_notifier.dart';
@@ -169,15 +169,12 @@ class _SmartFeedingPlanCardState extends ConsumerState<SmartFeedingPlanCard> {
     return Container(
       key: const ValueKey('smart-feeding-plan-entry'),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
+      decoration: PetCardDecoration.face(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[PetColors.peach, PetColors.surface],
         ),
-        border: Border.all(color: PetColors.surfaceBorder),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        boxShadow: PetShadows.deviceCardShell,
       ),
       child: DeviceTapTarget(
         onTap: () => unawaited(_requestPurchase()),
@@ -189,7 +186,11 @@ class _SmartFeedingPlanCardState extends ConsumerState<SmartFeedingPlanCard> {
           padding: const EdgeInsets.all(PetSpacing.s4),
           child: Row(
             children: [
-              const PetStickerIcon(PetAssets.deviceFeedBowlIcon, size: 42),
+              const Icon(
+                LucideIcons.utensils,
+                size: 32,
+                color: PetColors.iconFaceCoral,
+              ),
               const SizedBox(width: PetSpacing.s3),
               Expanded(
                 child: Column(
@@ -276,16 +277,15 @@ class _SmartFeedingPlanCardState extends ConsumerState<SmartFeedingPlanCard> {
     return Container(
       key: const ValueKey('smart-feeding-plan-status'),
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.surfaceBorder),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        boxShadow: PetShadows.deviceCardShell,
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PetStickerIcon(PetAssets.deviceFeedBowlIcon, size: 38),
+          const Icon(
+            LucideIcons.utensils,
+            size: 30,
+            color: PetColors.iconFaceCoral,
+          ),
           const SizedBox(width: PetSpacing.s3),
           Expanded(
             child: Column(
@@ -416,11 +416,7 @@ class _SmartFeedingPlanCardState extends ConsumerState<SmartFeedingPlanCard> {
       key: key,
       width: double.infinity,
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        border: Border.all(color: PetColors.surfaceBorder),
-        borderRadius: BorderRadius.circular(PetRadius.card),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Center(child: child),
     );
   }

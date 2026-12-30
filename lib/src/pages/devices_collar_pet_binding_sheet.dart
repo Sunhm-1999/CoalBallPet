@@ -38,6 +38,7 @@ import '../config/app_config.dart';
 import '../data/pet_breed_catalog.dart';
 import '../device/device_messages.dart';
 import '../home/home_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
 import '../widgets/comic_icon.dart';
@@ -47,6 +48,7 @@ import '../widgets/pet_bottom_sheet_surface.dart';
 import '../widgets/pet_chevron.dart';
 import '../widgets/pet_gender.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/pet_row_avatar.dart';
 import '../widgets/prototype_dialog_close_button.dart';
 import 'devices_common_constants.dart';
@@ -315,13 +317,12 @@ class CollarPetBindingSheetCard extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: PetSpacing.s5),
-        Image.asset(
-          PetAssets.newUserCreatePetIcon,
-          width: _CollarPetBindingSheetStyle.emptySticker,
-          height: _CollarPetBindingSheetStyle.emptySticker,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          excludeFromSemantics: true,
+        const PetSoftIconBadge(
+          icon: LucideIcons.pawPrint,
+          tone: PetIconTones.orange,
+          size: _CollarPetBindingSheetStyle.emptySticker,
+          glyphSize: 42,
+          radius: PetRadius.card,
         ),
         const SizedBox(height: PetSpacing.s3),
         Text(
@@ -378,16 +379,13 @@ class CollarPetBindingSheetCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox.square(
+            const SizedBox.square(
               dimension: _CollarPetBindingSheetStyle.addEntryIconSlot,
               child: Center(
-                child: Image.asset(
-                  PetAssets.newUserCreatePetIcon,
-                  width: _CollarPetBindingSheetStyle.addEntryIcon,
-                  height: _CollarPetBindingSheetStyle.addEntryIcon,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  excludeFromSemantics: true,
+                child: Icon(
+                  LucideIcons.plusCircle,
+                  size: _CollarPetBindingSheetStyle.addEntryIcon,
+                  color: PetColors.coralDeep,
                 ),
               ),
             ),

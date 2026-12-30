@@ -12,7 +12,6 @@ import '../widgets/pet_app_background.dart';
 import '../widgets/pet_food_combo_artwork.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/profile_back_button.dart';
-import 'pet_food_buy_stores_section.dart';
 import 'pet_food_detail_page.dart';
 
 import '../theme/pet_typography.dart';
@@ -126,15 +125,6 @@ class PetFoodDayComboPage extends StatelessWidget {
                           ),
                           const SizedBox(height: PetSpacing.s4),
                         ],
-                      // 用户口径 2026-10-23：「去除搭配详情页下面的这些克数是一天的那一段
-                      // 文案」——清单读完直接到「去哪买」，中间那段份量口径整段下线。
-                      //
-                      // 2026-10-27 用户口径：「去哪买模块怎么离上面的距离有点远」→ 先收到
-                      // 16dp，追加「还是有点远」后再收到 **s2（8dp）**。历史上它先是 12dp，
-                      // 2026-10-21 因为「太近了」加到 24——那次「太近」是上方还压着「克数是
-                      // 一天」那段文案，现在那段已删，8dp 是清单直接接标题的一档。
-                      const SizedBox(height: PetSpacing.s2),
-                      PetFoodBuyStoresSection(messages: messages),
                     ],
                   ),
                 ),

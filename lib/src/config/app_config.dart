@@ -42,25 +42,9 @@ class AppConfig {
   static const String defaultPetSoundsBaseUrl =
       'https://maoqiu1.zhushiai.com/pet/';
 
-  /// 宠物翻译后端（公开接口，无需鉴权）的基地址。
-  ///
-  /// `POST {base}/v1/isolate`（去杂音 / 去人声）与 `POST {base}/v1/translate`
-  /// （翻译），multipart 字段都是 `audio` + `species`。与声音库落在同一台
-  /// `maoqiu1` 服务，但单独留一个 `--dart-define`，避免只想改声音库地址时把
-  /// 翻译接口一起带跑。默认值按需求方给的写法**不带末尾 `/`**；
-  /// [petTranslateBaseUri] 会补成 `.../pet/`，`ApiClient` 用相对路径拼接，
-  /// 不会重复 `/pet`。需要换地址时用
-  /// `--dart-define=PET_TRANSLATE_BASE_URL=...`。
-  static const String defaultPetTranslateBaseUrl =
-      'https://maoqiu1.zhushiai.com/pet';
-
   AppConfig({
     required this.gatewayBaseUrl,
     required this.environment,
-    this.arkChatLocalBaseUrl,
-    this.arkChatLocalAccessToken = '',
-    this.arkChatModel = 'doubao-seed-2-1-pro-260628',
-    this.arkChatTimeout = const Duration(seconds: 90),
     this.language = AppLanguage.chinese,
     this.requestTimeout = const Duration(seconds: 5),
     Duration? connectTimeout,
@@ -73,7 +57,6 @@ class AppConfig {
     this.petFoodScanApiKey = '',
     this.petFoodScanTimeout = const Duration(seconds: 30),
     this.petSoundsBaseUrl = defaultPetSoundsBaseUrl,
-    this.petTranslateBaseUrl = defaultPetTranslateBaseUrl,
   }) : _connectTimeout = connectTimeout {
     final isLocalHttp =
         gatewayBaseUrl.scheme == 'http' &&
@@ -92,34 +75,6 @@ class AppConfig {
         environment,
         'environment',
         'The environment name cannot be empty.',
-      );
-    }
-    final localArkChatUrl = arkChatLocalBaseUrl;
-    if (localArkChatUrl != null) {
-      final isLocalHttp =
-          localArkChatUrl.scheme == 'http' && localArkChatUrl.host.isNotEmpty;
-      final isHttps =
-          localArkChatUrl.scheme == 'https' && localArkChatUrl.host.isNotEmpty;
-      if (!isLocalHttp && !isHttps) {
-        throw ArgumentError.value(
-          localArkChatUrl,
-          'arkChatLocalBaseUrl',
-          'A valid local HTTP or HTTPS URL is required.',
-        );
-      }
-    }
-    if (arkChatModel.trim().isEmpty) {
-      throw ArgumentError.value(
-        arkChatModel,
-        'arkChatModel',
-        'The Ark chat model cannot be empty.',
-      );
-    }
-    if (arkChatTimeout <= Duration.zero) {
-      throw ArgumentError.value(
-        arkChatTimeout,
-        'arkChatTimeout',
-        'The Ark chat timeout must be positive.',
       );
     }
     if (requestTimeout <= Duration.zero) {
@@ -177,36 +132,11 @@ class AppConfig {
         'A valid HTTPS URL is required.',
       );
     }
-    final translateBaseUrl = Uri.tryParse(petTranslateBaseUrl.trim());
-    if (translateBaseUrl == null ||
-        translateBaseUrl.scheme != 'https' ||
-        translateBaseUrl.host.isEmpty) {
-      throw ArgumentError.value(
-        petTranslateBaseUrl,
-        'petTranslateBaseUrl',
-        'A valid HTTPS URL is required.',
-      );
-    }
   }
 
   final Uri gatewayBaseUrl;
   final String environment;
 
-  /// 「问问毛球」本地 Ark Chat 代理地址。
-  ///
-  /// 为空时使用正式 `service_gateway` 问答链路，行为完全不变。设置后，问答页
-  /// 通过 [tool/ark_chat_local_server.py] 调用火山方舟 Chat API；`ARK_API_KEY`
-  /// 始终只保留在代理进程，不进入 App 包。
-  final Uri? arkChatLocalBaseUrl;
-
-  /// Ark Chat 本地代理令牌；仅用于局域网调试鉴权，不是 Ark API Key。
-  final String arkChatLocalAccessToken;
-
-  /// Ark Chat 模型 ID 或推理接入点 ID。
-  final String arkChatModel;
-
-  /// Ark Chat 流式响应超时。
-  final Duration arkChatTimeout;
   final AppLanguage language;
   final Duration requestTimeout;
 
@@ -236,26 +166,12 @@ class AppConfig {
   /// 宠物声音库后端基地址（公开接口，末尾保留 `/`）。
   final String petSoundsBaseUrl;
 
-  /// 宠物翻译后端基地址（公开接口，末尾保留 `/`）。
-  final String petTranslateBaseUrl;
-
   /// 声音服务基地址的 `Uri` 形式，并保证路径以 `/` 结尾。
   ///
   /// `Uri.resolve('v1/sounds')` 会把没有结尾斜杠的 `/pet` 当成文件、丢掉最后一段，
   /// 所以这里统一补一次；`--dart-define` 传 `https://host/pet` 也不会拼错。
   Uri get petSoundsBaseUri {
     final parsed = Uri.parse(petSoundsBaseUrl.trim());
-    if (parsed.path.endsWith('/')) return parsed;
-    return parsed.replace(path: '${parsed.path}/');
-  }
-
-  /// 翻译服务基地址的 `Uri` 形式，并保证路径以 `/` 结尾。
-  ///
-  /// 与 [petSoundsBaseUri] 同一口径：传 `https://host/pet` 或
-  /// `https://host/pet/` 都解析成 `https://host/pet/`，`ApiClient.resolve('v1/translate')`
-  /// 才会落到 `/pet/v1/translate`（`v1/isolate` 同理），而不是把 `/pet` 当成文件丢掉。
-  Uri get petTranslateBaseUri {
-    final parsed = Uri.parse(petTranslateBaseUrl.trim());
     if (parsed.path.endsWith('/')) return parsed;
     return parsed.replace(path: '${parsed.path}/');
   }
@@ -294,20 +210,6 @@ class AppConfig {
     const rawEnvironment = String.fromEnvironment(
       'FURBALL_ENVIRONMENT',
       defaultValue: GatewayEnvironment.defaultEnvironment,
-    );
-    const rawArkChatLocalBaseUrl = String.fromEnvironment(
-      'ARK_CHAT_LOCAL_BASE_URL',
-    );
-    const rawArkChatLocalAccessToken = String.fromEnvironment(
-      'ARK_CHAT_LOCAL_ACCESS_TOKEN',
-    );
-    const rawArkChatModel = String.fromEnvironment(
-      'ARK_CHAT_MODEL',
-      defaultValue: 'doubao-seed-2-1-pro-260628',
-    );
-    const rawArkChatTimeoutMs = String.fromEnvironment(
-      'ARK_CHAT_TIMEOUT_MS',
-      defaultValue: '90000',
     );
     const rawLanguage = String.fromEnvironment(
       'FURBALL_LANGUAGE',
@@ -353,11 +255,6 @@ class AppConfig {
       'PET_SOUNDS_BASE_URL',
       defaultValue: AppConfig.defaultPetSoundsBaseUrl,
     );
-    const rawPetTranslateBaseUrl = String.fromEnvironment(
-      'PET_TRANSLATE_BASE_URL',
-      defaultValue: AppConfig.defaultPetTranslateBaseUrl,
-    );
-
     final baseUrl = Uri.tryParse(
       GatewayEnvironment.resolveGatewayBaseUrl(
         rawBaseUrl: rawBaseUrl,
@@ -366,17 +263,6 @@ class AppConfig {
     );
     if (baseUrl == null || baseUrl.host.isEmpty) {
       throw StateError('FURBALL_GATEWAY_BASE_URL is not a valid URL.');
-    }
-    final arkChatLocalBaseUrl = rawArkChatLocalBaseUrl.trim().isEmpty
-        ? null
-        : Uri.tryParse(rawArkChatLocalBaseUrl.trim());
-    if (rawArkChatLocalBaseUrl.trim().isNotEmpty &&
-        arkChatLocalBaseUrl == null) {
-      throw StateError('ARK_CHAT_LOCAL_BASE_URL is not a valid URL.');
-    }
-    final arkChatTimeoutMs = int.tryParse(rawArkChatTimeoutMs);
-    if (arkChatTimeoutMs == null || arkChatTimeoutMs <= 0) {
-      throw StateError('ARK_CHAT_TIMEOUT_MS must be a positive integer.');
     }
     final timeoutMs = int.tryParse(rawTimeoutMs);
     if (timeoutMs == null || timeoutMs <= 0) {
@@ -414,10 +300,6 @@ class AppConfig {
     return AppConfig(
       gatewayBaseUrl: baseUrl,
       environment: GatewayEnvironment.sessionEnvironmentName(rawEnvironment),
-      arkChatLocalBaseUrl: arkChatLocalBaseUrl,
-      arkChatLocalAccessToken: rawArkChatLocalAccessToken.trim(),
-      arkChatModel: rawArkChatModel.trim(),
-      arkChatTimeout: Duration(milliseconds: arkChatTimeoutMs),
       language: AppLanguage.parse(rawLanguage),
       requestTimeout: Duration(milliseconds: timeoutMs),
       connectTimeout: connectTimeout,
@@ -430,7 +312,6 @@ class AppConfig {
       petFoodScanApiKey: rawPetFoodScanApiKey.trim(),
       petFoodScanTimeout: Duration(milliseconds: petFoodScanTimeoutMs),
       petSoundsBaseUrl: rawPetSoundsBaseUrl.trim(),
-      petTranslateBaseUrl: rawPetTranslateBaseUrl.trim(),
     );
   }
 }

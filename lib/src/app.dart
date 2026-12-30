@@ -7,12 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app_media_query.dart';
 import 'app/external_link_consumer.dart';
-import 'app/providers/analytics_providers.dart';
 import 'app/providers/app_foreground_provider.dart';
 import 'app/providers/app_providers.dart';
 import 'app/providers/device_ui_providers.dart';
-import 'app/providers/infrastructure_providers.dart';
-import 'app/providers/new_user_registration_providers.dart';
 import 'app/providers/pet_archive_calendar_providers.dart';
 import 'app/providers/pet_guide_providers.dart';
 import 'app/providers/profile_providers.dart';
@@ -20,13 +17,10 @@ import 'app/providers/realtime_providers.dart';
 import 'app/providers/session_providers.dart';
 import 'app/providers/ui_preferences_bootstrap.dart';
 import 'app/splash_gate.dart';
-import 'analytics/analytics_client.dart';
 import 'auth/authenticated_api_client.dart';
 import 'config/app_log.dart';
 import 'device/device_list_controller_notifier.dart';
 import 'home/home_controller_notifier.dart';
-import 'home/home_pet_interaction_reward.dart';
-import 'home/home_pet_like_notifier.dart';
 import 'pages/auth_page.dart';
 import 'pages/camera_playback_share_viewer_page.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -48,6 +42,7 @@ import 'widgets/furball_toast.dart';
 import 'widgets/network_offline_gate.dart';
 import 'widgets/pet_illustration_background.dart';
 import 'widgets/pet_tap_effect.dart';
+import 'widgets/pet_welcome_host.dart';
 import 'widgets/session_expired_dialog.dart';
 
 class FurballHomeApp extends ConsumerStatefulWidget {
@@ -107,9 +102,6 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
     _sessionExpirationNotifier = notifier;
     notifier.addListener(_handleSessionExpired);
     WidgetsBinding.instance.addObserver(this);
-    // 埋点：初始化 SDK（同意门之后才生成安装 ID）并上报一次 app_launch。
-    // 必须早于首帧业务请求，否则冷启动指标会漏掉「装完打不开」的那部分样本。
-    unawaited(_bootstrapAnalytics());
     unawaited(_restoreUiPreferences());
     unawaited(_consumeExternalLinks());
     unawaited(_initializeCareNotifications());
@@ -128,8 +120,6 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
       if (!wasAuthenticated && next.isAuthenticated) {
         _openPendingCareNotificationIfReady();
         unawaited(_resumeCareReminders());
-        // 埋点账号归因：把本机 clientId 绑定到当前账号（失败静默，下次登录再试）。
-        unawaited(_bindAnalyticsClient());
       }
     });
     ref.listenManual<CareNotificationLink?>(careNotificationLinkProvider, (
@@ -178,8 +168,6 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
           AppLifecycleState.detached:
         _wasInBackground = true;
         _setAppForeground(false);
-        // 退后台立即补发埋点：进程可能被系统直接回收，15 s 定时器等不到下一次。
-        ref.read(analyticsClientProvider).appBackground();
         // paused/hidden/detached 可能连续回调：只评估一次断开。
         if (!_backgroundRealtimeSuspendHandled) {
           _backgroundRealtimeSuspendHandled = true;
@@ -190,49 +178,12 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
           _wasInBackground = false;
           _backgroundRealtimeSuspendHandled = false;
           _setAppForeground(true);
-          // 回前台重置会话 ID：跨会话的停留时长不能累加（docs/埋点方案/08 §4.8）。
-          ref.read(analyticsClientProvider).appForeground();
           ref.invalidate(careNotificationStatusProvider);
           unawaited(_resumeCareReminders());
           _resumeRealtimeFromBackground();
         }
       case AppLifecycleState.inactive:
         break;
-    }
-  }
-
-  /// 初始化埋点 SDK 并上报一次启动事件。
-  ///
-  /// 为什么放在 App 外壳而不是 main()：安装 ID 必须等用户同意隐私协议之后才生成，
-  /// 而同意动作发生在外壳（启动页弹层）里；外壳初始化可以在同意后再次重试。
-  Future<void> _bootstrapAnalytics() async {
-    final AnalyticsClient client = ref.read(analyticsClientProvider);
-    await client.initialize();
-    client.appLaunch();
-  }
-
-  /// 把本机 clientId 绑定到当前账号，供服务端把匿名明细归因到 userId。
-  ///
-  /// 失败静默：归因只影响报表口径，绝不能影响登录后流程；下次登录会再次尝试。
-  Future<void> _bindAnalyticsClient() async {
-    final AnalyticsClient client = ref.read(analyticsClientProvider);
-    if (!client.isInitialized || client.clientId.isEmpty) {
-      // 同意门还没过（极少见）：先初始化再绑定，失败直接返回。
-      await client.initialize();
-      if (client.clientId.isEmpty) return;
-    }
-    try {
-      final app = await ref.read(analyticsAppContextSourceProvider).read();
-      await ref.read(apiClientProvider).postJson(
-        '/furball_home/users/analytics/client_binding',
-        <String, Object?>{
-          'clientId': client.clientId,
-          'platform': app.platform,
-          'appVersion': app.versionName,
-        },
-      );
-    } on Object catch (error) {
-      appLog('[analytics] 账号归因绑定失败（忽略）：$error');
     }
   }
 
@@ -245,10 +196,6 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
   /// 偏好写回内存态 Provider（默认值先上屏，恢复不落盘、不覆盖用户操作）。
   Future<void> _restoreUiPreferences() => restoreUiPreferences(
     preferences: ref.read(sharedPreferencesProvider),
-    borderStyle: ref.read(cameraCardBorderStyleProvider.notifier),
-    petLikeStats: ref.read(homePetLikeStatsProvider.notifier),
-    interactionReward: ref.read(homePetInteractionRewardProvider.notifier),
-    registrationGuide: ref.read(newUserRegistrationGuideSeenProvider.notifier),
     accountPhone: ref.read(accountPhoneProvider.notifier),
     petGuideSeen: ref.read(petGuideSeenProvider.notifier),
   );
@@ -540,7 +487,12 @@ class _FurballHomeAppState extends ConsumerState<FurballHomeApp>
                   fit: StackFit.expand,
                   children: [
                     const PetIllustrationBackground(),
-                    PetTapEffectLayer(child: NetworkOfflineGate(child: child!)),
+                    PetWelcomeHost(
+                      navigatorKey: _navigatorKey,
+                      child: PetTapEffectLayer(
+                        child: NetworkOfflineGate(child: child!),
+                      ),
+                    ),
                   ],
                 ),
               ),

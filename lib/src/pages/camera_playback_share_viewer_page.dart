@@ -327,17 +327,7 @@ final class _ShareStatusCard extends StatelessWidget {
         child: Container(
           key: const ValueKey('share-playback-status'),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                offset: Offset(0, 8),
-                blurRadius: 20,
-              ),
-            ],
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

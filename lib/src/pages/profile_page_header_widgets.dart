@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../profile/profile_center_notifier.dart';
 import '../profile/profile_messages.dart';
@@ -60,12 +61,10 @@ class ProfileHeaderBar extends ConsumerWidget {
                         ),
                         borderRadius: PetRadius.round,
                         child: Center(
-                          child: Image.asset(
-                            ProfileHeaderStyle.iconAsset,
-                            width: ProfileHeaderStyle.iconSize,
-                            height: ProfileHeaderStyle.iconSize,
-                            fit: BoxFit.contain,
-                            excludeFromSemantics: true,
+                          child: MiuixIcon(
+                            vector: MiuixIcons.os4.notifications,
+                            size: ProfileHeaderStyle.iconSize,
+                            tint: PetColors.text,
                           ),
                         ),
                       ),

@@ -35,7 +35,6 @@ class PetHeaderAddButton extends StatelessWidget {
     required this.onTap,
     required this.semanticLabel,
     this.faceKey,
-    this.imageAsset,
     this.depth = 0,
     this.iconSize = PetHeaderAddButton.defaultIconSize,
     super.key,
@@ -46,12 +45,6 @@ class PetHeaderAddButton extends StatelessWidget {
 
   /// 珊瑚面片的 key：调用方各自的几何回归仍按原 key 取节点（不为收敛改 key 口径）。
   final Key? faceKey;
-
-  /// 整枚按钮换成成品图片（自带面片与图形）；为 null 时保持「珊瑚胶囊 + 自绘加号」。
-  ///
-  /// 用户口径 2026-10-26：「毛球小屋顶部的添加和消息的图标换一下」——只有首页顶栏传图，
-  /// 设备页等其它调用点不传，行为不变。
-  final String? imageAsset;
 
   /// 面片的 **3D 底座厚度**（dp）；`0` = 原来的扁平胶囊。
   ///
@@ -77,39 +70,28 @@ class PetHeaderAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = imageAsset;
     return SizedBox.square(
       dimension: size,
       child: PetHeaderPressFeedback(
         semanticLabel: semanticLabel,
         onTap: onTap,
-        child: asset != null
-            ? Image.asset(
-                asset,
-                width: size,
-                height: size,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                cacheWidth: (size * 3).round(),
-                excludeFromSemantics: true,
-              )
-            : PetAccentCapsuleFace(
-                key: faceKey,
-                height: size,
-                radius: radius,
-                depth: depth,
-                endShadeFactor: 0,
-                // 钉死的方面片 + 定尺寸图标：横向留白只会挤扁「+」（见类注释）。
-                contentPadding: EdgeInsets.zero,
-                child: SizedBox.square(
-                  dimension: iconSize,
-                  child: Icon(
-                    LucideIcons.plus,
-                    size: iconSize,
-                    color: PetColors.onCoral,
-                  ),
-                ),
-              ),
+        child: PetAccentCapsuleFace(
+          key: faceKey,
+          height: size,
+          radius: radius,
+          depth: depth,
+          endShadeFactor: 0,
+          // 钉死的方面片 + 定尺寸图标：横向留白只会挤扁「+」（见类注释）。
+          contentPadding: EdgeInsets.zero,
+          child: SizedBox.square(
+            dimension: iconSize,
+            child: Icon(
+              LucideIcons.plus,
+              size: iconSize,
+              color: PetColors.onCoral,
+            ),
+          ),
+        ),
       ),
     );
   }

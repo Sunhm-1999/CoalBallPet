@@ -294,7 +294,7 @@ final class CollarMapPreviewControllerNotifier
 
   Future<void> _loadPinIcon({required double pixelRatio}) async {
     // 测试环境 / 非移动端 / 地图能力关闭：不需要高德大头针位图，直接放行加载门禁。
-    if (!collarShouldUseAmap || !ref.read(mapEnabledProvider)) {
+    if (!collarShouldUseAmap || !ref.read(amapAvailableProvider)) {
       state = state.copyWith(pinIconResolved: true);
       return;
     }

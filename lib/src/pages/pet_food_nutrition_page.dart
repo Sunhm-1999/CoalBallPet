@@ -15,6 +15,7 @@ import '../pet_food/pet_food_models.dart';
 import '../pet_food/pet_food_shop_catalog.dart';
 import '../pet_food/pet_food_week_nutrition.dart';
 import 'pet_food_detail_page.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_page_transitions.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/pet_solid_action_face.dart';
@@ -22,6 +23,7 @@ import '../widgets/comic_icon.dart';
 import '../widgets/maoqiu_butler_orb.dart';
 import '../widgets/pet_hint_bubble.dart';
 import '../widgets/pet_pressable.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import '../widgets/home_detail_frame.dart';
 import '../widgets/pet_food_safety_widgets.dart';
 
@@ -138,12 +140,11 @@ class PetFoodNutritionPage extends ConsumerWidget {
             _nutritionGutter(
               Row(
                 children: <Widget>[
-                  Image.asset(
-                    PetAssets.weekNutritionIcon,
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
+                  const PetSoftIconBadge(
+                    icon: LucideIcons.utensils,
+                    tone: PetIconTones.green,
+                    size: 28,
+                    glyphSize: 16,
                   ),
                   const SizedBox(width: PetSpacing.s2),
                   Expanded(
@@ -190,12 +191,11 @@ class PetFoodNutritionPage extends ConsumerWidget {
           _nutritionGutter(
             Row(
               children: <Widget>[
-                Image.asset(
-                  PetAssets.nutritionChartIcon,
-                  width: 28,
-                  height: 28,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
+                const PetSoftIconBadge(
+                  icon: LucideIcons.chartPie,
+                  tone: PetIconTones.violet,
+                  size: 28,
+                  glyphSize: 16,
                 ),
                 const SizedBox(width: PetSpacing.s2),
                 Expanded(
@@ -772,11 +772,7 @@ class _NutrientDetailCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.surfaceBorder),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1123,11 +1119,7 @@ class _NutrientShareChart extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(PetSpacing.s4),
-      decoration: BoxDecoration(
-        color: PetColors.surface,
-        borderRadius: BorderRadius.circular(PetRadius.card),
-        border: Border.all(color: PetColors.surfaceBorder),
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[

@@ -19,8 +19,6 @@ enum FirstUseFailureKind {
   petLimitReached,
   caregiverLimitReached,
   idempotencyConflict,
-  photoRecognitionInProgress,
-  photoNotRecognized,
   rateLimited,
   cancelled,
   timeout,
@@ -78,22 +76,6 @@ final class FirstUsePreviewFailed extends FirstUsePreviewResult {
   final FirstUseFailure failure;
 }
 
-sealed class FirstUseRecognitionResult {
-  const FirstUseRecognitionResult();
-}
-
-final class FirstUseRecognitionSucceeded extends FirstUseRecognitionResult {
-  const FirstUseRecognitionSucceeded(this.recognition);
-
-  final PetPhotoRecognition recognition;
-}
-
-final class FirstUseRecognitionFailed extends FirstUseRecognitionResult {
-  const FirstUseRecognitionFailed(this.failure);
-
-  final FirstUseFailure failure;
-}
-
 sealed class FirstUsePetPhotoUploadResult {
   const FirstUsePetPhotoUploadResult();
 }
@@ -124,8 +106,13 @@ abstract interface class FirstUseRepository {
     RequestCancellation? cancellation,
   });
 
-  Future<FirstUseRecognitionResult> recognizePetPhoto({
-    required Uint8List photoData,
+  /// 极速建档：只带姓名、物种和（可缺省的）月龄，允许档案尚未完善。
+  Future<FirstUseActionResult> createQuickPet({
+    required String name,
+    required PetSpecies species,
+    int? ageMonths,
+    PetAgeStage? ageStage,
+    String? idempotencyKey,
     RequestCancellation? cancellation,
   });
 
@@ -296,40 +283,26 @@ final class RemoteFirstUseRepository
   }
 
   @override
-  Future<FirstUseRecognitionResult> recognizePetPhoto({
-    required Uint8List photoData,
+  Future<FirstUseActionResult> createQuickPet({
+    required String name,
+    required PetSpecies species,
+    int? ageMonths,
+    PetAgeStage? ageStage,
+    String? idempotencyKey,
     RequestCancellation? cancellation,
-  }) async {
-    final mimeType = _petPhotoMimeType(photoData);
-    if (mimeType == null) {
-      return const FirstUseRecognitionFailed(
-        FirstUseFailure(kind: FirstUseFailureKind.validation),
-      );
-    }
-    if (photoData.length > 5 * 1024 * 1024) {
-      return const FirstUseRecognitionFailed(
-        FirstUseFailure(kind: FirstUseFailureKind.validation),
-      );
-    }
-    return _performRecognition(() async {
-      final uploaded = await _api.uploadPetPhoto(
-        UploadPetPhotoRequestDto(
-          photoData: photoData,
-          mimeType: mimeType,
-          idempotencyKey: _idempotencyKeyFactory(),
+  }) {
+    return _perform(
+      () => _api.createQuickPet(
+        CreateQuickPetRequestDto(
+          name: name.trim(),
+          species: species,
+          ageMonths: ageMonths,
+          ageStage: ageStage,
+          idempotencyKey: idempotencyKey ?? _idempotencyKeyFactory(),
         ),
         cancellation: cancellation,
-      );
-      final recognized = await _api.recognizePetPhoto(
-        RecognizePetPhotoRequestDto(
-          imageUrl: uploaded.imageUrl,
-          objectKey: uploaded.objectKey,
-          idempotencyKey: _idempotencyKeyFactory(),
-        ),
-        cancellation: cancellation,
-      );
-      return recognized.toDomain();
-    });
+      ),
+    );
   }
 
   @override
@@ -458,40 +431,6 @@ final class RemoteFirstUseRepository
     }
   }
 
-  Future<FirstUseRecognitionResult> _performRecognition(
-    Future<PetPhotoRecognition> Function() request,
-  ) async {
-    try {
-      return FirstUseRecognitionSucceeded(await request());
-    } on ApiException catch (error, stackTrace) {
-      return FirstUseRecognitionFailed(_mapApiFailure(error, stackTrace));
-    } on FormatException catch (error, stackTrace) {
-      return FirstUseRecognitionFailed(
-        FirstUseFailure(
-          kind: FirstUseFailureKind.contract,
-          cause: error,
-          stackTrace: stackTrace,
-        ),
-      );
-    } on SessionStoreException catch (error) {
-      return FirstUseRecognitionFailed(
-        FirstUseFailure(
-          kind: FirstUseFailureKind.sessionStorage,
-          cause: error.cause,
-          stackTrace: error.stackTrace,
-        ),
-      );
-    } on Object catch (error, stackTrace) {
-      return FirstUseRecognitionFailed(
-        FirstUseFailure(
-          kind: FirstUseFailureKind.unknown,
-          cause: error,
-          stackTrace: stackTrace,
-        ),
-      );
-    }
-  }
-
   Future<FirstUsePetPhotoUploadResult> _performPetPhotoUpload(
     Future<String> Function() request,
   ) async {
@@ -580,9 +519,6 @@ final class RemoteFirstUseRepository
       'USER_PET_SHARE_CAREGIVER_LIMIT_REACHED' =>
         FirstUseFailureKind.caregiverLimitReached,
       'USER_IDEMPOTENCY_CONFLICT' => FirstUseFailureKind.idempotencyConflict,
-      'USER_PHOTO_RECOGNITION_IN_PROGRESS' =>
-        FirstUseFailureKind.photoRecognitionInProgress,
-      'USER_PET_NOT_RECOGNIZED' => FirstUseFailureKind.photoNotRecognized,
       'AUTH_RATE_LIMITED' || 'RATE_LIMITED' => FirstUseFailureKind.rateLimited,
       'REQUEST_CANCELED' => FirstUseFailureKind.cancelled,
       'UPSTREAM_TIMEOUT' => FirstUseFailureKind.timeout,
@@ -621,11 +557,15 @@ final class UnavailableFirstUseRepository implements FirstUseRepository {
   }
 
   @override
-  Future<FirstUseRecognitionResult> recognizePetPhoto({
-    required Uint8List photoData,
+  Future<FirstUseActionResult> createQuickPet({
+    required String name,
+    required PetSpecies species,
+    int? ageMonths,
+    PetAgeStage? ageStage,
+    String? idempotencyKey,
     RequestCancellation? cancellation,
   }) async {
-    return const FirstUseRecognitionFailed(
+    return const FirstUseActionFailed(
       FirstUseFailure(kind: FirstUseFailureKind.unsupportedPlatform),
     );
   }
@@ -698,22 +638,28 @@ final class PreviewFirstUseRepository implements FirstUseRepository {
   }
 
   @override
-  Future<FirstUseRecognitionResult> recognizePetPhoto({
-    required Uint8List photoData,
+  Future<FirstUseActionResult> createQuickPet({
+    required String name,
+    required PetSpecies species,
+    int? ageMonths,
+    PetAgeStage? ageStage,
+    String? idempotencyKey,
     RequestCancellation? cancellation,
   }) async {
     if (cancellation?.isCancelled ?? false) {
-      return const FirstUseRecognitionFailed(
+      return const FirstUseActionFailed(
         FirstUseFailure(kind: FirstUseFailureKind.cancelled),
       );
     }
-    return const FirstUseRecognitionSucceeded(
-      PetPhotoRecognition(
-        avatarObjectKey: 'preview-pet-avatar',
-        imageUrl: 'https://preview.invalid/pets/preview-avatar.jpg',
-        species: PetSpecies.dog,
-        breed: '萨摩耶',
-        confidence: 0.96,
+    return FirstUseActionSucceeded(
+      FirstUsePet(
+        petId: 'preview-quick-pet',
+        name: name,
+        species: species,
+        relationship: PetRelationship.owner,
+        ageMonths: ageMonths,
+        ageStage: ageStage,
+        createdAt: DateTime.now(),
       ),
     );
   }

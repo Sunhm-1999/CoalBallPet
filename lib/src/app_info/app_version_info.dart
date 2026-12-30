@@ -18,9 +18,7 @@ abstract interface class AppVersionInfoSource {
 
 /// 用 `package_info_plus` 读真实版本名。
 ///
-/// 与 `analytics/analytics_app_context.dart` 的采集口径同源（都取
-/// `PackageInfo.version`），但职责不同：这里只要版本名，且失败时返回 `null`
-/// 交给展示层，不牵入埋点属性（平台 / 包名 / 系统版本 / 网关档位）。
+/// 只取版本名；失败时返回 `null`，交给展示层兜底。
 final class PackageInfoAppVersionInfoSource implements AppVersionInfoSource {
   const PackageInfoAppVersionInfoSource();
 

@@ -11,7 +11,7 @@ import 'happy_time_cover_models.dart';
 
 /// 快乐时光品种封面的本地缓存。
 ///
-/// 与 `PetAnimationCache` 同一套思路（清单持久化、按需下载、哈希文件名、LRU），
+/// 使用清单持久化、按需下载、哈希文件名、LRU 缓存。
 /// 但**独立目录 / 独立 prefs key / 独立接口**，不与帧动画或默认形象共用：
 ///
 /// - 清单存 [SharedPreferences]（每物种一份 JSON，体积几十 KB）；

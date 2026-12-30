@@ -6,17 +6,13 @@ import 'package:flutter/services.dart';
 
 import '../data/pet_breed_catalog.dart';
 import '../first_use/first_use_messages.dart';
-import '../home/home_models.dart';
-import '../home/pet_idle_animations.dart';
 import '../theme/pet_tokens.dart';
 import '../theme/pet_typography.dart';
-import '../widgets/decode_size.dart';
 import '../widgets/pet_action_button.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_celebration_confetti.dart';
 import '../widgets/pet_centered_content.dart';
 import '../widgets/pet_creation_error_notice.dart';
-import '../widgets/pet_idle_cloud_image.dart';
 import '../widgets/pet_pressable.dart';
 import '../widgets/profile_back_button.dart';
 import 'new_user_pet_creation_types.dart';
@@ -33,7 +29,6 @@ class PetCreationCelebrationPage extends StatefulWidget {
     required this.petName,
     required this.petType,
     required this.petBreed,
-    required this.petAgeStage,
     required this.submitState,
     required this.errorMessage,
     required this.onBack,
@@ -48,7 +43,6 @@ class PetCreationCelebrationPage extends StatefulWidget {
   final String petName;
   final String petType;
   final String petBreed;
-  final String? petAgeStage;
   final PetCreationSubmitState submitState;
   final String? errorMessage;
   final VoidCallback onBack;
@@ -72,7 +66,6 @@ class _PetCreationCelebrationPageState
   @override
   Widget build(BuildContext context) {
     final messages = widget.messages;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final submitting = widget.submitState == PetCreationSubmitState.submitting;
     final succeeded = widget.submitState == PetCreationSubmitState.success;
     final failed = widget.submitState == PetCreationSubmitState.failure;
@@ -94,25 +87,8 @@ class _PetCreationCelebrationPageState
       PetCreationSubmitState.idle => widget.onStartExperience,
     };
 
-    final species = switch (petBreedSpeciesOf(widget.petType)) {
-      PetBreedSpecies.dog => HomePetSpecies.dog,
-      PetBreedSpecies.cat => HomePetSpecies.cat,
-      null => null,
-    };
-    final effectiveAgeStage =
-        messages.petAgeStageSuggestion(widget.petAgeStage) ??
-        FirstUseMessageCatalog.petAgeStageAdultWire;
-    final lifeStage =
-        effectiveAgeStage == FirstUseMessageCatalog.petAgeStageYoungWire
-        ? PetLifeStage.puppy
-        : PetLifeStage.adult;
-    final animation =
-        petIdleAnimationFor(
-          widget.petBreed,
-          species: species,
-          lifeStage: lifeStage,
-        ) ??
-        dogDefaultIdleAnimation;
+    final isCat = petBreedSpeciesOf(widget.petType) == PetBreedSpecies.cat;
+    final avatarAsset = isCat ? PetAssets.petCat : PetAssets.petSamoyed;
 
     return Material(
       key: const ValueKey('pet-creation-celebration-page'),
@@ -195,22 +171,14 @@ class _PetCreationCelebrationPageState
                               return Center(
                                 child: SizedBox.square(
                                   dimension: side,
-                                  child: PetIdleCloudImage(
-                                    setId: animation.breedId,
-                                    cacheWidth: petIdleDecodeWidth(
-                                      animation.animation,
-                                      384,
+                                  child: Image.asset(
+                                    avatarAsset,
+                                    key: const ValueKey(
+                                      'pet-celebration-avatar',
                                     ),
-                                    reduceMotion: reduceMotion,
-                                    imageKey: const ValueKey(
-                                      'pet-celebration-idle-image',
-                                    ),
-                                    stillKey: const ValueKey(
-                                      'pet-celebration-idle-still',
-                                    ),
-                                    placeholderKey: const ValueKey(
-                                      'pet-celebration-idle-placeholder',
-                                    ),
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.center,
+                                    cacheWidth: 384,
                                   ),
                                 ),
                               );

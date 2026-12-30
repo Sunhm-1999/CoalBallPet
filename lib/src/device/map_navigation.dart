@@ -11,7 +11,6 @@ class MapNavigationOption {
     required this.color,
     required this.shortName,
     required this.uri,
-    this.iconAsset,
   });
 
   final String id;
@@ -21,8 +20,6 @@ class MapNavigationOption {
   /// 图标占位字符（无三方图标资源时用首字彩色圆点）。
   final String shortName;
 
-  /// 官方地图 App 图标资源；为空时页面用 [shortName] 占位。
-  final String? iconAsset;
   final Uri uri;
 }
 
@@ -47,7 +44,6 @@ class MapNavigationService {
         name: '高德地图',
         color: const Color(0xFF2B6CB0),
         shortName: '高',
-        iconAsset: 'assets/pet_app/map-amap.png',
         uri: amapNavigationUri(
           latitude: latitude,
           longitude: longitude,
@@ -60,7 +56,6 @@ class MapNavigationService {
         name: '百度地图',
         color: const Color(0xFF2932E1),
         shortName: '百',
-        iconAsset: 'assets/pet_app/map-baidu.png',
         uri: baiduNavigationUri(
           latitude: latitude,
           longitude: longitude,
@@ -72,7 +67,6 @@ class MapNavigationService {
         name: '腾讯地图',
         color: const Color(0xFF00A6FF),
         shortName: '腾',
-        iconAsset: 'assets/pet_app/map-tencent.png',
         uri: tencentNavigationUri(
           latitude: latitude,
           longitude: longitude,

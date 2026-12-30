@@ -72,17 +72,6 @@ final class HomeApi {
     );
   }
 
-  Future<void> selectCurrentPet({
-    required String petId,
-    RequestCancellation? cancellation,
-  }) async {
-    await _client.postJson(
-      '/furball_home/users/pets/${Uri.encodeComponent(petId)}/select',
-      const <String, Object?>{},
-      cancellation: cancellation,
-    );
-  }
-
   /// 删除一只**自有**宠物（`POST /coalballpet/users/pets/{petId}/delete`）。
   ///
   /// 契约要点（2026-12-02 后端已上线）：
@@ -425,12 +414,9 @@ HomePet _parsePet(Map<String, Object?> json) {
     relationship: _petRelationship(reader.requiredString('relationship')),
     birthDate: reader.optionalUnixDateTime('birthDate'),
     ageYears: reader.optionalInt('ageYears'),
+    ageMonths: reader.optionalInt('ageMonths'),
     avatarUrl: reader.optionalHttpsUri('avatarUrl')?.toString(),
     avatarObjectKey: reader.optionalString('avatarObjectKey'),
-    // 云端帧动画素材集 id（服务端按品种别名匹配后下发）；空表示回退包内素材。
-    homeAnimationSetId: _optionalSetId(
-      reader.optionalString('homeAnimationSetId'),
-    ),
     breed: reader.optionalString('breed'),
     // 年龄阶段：服务端字段落地后回带机器码；缺失 / 脏值按未指定处理，不判整条失败。
     ageStage: PetAgeStage.fromWireValue(reader.optionalString('ageStage')),
@@ -707,14 +693,3 @@ HomeDeviceBindingStatus _deviceBindingStatus(String value) => switch (value) {
 
 /// 本 feature 的 JSON 解析器（默认语义）。
 JsonReader _jsonReader(Map<String, Object?> source) => JsonReader(source);
-
-/// 素材集 id：只接受 `<字母/数字/下划线>` 的短标识（清单里的 setId 形态）。
-///
-/// 服务端下发的是 `generic_dog` / `hashiqi` 这类 id，会被拼进缓存文件名；
-/// 非法字符（路径分隔符、空白、控制字符）一律当作「没有 setId」丢弃，
-/// 宁可回退包内素材，也不把来路不明的字符串拼进本地路径。
-String? _optionalSetId(String? raw) {
-  final value = raw?.trim();
-  if (value == null || value.isEmpty || value.length > 32) return null;
-  return RegExp(r'^[A-Za-z0-9_]+$').hasMatch(value) ? value : null;
-}

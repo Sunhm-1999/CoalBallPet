@@ -212,18 +212,7 @@ class DeviceCarePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            offset: Offset(0, 9),
-            blurRadius: 20,
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: child,
     );
   }

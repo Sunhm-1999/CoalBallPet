@@ -11,8 +11,6 @@ import '../../activity/activity_amap_config.dart';
 import '../../activity/activity_location_service.dart';
 import '../../activity/activity_repository.dart';
 import '../../activity/activity_reverse_geocoder.dart';
-import '../../config/app_log.dart';
-import '../../config/remote_feature_flags.dart';
 import '../../auth/auth_account_api.dart';
 import '../../auth/auth_api.dart';
 import '../../auth/auth_repository.dart';
@@ -77,12 +75,6 @@ import '../../pet_share/pet_share_scanner.dart';
 import '../../privacy_consent_store.dart';
 import '../../realtime/pet_motion_mqtt_session.dart';
 import '../../realtime/pet_motion_realtime_api.dart';
-import '../../store_task/amap_place_api.dart';
-import '../../store_task/nearby_store_search_notifier.dart';
-import '../../store_task/store_task_repository.dart';
-import '../../store_task/store_task_api.dart';
-import 'app_foreground_provider.dart';
-import 'app_info_providers.dart';
 import 'app_providers.dart';
 import 'pet_age_stage_providers.dart';
 
@@ -122,7 +114,7 @@ final activityReverseGeocoderProvider = Provider<ActivityReverseGeocoder>((
 ) {
   // 地图能力开关关闭时返回不联网的禁用实例：所有调用点照常拿结果（空结果），
   // 但绝不发请求，页面不需要各自判断开关（唯一闸门）。
-  if (!ref.watch(mapEnabledProvider)) {
+  if (!ref.watch(amapAvailableProvider)) {
     return const ActivityReverseGeocoder(enabled: false);
   }
   final client = http.Client();
@@ -132,90 +124,6 @@ final activityReverseGeocoderProvider = Provider<ActivityReverseGeocoder>((
     timeout: ref.watch(appConfigProvider).reverseGeocodeTimeout,
   );
 });
-
-/// 高德周边检索（`restapi.amap.com/v3/place/around`）：护理页「附近门店」的真实商家。
-///
-/// 与逆地理同一套装配：注入**共享** `http.Client`，client 随 Provider 释放；
-/// 文案与业务组装在 `nearby_store_search_notifier.dart`，页面不直接触网（AGENTS §36）。
-/// 后端若改为经网关代理高德，只需在这里换装配。
-final amapPlaceApiProvider = Provider<AmapPlaceApi>((ref) {
-  // 同上：地图开关关闭时给一个不联网的实例，检索统一返回空列表。
-  if (!ref.watch(mapEnabledProvider)) {
-    return const AmapPlaceApi(enabled: false);
-  }
-  final client = http.Client();
-  ref.onDispose(client.close);
-  return AmapPlaceApi(client: client);
-});
-
-/// 高德周边检索控制器：关键词即 family 参数（护理项关键词见 `amapNearbyKeywordsFor`，
-/// 宠物学校关键词见 `petSchoolNearbyKeywords`）。
-///
-/// 检索由页面在取得手机定位后触发；**同一关键词的服务共享结果**（如「梳毛」与
-/// 「剪指甲」都用宠物美容），翻页回来不重复请求。动作学习页「周边宠物学校」与
-/// 护理页「附近门店」共用这一份实现（AGENTS §56）。
-final nearbyStoreSearchProvider =
-    NotifierProvider.family<
-      NearbyStoreSearchNotifier,
-      NearbyStoreSearchState,
-      String
-    >(NearbyStoreSearchNotifier.new);
-
-/// 跨页面共享的手机定位（AsyncValue 版）：护理页「附近门店」与动作学习页
-/// 「周边宠物学校」都先取一次定位，再按坐标检索附近商家。
-///
-/// 与 [myLocationProvider] 的分工：地图类页面只要一个坐标快照（无定位即静默跳过），
-/// 这两处「附近商家」列表还要把**正在定位 / 未取得定位**渲染给用户，因此这里用
-/// `AsyncValue` 表达，并带一条兜底时限（权限弹窗无人应答、插件回调丢失时同样收口
-/// 成「未取得定位」，不会无限停在「正在获取位置」）。
-final phoneLocationProvider =
-    NotifierProvider<PhoneLocationNotifier, AsyncValue<PhoneLocationSnapshot?>>(
-      PhoneLocationNotifier.new,
-    );
-
-final class PhoneLocationNotifier
-    extends Notifier<AsyncValue<PhoneLocationSnapshot?>> {
-  PhoneLocationNotifier([this.deadline = const Duration(seconds: 15)]);
-
-  /// 定位链路的兜底时限：系统权限弹窗无人应答、插件回调丢失等情况下也要在该
-  /// 时限内收口成「未取得定位」，不能让「附近门店 / 周边宠物学校」永远停在
-  /// 「正在获取位置」（2026-09-21 用户口径）。测试注入更短的值。
-  final Duration deadline;
-
-  bool _disposed = false;
-  int _generation = 0;
-
-  @override
-  AsyncValue<PhoneLocationSnapshot?> build() {
-    ref.onDispose(() {
-      _disposed = true;
-      _generation++;
-    });
-    return const AsyncData(null);
-  }
-
-  /// 取一次手机定位。
-  ///
-  /// [requestPermission] 默认 false：**只静默检查权限，不弹系统权限框**。
-  /// vivo 审核（场景 7）口径见 [ActivityLocationService.ensureLocationAccess]；
-  /// 只有用户点的「定位门店 / 重试」等主动动作才传 true。
-  Future<void> refresh({bool requestPermission = false}) async {
-    if (_disposed || state.isLoading) return;
-    final generation = ++_generation;
-    state = const AsyncLoading();
-    try {
-      final location = await ref
-          .read(activityLocationServiceProvider)
-          .getCurrentPhoneLocation(requestPermission: requestPermission)
-          .timeout(deadline, onTimeout: () => null);
-      if (_disposed || generation != _generation) return;
-      state = AsyncData(location);
-    } on Object catch (error, stack) {
-      if (_disposed || generation != _generation) return;
-      state = AsyncError(error, stack);
-    }
-  }
-}
 
 /// 跨地图页面共享的手机定位快照（我的定位）。
 ///
@@ -591,31 +499,10 @@ final productionOrdersRepositoryProvider = Provider<OrdersRepository>((ref) {
   );
 });
 
-/// 爱心点赞生产数据源（`GET/POST /furball_home/orders/pet_like/*`，见
-/// `codex/api/service_gateway_api.md` 第 8.20 节）。
-///
-/// `main.dart` 固定装配本数据源：首页宠物卡双击点赞 + 爱心档案页共用，
-/// 覆盖快照查询、逐次提交点赞、补赞/冻结卡/爱心兑换与任务/会员领取
-/// （UI 已接的入口按页面实际展示，其余接口先就绪仓储与解析）。
+/// 爱心补赞生产数据源（`POST /coalballpet/orders/pet_like/make_up`）。
 final productionPetLikeRepositoryProvider = Provider<PetLikeRepository>((ref) {
   return RemotePetLikeRepository(
     PetLikeApi(ref.watch(authenticatedApiClientProvider)),
-  );
-});
-
-/// 门店任务（线下到店 + 扫码核销）生产数据源，契约见
-/// `codex/api/service_gateway_api.md` 第 8.26 节：`GET /orders/store_tasks`、
-/// `POST /orders/store_tasks/{taskId}/accept`（客户端不再调用）、
-/// `POST /orders/store_tasks/{taskId}/check_in`。
-///
-/// 服务端三条接口已落地（后端仓库 `docs/store_task_api.md`），因此生产直接装配远端仓库；
-/// 演示/预览态由测试与预览脚手架把 `storeTaskRepositoryProvider` 覆盖成
-/// `PreviewStoreTaskRepository`，本地示例任务、核销码与护理经历保持不变。
-final productionStoreTaskRepositoryProvider = Provider<StoreTaskRepository>((
-  ref,
-) {
-  return RemoteStoreTaskRepository(
-    StoreTaskApi(ref.watch(authenticatedApiClientProvider)),
   );
 });
 
@@ -677,96 +564,10 @@ final systemGallerySaverProvider = Provider<SystemGallerySaver>(
   (ref) => const PhotoManagerSystemGallerySaver(),
 );
 
-/// 服务端功能开关（`GET /furball_home/public/feature_flags`）。
+/// 本地高德地图能力是否可用。
 ///
-/// * 启动时由 `SplashGateNotifier` 在隐私政策同意、会话恢复前拉一次；
-/// * 回到前台时再拉一次（服务端改配置后无需杀进程，下一次回前台生效）；
-/// * 任何失败：入口开关保留当前快照，**地图能力强制关闭**（默认关、失败关），
-///   下一次拉取成功且明确返回 true 时才重新打开。
-///
-/// 放在 infrastructure 文件而不是单独的 provider 文件，是为了让
-/// `activityReverseGeocoderProvider` / `amapPlaceApiProvider` 能直接读到
-/// [mapEnabledProvider]，避免 provider 文件之间的循环依赖。
-final remoteFeatureFlagsProvider =
-    NotifierProvider<RemoteFeatureFlagsNotifier, RemoteFeatureFlags>(
-      RemoteFeatureFlagsNotifier.new,
-    );
-
-/// 地图能力开关（App 内**唯一**闸门）。
-///
-/// 默认关、失败关。必须同时满足：本地 `.env` 配置了高德 SDK / Web 服务 Key，
-/// 且服务端在 `feature_flags.flags.mapEnabled` 里明确返回 `true`，才允许：
-/// * 创建 / 渲染高德地图 SDK；
-/// * 请求逆地理编码、周边 / 文本检索、路径规划等高德 Web 服务；
-/// * 发起客户端「贴路」兜底。
-///
-/// 字段缺失、旧服务端 404、网络失败、响应非法都按关闭处理。所有地图页面与地图
-/// 数据入口只问这一个 provider，不允许各自按平台 / 版本判断。
-final mapEnabledProvider = Provider<bool>((ref) {
-  // 公开仓库默认没有 Key：不创建地图 SDK、不发 Web 服务请求，页面走不可用占位。
-  if (!hasNativeAmapSdkKeyForCurrentPlatform || !hasAmapWebServiceKey) {
-    return false;
-  }
-  return ref
-      .watch(remoteFeatureFlagsProvider)
-      .isEnabled(RemoteFeatureFlag.mapEnabled);
-});
-
-/// 拉取并保存服务端功能开关；失败只记日志、不抛错、不阻塞启动。
-final class RemoteFeatureFlagsNotifier extends Notifier<RemoteFeatureFlags> {
-  /// 公开配置接口：无鉴权、无副作用，旧服务端没有该路由时返回 404。
-  static const String path = '/furball_home/public/feature_flags';
-
-  /// 配置接口是启动链路旁路，超时要比业务接口短：拉不到就走默认口径，
-  /// 不能因为一个能力开关把启动 / 回前台拖住。
-  static const Duration timeout = Duration(seconds: 4);
-
-  bool _inFlight = false;
-
-  @override
-  RemoteFeatureFlags build() {
-    ref.listen<bool>(appForegroundProvider, (previous, next) {
-      if (next && previous == false) unawaited(refresh());
-    });
-    return const RemoteFeatureFlags.allEnabled();
-  }
-
-  /// 启动时拉一次（幂等；已在请求中直接复用）。
-  Future<void> load() => _fetch();
-
-  /// 回前台 / 需要重新对齐服务端配置时再拉一次。
-  Future<void> refresh() => _fetch();
-
-  Future<void> _fetch() async {
-    if (_inFlight) return;
-    _inFlight = true;
-    try {
-      // versionName 只参与入口开关的版本闸门；地图能力开关与版本无关。
-      // 读不到包信息也继续拉取（留空按「不匹配」处理），不能因此把地图永远关死。
-      var versionName = '';
-      try {
-        versionName = (await ref.read(appVersionNameProvider.future)).trim();
-      } on Object {
-        // 包信息读取失败：留空继续，地图开关仍按服务端返回值生效。
-      }
-      final response = await ref
-          .read(apiClientProvider)
-          .getJson(
-            path,
-            query: <String, String>{'versionName': versionName},
-            timeout: timeout,
-          );
-      if (!ref.mounted) return;
-      state = RemoteFeatureFlags.fromJson(response);
-    } on Object catch (error) {
-      // 旧服务端 404 / 网络抖动 / 响应不合法：入口开关保留当前快照，
-      // 但地图能力按「失败关」强制关闭——只要这次没拿到服务端结论，就不调地图 API。
-      state = state.withMapDisabled();
-      if (appLogEnabled) {
-        appLog('远程功能开关拉取失败，地图能力按关闭处理：$error');
-      }
-    } finally {
-      _inFlight = false;
-    }
-  }
-}
+/// 只有当前平台的 AMap SDK Key 与 Web 服务 Key 都配置时才允许创建地图 SDK、
+/// 请求逆地理编码等服务。公开仓库默认没有 Key，页面走不可用占位。
+final amapAvailableProvider = Provider<bool>(
+  (_) => hasNativeAmapSdkKeyForCurrentPlatform && hasAmapWebServiceKey,
+);

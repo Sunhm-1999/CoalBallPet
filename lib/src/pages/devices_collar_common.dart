@@ -231,13 +231,10 @@ class _LocationBackButton extends StatelessWidget {
   }
 }
 
-/// 项圈详情内卡片共用的暖白卡面：24dp 圆角 + 发丝边 + 极轻落影。
+/// 项圈详情内卡片共用的白卡卡面：16dp 圆角 + 统一轻阴影。
 /// 运动卡、体表温度卡共用这一份，避免各卡各写一遍圆角/阴影。
 final collarCardDecoration = BoxDecoration(
-  color: const Color(0xFFFFFFFF),
-  border: Border.all(color: const Color(0xFFE5E7EB)),
-  borderRadius: BorderRadius.circular(18),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0C0F172A), offset: Offset(0, 10), blurRadius: 24),
-  ],
+  color: PetColors.surface,
+  borderRadius: BorderRadius.circular(PetRadius.card),
+  boxShadow: PetShadows.card,
 );

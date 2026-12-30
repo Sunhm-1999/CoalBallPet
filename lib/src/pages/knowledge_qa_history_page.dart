@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../app/providers/knowledge_qa_providers.dart';
 import '../home/home_models.dart';
@@ -13,7 +14,6 @@ import '../theme/pet_tokens.dart';
 import '../widgets/knowledge_qa_widgets.dart';
 import '../widgets/maoqiu_orb_empty_state.dart';
 import '../widgets/pet_aurora_scaffold.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/profile_back_button.dart';
 import 'knowledge_qa_history_day_page.dart';
 
@@ -311,18 +311,7 @@ class _SessionTile extends StatelessWidget {
         // 只保留「删除按钮大一些」这一条：贴纸图标 20 → 26dp。
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          decoration: BoxDecoration(
-            color: PetColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: PetColors.surfaceBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                offset: Offset(0, 4),
-                blurRadius: 10,
-              ),
-            ],
-          ),
+          decoration: PetCardDecoration.surface(),
           child: Row(
             children: [
               KnowledgeQaPetAvatar(
@@ -379,9 +368,10 @@ class _SessionTile extends StatelessWidget {
                   //（垃圾桶 + 叉，`qa-history-delete-icon.png`），尺寸按用户反馈调档：
                   // 20 → 26 → 32 → **28dp**（32 被反馈「太大了」，取中间档；
                   // 触控区仍是 IconButton 的 48dp，语义 / 删除确认流程不变）。
-                  icon: const PetStickerIcon(
-                    PetAssets.knowledgeHistoryDeleteIcon,
-                    size: 28,
+                  icon: const Icon(
+                    LucideIcons.trash2,
+                    size: 24,
+                    color: PetColors.textSecondary,
                   ),
                 ),
             ],

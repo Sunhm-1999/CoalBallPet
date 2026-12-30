@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/pet_age_stage_providers.dart';
 import '../data/pet_breed_catalog.dart';
-import '../data/pet_hair_color.dart';
 import '../data/pet_sex.dart';
 import '../first_use/first_use_messages.dart';
 import '../first_use/first_use_models.dart';
@@ -35,10 +34,8 @@ final class PetCreationFlowState {
     this.avatarUploading = false,
     this.petType = '',
     this.petBreed = '',
-    this.manualBreedPick = false,
-    this.petAgeStage,
-    this.petHairColorCode,
-    this.petHairColor,
+    this.petAgeChoice,
+    this.petAgeMonths,
     this.petSex,
     this.petWeightKg,
     this.draftName = '',
@@ -64,40 +61,14 @@ final class PetCreationFlowState {
   final String petType;
   final String petBreed;
 
-  /// 用户是否在「选择品种」页**手动选过**物种 / 品种（走 `PetBreedPickerPage`）。
+  /// 添加爱宠首屏选中的月龄方式；`null` = 还没选。
   ///
-  /// 识别结果与手动选择要分开对待：识别建议是按**当时那只宠物**给的，用户一旦手改成
-  /// 别的品种就不再对应——所以手动选过之后立绘改为「按注册表解析」（有专属素材用专属，
-  /// 没有落通用狗 / 猫），并且品种目录里那一支线上素材也不再顶替内置注册表。
-  final bool manualBreedPick;
+  /// `forgotten` 是明确选了「忘记了」；`custom` 的实际月数在 [petAgeMonths]，
+  /// 不能只看 [petAgeMonths] 是否为 null 来判断有没有选过。
+  final PetAgeChoice? petAgeChoice;
 
-  /// 识别建议的**年龄阶段**（照片体态阶段的中文文案 `年幼` / `成年`，见
-  /// [PetPhotoRecognition.ageStage]）：只用于展示与立绘年龄档。2026-12-02 起建档请求
-  /// 会把它映射成 `PET_AGE_STAGE_YOUNG` / `PET_AGE_STAGE_ADULT` 下发；服务端未落库时
-  /// 仍由本机 `PetAgeStageStore` 兜底记一份。更新接口暂不接受它。
-  ///
-  /// `无法判断`（这次没判断出年龄）在预填时就归一成 `null`：它**不是一个档位**；
-  /// 档案页按用户口径 2026-12-02 默认显示并播放**成年**那一档，不再让用户手改。
-  final String? petAgeStage;
-
-  /// 识别建议的**毛色机器码**（定长字符串，**前导零有含义**，见
-  /// [PetPhotoRecognition.hairColorCode]）：只用于查本地化展示文案（选色块 / 埋点同理），
-  /// **不落库**、也不允许数值化。
-  ///
-  /// `99`（无法判断）在预填时就归一成 `null`：这次没识别出毛色，**不能当成一个颜色选项**
-  /// （见 `data/pet_hair_color.dart` 的 [petHairColorIsUnspecified]）。
-  final String? petHairColorCode;
-
-  /// 识别建议的**毛色展示文案**（后端解析好的中文文案，见 [PetPhotoRecognition.hairColor]）：
-  /// 同样只用于表单预填与展示，**不落库**。缺失时为 `null`；`99` 同样归一成 `null`。
-  ///
-  /// **不要**在这里重新拼装 / 重排 4 位双色的中文——拼装规则由后端维护。
-  ///
-  /// ⚠ 用户**手动改过**物种 / 品种后这两个毛色字段都会被清空（[selectBreedFromCatalog] /
-  /// [setPetType]）：那条建议只对应**识别到的那只**宠物，品种一换就不成立了；档案页
-  /// 「毛色」行此时改为**从当前品种派生**（`PetBreedOption.hairColor`，用户口径
-  /// 2026-10-19），不在这里缓存第二份会漂移的副本。
-  final String? petHairColor;
+  /// 选中的月数：快速选项为 3 / 6，手填为输入值，`forgotten` 没有月数。
+  final int? petAgeMonths;
   final PetSex? petSex;
 
   /// 用户在选择弹层里选的体重（千克，`null` = 还没选 / 不填）。
@@ -120,6 +91,12 @@ final class PetCreationFlowState {
   final FirstUsePet? savedPet;
   final int savedSequence;
 
+  /// 是否已经选过一个可用于继续填写的月龄。
+  ///
+  /// 「忘记了」也是有效选择；手填只有大于 0 才有效，避免输入过程中的 `0`
+  /// 被误认为是已选年龄。
+  bool get hasPetAge => petAgeSelectionIsValid(petAgeChoice, petAgeMonths);
+
   PetCreationFlowState copyWith({
     PetCreationStage? stage,
     Object? pickerMode = _unset,
@@ -132,10 +109,8 @@ final class PetCreationFlowState {
     String? petType,
     PetBirthMonth? petBirthMonth,
     String? petBreed,
-    bool? manualBreedPick,
-    Object? petAgeStage = _unset,
-    Object? petHairColorCode = _unset,
-    Object? petHairColor = _unset,
+    Object? petAgeChoice = _unset,
+    Object? petAgeMonths = _unset,
     PetSex? petSex,
     double? petWeightKg,
     String? draftName,
@@ -166,16 +141,12 @@ final class PetCreationFlowState {
       petType: petType ?? this.petType,
       petBirthMonth: petBirthMonth ?? this.petBirthMonth,
       petBreed: petBreed ?? this.petBreed,
-      manualBreedPick: manualBreedPick ?? this.manualBreedPick,
-      petAgeStage: identical(petAgeStage, _unset)
-          ? this.petAgeStage
-          : petAgeStage as String?,
-      petHairColorCode: identical(petHairColorCode, _unset)
-          ? this.petHairColorCode
-          : petHairColorCode as String?,
-      petHairColor: identical(petHairColor, _unset)
-          ? this.petHairColor
-          : petHairColor as String?,
+      petAgeChoice: identical(petAgeChoice, _unset)
+          ? this.petAgeChoice
+          : petAgeChoice as PetAgeChoice?,
+      petAgeMonths: identical(petAgeMonths, _unset)
+          ? this.petAgeMonths
+          : petAgeMonths as int?,
       petSex: petSex ?? this.petSex,
       petWeightKg: petWeightKg ?? this.petWeightKg,
       draftName: draftName ?? this.draftName,
@@ -198,12 +169,8 @@ final class PetCreationFlowControllerNotifier
   final PetCreationFlowArgs args;
 
   RequestCancellation? _requestCancellation;
-  RequestCancellation? _recognitionCancellation;
   RequestCancellation? _avatarUploadCancellation;
-  int _recognitionGeneration = 0;
   int _avatarUploadGeneration = 0;
-  // 组2 已停用（home_idle_generation）：生成任务的防过期计数器随链路一并停用。
-  // int _homeIdleGeneration = 0;
   int _requestGeneration = 0;
   bool _disposed = false;
   final SecureUuidV7Generator _idempotencyKeyGenerator =
@@ -216,10 +183,6 @@ final class PetCreationFlowControllerNotifier
   String? _createFingerprint;
   String? _createIdempotencyKey;
 
-  /// 从品种页进入相机前的状态快照：取消 / 从相机返回时恢复已选的品种与
-  /// 之前那次识别建议，避免重拍没确认就把旧资料清掉。
-  PetCreationFlowState? _cameraEntrySnapshot;
-
   DateTime get _now => args.now?.call() ?? DateTime.now();
 
   @override
@@ -227,161 +190,11 @@ final class PetCreationFlowControllerNotifier
     ref.onDispose(() {
       _disposed = true;
       _requestGeneration += 1;
-      _recognitionGeneration += 1;
       _avatarUploadGeneration += 1;
       _requestCancellation?.cancel();
-      _recognitionCancellation?.cancel();
       _avatarUploadCancellation?.cancel();
     });
     return PetCreationFlowState(petBirthMonth: defaultPetBirthMonth(_now));
-  }
-
-  void capturePhoto(Uint8List photo) {
-    state = state.copyWith(
-      capturedPhoto: photo,
-      photoSource: PetCreationPhotoSource.camera,
-      stage: PetCreationStage.cameraConfirm,
-      // 换了一张照片，上一张的识别建议就作废了：清空而不是留着旧值（缺失时界面显示
-      // 「未知」，不写死默认值）。
-      petAgeStage: null,
-      petHairColorCode: null,
-      petHairColor: null,
-    );
-  }
-
-  void captureAlbumPhoto(Uint8List photo) {
-    state = state.copyWith(
-      capturedPhoto: photo,
-      photoSource: PetCreationPhotoSource.album,
-      stage: PetCreationStage.cameraConfirm,
-      petAgeStage: null,
-      petHairColorCode: null,
-      petHairColor: null,
-    );
-  }
-
-  void retakePhoto() {
-    state = state.copyWith(
-      capturedPhoto: null,
-      photoSource: null,
-      photoChosen: false,
-      avatarObjectKey: null,
-      petAgeStage: null,
-      petHairColorCode: null,
-      petHairColor: null,
-      stage: PetCreationStage.camera,
-    );
-  }
-
-  Future<void> confirmPhoto() async {
-    _cancelRecognition();
-    final photo = state.capturedPhoto;
-    if (photo == null) return;
-    final cancellation = RequestCancellation();
-    _recognitionCancellation = cancellation;
-    final generation = ++_recognitionGeneration;
-    final minimumDelay = Future<void>.delayed(
-      args.reduceMotion ? Duration.zero : const Duration(milliseconds: 1250),
-    );
-    state = state.copyWith(
-      photoChosen: true,
-      stage: PetCreationStage.recognizing,
-    );
-    final result = await args.repository.recognizePetPhoto(
-      photoData: photo,
-      cancellation: cancellation,
-    );
-    if (_disposed || generation != _recognitionGeneration) return;
-    _recognitionCancellation = null;
-    // 组2 已停用（home_idle_generation）：识别结果不再触发专属待机形象生成。
-    // 原文：生成任务和识别结果同源，拿到 avatarObjectKey 就立刻启动；不为页面
-    // 那 1.25 秒识别动画等待，尽量把 Seedance 时间留在用户填表期间。
-    // if (result case FirstUseRecognitionSucceeded(:final recognition)) {
-    //   unawaited(_startHomeIdleGeneration(recognition.avatarObjectKey, photo));
-    // }
-    await minimumDelay;
-    if (_disposed || generation != _recognitionGeneration) return;
-    switch (result) {
-      case FirstUseRecognitionSucceeded(:final recognition):
-        _cameraEntrySnapshot = null;
-        final species = recognition.species == PetSpecies.cat ? '猫咪' : '狗狗';
-        final breed = recognition.breed?.trim();
-        // 识别结果要落回品种目录的规范名；识别不出品种时**不再替用户填一个默认
-        // 品种**：如果当前选的还是同一物种就沿用刚才手选的那支，否则留空让用户
-        // 回品种页确认（不能在没确认前悄悄建档成「萨摩耶 / 银渐层」）。
-        final recognizedBreed = breed == null || breed.isEmpty
-            ? null
-            : petBreedCanonicalName(
-                breedWithHairColor(breed, hairColor: recognition.hairColor),
-              );
-        final nextBreed =
-            recognizedBreed ?? (state.petType == species ? state.petBreed : '');
-        // 识别建议的预填口径（**只预填 / 展示，不落库**）：`99`（无法判断）等于「这次没
-        // 识别出毛色」，机器码与文案一起作废，表单留空让用户自己选 —— 不能把「无法判断」
-        // 当成一个颜色选项展示（`98` 无毛是**有效结论**，照常预填）。
-        final hairColorUnspecified = petHairColorIsUnspecified(
-          code: recognition.hairColorCode,
-          text: recognition.hairColor,
-        );
-        // 年龄阶段的**表单预填值**先算出来：既用于那一栏的展示，也参与下面的品种合成
-        // （`无法判断` / 缺失 / 空串归一成 `null` = 「没有建议」）。
-        final ageStage = args.messages.petAgeStageSuggestion(
-          recognition.ageStage,
-        );
-        state = state.copyWith(
-          avatarObjectKey: recognition.avatarObjectKey,
-          petType: species,
-          // 品种文案**只带上识别出的毛色**（用户口径 2026-10-20 / 2026-11-02）：服务端的毛色
-          // （`hairColor`）与年龄阶段（`ageStage`）都是**单独字段**，品种字段只给「柯基犬」
-          // 这种裸名，而宠物卡 / 品种选择器读的都是落库的品种文案——所以这里把毛色合成进去，
-          // 能落到目录里某一支更具体的形象（如「柯基犬」+「黑棕白色」→「柯基犬-三色黑棕」）
-          // 就落那一支的目录名，落不到就原样保留。
-          //
-          // ⚠ **年龄不再合成进品种文案**（用户口径 2026-11-02：品种里不带年龄）：识别到「年幼」
-          // 只填「年龄阶段」那一栏（[PetCreationFlowState.petAgeStage]），立绘按年龄档换素材
-          // （见 `new_user_pet_creation_flow.dart` 的 `_profileHeroIdleAnimation`）；品种文案
-          // 始终是成年那一条，宠物卡上也一样（按宠物年龄推档位）。
-          petBreed: nextBreed,
-          // 识别结果是新的预填建议：毛色行应优先展示这次识别出的毛色，
-          // 不能因为用户此前手选过品种就继续拿品种自带的颜色顶替。
-          manualBreedPick: false,
-          // 识别建议（年龄阶段 / 毛色）直接预填表单；服务端没给（老版本 / 空串）就是
-          // `null`，界面显示「未知」。这两个值只用于展示与表单预填，**不回写**
-          // 建档 / 更新宠物请求（品种那一处合成都是**品种字段自身**的取值，不是把毛色 /
-          // 年龄当字段发给服务端）。
-          // `无法判断`（年龄）与 `99`（毛色）表示「这次没判断出来」：归一成 `null`，
-          // 不能当成档位 / 颜色选项；年龄阶段在档案页按默认「成年」展示（用户口径
-          // 2026-12-02），毛色则整行不显示。
-          petAgeStage: ageStage,
-          petHairColorCode: hairColorUnspecified
-              ? null
-              : recognition.hairColorCode,
-          petHairColor: hairColorUnspecified ? null : recognition.hairColor,
-          formError: null,
-          stage: PetCreationStage.profile,
-        );
-      case FirstUseRecognitionFailed(:final failure):
-        if (failure.kind == FirstUseFailureKind.cancelled) {
-          state = state.copyWith(stage: PetCreationStage.cameraConfirm);
-          return;
-        }
-        final message = args.messages.present(failure);
-        state = state.copyWith(
-          photoChosen: false,
-          avatarObjectKey: null,
-          stage: PetCreationStage.cameraConfirm,
-          formError: message,
-          noticeSequence: state.noticeSequence + 1,
-          notice: message,
-        );
-    }
-  }
-
-  void cancelRecognition() {
-    _recognitionGeneration += 1;
-    _recognitionCancellation?.cancel();
-    _recognitionCancellation = null;
-    state = state.copyWith(stage: PetCreationStage.cameraConfirm);
   }
 
   Future<void> save(String name) async {
@@ -445,17 +258,127 @@ final class PetCreationFlowControllerNotifier
     );
   }
 
-  /// 类型页点「下一步」：没选类型就留在原页并给出提示（不替用户默认选一个）。
-  void continueFromType() {
+  /// 添加爱宠首屏点「完成」：直接创建一份可继续完善的宠物档案。
+  ///
+  /// 只提交首屏已有的姓名、物种与月龄；品种、性别、生日、体重、头像留给
+  /// 欢迎吊牌上的「继续完善」。成功后的 `savedPet` 会由流程页收尾并退出。
+  Future<void> createPetFromType(String name) async {
+    if (state.submitState == PetCreationSubmitState.submitting ||
+        state.submitState == PetCreationSubmitState.success) {
+      return;
+    }
+    final trimmedName = name.trim();
+    final messages = args.messages;
     if (state.petType.isEmpty) {
-      final message = args.messages.petTypeSelectRequired;
+      final message = messages.petTypeSelectRequired;
       state = state.copyWith(
         noticeSequence: state.noticeSequence + 1,
         notice: message,
       );
       return;
     }
-    state = state.copyWith(stage: PetCreationStage.breed, formError: null);
+    if (trimmedName.isEmpty) {
+      final message = messages.completeFieldsPrompt(<String>[
+        messages.requiredPetName,
+      ]);
+      state = state.copyWith(
+        formError: message,
+        noticeSequence: state.noticeSequence + 1,
+        notice: message,
+      );
+      return;
+    }
+    if (!state.hasPetAge) {
+      final message = messages.petAgeSelectRequired;
+      state = state.copyWith(
+        formError: message,
+        noticeSequence: state.noticeSequence + 1,
+        notice: message,
+      );
+      return;
+    }
+    if (petNameTooLong(trimmedName)) {
+      final message = messages.petNameTooLong;
+      state = state.copyWith(
+        formError: message,
+        noticeSequence: state.noticeSequence + 1,
+        notice: message,
+      );
+      return;
+    }
+    if (petNameContainsSensitive(trimmedName)) {
+      final message = messages.petNameSensitive;
+      state = state.copyWith(
+        formError: message,
+        noticeSequence: state.noticeSequence + 1,
+        notice: message,
+      );
+      return;
+    }
+    final ageMonths = state.petAgeChoice == PetAgeChoice.forgotten
+        ? null
+        : state.petAgeMonths;
+    final ageStage = switch (ageMonths) {
+      null => null,
+      < 12 => PetAgeStage.young,
+      _ => PetAgeStage.adult,
+    };
+    final fingerprint = <Object?>[
+      trimmedName,
+      state.petType,
+      state.petAgeChoice,
+      ageMonths,
+    ].join('|');
+    if (_createFingerprint != fingerprint) {
+      _createFingerprint = fingerprint;
+      _createIdempotencyKey = _idempotencyKeyGenerator.generate();
+    }
+    final idempotencyKey = _createIdempotencyKey!;
+    _requestCancellation?.cancel();
+    final cancellation = RequestCancellation();
+    _requestCancellation = cancellation;
+    final generation = ++_requestGeneration;
+    state = state.copyWith(
+      submitState: PetCreationSubmitState.submitting,
+      draftName: trimmedName,
+      formError: null,
+    );
+    final result = await args.repository.createQuickPet(
+      name: trimmedName,
+      species: state.petType == '猫咪' ? PetSpecies.cat : PetSpecies.dog,
+      ageMonths: ageMonths,
+      ageStage: ageStage,
+      idempotencyKey: idempotencyKey,
+      cancellation: cancellation,
+    );
+    if (_disposed || generation != _requestGeneration) return;
+    _requestCancellation = null;
+    switch (result) {
+      case FirstUseActionSucceeded(:final pet):
+        if (ageStage != null) {
+          await _rememberAgeStage(pet.petId, pet.ageStage ?? ageStage);
+        }
+        if (_disposed || generation != _requestGeneration) return;
+        state = state.copyWith(
+          submitState: PetCreationSubmitState.success,
+          savedPet: pet,
+          savedSequence: state.savedSequence + 1,
+          draftName: trimmedName,
+          formError: null,
+        );
+      case FirstUseActionFailed(:final failure):
+        if (failure.kind == FirstUseFailureKind.cancelled) {
+          state = state.copyWith(submitState: PetCreationSubmitState.idle);
+          return;
+        }
+        final message = messages.present(failure);
+        state = state.copyWith(
+          submitState: PetCreationSubmitState.failure,
+          formError: message,
+          noticeSequence: state.noticeSequence + 1,
+          notice: message,
+        );
+    }
   }
 
   /// 品种页点「下一步」：品种必选，空选留在原页提示。
@@ -483,32 +406,6 @@ final class PetCreationFlowControllerNotifier
     state = state.copyWith(stage: PetCreationStage.breed, formError: null);
   }
 
-  /// 从相机（含预览 / 识别中）返回：恢复进入相机前已选的品种与识别建议。
-  void cancelCameraToBreed() {
-    final snapshot = _cameraEntrySnapshot;
-    _cameraEntrySnapshot = null;
-    if (snapshot == null) {
-      state = state.copyWith(stage: PetCreationStage.breed, formError: null);
-      return;
-    }
-    state = state.copyWith(
-      stage: PetCreationStage.breed,
-      petType: snapshot.petType,
-      petBreed: snapshot.petBreed,
-      manualBreedPick: snapshot.manualBreedPick,
-      petAgeStage: snapshot.petAgeStage,
-      petHairColorCode: snapshot.petHairColorCode,
-      petHairColor: snapshot.petHairColor,
-      avatarObjectKey: snapshot.avatarObjectKey,
-      capturedPhoto: snapshot.capturedPhoto,
-      photoSource: snapshot.photoSource,
-      photoChosen: snapshot.photoChosen,
-      pickerMode: null,
-      photoSourceOpen: false,
-      formError: null,
-    );
-  }
-
   void backToProfileFromCelebration() {
     if (state.submitState == PetCreationSubmitState.submitting ||
         state.submitState == PetCreationSubmitState.success) {
@@ -519,19 +416,6 @@ final class PetCreationFlowControllerNotifier
       submitState: PetCreationSubmitState.idle,
       formError: null,
     );
-  }
-
-  void openCameraFromBreed() {
-    // 头像上传与这次相机尝试互不相干；进入相机前先停掉在途上传，避免取消相机
-    // 恢复快照时把刚上传成功的头像又覆盖回旧图。
-    if (state.avatarUploading) {
-      _avatarUploadGeneration += 1;
-      _avatarUploadCancellation?.cancel();
-      _avatarUploadCancellation = null;
-      state = state.copyWith(avatarUploading: false);
-    }
-    _cameraEntrySnapshot = state;
-    state = state.copyWith(stage: PetCreationStage.camera, formError: null);
   }
 
   /// 庆祝页点「开始体验」时才真正调用建档接口。
@@ -554,8 +438,7 @@ final class PetCreationFlowControllerNotifier
       );
       return;
     }
-    final ageStage =
-        PetAgeStage.fromRecognition(draft.petAgeStage) ?? PetAgeStage.adult;
+    const ageStage = PetAgeStage.adult;
     final fingerprint = <Object?>[
       draftName,
       draft.petType,
@@ -565,8 +448,6 @@ final class PetCreationFlowControllerNotifier
       draft.avatarObjectKey,
       draft.petWeightKg,
       ageStage.wireValue,
-      draft.petHairColorCode,
-      draft.petHairColor,
     ].join('|');
     if (_createFingerprint != fingerprint) {
       _createFingerprint = fingerprint;
@@ -591,12 +472,10 @@ final class PetCreationFlowControllerNotifier
       // 体重（2026-10-27 起是服务端字段）：没选就传 null，服务端保持"未填写"；
       // 选了就随建档一次写入 pet.weight_kg，不再像以前那样建档成功后写本机。
       weightKg: draft.petWeightKg,
-      // 年龄阶段（2026-12-02）：识别结果年幼 / 成年；识别不出按口径默认成年。
+      // 没有照片识别后，完整建档固定按成年档写入；极速建档仍按所选月龄推导。
       // 服务端已回带 ageStage，随建档一次写入，保存后不再按出生日期重推。
       ageStage: ageStage,
       idempotencyKey: idempotencyKey,
-      // 组2 已停用（home_idle_generation）：建档不再带上专属待机形象生成任务。
-      // homeIdleGenerationJobId: state.homeIdleGeneration?.jobId,
       cancellation: cancellation,
     );
     if (_disposed || generation != _requestGeneration) return;
@@ -629,16 +508,19 @@ final class PetCreationFlowControllerNotifier
   }
 
   /// 把这次建档用的年龄阶段记到本机（过渡期兜底，见 `home/pet_age_stage_store.dart`）。
-  ///
-  /// 识别不出年龄时按用户口径 2026-12-02 默认**成年**；写失败只丢兜底，不影响建档成功。
   Future<void> _rememberAgeStage(String petId, PetAgeStage? saved) async {
     if (_disposed) return;
-    final stage =
-        saved ??
-        PetAgeStage.fromRecognition(state.petAgeStage) ??
-        PetAgeStage.adult;
+    final stage = saved ?? PetAgeStage.adult;
     final store = ref.read(petAgeStageStoreProvider);
     await store.write(petId, stage);
+  }
+
+  void close() {
+    _requestCancellation?.cancel();
+    _requestGeneration += 1;
+    _avatarUploadGeneration += 1;
+    _avatarUploadCancellation?.cancel();
+    _avatarUploadCancellation = null;
   }
 
   void closePhotoSource() {
@@ -649,7 +531,7 @@ final class PetCreationFlowControllerNotifier
     state = state.copyWith(photoChosen: true, photoSourceOpen: false);
   }
 
-  /// 档案页头像位拍 / 选的普通头像：只上传照片，不改动物种、品种与识别建议。
+  /// 档案页头像位拍 / 选的普通头像：只上传照片，不改动物种与品种。
   ///
   /// 上传成功前保留原来那张头像与对象键，失败时用户不会得到一张「界面上有图、
   /// 创建时却没有头像」的假状态。
@@ -691,20 +573,13 @@ final class PetCreationFlowControllerNotifier
 
   void setPetType(String value) {
     if (value == state.petType) return;
-    // 换物种后，上一种物种的品种、识别建议、头像与在途头像上传都不能再落到
-    // 新档案上。
+    // 换物种后，上一种物种的品种、头像与在途头像上传都不能再落到新档案上。
     _avatarUploadGeneration += 1;
     _avatarUploadCancellation?.cancel();
     _avatarUploadCancellation = null;
-    _cameraEntrySnapshot = null;
     state = state.copyWith(
       petType: value,
       petBreed: '',
-      manualBreedPick: false,
-      petAgeStage: null,
-      // 品种一起被换掉了，识别建议的毛色随之作废（见 [petHairColor] 的注释）。
-      petHairColorCode: null,
-      petHairColor: null,
       avatarObjectKey: null,
       capturedPhoto: null,
       photoSource: null,
@@ -712,6 +587,28 @@ final class PetCreationFlowControllerNotifier
       avatarUploading: false,
       pickerMode: null,
       photoSourceOpen: false,
+      formError: null,
+    );
+  }
+
+  /// 记下添加爱宠首屏的月龄选择。
+  ///
+  /// 快速选项直接落到 3 / 6 个月；`forgotten` 表示明确不知道年龄；手填由页面
+  /// 传入解析后的月数（含输入过程中的 0，页面会据此禁用「完成」并提示重填）。
+  /// 传 `null` 清空选择。
+  void setPetAge(PetAgeChoice? choice, {int? months}) {
+    if (choice == PetAgeChoice.custom && (months == null || months < 0)) {
+      return;
+    }
+    final resolvedMonths = switch (choice) {
+      PetAgeChoice.threeMonths => 3,
+      PetAgeChoice.sixMonths => 6,
+      PetAgeChoice.custom => months,
+      PetAgeChoice.forgotten || null => null,
+    };
+    state = state.copyWith(
+      petAgeChoice: choice,
+      petAgeMonths: resolvedMonths,
       formError: null,
     );
   }
@@ -742,37 +639,6 @@ final class PetCreationFlowControllerNotifier
     state = state.copyWith(petWeightKg: kilograms, pickerMode: null);
   }
 
-  /// 打开「年龄阶段」选择弹层（旧入口）。
-  ///
-  /// 用户口径 2026-12-02：档案页的年龄阶段**只读**，不再提供手改入口；本方法与
-  /// `PetCreationPickerMode.ageStage` 保留只为既有预览 / 测试调用点继续编译，
-  /// 生产流程不会再调用。
-  void chooseAgeStage() {
-    state = state.copyWith(pickerMode: PetCreationPickerMode.ageStage);
-  }
-
-  /// 选中一个年龄阶段档位（旧入口，档案页已不调用）。
-  ///
-  /// **只改年龄档这一栏，不动品种**（用户口径 2026-11-02：品种里不带年龄）。原先这里按
-  /// 「年龄阶段 ↔ 品种」联动把品种换成 `xx-幼犬 / xx-幼猫` 那一支（[petBreedInAgeStage]），
-  /// 现在年龄档只驱动**立绘素材的档位**（见 `new_user_pet_creation_flow.dart` 的
-  /// `_profileHeroIdleAnimation`）：选「年幼」当场换成幼年那一套形象，品种文案始终是成年那一条。
-  /// 保留方法只为既有预览 / 测试调用点继续编译；生产入口已下线（用户口径 2026-12-02）。
-  void selectAgeStage(String value) {
-    state = state.copyWith(petAgeStage: value, pickerMode: null);
-  }
-
-  /// 品种选择页选中一项：**物种与品种一起改**（目录里每行自带物种），并打上
-  /// 「手动改过」标记（见 [PetCreationFlowState.manualBreedPick]）。
-  ///
-  /// 同时：
-  /// · 丢掉识别建议出来的立绘口径（那份是按**识别到的**宠物给的，品种一换就不
-  ///   对应了）：立绘改为按注册表解析；
-  /// · 丢掉识别建议出来的**毛色**（[PetCreationFlowState.petHairColorCode] /
-  ///   [PetCreationFlowState.petHairColor]）——理由同上，那条建议同样只对应识别到的
-  ///   那只宠物。档案页「毛色」行从此改由**所选品种自己的颜色**决定
-  ///   （`PetBreedOption.hairColor`，如「泰迪犬-灰色」→「灰色」）；该品种没有声明颜色
-  ///   （哈士奇 / 萨摩耶这类裸名）时**整行不显示**（用户口径 2026-10-19）。
   void selectBreedFromCatalog({
     required PetBreedSpecies species,
     required String breed,
@@ -783,30 +649,9 @@ final class PetCreationFlowControllerNotifier
     state = state.copyWith(
       petType: species.label,
       petBreed: breed,
-      manualBreedPick: true,
-      petHairColorCode: null,
-      petHairColor: null,
       pickerMode: null,
       formError: null,
     );
-  }
-
-  void close() {
-    _requestCancellation?.cancel();
-    _requestGeneration += 1;
-    _recognitionGeneration += 1;
-    _recognitionCancellation?.cancel();
-    _recognitionCancellation = null;
-    _avatarUploadGeneration += 1;
-    _avatarUploadCancellation?.cancel();
-    _avatarUploadCancellation = null;
-    _cameraEntrySnapshot = null;
-  }
-
-  void _cancelRecognition() {
-    _recognitionGeneration += 1;
-    _recognitionCancellation?.cancel();
-    _recognitionCancellation = null;
   }
 }
 

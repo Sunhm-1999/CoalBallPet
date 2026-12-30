@@ -96,9 +96,11 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
   }
 
   PetDemoProfile _profileOf(HomePet pet, ProfileMessageCatalog messages) {
-    final age = pet.ageYears == null
-        ? messages.ageUnknownLabel
-        : messages.ageYearsLabel(pet.ageYears!);
+    final age = switch ((pet.ageMonths, pet.ageYears)) {
+      (final months?, _) => messages.ageMonthsLabel(months),
+      (null, final years?) => messages.ageYearsLabel(years),
+      (null, null) => messages.ageUnknownLabel,
+    };
     final avatar = pet.species == HomePetSpecies.cat
         ? PetAssets.petCat
         : PetAssets.petSamoyed;
@@ -358,18 +360,7 @@ class _PetSettingsPageState extends ConsumerState<PetSettingsPage> {
             key: const ValueKey('pet-settings-fields'),
             width: double.infinity,
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFDFFFE),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x090F172A),
-                  offset: Offset(0, 8),
-                  blurRadius: 18,
-                ),
-              ],
-            ),
+            decoration: PetCardDecoration.surface(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

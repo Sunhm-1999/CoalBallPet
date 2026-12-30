@@ -27,7 +27,6 @@ import '../widgets/my_location_bubble_controller.dart';
 import '../widgets/pet_app_background.dart';
 import '../widgets/pet_location_pin.dart';
 import '../widgets/route_timeline_playback_card.dart';
-import '../widgets/pet_sticker_icon.dart';
 import 'devices_common.dart';
 import 'devices_collar_common.dart';
 import 'devices_collar_route_controller_notifier.dart';
@@ -290,7 +289,7 @@ class _CollarMovementRoutePageState
   }) {
     if (_autoLocationRequested || !_initialPhoneAttemptDone) return;
     // 地图能力关掉时不建高德地图，申请定位只会白弹权限框。
-    if (!collarShouldUseAmap || !ref.read(mapEnabledProvider)) return;
+    if (!collarShouldUseAmap || !ref.read(amapAvailableProvider)) return;
     if (!state.entryLoaded || state.loading) return;
     if (!emptyTrack || state.deviceLocation != null) return;
     if (phoneSnapshot != null) return;
@@ -731,10 +730,10 @@ class _CollarMovementRoutePageState
                     color: Colors.transparent,
                     pressedColor: PetColors.peach,
                     child: const Center(
-                      child: PetStickerIcon(
-                        PetAssets.calendarEntryIcon,
-                        // 2026-10-30 用户口径：36 太大 → 28；同日「稍微大一些」→ **32dp**。
-                        size: 32,
+                      child: Icon(
+                        LucideIcons.calendarDays,
+                        size: 26,
+                        color: PetColors.text,
                       ),
                     ),
                   ),

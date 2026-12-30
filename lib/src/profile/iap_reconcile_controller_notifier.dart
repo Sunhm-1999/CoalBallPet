@@ -4,13 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers/app_providers.dart';
-import '../app/providers/profile_providers.dart';
 import '../orders/orders_models.dart';
 import '../orders/orders_repository.dart';
 import '../payments/iap_gateway.dart';
 import '../payments/iap_models.dart';
-import 'profile_data_controller_notifier.dart';
-import 'profile_membership_controller_notifier.dart';
 import 'profile_orders_controller_notifier.dart';
 
 /// App Store 内购补单/恢复协调器状态。
@@ -59,7 +56,7 @@ final class IapReconcileState {
 /// - 每个交易上送 `POST /orders/apple/verify`：成功 → finish；
 ///   400/404/412（凭证无效/商品不可用/档位不匹配）→ finish 丢弃；5xx/网络/超时
 ///   → 保留交易待下次重试（绝不 finish，避免凭证丢失后无法结算）；
-/// - 到账（毛球/会员激活或排期）后刷新钱包与会员中心；
+/// - 到账后刷新钱包 / 我的订单；
 /// - [stop]/dispose：退订事件流并通知原生停止监听，防泄漏；
 /// - 同一交易并发去重（_processing），[start] 幂等防重入。
 final class IapReconcileControllerNotifier extends Notifier<IapReconcileState> {
@@ -136,24 +133,6 @@ final class IapReconcileControllerNotifier extends Notifier<IapReconcileState> {
     }
   }
 
-  /// 恢复购买（会员中心「恢复购买」入口）：currentEntitlements + 未结算
-  /// 交易上送校验，随后强制刷新会员中心。幂等，可重复触发。
-  Future<void> restorePurchases() async {
-    final gateway = _gateway ?? ref.read(iapGatewayProvider);
-    if (gateway == null || !_isIos) return;
-    final List<IapPendingTransaction> entitlements;
-    try {
-      entitlements = await gateway.restore();
-    } on Object {
-      return;
-    }
-    for (final entry in entitlements) {
-      await _handleEntry(entry);
-    }
-    await reconcilePending();
-    await _refreshMembership();
-  }
-
   Future<void> _handleEntry(IapPendingTransaction entry) async {
     final signedTransaction = entry.signedTransaction;
     if (signedTransaction.isEmpty) return;
@@ -203,10 +182,8 @@ final class IapReconcileControllerNotifier extends Notifier<IapReconcileState> {
   Future<void> _refreshByResult(OrdersAppleVerifyResult value) async {
     switch (value.resultCode) {
       case OrdersAppleVerifyResultCode.pointsCredited:
-        await ref.read(profileDataStateProvider.notifier).loadWallet();
-      case OrdersAppleVerifyResultCode.membershipActivated:
-      case OrdersAppleVerifyResultCode.membershipScheduled:
-        await _refreshMembership();
+        // 历史毛球增购补单：对应充值页及余额展示已下线，不再刷新本地余额状态。
+        break;
       case OrdersAppleVerifyResultCode.devicePackageActivated:
         // 设备云服务套餐（DP 订单）由后台补单结算：刷新「我的订单」让该笔订单
         // 立刻呈现为已支付。
@@ -218,24 +195,6 @@ final class IapReconcileControllerNotifier extends Notifier<IapReconcileState> {
         await ref.read(profileOrdersStateProvider.notifier).loadOrders();
       case OrdersAppleVerifyResultCode.unknown:
         break;
-    }
-  }
-
-  Future<void> _refreshMembership() async {
-    final results = await ref
-        .read(profileMembershipStateProvider.notifier)
-        .load(refresh: true);
-    if (!ref.mounted) return;
-    if (results.$1 case OrdersSucceeded<OrdersMembershipCenter>(
-      value: final center,
-    )) {
-      final schedule = switch (results.$2) {
-        OrdersSucceeded<OrdersMembershipSchedule>(value: final value) => value,
-        _ => null,
-      };
-      ref
-          .read(profileSnapshotStateProvider.notifier)
-          .updateMembership(center: center, schedule: schedule);
     }
   }
 

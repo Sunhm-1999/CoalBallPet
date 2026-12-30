@@ -4,21 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
-import '../app/providers/pet_walk_progress_providers.dart';
 import '../camera/camera_messages.dart';
 import '../config/app_config.dart';
 import '../device/camera_ptz_models.dart';
 import '../device/device_models.dart';
+import '../theme/pet_icon_tones.dart';
 import '../theme/pet_tokens.dart';
 import '../widgets/camera_offline_stage.dart';
 import '../widgets/comic_icon.dart';
 import '../widgets/pet_bottom_nav.dart';
 import '../widgets/pet_bottom_sheet_surface.dart';
-import '../widgets/pet_sticker_icon.dart';
+import '../widgets/pet_soft_icon_badge.dart';
 import 'devices_camera_pages.dart';
 import 'devices_common.dart';
 
@@ -95,36 +92,11 @@ class _CameraLivePageState extends ConsumerState<CameraLivePage> {
   final PageController _pageController = PageController();
   CameraLiveTab _tab = CameraLiveTab.device;
 
-  /// 直播域交互事件入口（04-A §23）。
-  void _trackLiveAction(
-    String eventKey, {
-    Map<String, Object?> params = const <String, Object?>{},
-  }) {
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          eventKey,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.liveWatch,
-          flowId: AnalyticsFlowId.liveWatch,
-          params: params,
-        );
-  }
-
   // 以下为本地 mock 交互状态（docs/camera_live_ui_redesign.md §4）。
   bool _flip = false;
   bool _light = false;
   bool _indicator = false;
   bool _alarm = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // 摄像头实时页是「马上就要进卡回看」的前置：提前把当前宠物的走姿素材拉到
-    // 本地，回看页游标首帧直接有图（失败静默，回看页会再试）。清单进程内只拉
-    // 一次、下载按 breedId 去重，重复进入不会重复下载。
-    prefetchPetWalkProgress(ref);
-  }
 
   @override
   void dispose() {
@@ -165,11 +137,6 @@ class _CameraLivePageState extends ConsumerState<CameraLivePage> {
       ),
     );
     if (selected == null || !mounted) return;
-    // 清晰度切换（04-A §23 `quality_click`：当前是 TODO mock，不埋 success）。
-    _trackLiveAction(
-      AnalyticsEventKey.qualityClick,
-      params: <String, Object?>{'target': selected.name, 'isMock': true},
-    );
     widget.onQualitySelected(selected);
   }
 
@@ -199,16 +166,6 @@ class _CameraLivePageState extends ConsumerState<CameraLivePage> {
             for (final tab in CameraLiveTab.values)
               PetNavBarItem(
                 label: tab.displayLabel(messages.language),
-                // 2026-10-30 用户口径：「更换摄像头设备详情页底部导航栏的四个按钮图标」
-                // （附摄像头 / 语音对讲 / 上下左右 / 功能四张 3D 贴纸）——贴纸优先于
-                // 线性图标，`PetStickerIcon` 按 32dp 铺在图标位里。
-                assetIcon: switch (tab) {
-                  CameraLiveTab.device => PetAssets.cameraTabDeviceIcon,
-                  CameraLiveTab.talk => PetAssets.cameraTabTalkIcon,
-                  CameraLiveTab.ptz => PetAssets.cameraTabPtzIcon,
-                  CameraLiveTab.feature => PetAssets.cameraTabFeatureIcon,
-                },
-                // 贴纸缺失 / 解码失败时的兜底：保留原来的线性图标。
                 icon: switch (tab) {
                   CameraLiveTab.device => LucideIcons.clapperboard,
                   CameraLiveTab.talk => LucideIcons.mic,
@@ -273,7 +230,8 @@ class _CameraLivePageState extends ConsumerState<CameraLivePage> {
       children: [
         _CameraListEntry(
           key: const ValueKey('camera-live-messages-entry'),
-          iconAsset: PetAssets.cameraMessagesEntryIcon,
+          icon: LucideIcons.messageCircle,
+          tone: PetIconTones.blue,
           title: messages.messagesTitle,
           subtitle: messages.messagesEntrySubtitle,
           onTap: widget.onMessagesTap,
@@ -459,15 +417,16 @@ class _CenteredTab extends StatelessWidget {
 /// 设备 Tab 列表项（对应参考 App：消息 / 回看 两行白卡）。
 class _CameraListEntry extends StatelessWidget {
   const _CameraListEntry({
-    required this.iconAsset,
+    required this.icon,
+    required this.tone,
     required this.title,
     required this.subtitle,
     required this.onTap,
     super.key,
   });
 
-  /// 左侧成品贴纸（`assets/pet_app/` 下的透明底 3D 图标）。
-  final String iconAsset;
+  final IconData icon;
+  final PetIconTone tone;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -477,35 +436,23 @@ class _CameraListEntry extends StatelessWidget {
     return DeviceTapTarget(
       onTap: onTap,
       semanticLabel: title,
-      borderRadius: 20,
+      borderRadius: PetRadius.card,
       pressedColor: const Color(0xFFF3F4F6),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A0F172A),
-              offset: Offset(0, 8),
-              blurRadius: 20,
-            ),
-          ],
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Row(
           children: [
-            // 2026-10-30 用户口径（附「消息气泡.png」/「播放-回看.png」）：
-            // 「更换摄像头详情页的消息和回看左边的图标」——原来 44dp 粉底圆 +
-            // 24dp 线性图标，换成成品 3D 贴纸；贴纸自带奶油底与橙色描边，不再套
-            // 圆底，槽位仍保持 44dp，右侧文案起点不动。
-            //
-            // 同日再改（「消息、回看太大了，右上角的设置又太小了，统一适配一下这个
-            // 页面的图标大小」）：贴纸 40 → **30**，与右上角设置齿轮 / 语音对讲旁的
-            // 其它图标视觉同档；槽位仍 44，只缩图形。
             SizedBox.square(
               dimension: 44,
-              child: Center(child: PetStickerIcon(iconAsset, size: 30)),
+              child: Center(
+                child: PetSoftIconBadge(
+                  icon: icon,
+                  tone: tone,
+                  size: 36,
+                  glyphSize: 20,
+                ),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -560,7 +507,8 @@ class _CameraPlaybackEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return _CameraListEntry(
       key: const ValueKey('camera-live-playback-entry'),
-      iconAsset: PetAssets.cameraPlaybackEntryIcon,
+      icon: LucideIcons.playCircle,
+      tone: PetIconTones.violet,
       title: messages.cardReviewTitle,
       subtitle: messages.playbackEntrySubtitle,
       onTap: onTap,
@@ -650,14 +598,8 @@ class _FeatureCard extends StatelessWidget {
             border: Border.all(
               color: active ? const Color(0xFFDAEBFE) : const Color(0xFFE5E7EB),
             ),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                offset: Offset(0, 6),
-                blurRadius: 16,
-              ),
-            ],
+            borderRadius: BorderRadius.circular(PetRadius.card),
+            boxShadow: PetShadows.card,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -18,7 +18,6 @@ class PetDetailSection extends StatelessWidget {
     this.titleInCard = false,
     this.titleAsTag = false,
     this.titleIcon,
-    this.titleIconAsset,
     super.key,
   });
 
@@ -50,15 +49,6 @@ class PetDetailSection extends StatelessWidget {
   /// 标题带左侧那枚字形图标（只在 [titleAsTag] 为真时用；为空时标题里只有文字）。
   final IconData? titleIcon;
 
-  /// 标题带左侧的**位图图标**（与 [titleIcon] 二选一，本项优先）。
-  ///
-  /// 2026-10-19 品种百科详情页的两块建议改用美术插画当图标（用户口径：「将这两个图标
-  /// 放在…对应的饲养建议和健康建议，作为图标，然后你就优化一下这两个标题，改为：
-  /// 图标➕文案标题」）。插画自带白底与深蓝圆角外框，所以按 28dp 圆角小方图摆放、
-  /// 不再叠一层底色（同日用户口径：「不要那个浅红色的背景按钮了呀…最好图标大一些」）；
-  /// 字形图标 [titleIcon] 保持原样，留给纯图标场景。
-  final String? titleIconAsset;
-
   final Widget child;
 
   @override
@@ -87,21 +77,13 @@ class PetDetailSection extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(PetSpacing.s4),
-          decoration: BoxDecoration(
-            color: PetColors.surface,
-            borderRadius: BorderRadius.circular(PetRadius.card),
-            border: Border.all(color: PetColors.surfaceBorder),
-          ),
+          decoration: PetCardDecoration.surface(),
           child: titleInCard
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (titleAsTag)
-                      _TagTitle(
-                        text: title,
-                        icon: titleIcon,
-                        iconAsset: titleIconAsset,
-                      )
+                      _TagTitle(text: title, icon: titleIcon)
                     else
                       Text(
                         title,
@@ -136,29 +118,15 @@ class PetDetailSection extends StatelessWidget {
 ///    升到 [PetType.body] 并保持 w900，与卡内其他小标题同档但靠图标与位置读出层级；
 ///    右侧细线保留，标题仍是这一块的抬头线而不是一块色块。
 class _TagTitle extends StatelessWidget {
-  const _TagTitle({required this.text, this.icon, this.iconAsset});
+  const _TagTitle({required this.text, this.icon});
 
   final String text;
 
   /// 标题左侧那枚字形图标（与文字同色）；为空时标题里只有文字。
   final IconData? icon;
 
-  /// 标题左侧那枚位图图标（优先于 [icon]）。
-  final String? iconAsset;
-
   /// 字形图标的边长。
-  static const double _iconSize = 20;
-
-  /// 位图图标的展示边长：2026-10-19 由 20 加到 28；2026-10-20 用户口径「饲养建议和
-  /// 健康建议图标大一些」再放到 **36**。插画自带白底与深蓝圆角外框，放大后猫狗与
-  /// 听诊器的细节才读得出来。
-  static const double assetIconSize = 36;
-
-  /// 位图图标的圆角（跟着插画外框走，约为边长的 1/4）。
-  static const double _assetIconRadius = 9;
-
-  /// 位图图标的解码宽：展示 36dp，按 3x 给 120（入包素材本身也是 120），不额外放大。
-  static const int _assetIconCacheWidth = 120;
+  static const double _iconSize = 24;
 
   /// 图标与文案的间距。
   static const double _iconGap = PetSpacing.s2;
@@ -171,20 +139,7 @@ class _TagTitle extends StatelessWidget {
     return Row(
       key: ValueKey<String>('pet-detail-title-tag-$text'),
       children: [
-        if (iconAsset case final asset?) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(_assetIconRadius),
-            child: Image.asset(
-              asset,
-              width: assetIconSize,
-              height: assetIconSize,
-              cacheWidth: _assetIconCacheWidth,
-              filterQuality: FilterQuality.medium,
-              excludeFromSemantics: true,
-            ),
-          ),
-          const SizedBox(width: _iconGap),
-        ] else if (icon case final glyph?) ...[
+        if (icon case final glyph?) ...[
           ComicIcon(glyph, size: _iconSize, color: PetColors.text),
           const SizedBox(width: _iconGap),
         ],

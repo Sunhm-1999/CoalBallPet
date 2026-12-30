@@ -6,23 +6,8 @@ final class FirstUseApi {
   const FirstUseApi(this._client);
 
   static const createPetPath = '/coalballpet/users/pets';
+  static const createQuickPetPath = '/coalballpet/users/pets/quick';
   static const photoUploadPath = '/coalballpet/users/pets/photo_upload';
-  static const photoRecognitionPath =
-      '/furball_home/users/pets/photo_recognition';
-
-  /// 照片识别的读超时：**不能**用默认的 5 秒（`AppConfig.requestTimeout`）。
-  ///
-  /// 识别是**同步**调用百炼视觉模型（`qwen-vl-plus`）：服务端 AI 超时 20 秒，
-  /// 网关到 user_rpc 的 upstream 超时 25 秒。用 5 秒的默认值会出现两个后果：
-  ///   1. 服务端还在识别、客户端先放弃 —— 真机实测连续 4 次都卡在 5.00s 超时；
-  ///   2. 更糟的是**留下卡死的识别记录**：客户端断开会让服务端取消在途请求，
-  ///      那次识别的状态可能停在 processing，同一个幂等键重试会被 409 拦住
-  ///      （新版本服务端会按租约回收，但客户端也不该主动制造这种中断）。
-  ///
-  /// 为什么是 30 秒而不是 25：**要比网关的 25 秒更宽**，让超时先由服务端触发，
-  /// 客户端拿到的是稳定的机器码而不是自己的「请求超时」—— 与
-  /// `PetSpineAvatarApi.masterImageTimeout` 同一条口径。
-  static const Duration photoRecognitionTimeout = Duration(seconds: 30);
 
   static const previewPetSharePath =
       '/coalballpet/users/pet_share_invitations/preview';
@@ -44,6 +29,28 @@ final class FirstUseApi {
     if (pet.relationship != PetRelationship.owner) {
       throw const FormatException(
         'Created pet must have the owner relationship.',
+      );
+    }
+    return pet;
+  }
+
+  /// 极速建档：只保存首屏已经拿到的姓名、物种和月龄。
+  ///
+  /// 后端尚未实现时，这条请求会走失败分支，不会悄悄退回旧的完整建档请求；
+  /// 真实后端补齐 [createQuickPetPath] 后即可直接使用。
+  Future<HomePetDto> createQuickPet(
+    CreateQuickPetRequestDto request, {
+    RequestCancellation? cancellation,
+  }) async {
+    final response = await _client.postJson(
+      createQuickPetPath,
+      request.toJson(),
+      cancellation: cancellation,
+    );
+    final pet = HomePetDto.fromJson(requiredJsonObject(response, 'pet'));
+    if (pet.relationship != PetRelationship.owner) {
+      throw const FormatException(
+        'Created quick pet must have the owner relationship.',
       );
     }
     return pet;
@@ -83,19 +90,6 @@ final class FirstUseApi {
       );
     }
     return preview;
-  }
-
-  Future<PetPhotoRecognitionDto> recognizePetPhoto(
-    RecognizePetPhotoRequestDto request, {
-    RequestCancellation? cancellation,
-  }) async {
-    final response = await _client.postJson(
-      photoRecognitionPath,
-      request.toJson(),
-      cancellation: cancellation,
-      timeout: photoRecognitionTimeout,
-    );
-    return PetPhotoRecognitionDto.fromJson(response);
   }
 
   Future<PetPhotoUploadDto> uploadPetPhoto(

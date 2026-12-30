@@ -26,7 +26,6 @@ import '../device/camera_message_upgrade_config.dart';
 import '../device/camera_preview_sources.dart';
 import '../widgets/comic_icon.dart';
 import '../widgets/common_messages.dart';
-import '../widgets/pet_sticker_icon.dart';
 import '../widgets/prototype_pull_to_refresh.dart';
 import 'camera_ai_common.dart';
 import 'camera_ai_controller_notifier.dart';
@@ -408,9 +407,13 @@ class _CameraMessagesPageState extends ConsumerState<CameraMessagesPage> {
                 border: Border.all(color: const Color(0xD1E6D5CD)),
                 child: const SizedBox.square(
                   dimension: 40,
-                  // 2026-10-27 用户口径：日期选择器按钮统一换成日历成品贴纸
-                  // （40dp 白底按钮 / 描边 / 语义都不动，只换图形）。
-                  child: PetStickerIcon(PetAssets.calendarEntryIcon, size: 32),
+                  child: Center(
+                    child: Icon(
+                      LucideIcons.calendarDays,
+                      size: 24,
+                      color: PetColors.text,
+                    ),
+                  ),
                 ),
               ),
             ],

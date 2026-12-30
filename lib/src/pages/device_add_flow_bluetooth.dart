@@ -468,18 +468,7 @@ class DeviceAddBluetoothCandidateCard extends ConsumerWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFFFF),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0C0F172A),
-              offset: Offset(0, 9),
-              blurRadius: 20,
-            ),
-          ],
-        ),
+        decoration: PetCardDecoration.surface(),
         child: Row(
           children: [
             Container(

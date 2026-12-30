@@ -206,6 +206,7 @@ final class HappyTimeTimelineMedia {
     required this.id,
     required this.kind,
     required this.localPath,
+    this.assetPath = '',
     this.remoteUrl = '',
     this.coverLocalPath = '',
     this.coverUrl = '',
@@ -216,6 +217,7 @@ final class HappyTimeTimelineMedia {
   final String id;
   final HappyTimeMemoryMediaKind kind;
   final String localPath;
+  final String assetPath;
   final String remoteUrl;
   final String coverLocalPath;
   final String coverUrl;

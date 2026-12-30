@@ -12,9 +12,6 @@ import 'dart:async';
 
 import '../theme/pet_typography.dart';
 
-const _routeControlSheetBg = Color(0xF7FFFCF9);
-const _routeControlSheetBorder = Color(0xE6FFFFFF);
-const _routeControlSheetShadow = Color(0x1F0F172A);
 const _routeTimelineTrackColor = Color(0xFFD8CCC5);
 const _routeTimelineMajorTickColor = Color(0xFFAD9B92);
 const _routeTimelineLabelColor = Color(0xFF4B5563);
@@ -151,18 +148,7 @@ class _RouteTimelinePlaybackCardState extends State<RouteTimelinePlaybackCard> {
     return Container(
       key: const ValueKey('collar-movement-route-timeline-card'),
       padding: EdgeInsets.fromLTRB(16, 6, 16, _collapsed ? 8 : 16),
-      decoration: BoxDecoration(
-        color: _routeControlSheetBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _routeControlSheetBorder, width: 1),
-        boxShadow: const [
-          BoxShadow(
-            color: _routeControlSheetShadow,
-            blurRadius: 34,
-            offset: Offset(0, 14),
-          ),
-        ],
-      ),
+      decoration: PetCardDecoration.surface(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

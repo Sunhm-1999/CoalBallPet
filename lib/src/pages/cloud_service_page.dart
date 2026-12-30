@@ -3,9 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../analytics/analytics_event.dart';
-import '../analytics/analytics_registry.dart';
-import '../app/providers/analytics_providers.dart';
 import '../app/providers/app_providers.dart';
 import '../device/device_list_controller_notifier.dart';
 import '../device/device_models.dart';
@@ -25,9 +22,6 @@ import 'devices_message_detail_widgets.dart';
 import 'profile_page.dart';
 
 import '../theme/pet_typography.dart';
-
-/// 云存储套餐在服务端 `packageType` 里的取值（`1/2/3/5` 属云回看，本页售 5）。
-const String _cloudPackageType = '5';
 
 /// 云回看（云存储权益）开通页。
 ///
@@ -93,23 +87,6 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
       if (!mounted) return;
       _ensureCatalogForCurrentDevice();
     });
-    // `order_service.service_view`：云存储落地页曝光（packageType=1 云回看）。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(analyticsClientProvider)
-          .track(
-            AnalyticsEventKey.serviceView2,
-            etype: AnalyticsEtype.page,
-            pageId: AnalyticsPageId.orderCloudService,
-            params: <String, Object?>{
-              'packageType': _cloudPackageType,
-              'entryPoint': widget.preferredLicense == null
-                  ? 'profile'
-                  : 'device',
-            },
-          );
-    });
   }
 
   /// 按当前解析出的设备补拉目录（幂等）。
@@ -139,9 +116,6 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
   }
 
   void _goBack() {
-    // 埋点：支付进行中用户主动返回 ⇒ `abandoned{reason: user_exit}`；
-    // 没有在飞的尝试时（submitting=false）自动 no-op。
-    ref.read(servicePurchaseControllerProvider.notifier).abandonUserExit();
     if (widget.onBack != null) {
       widget.onBack!();
       return;
@@ -150,8 +124,7 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
   }
 
   /// 打开「帮助与反馈」：该页只存在于「我的」页的二级表面里、没有独立路由，
-  /// 因此按既有直达口径 push 一个 `ProfilePage(openHelp: true)`
-  /// （与毛球增购的 `ProfilePage(openTopup: true)` 同一接法）；返回后仍停在本页。
+  /// 因此按既有直达口径 push 一个 `ProfilePage(openHelp: true)`；返回后仍停在本页。
   void _openHelp() {
     unawaited(
       Navigator.of(context).push(
@@ -167,21 +140,6 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
         _selectedCycle == option.cycleId) {
       return;
     }
-    // `order_service.package_select`：选档位。
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.packageSelect,
-          etype: AnalyticsEtype.click,
-          pageId: AnalyticsPageId.orderCloudService,
-          params: <String, Object?>{
-            'packageId': option.packageId,
-            'packageCode': option.packageId,
-            'packageType': _cloudPackageType,
-            'priceMinor': option.priceMinor,
-            'deviceId': _deviceId,
-          },
-        );
     setState(() {
       _selectedRetention = option.retentionId;
       _selectedCycle = option.cycleId;
@@ -195,7 +153,7 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
   Future<void> _openPlanSheet() async {
     final state = ref.read(cloudServiceStateProvider(_deviceId));
     final channels = _resolveChannels(state);
-    final bool paid = await showCloudPlanSheet(
+    await showCloudPlanSheet(
       context,
       options: _optionsFor(state),
       selectedRetention: _selectedRetention,
@@ -224,11 +182,6 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
       },
     );
     if (!mounted) return;
-    if (!paid) {
-      // 埋点：套餐浮层被用户关闭（未选渠道即退出）⇒ `abandoned{panel_close}`；
-      // 与形象 / 智能喂食 / 小屋锁层的口径一致。
-      ref.read(servicePurchaseControllerProvider.notifier).abandonPanelClosed();
-    }
   }
 
   /// 从底部拉出设备选择面板，选择云回看适用的设备。
@@ -373,26 +326,6 @@ class _CloudServicePageState extends ConsumerState<CloudServicePage> {
         );
     if (!mounted) return;
     // `order_service.activate_result`：激活/下单接口的结论（支付七段由
-    // `order_pay` 编排器统一上报，这里只报本流程这一段）。
-    final activateCode = switch (outcome) {
-      CloudServicePurchasePlaced() => null,
-      CloudServicePurchaseDeviceMismatch() => 'CLOUD_DEVICE_MISMATCH',
-      CloudServicePurchasePlanMissing() => 'CLOUD_PLAN_MISSING',
-      CloudServicePurchasePriceChanged() => 'ORDER_PRICE_CHANGED',
-      CloudServicePurchaseFailed() => 'CLOUD_ACTIVATE_FAILED',
-    };
-    ref
-        .read(analyticsClientProvider)
-        .track(
-          AnalyticsEventKey.activateResult,
-          etype: AnalyticsEtype.result,
-          pageId: AnalyticsPageId.orderCloudService,
-          params: <String, Object?>{
-            'ok': activateCode == null,
-            'packageType': _cloudPackageType,
-            'code': ?activateCode,
-          },
-        );
     switch (outcome) {
       case CloudServicePurchasePlaced(:final result):
         await _payPlacedOrder(result, selection, method);
